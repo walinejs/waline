@@ -414,12 +414,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
             )
       ) as Partial<WalineComment>;
 
+      let likeDelta: number | undefined;
       if (typeof input.data.like === 'boolean') {
-        data.like = Math.max(
-          (Number(old.like) || 0) +
-            (input.data.like ? Math.ceil(random() * (config.likeIncMax ?? 1)) : -1),
-          0,
-        );
+        likeDelta = input.data.like ? Math.ceil(random() * (config.likeIncMax ?? 1)) : -1;
+        data.like = Math.max((Number(old.like) || 0) + likeDelta, 0);
       }
 
       const rejected = await hook('preUpdate', { ...data, objectId: id }, undefined, ctx);
@@ -427,7 +425,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         throw new WalineError('HOOK_REJECTED', 400, undefined, rejected);
       }
 
-      const [updated] = await models.Comment.update(data, { objectId: id });
+      const atomicDelta = isLikeOnly && models.Comment.adjustLike ? likeDelta : undefined;
+      const [updated] =
+        atomicDelta === undefined
+          ? await models.Comment.update(data, { objectId: id })
+          : [await models.Comment.adjustLike?.(id, atomicDelta)];
       if (!updated) return;
 
       if (
@@ -440,6 +442,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         if (parent) await services.notification.send(updated, parent, true);
       }
 
+      if (atomicDelta !== undefined) data.like = updated.like;
       await hook('postUpdate', data, undefined, ctx);
 
       return formatComment(updated, ctx);

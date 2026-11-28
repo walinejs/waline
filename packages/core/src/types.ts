@@ -114,7 +114,9 @@ export interface WalineContext {
 }
 
 export interface WalineModels {
-  Comment: WalineModel<WalineComment>;
+  Comment: WalineModel<WalineComment> & {
+    adjustLike?(id: string, delta: number): Promise<WalineComment | undefined>;
+  };
   Counter: WalineModel<WalineCounter> & {
     change?(input: {
       path: string;

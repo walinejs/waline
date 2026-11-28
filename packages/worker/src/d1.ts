@@ -203,6 +203,25 @@ class D1Model<T extends object> implements WalineModel<T> {
   }
 }
 
+const createCommentModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Comment'] =>
+  Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
+    async adjustLike(id: string, delta: number): Promise<WalineComment | undefined> {
+      const table = column(`${prefix}Comment`);
+      const row = await database
+        .prepare(
+          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updatedAt = ?
+           WHERE id = ? RETURNING *`,
+        )
+        .bind(delta, new Date().toISOString(), id)
+        .first<Record<string, unknown>>();
+
+      return row ? mapRow<WalineComment>(row) : undefined;
+    },
+  });
+
 const createCounterModel = (
   database: Pick<D1Database, 'prepare'>,
   prefix: string,
@@ -250,7 +269,7 @@ export const createD1Models = (
   const get = (name: string): WalineModel<Record<string, unknown>> =>
     new D1Model(database, name, prefix);
   return {
-    Comment: new D1Model<WalineComment>(database, 'Comment', prefix),
+    Comment: createCommentModel(database, prefix),
     Counter: createCounterModel(database, prefix),
     Users: new D1Model<WalineUser>(database, 'Users', prefix),
     get,

@@ -95,14 +95,18 @@ export const verifyDemo = async (fetchDemo) => {
     token,
     data: { comment: '*Edited demo comment*' },
   });
-  await request(`/api/comment/${created.objectId}`, {
-    method: 'PUT',
-    token,
-    data: { like: true },
-  });
+  await Promise.all(
+    Array.from({ length: 4 }, () =>
+      request(`/api/comment/${created.objectId}`, {
+        method: 'PUT',
+        token,
+        data: { like: true },
+      }),
+    ),
+  );
   const edited = await request('/api/comment?path=/demo&sortBy=like_desc');
   assert.match(edited.data[0].comment, /<em>Edited demo comment<\/em>/u);
-  assert.ok(edited.data[0].like >= 1);
+  assert.equal(edited.data[0].like, 4);
 
   await verifyReactions(request);
 
