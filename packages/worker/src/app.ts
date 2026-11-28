@@ -1,7 +1,8 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/no-console, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-non-null-assertion, typescript/no-redundant-type-constituents, typescript/no-unnecessary-type-conversion, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, typescript/require-await, typescript/no-base-to-string, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/no-console, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-non-null-assertion, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
+  OAuthServiceInfo,
   WalineContext,
   WalineCore,
   WalineModels,
@@ -13,7 +14,10 @@ import { cors } from 'hono/cors';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models } from './d1.js';
+import { dashboard } from './dashboard.js';
 import { demo } from './demo.js';
+import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
+import { renderFeed } from './rss.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -67,37 +71,7 @@ const errorResponse = (context: Context, error: unknown): Response => {
   return context.json({ errno: 500, errmsg: 'Internal Server Error' }, 500);
 };
 
-const serverUrl = (request: Request): string => {
-  const url = new URL(request.url);
-  return `${url.protocol}//${url.host}${url.pathname.replace(/\/(?:api\/.*|ui\/.*)?$/u, '')}`.replace(
-    /\/$/u,
-    '',
-  );
-};
-
-const dashboard = (
-  bindings: WalineWorkerBindings,
-  services: { name: string; origin?: string }[],
-  asset?: string,
-): string => `<!doctype html>
-<html><head><meta charset="utf-8"><title>Waline Management System</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body><script>
-window.SITE_URL=${JSON.stringify(bindings.SITE_URL)};
-window.SITE_NAME=${JSON.stringify(bindings.SITE_NAME)};
-window.recaptchaV3Key=${JSON.stringify(bindings.RECAPTCHA_V3_KEY)};
-window.turnstileKey=${JSON.stringify(bindings.TURNSTILE_KEY)};
-window.oauthServices=${JSON.stringify(services)};
-window.serverURL=new URL('/api/',location.href).href;
-</script><script src="${asset ?? String(bindings.WALINE_ADMIN_MODULE_ASSET_URL ?? '//unpkg.com/@waline/admin')}"></script></body></html>`;
-
-const escapeXml = (value: unknown): string =>
-  String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
-
+const serverUrl = (request: Request): string => new URL(request.url).origin;
 export const createWalineWorker = <Bindings extends object = WalineWorkerBindings>(
   options: WalineWorkerOptions<Bindings> = {},
 ) => {
@@ -117,14 +91,16 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     await next();
   });
 
-  const runtime = async (context: Context<Environment>) => {
+  const runtime = async (
+    context: Context<Environment>,
+    oauthServices: OAuthServiceInfo[] = options.oauthServices ?? [],
+  ) => {
     const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
     const requestContext: WorkerResolverContext<Bindings> = {
       bindings,
       context,
       request: context.req.raw,
     };
-    const oauthServices = options.oauthServices ?? [];
     const baseContext: WalineContext = {
       headers: Object.fromEntries(context.req.raw.headers),
       state: { oauthServices },
@@ -134,11 +110,14 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       origin: context.req.header('origin'),
       referrer: context.req.header('referer'),
       requestUrl: context.req.url,
-      serverUrl: serverUrl(context.req.raw),
+      serverUrl: bindings.SERVER_URL || serverUrl(context.req.raw),
       signal: context.req.raw.signal,
     };
     const secureDomains = split(bindings.SECURE_DOMAINS);
-    if (secureDomains?.length && !['/api/comment/rss', '/comment/rss'].includes(context.req.path)) {
+    if (
+      secureDomains?.length &&
+      !['/api/comment/rss', '/comment/rss', '/api/oauth', '/oauth'].includes(context.req.path)
+    ) {
       let checked = '';
       try {
         checked = baseContext.referrer
@@ -241,15 +220,15 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     };
 
   app.get('/', (context) => context.html(demo));
-  app.get('/ui/*', async (context) =>
-    context.html(
-      dashboard(
-        (context.env ?? {}) as Bindings & WalineWorkerBindings,
-        options.oauthServices ?? [],
-        options.adminAssetUrl,
-      ),
-    ),
-  );
+  app.get('/ui/*', async (context) => {
+    const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
+    const services =
+      options.oauthServices ?? (await discoverOAuthServices(bindings).catch(() => []));
+
+    return context.html(
+      dashboard(bindings, services, split(bindings.SECURE_DOMAINS), options.adminAssetUrl),
+    );
+  });
   app.get('/ui', (context) => context.redirect('/ui/'));
 
   const addRoutes = (prefix: string, deprecated: boolean): void => {
@@ -418,28 +397,47 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/oauth`,
       wrap(async (request) => {
         try {
-          const input = queries(request) as Record<string, string>;
-          const oauthUrl = String(
-            ((request.env ?? {}) as Bindings & WalineWorkerBindings).OAUTH_URL ??
-              'https://oauth.lithub.cc',
+          const input = queries(request);
+          const bindings = (request.env ?? {}) as Bindings & WalineWorkerBindings;
+          const redirect = oauthDestination(
+            input.redirect,
+            bindings,
+            split(bindings.SECURE_DOMAINS),
           );
-          if (!input.code) {
-            const callback = new URL(`${serverUrl(request.req.raw)}${prefix}/oauth`);
-            if (input.redirect) callback.searchParams.set('redirect', input.redirect);
-            if (input.type) callback.searchParams.set('type', input.type);
-            const target = new URL(`${oauthUrl.replace(/\/$/u, '')}/${input.type}`);
+          const services = options.oauthServices ?? (await discoverOAuthServices(bindings));
+          const { type, code } = input;
+
+          if (
+            typeof type !== 'string' ||
+            !/^[a-z][a-z0-9-]*$/u.test(type) ||
+            !services.some(({ name }) => name === type)
+          ) {
+            throw new WalineError('Invalid OAuth provider', 400);
+          }
+
+          const { core, context } = await runtime(request, services);
+          const origin = bindings.SERVER_URL || serverUrl(request.req.raw);
+          const callback = new URL('/api/oauth', origin);
+          if (redirect) callback.searchParams.set('redirect', redirect);
+          callback.searchParams.set('type', type);
+
+          if (!code) {
+            const target = new URL(`${oauthBaseUrl(bindings)}/${type}`);
             target.searchParams.set('redirect', callback.href);
-            if (input.state) target.searchParams.set('state', input.state);
+            target.searchParams.set('state', context.state.token ?? '');
             return request.redirect(target.href);
           }
-          const { core, context } = await runtime(request);
-          const result = await core.oauth.authorize(input as any, context);
-          if (context.state.userInfo?.objectId && !result.token)
+
+          const state =
+            type === 'facebook'
+              ? `?${new URLSearchParams({ redirect: callback.href, state: context.state.token ?? '' })}`
+              : input.state;
+          const result = await core.oauth.authorize({ type, code, state } as any, context);
+          if (context.state.userInfo?.objectId && !result.token) {
             return request.redirect('/ui/profile');
-          if (input.redirect && result.token) {
-            const redirect = new URL(input.redirect);
-            redirect.searchParams.set('token', result.token);
-            return request.redirect(redirect.href);
+          }
+          if (redirect && result.token) {
+            return request.redirect(addOAuthToken(redirect, result.token, origin));
           }
           return success(request);
         } catch (error) {
@@ -487,14 +485,18 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/comment/rss`,
       wrap(async (request) => {
         try {
-          const { models } = await runtime(request);
-          const input = queries(request);
-          const where =
-            typeof input.path === 'string'
-              ? { url: input.path, status: ['NOT IN', ['waiting', 'spam']] as const }
-              : { status: ['NOT IN', ['waiting', 'spam']] as const };
-          const comments = await models.Comment.select(where, { desc: 'insertedAt', limit: 20 });
-          const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${escapeXml(((request.env ?? {}) as Bindings & WalineWorkerBindings).SITE_NAME ?? 'Waline')}</title><link>${escapeXml(serverUrl(request.req.raw))}</link>${comments.map((comment) => `<item><guid>${escapeXml(comment.objectId)}</guid><title>${escapeXml(comment.nick ?? 'Anonymous')}</title><description>${escapeXml(comment.comment)}</description><link>${escapeXml(comment.url)}</link><pubDate>${new Date(comment.insertedAt).toUTCString()}</pubDate></item>`).join('')}</channel></rss>`;
+          const { bindings, models, services } = await runtime(request);
+          const input = request.req.query();
+          const xml = await renderFeed({
+            models,
+            markdown: services.markdown,
+            path: input.path,
+            email: input.email,
+            userId: input.user_id,
+            count: input.count,
+            siteUrl: bindings.SITE_URL || bindings.SERVER_URL || serverUrl(request.req.raw),
+            siteName: bindings.SITE_NAME || 'Waline',
+          });
           return new Response(xml, {
             headers: { 'content-type': 'application/rss+xml; charset=UTF-8' },
           });

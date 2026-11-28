@@ -35,6 +35,7 @@ export interface WalineWorkerBindings {
   SECURE_DOMAINS?: string;
   SITE_NAME?: string;
   SITE_URL?: string;
+  SERVER_URL?: string;
   OAUTH_URL?: string;
   WALINE_ADMIN_MODULE_ASSET_URL?: string;
   TURNSTILE_SECRET?: string;

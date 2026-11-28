@@ -66,7 +66,7 @@ const models = (): WalineModels => {
 
 describe('createWalineWorker', () => {
   it('serves dashboard and version headers', async () => {
-    const app = createWalineWorker({ models: models() });
+    const app = createWalineWorker({ models: models(), oauthServices: [] });
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
     expect(response.status).toBe(200);
     expect(response.headers.get('x-waline-version')).toBe('0.1.0');
@@ -108,6 +108,23 @@ describe('createWalineWorker', () => {
       { SECURE_DOMAINS: 'safe.example' },
     );
     expect(response.status).toBe(403);
+  });
+
+  it('validates oauth destinations and accepts configured providers', async () => {
+    const app = createWalineWorker({ models: models(), oauthServices: [{ name: 'github' }] });
+    const allowed = await app.request('/api/oauth?type=github&redirect=%2Fui%2Fprofile');
+    expect(allowed.status).toBe(302);
+    const target = new URL(allowed.headers.get('location') ?? '');
+    const callback = new URL(target.searchParams.get('redirect') ?? '');
+    expect(callback.pathname).toBe('/api/oauth');
+    expect(callback.searchParams.get('redirect')).toBe('/ui/profile');
+
+    const unknown = await app.request('/api/oauth?type=unknown');
+    expect(unknown.status).toBe(400);
+    const untrusted = await app.request(
+      '/api/oauth?type=github&redirect=https://untrusted.example/',
+    );
+    expect(untrusted.status).toBe(400);
   });
 
   it('accepts bcrypt hashes created by @waline/vercel', async () => {
@@ -258,6 +275,19 @@ describe('createD1Models', () => {
       errno: 0,
       data: { data: [{ objectId: second.objectId, like: 0 }] },
     });
+    await storage.Comment.update({ mail: 'parent@example.com' }, { objectId: second.objectId });
+    const feed = await app.request(
+      '/api/comment/rss?email=parent@example.com&count=1',
+      {},
+      { SITE_URL: 'https://example.com', SITE_NAME: 'Example' },
+    );
+    const xml = await feed.text();
+
+    expect(feed.status).toBe(200);
+    expect(xml).toContain('Example Reply Comments');
+    expect(xml).toContain('https://example.com/rank#');
+    expect(xml).toContain('Reply');
+    expect(xml).not.toContain('>Second<');
     sqlite.close();
   });
 });

@@ -8,6 +8,9 @@ const bindings = {
   JWT_TOKEN: process.env.JWT_TOKEN,
   SITE_NAME: process.env.SITE_NAME,
   SITE_URL: process.env.SITE_URL,
+  SERVER_URL: process.env.SERVER_URL,
+  OAUTH_URL: process.env.OAUTH_URL,
+  SECURE_DOMAINS: process.env.SECURE_DOMAINS,
 };
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
