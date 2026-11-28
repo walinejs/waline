@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/api/waline?__waline_path=" },
+    { "source": "/:path+", "destination": "/api/waline?__waline_path=:path" }
+  ]
+}

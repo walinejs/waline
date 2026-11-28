@@ -11,7 +11,7 @@ const asBuffer = (value: Uint8Array): ArrayBuffer =>
 const base64Url = (value: Uint8Array): string => {
   let binary = '';
   for (const byte of value) binary += String.fromCodePoint(byte);
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '');
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 };
 const decodeBase64Url = (value: string): Uint8Array => {
   const binary = atob(value.replaceAll('-', '+').replaceAll('_', '/'));

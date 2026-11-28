@@ -14,7 +14,7 @@ import type {
 import type { D1Database } from './types.js';
 
 const identifier = (value: string): string => {
-  if (!/^[A-Za-z][A-Za-z0-9_]*$/u.test(value)) throw new TypeError(`Invalid identifier: ${value}`);
+  if (!/^[A-Za-z0-9_]+$/u.test(value)) throw new TypeError(`Invalid identifier: ${value}`);
   return `"${value}"`;
 };
 
@@ -78,7 +78,7 @@ class D1Model<T extends object> implements WalineModel<T> {
   readonly table: string;
 
   constructor(
-    private readonly database: D1Database,
+    private readonly database: Pick<D1Database, 'prepare'>,
     tableName: string,
     prefix: string,
   ) {
@@ -94,7 +94,21 @@ class D1Model<T extends object> implements WalineModel<T> {
     const orders =
       options.order ?? (options.desc ? [{ field: options.desc, direction: 'desc' as const }] : []);
     if (orders.length) {
-      sql += ` ORDER BY ${orders.map((order) => `${column(String(order.field))} ${order.direction.toUpperCase()}${order.nulls ? ` NULLS ${order.nulls.toUpperCase()}` : ''}`).join(', ')}`;
+      const ordering = orders.map(({ field, direction, nulls }) => {
+        const expression =
+          field === 'popularity'
+            ? `(COALESCE(${this.table}."like", 0) + (
+              SELECT COALESCE(SUM(1 + COALESCE(reply."like", 0)), 0)
+              FROM ${this.table} AS reply
+              WHERE reply."rid" = CAST(${this.table}."id" AS TEXT)
+                AND reply."url" = ${this.table}."url"
+                AND reply."status" NOT IN ('waiting', 'spam')
+            ))`
+            : column(String(field));
+
+        return `${expression} ${direction.toUpperCase()}${nulls ? ` NULLS ${nulls.toUpperCase()}` : ''}`;
+      });
+      sql += ` ORDER BY ${ordering.join(', ')}`;
     }
     if (options.limit !== undefined) {
       sql += ' LIMIT ?';
@@ -183,7 +197,7 @@ export interface CreateD1ModelsOptions {
 }
 
 export const createD1Models = (
-  database: D1Database,
+  database: Pick<D1Database, 'prepare'>,
   options: CreateD1ModelsOptions = {},
 ): WalineModels => {
   const prefix = options.tablePrefix ?? 'wl_';

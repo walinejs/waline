@@ -13,6 +13,7 @@ import { cors } from 'hono/cors';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models } from './d1.js';
+import { demo } from './demo.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -239,11 +240,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       }
     };
 
-  app.get('/', (context) =>
-    context.html(
-      `<!doctype html><html><head><meta charset="utf-8"><title>Waline Worker</title></head><body><div id="waline"></div><link href="//unpkg.com/@waline/client@v3/dist/waline.css" rel="stylesheet"><script type="module">import{init}from'https://unpkg.com/@waline/client@v3/dist/waline.js';init({el:'#waline',serverURL:location.href.replace(/\\/$/,'')});</script></body></html>`,
-    ),
-  );
+  app.get('/', (context) => context.html(demo));
   app.get('/ui/*', async (context) =>
     context.html(
       dashboard(

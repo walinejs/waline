@@ -2,6 +2,50 @@
 
 Waline server for Web Runtime environments. It uses [Hono](https://hono.dev/) for HTTP handling and delegates business rules to `@waline/core`.
 
+## Run the demos from this repository
+
+Build both workspace packages from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @waline/core build
+pnpm --filter @waline/worker build
+```
+
+### Cloudflare Workers
+
+The example uses a local D1 database by default. Apply the migrations and start
+the Worker from the repository root:
+
+```sh
+pnpm dlx wrangler d1 migrations apply waline --local --config packages/worker/examples/cloudflare/wrangler.toml
+pnpm dlx wrangler dev --config packages/worker/examples/cloudflare/wrangler.toml --var JWT_TOKEN:local-demo-only-secret
+```
+
+Open `http://localhost:8787` to post comments or `http://localhost:8787/ui/`
+to manage them. The first registered account becomes an administrator.
+For deployment, replace the example D1 database ID with your own, apply the
+migrations remotely, and set `JWT_TOKEN` using Wrangler secrets.
+
+### Vercel Edge Functions
+
+The [Edge example](./examples/vercel) includes a Fetch handler, rewrites for
+the Waline routes, and an HTTPS adapter for persistent D1 storage. Use
+`packages/worker/examples/vercel` as the Vercel project directory and include
+the built workspace dependencies (or install `@waline/worker` in a standalone
+copy of the example once the package is published).
+
+Apply both D1 migrations and set these server-side environment variables:
+
+- `JWT_TOKEN`: a strong signing secret
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID
+- `CLOUDFLARE_D1_DATABASE_ID`: the migrated D1 database ID
+- `CLOUDFLARE_D1_API_TOKEN`: a token with D1 write access to the target account
+
+After starting the project with Vercel CLI or deploying it, open `/` for the
+comment demo and `/ui/` for the dashboard. The demo calls the Cloudflare D1
+REST API, which is subject to Cloudflare's account API rate limits.
+
 ## Cloudflare Workers with D1
 
 ```ts
@@ -16,7 +60,7 @@ interface Env {
 export default createWalineWorker<Env>();
 ```
 
-Bind a D1 database as `DB`, apply `node_modules/@waline/worker/migrations/0001_initial.sql` with Wrangler, and configure a strong `JWT_TOKEN` secret.
+Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/worker/migrations/` with Wrangler, and configure a strong `JWT_TOKEN` secret.
 
 ## Other Web Runtime platforms
 

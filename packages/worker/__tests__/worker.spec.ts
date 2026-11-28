@@ -222,5 +222,42 @@ describe('createD1Models', () => {
     await expect(storage.Counter.select({ url: '/sqlite' })).resolves.toMatchObject([
       { objectId: '1', time: 2, url: '/sqlite' },
     ]);
+
+    const first = await storage.Comment.add({
+      url: '/rank',
+      comment: 'First',
+      status: 'approved',
+      like: 5,
+    });
+    const second = await storage.Comment.add({
+      url: '/rank',
+      comment: 'Second',
+      status: 'approved',
+      like: 0,
+    });
+    await storage.Comment.add({
+      url: '/rank',
+      comment: 'Reply',
+      status: 'approved',
+      rid: second.objectId,
+      pid: second.objectId,
+      like: 6,
+    });
+    await storage.Comment.add({
+      url: '/rank',
+      comment: 'Reply',
+      status: 'waiting',
+      rid: first.objectId,
+      pid: first.objectId,
+      like: 100,
+    });
+
+    const app = createWalineWorker({ models: storage });
+    const ranked = await app.request('/api/comment?path=/rank&sortBy=like_desc&pageSize=1');
+    expect(await ranked.json()).toMatchObject({
+      errno: 0,
+      data: { data: [{ objectId: second.objectId, like: 0 }] },
+    });
+    sqlite.close();
   });
 });
