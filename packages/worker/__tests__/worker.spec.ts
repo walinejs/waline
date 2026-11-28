@@ -181,6 +181,38 @@ describe('createWalineWorker', () => {
     expect(untrusted.status).toBe(400);
   });
 
+  it('creates an account from an OAuth callback and rejects a failed exchange', async () => {
+    const profile = { id: 'oauth-user', email: 'oauth@example.test', name: 'Demo OAuth' };
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(profile, { status: 502 }))
+      .mockResolvedValueOnce(Response.json(profile));
+    const storage = models();
+    const app = createWalineWorker({ models: storage, oauthServices: [{ name: 'github' }] });
+    const env = { OAUTH_URL: 'https://oauth.example.test/', JWT_TOKEN: 'test-signing-secret' };
+    const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
+    try {
+      const rejected = await app.request(callback, {}, env);
+      expect(rejected.status).toBe(502);
+      expect(await storage.Users.count()).toBe(0);
+
+      const accepted = await app.request(callback, {}, env);
+      expect(accepted.status).toBe(302);
+      const redirect = new URL(accepted.headers.get('location') ?? '');
+      expect(redirect.pathname).toBe('/ui/profile');
+      expect(redirect.searchParams.get('token')).toBeTruthy();
+      expect(await storage.Users.select({ email: profile.email })).toMatchObject([
+        { email: profile.email, github: profile.id, type: 'administrator' },
+      ]);
+      expect(transport).toHaveBeenCalledWith(
+        new URL('https://oauth.example.test/github?code=test-code'),
+        expect.objectContaining({ redirect: 'error', signal: expect.any(AbortSignal) }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it('supports registration verification, password reset and comment mail', async () => {
     const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
     const app = createWalineWorker({ models: models(), oauthServices: [] });

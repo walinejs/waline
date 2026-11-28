@@ -1,4 +1,5 @@
-/* oxlint-disable unicorn/max-nested-calls, import/no-named-as-default-member, eslint/no-bitwise, eslint/no-plusplus, eslint/curly, typescript/explicit-function-return-type, typescript/no-non-null-assertion, typescript/no-misused-spread, typescript/require-await, typescript/no-unnecessary-type-conversion, typescript/no-unsafe-return */
+/* oxlint-disable unicorn/max-nested-calls, import/no-named-as-default-member, eslint/no-bitwise, eslint/no-plusplus, eslint/curly, typescript/explicit-function-return-type, typescript/no-non-null-assertion, typescript/no-misused-spread, typescript/require-await, typescript/no-unsafe-return */
+import { WalineError } from '@waline/core';
 import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
@@ -6,6 +7,7 @@ import { UAParser } from 'ua-parser-js';
 
 import { createMailService } from './mail.js';
 import { createMarkdownService } from './markdown.js';
+import { oauthBaseUrl } from './oauth.js';
 import { createOutboundServices } from './outbound.js';
 import { createRegionService } from './region.js';
 import type { WalineWorkerBindings } from './types.js';
@@ -249,15 +251,17 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
   },
   oauth: {
     async authorize(input) {
-      const endpoint = new URL(
-        `${String(bindings.OAUTH_URL ?? 'https://oauth.lithub.cc').replace(/\/$/u, '')}/${input.type}`,
-      );
+      const endpoint = new URL(`${oauthBaseUrl(bindings)}/${input.type}`);
       endpoint.searchParams.set('code', input.code);
       if (input.state) endpoint.searchParams.set('state', input.state);
-      return fetch(endpoint, {
+      const response = await fetch(endpoint, {
         redirect: 'error',
         headers: { 'user-agent': '@waline/worker' },
-      }).then((response) => response.json());
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new WalineError('OAUTH_FAILED', 502);
+
+      return response.json();
     },
   },
   fetch,
