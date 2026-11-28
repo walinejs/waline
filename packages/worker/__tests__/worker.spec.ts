@@ -350,6 +350,46 @@ describe('createWalineWorker', () => {
   });
 });
 
+const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
+  const database: D1Database = {
+    prepare(sql) {
+      const statement = sqlite.prepare(sql);
+      let values: unknown[] = [];
+      return {
+        bind(...input) {
+          values = input;
+          return this;
+        },
+        async all<T>() {
+          return { success: true, results: statement.all(...(values as any[])) as T[] };
+        },
+        async first<T>() {
+          return (statement.get(...(values as any[])) as T | undefined) ?? null;
+        },
+        async run<T>() {
+          const result = statement.run(...(values as any[]));
+          return {
+            success: true,
+            meta: {
+              changes: Number(result.changes),
+              last_row_id: Number(result.lastInsertRowid),
+            },
+          } as D1Result<T>;
+        },
+      };
+    },
+    async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      return Promise.all(statements.map((statement) => statement.run<T>()));
+    },
+    async exec(sql) {
+      sqlite.exec(sql);
+    },
+  };
+  return { database, sqlite };
+};
+
 describe('createD1Models', () => {
   it('maps objectId, conditions, ordering and pagination to parameterized SQL', async () => {
     const calls: { sql: string; values: unknown[] }[] = [];
@@ -388,43 +428,41 @@ describe('createD1Models', () => {
     expect(calls[0].values).toEqual(['/a', 10, 2]);
   });
 
+  it('creates and reuses an OAuth account in D1', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const profile = { id: 'd1-profile', email: 'oauth-d1@example.test' };
+    const app = createWalineWorker({
+      models: storage,
+      oauthServices: [{ name: 'github' }],
+      services: { oauth: { authorize: () => Promise.resolve(profile) } },
+    });
+    const env = { JWT_TOKEN: 'test-signing-secret' };
+    const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
+    try {
+      const created = await app.request(callback, {}, env);
+      const repeated = await app.request(callback, {}, env);
+      expect(created.status).toBe(302);
+      expect(repeated.status).toBe(302);
+      expect(await storage.Users.count()).toBe(1);
+      const [account] = await storage.Users.select({ email: profile.email });
+      expect(account).toMatchObject({ github: profile.id, type: 'administrator' });
+
+      const location = new URL(repeated.headers.get('location') ?? '');
+      const token = location.searchParams.get('token');
+      const session = await app.request(
+        '/api/token',
+        { headers: { authorization: `Bearer ${token}` } },
+        env,
+      );
+      expect(await session.json()).toMatchObject({ errno: 0, data: { email: profile.email } });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('runs the bundled migration and model operations against SQLite', async () => {
-    const sqlite = new DatabaseSync(':memory:');
-    sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
-    const database: D1Database = {
-      prepare(sql) {
-        const statement = sqlite.prepare(sql);
-        let values: unknown[] = [];
-        return {
-          bind(...input) {
-            values = input;
-            return this;
-          },
-          async all<T>() {
-            return { success: true, results: statement.all(...(values as any[])) as T[] };
-          },
-          async first<T>() {
-            return (statement.get(...(values as any[])) as T | undefined) ?? null;
-          },
-          async run<T>() {
-            const result = statement.run(...(values as any[]));
-            return {
-              success: true,
-              meta: {
-                changes: Number(result.changes),
-                last_row_id: Number(result.lastInsertRowid),
-              },
-            } as D1Result<T>;
-          },
-        };
-      },
-      async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
-        return Promise.all(statements.map((statement) => statement.run<T>()));
-      },
-      async exec(sql) {
-        sqlite.exec(sql);
-      },
-    };
+    const { database, sqlite } = sqliteD1();
     const storage = createD1Models(database);
     const created = await storage.Counter.add({ url: '/sqlite', time: 1 });
     expect(created.objectId).toBe('1');
