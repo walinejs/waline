@@ -64,6 +64,9 @@ export interface WalineWorkerBindings {
   QMSG_KEY?: string;
   QMSG_HOST?: string;
   QQ_ID?: string;
+  QYWX_AM?: string;
+  QYWX_PROXY?: string;
+  QYWX_PROXY_PORT?: string;
   PUSH_PLUS_KEY?: string;
   PUSH_PLUS_TOPIC?: string;
   PUSH_PLUS_TEMPLATE?: string;

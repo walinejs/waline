@@ -138,4 +138,31 @@ describe('edge comment notifications', () => {
       transport.mockRestore();
     }
   });
+
+  it('uses the WeCom proxy for both requests and falls back on message rejection', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ errcode: 0, access_token: 'test-access' }))
+      .mockResolvedValueOnce(Response.json({ errcode: 40001 }))
+      .mockResolvedValueOnce(new Response());
+    try {
+      await createMailService({
+        QYWX_AM: 'corp,secret,user,42,thumb',
+        QYWX_PROXY: 'https://wecom.example.test',
+        QYWX_PROXY_PORT: '8443',
+        AUTHOR_EMAIL: 'author@example.test',
+        RESEND_API_KEY: 'test-mail-key',
+        SENDER_EMAIL: 'waline@example.test',
+      })?.send({ ...comment, comment: '<em>Hello</em>' });
+
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
+        new URL('https://wecom.example.test:8443/cgi-bin/gettoken?corpid=corp&corpsecret=secret'),
+        'https://wecom.example.test:8443/cgi-bin/message/send?access_token=test-access',
+        'https://api.resend.com/emails',
+      ]);
+      expect(transport.mock.calls[1]?.[1]?.body).toContain('&lt;em&gt;Hello&lt;/em&gt;');
+    } finally {
+      transport.mockRestore();
+    }
+  });
 });

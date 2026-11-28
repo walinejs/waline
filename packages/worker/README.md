@@ -160,3 +160,8 @@ For ServerChan Turbo, configure the SendKey as the `SC_KEY` secret.
 For QQ notifications, set `QMSG_KEY` as a secret. By default, Qmsg v3 sends
 to the QQ account bound to the bot. Setting `QMSG_HOST` or `QQ_ID` selects
 the legacy Qmsg endpoint and preserves the optional recipient setting.
+
+For WeCom application notifications, store `QYWX_AM` as a secret using the
+existing comma-separated format (corp ID, secret, recipient, agent ID, thumbnail
+media ID). `QYWX_PROXY` and `QYWX_PROXY_PORT` are optional. Set an explicit
+`https://` URL for an encrypted proxy connection.

@@ -82,6 +82,67 @@ const sendQmsg = (
   });
 };
 
+const sendWeCom = async (
+  bindings: WalineWorkerBindings,
+  config: string,
+  { title, message, link }: { title: string; message: string; link: string },
+): Promise<boolean> => {
+  const [corpId, secret, touser, agentId, thumbMediaId] = config.split(',');
+  if (!corpId || !secret || !touser || !agentId || !thumbMediaId) return false;
+
+  const base = new URL('https://qyapi.weixin.qq.com');
+  const proxy = bindings.QYWX_PROXY;
+  if (proxy) {
+    const url = new URL(proxy.includes('://') ? proxy : `http://${proxy}`);
+    if (bindings.QYWX_PROXY_PORT) url.port = bindings.QYWX_PROXY_PORT;
+    base.href = url.origin;
+  }
+
+  const tokenUrl = new URL('/cgi-bin/gettoken', base);
+  tokenUrl.search = new URLSearchParams({ corpid: corpId, corpsecret: secret }).toString();
+  const tokenResponse = await fetch(tokenUrl, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!tokenResponse.ok) return false;
+  const token = (await tokenResponse.json()) as { errcode?: number; access_token?: string } | null;
+  if (token?.errcode !== 0 || !token.access_token) return false;
+
+  const sendUrl = new URL('/cgi-bin/message/send', base);
+  sendUrl.searchParams.set('access_token', token.access_token);
+  const content = message
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('\n', '<br/>');
+
+  return post(
+    sendUrl.href,
+    {
+      touser,
+      agentid: agentId,
+      msgtype: 'mpnews',
+      mpnews: {
+        articles: [
+          {
+            title,
+            thumb_media_id: thumbMediaId,
+            author: 'Waline Comment',
+            content_source_url: link,
+            content,
+            digest: message,
+          },
+        ],
+      },
+    },
+    async (response) => {
+      const result = (await response.json()) as { errcode?: number } | null;
+
+      return result?.errcode === 0;
+    },
+  );
+};
+
 const notifyChannels = (
   bindings: WalineWorkerBindings,
   comment: Parameters<Notification['send']>[0],
@@ -168,6 +229,16 @@ const notifyChannels = (
     channels.push(sendQmsg(bindings, bindings.QMSG_KEY, message));
   }
 
+  if (bindings.QYWX_AM) {
+    channels.push(
+      sendWeCom(bindings, bindings.QYWX_AM, {
+        title: `[${siteName}] New comment`,
+        message,
+        link,
+      }).catch(() => false),
+    );
+  }
+
   return Promise.all(channels);
 };
 
@@ -182,7 +253,8 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
     !bindings.PUSH_PLUS_KEY &&
     !bindings.LARK_WEBHOOK &&
     !bindings.SC_KEY &&
-    !bindings.QMSG_KEY
+    !bindings.QMSG_KEY &&
+    !bindings.QYWX_AM
   ) {
     return undefined;
   }
