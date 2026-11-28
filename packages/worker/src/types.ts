@@ -59,6 +59,12 @@ export interface WalineWorkerBindings {
   MAIL_TEMPLATE?: string;
   MAIL_SUBJECT_ADMIN?: string;
   MAIL_TEMPLATE_ADMIN?: string;
+  QQ_TEMPLATE?: string;
+  TG_TEMPLATE?: string;
+  WX_TEMPLATE?: string;
+  SC_TEMPLATE?: string;
+  DISCORD_TEMPLATE?: string;
+  LARK_TEMPLATE?: string;
   DISCORD_WEBHOOK?: string;
   TG_BOT_TOKEN?: string;
   TG_CHAT_ID?: string;

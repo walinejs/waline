@@ -182,4 +182,19 @@ describe('edge comment notifications', () => {
       transport.mockRestore();
     }
   });
+
+  it('renders a push template using comment, parent and site fields', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response());
+    try {
+      await createMailService({
+        DISCORD_WEBHOOK: discord,
+        DISCORD_TEMPLATE: '{{self.nick}} replied to {{parent.nick}} on {{site.name}}',
+        SITE_NAME: 'Example',
+      })?.send(comment, { nick: 'Parent' });
+
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('Guest replied to Parent on Example');
+    } finally {
+      transport.mockRestore();
+    }
+  });
 });

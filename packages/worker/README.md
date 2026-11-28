@@ -171,3 +171,8 @@ and `MAIL_SUBJECT_ADMIN` and `MAIL_TEMPLATE_ADMIN` for the site author.
 Templates substitute scalar properties such as `{{self.nick}}`,
 `{{parent.nick}}`, and `{{site.postUrl}}`. Substitutions in HTML are escaped,
 including expressions with the legacy `safe` suffix.
+
+Push channels support `QQ_TEMPLATE`, `TG_TEMPLATE`, `WX_TEMPLATE`,
+`SC_TEMPLATE`, `DISCORD_TEMPLATE`, and `LARK_TEMPLATE` with the same field
+substitution syntax. Telegram sends the rendered template as plain text.
+PushPlus uses the site-author email subject and HTML template when configured.

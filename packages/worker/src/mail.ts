@@ -143,104 +143,8 @@ const sendWeCom = async (
   );
 };
 
-const notifyChannels = (
-  bindings: WalineWorkerBindings,
-  comment: Parameters<Notification['send']>[0],
-  body: string,
-): Promise<boolean[]> => {
-  const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
-  const siteName = bindings.SITE_NAME ?? 'Waline';
-  const channels: Promise<boolean>[] = [];
-  const path = comment.url ?? '';
-  const link =
-    bindings.SITE_URL && path.startsWith('/') && !path.startsWith('//')
-      ? `${bindings.SITE_URL.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
-      : '';
-  const message = `[${siteName}] ${body}${link ? `\n\n${link}` : ''}`;
-
-  if (discord) {
-    channels.push(
-      post(discord, {
-        content: message.slice(0, 2000),
-        allowed_mentions: { parse: [] },
-      }),
-    );
-  }
-  if (telegram && chatId) {
-    channels.push(
-      post(
-        `https://api.telegram.org/bot${encodeURIComponent(telegram).replace('%3A', ':')}/sendMessage`,
-        {
-          chat_id: chatId,
-          text: message.slice(0, 4096),
-        },
-      ),
-    );
-  }
-  if (bindings.PUSH_PLUS_KEY) {
-    channels.push(
-      post(
-        'https://www.pushplus.plus/send',
-        {
-          token: bindings.PUSH_PLUS_KEY,
-          title: `[${siteName}] New comment`,
-          content: message.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-          topic: bindings.PUSH_PLUS_TOPIC,
-          template: bindings.PUSH_PLUS_TEMPLATE,
-          channel: bindings.PUSH_PLUS_CHANNEL,
-          option: bindings.PUSH_PLUS_WEBHOOK,
-          callbackUrl: bindings.PUSH_PLUS_CALLBACKURL,
-        },
-        async (response) => {
-          const result = (await response.json()) as { code?: number } | null;
-
-          return result?.code === 200;
-        },
-      ),
-    );
-  }
-
-  if (bindings.LARK_WEBHOOK) {
-    channels.push(
-      sendLark(
-        bindings.LARK_WEBHOOK,
-        bindings.LARK_SECRET,
-        `[${siteName}] New comment`,
-        message,
-      ).catch(() => false),
-    );
-  }
-
-  if (bindings.SC_KEY) {
-    channels.push(
-      post(
-        `https://sctapi.ftqq.com/${encodeURIComponent(bindings.SC_KEY)}.send`,
-        { title: `[${siteName.replaceAll(/[\r\n]/gu, ' ')}] New comment`, desp: message },
-        async (response) => {
-          const result = (await response.json()) as { code?: number } | null;
-
-          return result?.code === 0;
-        },
-      ),
-    );
-  }
-
-  if (bindings.QMSG_KEY) {
-    channels.push(sendQmsg(bindings, bindings.QMSG_KEY, message));
-  }
-
-  if (bindings.QYWX_AM) {
-    channels.push(
-      sendWeCom(bindings, bindings.QYWX_AM, {
-        title: `[${siteName}] New comment`,
-        message,
-        link,
-      }).catch(() => false),
-    );
-  }
-
-  return Promise.all(channels);
-};
+const escapeHtml = (text: string): string =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const renderMailTemplate = (
   template: string,
@@ -267,6 +171,116 @@ const renderMailTemplate = (
 
 const commentContent = (comment: Parameters<Notification['send']>[0]): string =>
   typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
+
+const notifyChannels = (
+  bindings: WalineWorkerBindings,
+  comment: Parameters<Notification['send']>[0],
+  body: string,
+  parent?: Parameters<Notification['send']>[1],
+): Promise<boolean[]> => {
+  const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
+  const siteName = bindings.SITE_NAME ?? 'Waline';
+  const channels: Promise<boolean>[] = [];
+  const path = comment.url ?? '';
+  const link =
+    bindings.SITE_URL && path.startsWith('/') && !path.startsWith('//')
+      ? `${bindings.SITE_URL.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
+      : '';
+  const message = `[${siteName}] ${body}${link ? `\n\n${link}` : ''}`;
+
+  const data = {
+    self: { ...comment, comment: commentContent(comment) },
+    parent,
+    site: { name: siteName, url: bindings.SITE_URL, postUrl: link },
+  };
+  const render = (template: string | undefined, fallback: string, html = false): string =>
+    template ? renderMailTemplate(template, data, html) : fallback;
+  const title = render(bindings.MAIL_SUBJECT_ADMIN, `[${siteName}] New comment`);
+
+  if (discord) {
+    channels.push(
+      post(discord, {
+        content: render(bindings.DISCORD_TEMPLATE, message).slice(0, 2000),
+        allowed_mentions: { parse: [] },
+      }),
+    );
+  }
+  if (telegram && chatId) {
+    channels.push(
+      post(
+        `https://api.telegram.org/bot${encodeURIComponent(telegram).replace('%3A', ':')}/sendMessage`,
+        {
+          chat_id: chatId,
+          text: render(bindings.TG_TEMPLATE, message).slice(0, 4096),
+        },
+      ),
+    );
+  }
+  if (bindings.PUSH_PLUS_KEY) {
+    const content = render(bindings.MAIL_TEMPLATE_ADMIN, escapeHtml(message), true);
+    channels.push(
+      post(
+        'https://www.pushplus.plus/send',
+        {
+          token: bindings.PUSH_PLUS_KEY,
+          title,
+          content,
+          topic: bindings.PUSH_PLUS_TOPIC,
+          template: bindings.PUSH_PLUS_TEMPLATE,
+          channel: bindings.PUSH_PLUS_CHANNEL,
+          option: bindings.PUSH_PLUS_WEBHOOK,
+          callbackUrl: bindings.PUSH_PLUS_CALLBACKURL,
+        },
+        async (response) => {
+          const result = (await response.json()) as { code?: number } | null;
+
+          return result?.code === 200;
+        },
+      ),
+    );
+  }
+
+  if (bindings.LARK_WEBHOOK) {
+    channels.push(
+      sendLark(
+        bindings.LARK_WEBHOOK,
+        bindings.LARK_SECRET,
+        title,
+        render(bindings.LARK_TEMPLATE, message),
+      ).catch(() => false),
+    );
+  }
+
+  if (bindings.SC_KEY) {
+    channels.push(
+      post(
+        `https://sctapi.ftqq.com/${encodeURIComponent(bindings.SC_KEY)}.send`,
+        { title: title.replaceAll(/[\r\n]/gu, ' '), desp: render(bindings.SC_TEMPLATE, message) },
+        async (response) => {
+          const result = (await response.json()) as { code?: number } | null;
+
+          return result?.code === 0;
+        },
+      ),
+    );
+  }
+
+  if (bindings.QMSG_KEY) {
+    channels.push(sendQmsg(bindings, bindings.QMSG_KEY, render(bindings.QQ_TEMPLATE, message)));
+  }
+
+  if (bindings.QYWX_AM) {
+    channels.push(
+      sendWeCom(bindings, bindings.QYWX_AM, {
+        title,
+        message: render(bindings.WX_TEMPLATE, message),
+        link,
+      }).catch(() => false),
+    );
+  }
+
+  return Promise.all(channels);
+};
 
 type SendMail = (to: string, subject: string, text: string, html?: string) => Promise<void>;
 
@@ -381,7 +395,7 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
 
       if (!disabled && !approved && comment.type !== 'administrator') {
         deliveries.push(
-          notifyChannels(bindings, comment, body).then((results) =>
+          notifyChannels(bindings, comment, body, parent).then((results) =>
             !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
               ? deliver(
                   bindings.AUTHOR_EMAIL,
