@@ -8,16 +8,30 @@ import { transform } from 'esbuild';
 
 import { verifyDemo } from '../smoke-flow.mjs';
 
-const entrypoint = new URL('.vercel/output/functions/api/waline.func/index.js', import.meta.url);
-const output = await readFile(entrypoint, 'utf8');
-const { code } = await transform(output, { format: 'iife', globalName: 'WalineEdge' });
+const output = new URL('.vercel/output/', import.meta.url);
+const config = JSON.parse(await readFile(new URL('config.json', output), 'utf8'));
+assert.equal(config.version, 3);
+
+const [{ src, dest }] = config.routes;
+const routePattern = new RegExp(src, 'u');
+const origin = 'https://waline.example';
+const functionPath = new URL(dest, origin).pathname.slice(1);
+const functionDir = new URL(`functions/${functionPath}.func/`, output);
+const metadata = JSON.parse(await readFile(new URL('.vc-config.json', functionDir), 'utf8'));
+assert.equal(metadata.runtime, 'edge');
+
+const source = await readFile(new URL(metadata.entrypoint, functionDir), 'utf8');
+const { code } = await transform(source, { format: 'iife', globalName: 'WalineEdge' });
 const database = new DatabaseSync(':memory:');
 const route = (path) => {
-  const url = new URL(path, 'https://waline.example');
-  url.searchParams.set('__waline_path', url.pathname.slice(1));
-  url.pathname = '/api/waline';
+  const url = new URL(path, origin);
+  assert.match(url.pathname, routePattern);
+  const target = new URL(url.pathname.replace(routePattern, dest), origin);
+  for (const [key, value] of url.searchParams) {
+    if (key !== '__waline_path') target.searchParams.append(key, value);
+  }
 
-  return url.href;
+  return target.href;
 };
 
 try {
