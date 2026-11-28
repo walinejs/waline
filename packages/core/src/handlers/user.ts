@@ -104,7 +104,7 @@ export const createUserHandler = (runtime: CoreRuntime) => {
         throw new WalineError('USER_EXIST', 400, 'USER_EXIST');
       }
 
-      const count = (await models.Users.count()) as number;
+      const count = models.Users.createAccount ? undefined : await models.Users.count();
       const data: Partial<WalineUser> = {
         ...Object.fromEntries(
           ['display_name', 'url', 'avatar']
@@ -115,9 +115,12 @@ export const createUserHandler = (runtime: CoreRuntime) => {
         password: await passwordService.hash(input.password),
         type: count === 0 ? 'administrator' : (config.normalUserType ?? 'guest'),
       };
-      const saved = existing.length
-        ? (await models.Users.update(data, { email }))[0]
-        : await models.Users.add(data);
+      const saved = models.Users.createAccount
+        ? await models.Users.createAccount(data, true)
+        : existing.length
+          ? (await models.Users.update(data, { email }))[0]
+          : await models.Users.add(data);
+      if (!saved) throw new WalineError('USER_EXIST', 400, 'USER_EXIST');
 
       if (
         saved.type.startsWith('verify:') &&

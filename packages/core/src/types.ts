@@ -125,7 +125,12 @@ export interface WalineModels {
       updatedAt: Date | string;
     }): Promise<number | undefined>;
   };
-  Users: WalineModel<WalineUser>;
+  Users: WalineModel<WalineUser> & {
+    createAccount?(
+      data: Partial<WalineUser>,
+      replacePending?: boolean,
+    ): Promise<WalineUser | undefined>;
+  };
   get?(name: string): WalineModel<Record<string, unknown>>;
 }
 

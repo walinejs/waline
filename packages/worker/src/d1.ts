@@ -257,6 +257,40 @@ const createCounterModel = (
     },
   });
 
+const createUserModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Users'] =>
+  Object.assign(new D1Model<WalineUser>(database, 'Users', prefix), {
+    async createAccount(data: Partial<WalineUser>, replacePending = false) {
+      const table = column(`${prefix}Users`);
+      const now = new Date().toISOString();
+      const entries = Object.entries({ ...data, createdAt: now, updatedAt: now }).filter(
+        ([key, value]) => key !== 'type' && value !== undefined,
+      );
+      const values: unknown[] = [];
+      const names = entries.map(([key]) => column(key));
+      const placeholders = entries.map(([, value]) => parameter(value, values));
+      const normalType = parameter(data.type ?? 'guest', values);
+      const updates = [...names.filter((name) => name !== '"createdAt"'), 'type']
+        .map((name) => `${name} = excluded.${name}`)
+        .join(', ');
+      const conflict = replacePending
+        ? `DO UPDATE SET ${updates} WHERE ${table}.type LIKE 'verify:%'`
+        : 'DO NOTHING';
+      const sql = `INSERT INTO ${table} (${names.join(', ')}, type)
+        VALUES (${placeholders.join(', ')},
+          CASE WHEN EXISTS (SELECT 1 FROM ${table}) THEN ${normalType} ELSE 'administrator' END)
+        ON CONFLICT(email) ${conflict} RETURNING *`;
+      const row = await database
+        .prepare(sql)
+        .bind(...values)
+        .first<Record<string, unknown>>();
+
+      return row ? mapRow<WalineUser>(row) : undefined;
+    },
+  });
+
 export interface CreateD1ModelsOptions {
   tablePrefix?: string;
 }
@@ -271,7 +305,7 @@ export const createD1Models = (
   return {
     Comment: createCommentModel(database, prefix),
     Counter: createCounterModel(database, prefix),
-    Users: new D1Model<WalineUser>(database, 'Users', prefix),
+    Users: createUserModel(database, prefix),
     get,
   };
 };

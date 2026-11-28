@@ -154,6 +154,21 @@ const verifyCommentUpdates = async (request, id, token) => {
   assert.equal(edited.data[0].like, 4);
 };
 
+const registerFirstUsers = async (request) => {
+  const credentials = ['demo', 'other'].map((name) => ({
+    email: `${name}@example.test`,
+    password: 'LocalDemoPassword',
+  }));
+  await Promise.all(credentials.map((data) => request('/api/user', { method: 'POST', data })));
+  const accounts = await Promise.all(
+    credentials.map((data) => request('/api/token', { method: 'POST', data })),
+  );
+  assert.deepEqual(accounts.map(({ type }) => type).toSorted(), ['administrator', 'guest']);
+  const admin = accounts.find(({ type }) => type === 'administrator');
+
+  return { token: admin.token, credentials: { email: admin.email, password: 'LocalDemoPassword' } };
+};
+
 export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   const request = async (path, { method = 'GET', data, token, raw = false } = {}) => {
     const response = await fetchDemo(path, {
@@ -171,12 +186,7 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
     return payload.data;
   };
   await verifyDemoPage(fetchDemo);
-  const credentials = { email: 'demo@example.test', password: 'LocalDemoPassword' };
-  await request('/api/user', {
-    method: 'POST',
-    data: { ...credentials, display_name: 'Demo' },
-  });
-  const { token } = await request('/api/token', { method: 'POST', data: credentials });
+  const { token, credentials } = await registerFirstUsers(request);
   const created = await request('/api/comment', {
     method: 'POST',
     token,
