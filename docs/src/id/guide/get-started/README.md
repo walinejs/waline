@@ -129,4 +129,4 @@ Berikut cara menambahkan Waline ke halaman web atau website Anda:
 
 Pengguna Waline yang antusias membuat tutorial video berikut. Jika petunjuk di atas kurang jelas, Anda dapat merujuk ke video berikut:
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />

@@ -129,4 +129,4 @@ Waline에 오신 것을 환영합니다. 몇 가지 간단한 단계만으로 �
 
 열정적인 Waline 사용자가 다음 동영상 튜토리얼을 제작했습니다. 위의 설명이 명확하지 않다면 동영상을 참고하세요:
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />

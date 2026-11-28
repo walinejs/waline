@@ -129,4 +129,4 @@ Waline へようこそ。わずか数ステップで、あなたのサイトに 
 
 熱心な Waline ユーザーが次の動画チュートリアルを作成しました。上記の手順が分かりにくい場合は、動画を参照してください：
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
