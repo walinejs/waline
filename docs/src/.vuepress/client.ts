@@ -1,4 +1,5 @@
 import { Fancybox } from '@fancyapps/ui/dist/fancybox/fancybox.js';
+import type { Component } from 'vue';
 import { h, onBeforeUnmount, onMounted, resolveComponent } from 'vue';
 import { Layout } from 'vuepress-theme-hope/client';
 import { defineClientConfig, useFrontmatter } from 'vuepress/client';
@@ -10,8 +11,7 @@ export { walineOptions } from './waline.js';
 
 export default defineClientConfig({
   enhance({ app }) {
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    const CommentService = app.component('CommentService')!;
+    const CommentService = app.component('CommentService') as unknown as Component;
 
     // delete
     // oxlint-disable-next-line no-underscore-dangle
