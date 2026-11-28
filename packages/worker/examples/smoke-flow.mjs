@@ -1,6 +1,14 @@
 /* oxlint-disable import/no-nodejs-modules -- Assertions run in the local test host. */
 import assert from 'node:assert/strict';
 
+const verifyReactions = async (request) => {
+  const increment = () =>
+    request('/api/article', { method: 'POST', data: { path: '/demo', type: 'reaction0' } });
+  assert.deepEqual(await increment(), [{ reaction0: 1 }]);
+  assert.deepEqual(await increment(), [{ reaction0: 2 }]);
+  assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 2 }]);
+};
+
 export const verifyDemo = async (fetchDemo) => {
   const request = async (path, { method = 'GET', data, token } = {}) => {
     const response = await fetchDemo(path, {
@@ -56,4 +64,26 @@ export const verifyDemo = async (fetchDemo) => {
   assert.equal(reply.pid, created.objectId);
   assert.equal(reply.user_id, created.user_id);
   assert.equal(reply.link, null);
+
+  await request(`/api/comment?id=${created.objectId}`, {
+    method: 'PUT',
+    token,
+    data: { comment: '*Edited demo comment*' },
+  });
+  await request(`/api/comment/${created.objectId}`, {
+    method: 'PUT',
+    token,
+    data: { like: true },
+  });
+  const edited = await request('/api/comment?path=/demo&sortBy=like_desc');
+  assert.match(edited.data[0].comment, /<em>Edited demo comment<\/em>/u);
+  assert.ok(edited.data[0].like >= 1);
+
+  await verifyReactions(request);
+
+  await request(`/api/comment/${created.objectId}`, { method: 'DELETE', token });
+  const afterDelete = await request('/api/comment?path=/demo');
+  assert.equal(afterDelete.count, 0);
+  const afterDeleteBackup = await request('/api/db', { token });
+  assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === imported.objectId));
 };
