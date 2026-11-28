@@ -129,4 +129,4 @@ Dưới đây là cách thêm Waline vào trang web của bạn:
 
 Một người dùng Waline nhiệt tình đã làm video hướng dẫn sau. Nếu các hướng dẫn ở trên chưa rõ, bạn có thể tham khảo video:
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />

@@ -298,8 +298,8 @@ export default hopeTheme(
         },
       },
 
-      components: {
-        components: ['BiliBili', 'VidStack'],
+      media: {
+        embeds: ['bilibili', 'youtube'],
       },
 
       docsearch: {
