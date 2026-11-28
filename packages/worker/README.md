@@ -31,8 +31,25 @@ comment creation, editing, liking and deletion, ranked reads, article reactions,
 and migration import and export in local Wrangler. It cleans up the server and
 database automatically.
 
-For deployment, replace the example D1 database ID with your own, apply the
-migrations remotely, and set `JWT_TOKEN` using Wrangler secrets.
+To deploy to a Cloudflare account, create a D1 database for the demo:
+
+```sh
+pnpm --filter @waline/worker exec wrangler d1 create waline-edge-demo
+```
+
+In `examples/cloudflare/wrangler.toml`, replace the example values for
+`database_name` and `database_id` with the database name and ID returned by
+Wrangler. Keep the Worker binding named `DB`. Then apply the migrations and
+deploy using the same configuration:
+
+```sh
+pnpm --filter @waline/worker exec wrangler d1 migrations apply DB --remote --config examples/cloudflare/wrangler.toml
+pnpm --filter @waline/worker exec wrangler secret put JWT_TOKEN --config examples/cloudflare/wrangler.toml
+pnpm --filter @waline/worker exec wrangler deploy --config examples/cloudflare/wrangler.toml
+```
+
+Use a strong signing secret when prompted. Open the deployment URL and register
+the first administrator before sharing the URL.
 
 ### Vercel Edge Functions
 
