@@ -69,6 +69,18 @@ The Edge runtime test uses SQLite with the bundled migrations behind a test-only
 D1 HTTP transport. It covers registration, login, and comment writes and reads
 without a Cloudflare account or token.
 
+### Check a deployed demo
+
+Run the read-only check against either deployment once its URL is reachable:
+
+```sh
+pnpm --filter @waline/worker demo:deployment:check https://your-demo.example
+```
+
+The check requests the comment and admin pages and reads ranked comments and
+article counters from the configured database. It creates no accounts or
+comments and can also run against a local Wrangler URL.
+
 ## Cloudflare Workers with D1
 
 ```ts

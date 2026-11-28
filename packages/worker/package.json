@@ -42,6 +42,7 @@
     "build": "tsdown",
     "clean": "rimraf dist",
     "demo:cloudflare:check": "node examples/cloudflare/smoke.mjs",
+    "demo:deployment:check": "node examples/check-deployment.mjs",
     "demo:vercel:build": "node examples/vercel/build.mjs",
     "demo:vercel:check": "node examples/vercel/smoke.mjs",
     "prepublishOnly": "pnpm run clean && pnpm run build",
