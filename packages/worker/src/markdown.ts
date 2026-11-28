@@ -6,10 +6,18 @@ import { sub } from '@mdit/plugin-sub';
 import { sup } from '@mdit/plugin-sup';
 import MarkdownIt from 'markdown-it/browser';
 import type { MarkdownItOptions } from 'markdown-it/browser';
+import prism from 'prismjs';
 
 import type { WalineWorkerBindings } from './types.js';
 
 const enabled = (value?: string): boolean => !['false', '0'].includes(value?.toLowerCase() ?? '');
+
+const highlight = (code: string, language: string): string => {
+  if (!Object.hasOwn(prism.languages, language)) return '';
+  const grammar = prism.languages[language];
+
+  return typeof grammar === 'object' ? prism.highlight(code, grammar, language) : '';
+};
 
 interface MarkdownService {
   render: (value: string) => string;
@@ -30,6 +38,7 @@ export const createMarkdownService = (bindings: WalineWorkerBindings): MarkdownS
     typographer: true,
     ...options,
     html: false,
+    highlight: enabled(bindings.MARKDOWN_HIGHLIGHT) ? highlight : undefined,
   });
 
   if (enabled(bindings.MARKDOWN_EMOJI)) parser.use(fullEmoji);

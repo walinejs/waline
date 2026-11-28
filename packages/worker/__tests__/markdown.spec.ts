@@ -11,4 +11,12 @@ describe('edge Markdown', () => {
 
     expect(markdown.render(String.raw`$\demo$`)).toContain('<mn>42</mn>');
   });
+
+  it('highlights JavaScript fences and supports disabling the highlighter', () => {
+    const code = '```js\nconst value = 42;\n```';
+    expect(createMarkdownService({}).render(code)).toContain('<span class="token keyword">const');
+    expect(createMarkdownService({ MARKDOWN_HIGHLIGHT: 'false' }).render(code)).not.toContain(
+      'token keyword',
+    );
+  });
 });
