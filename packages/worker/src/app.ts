@@ -1,4 +1,4 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/no-console, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-non-null-assertion, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/no-console, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
@@ -47,6 +47,9 @@ const queries = (context: Context): Record<string, string | string[]> => {
   return output;
 };
 
+const requestId = (context: Context): string | undefined =>
+  context.req.query('id') || context.req.param('id');
+
 const body = async (context: Context): Promise<Record<string, any>> => {
   if (!context.req.header('content-type')?.includes('application/json')) {
     const parsed = await context.req.parseBody({ all: true });
@@ -58,13 +61,13 @@ const body = async (context: Context): Promise<Record<string, any>> => {
 const success = (context: Context, data?: unknown, raw = false): Response =>
   raw ? context.json(data) : context.json(data === undefined ? { errno: 0 } : { errno: 0, data });
 
-const errorResponse = (context: Context, error: unknown): Response => {
+const errorResponse = (context: Context, error: unknown, action = false): Response => {
   if (error instanceof WalineError) {
     if (error.status === 401 || error.status === 403)
       return context.json({ errno: error.status, errmsg: error.code }, error.status);
     return context.json(
       { errno: 1001, errmsg: error.messageKey ?? error.code, data: error.details },
-      error.status as 400 | 500 | 501,
+      action ? 200 : (error.status as 400 | 500 | 501),
     );
   }
   console.error(error);
@@ -219,7 +222,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         } catch {
           /* ignore error observer failures */
         }
-        return errorResponse(context, error);
+        return errorResponse(context, error, true);
       }
     };
 
@@ -273,21 +276,21 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       ),
     );
     app.put(
-      `${prefix}/comment/:id`,
+      `${prefix}/comment/:id?`,
       wrap(
         run(async ({ core, context }, request) =>
           core.comment.update(
-            { objectId: request.req.param('id')!, data: await body(request) },
+            { objectId: requestId(request) ?? '', data: await body(request) },
             context,
           ),
         ),
       ),
     );
     app.delete(
-      `${prefix}/comment/:id`,
+      `${prefix}/comment/:id?`,
       wrap(
         run(({ core, context }, request) =>
-          core.comment.remove({ objectId: request.req.param('id')! }, context),
+          core.comment.remove({ objectId: requestId(request) ?? '' }, context),
         ),
       ),
     );
@@ -340,18 +343,15 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/user/:id?`,
       wrap(
         run(async ({ core, context }, request) =>
-          core.user.update(
-            { objectId: request.req.param('id') || undefined, data: await body(request) },
-            context,
-          ),
+          core.user.update({ objectId: requestId(request), data: await body(request) }, context),
         ),
       ),
     );
     app.delete(
-      `${prefix}/user/:id`,
+      `${prefix}/user/:id?`,
       wrap(
         run(({ core, context }, request) =>
-          core.user.remove({ objectId: request.req.param('id')! }, context),
+          core.user.remove({ objectId: requestId(request) ?? '' }, context),
         ),
       ),
     );

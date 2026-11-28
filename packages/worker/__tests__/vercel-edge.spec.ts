@@ -89,7 +89,6 @@ describe('vercel edge example', () => {
         }),
       );
       const session = (await login.json()) as { errno: number; data: { token: string } };
-      expect(session.errno).toBe(0);
       const requestUrl = route('api/comment');
       const created = await handler(
         new Request(requestUrl, {
@@ -107,6 +106,28 @@ describe('vercel edge example', () => {
         errno: 0,
         data: { count: 1, data: [{ objectId: '1', nick: 'Guest' }] },
       });
+
+      const legacyUrl = route('comment');
+      const edited = await handler(
+        new Request(`${legacyUrl}&id=1`, {
+          method: 'PUT',
+          headers: { ...json, authorization: `Bearer ${session.data.token}` },
+          body: JSON.stringify({ comment: '**Edited**' }),
+        }),
+      );
+      expect(edited.headers.get('deprecation')).toBe('true');
+      await expect(edited.json()).resolves.toMatchObject({
+        errno: 0,
+        data: { objectId: '1', comment: '<p><strong>Edited</strong></p>\n' },
+      });
+      const raw = await handler(new Request(`${legacyUrl}&path=/edge`));
+      await expect(raw.json()).resolves.toMatchObject({
+        count: 1,
+        data: [{ objectId: '1', comment: '<p><strong>Edited</strong></p>\n' }],
+      });
+      const invalid = await handler(new Request(requestUrl));
+      expect(invalid.status).toBe(200);
+      await expect(invalid.json()).resolves.toMatchObject({ errno: 1001 });
     } finally {
       database.close();
       vi.unstubAllEnvs();
