@@ -1,6 +1,6 @@
 {
   "name": "@waline/client",
-  "version": "3.16.2",
+  "version": "3.16.3",
   "description": "client for waline comment system",
   "keywords": [
     "blog",
