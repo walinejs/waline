@@ -18,12 +18,18 @@ The example uses a local D1 database by default. Apply the migrations and start
 the Worker from the repository root:
 
 ```sh
-pnpm dlx wrangler d1 migrations apply waline --local --config packages/worker/examples/cloudflare/wrangler.toml
-pnpm dlx wrangler dev --config packages/worker/examples/cloudflare/wrangler.toml --var JWT_TOKEN:local-demo-only-secret
+pnpm --filter @waline/worker exec wrangler d1 migrations apply waline --local --config examples/cloudflare/wrangler.toml
+pnpm --filter @waline/worker exec wrangler dev --config examples/cloudflare/wrangler.toml --var JWT_TOKEN:local-demo-only-secret
 ```
 
 Open `http://localhost:8787` to post comments or `http://localhost:8787/ui/`
 to manage them. The first registered account becomes an administrator.
+
+Run `pnpm --filter @waline/worker demo:cloudflare:check` to apply the migrations
+to a fresh temporary D1 database and verify registration, authentication,
+authenticated comment writes, and ranked reads in local Wrangler. It cleans up
+the server and database automatically.
+
 For deployment, replace the example D1 database ID with your own, apply the
 migrations remotely, and set `JWT_TOKEN` using Wrangler secrets.
 
