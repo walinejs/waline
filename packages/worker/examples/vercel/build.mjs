@@ -29,6 +29,7 @@ const limit = includeMathjax ? 2_000_000 : 1_000_000;
 if (bytes > limit) throw new Error(`Edge function gzip size ${bytes} exceeds ${limit} bytes`);
 
 await Promise.all([
+  writeFile(new URL('../waline-build.json', output), JSON.stringify({ mathjax: includeMathjax })),
   writeFile(new URL('.vc-config.json', app), JSON.stringify({ runtime: 'edge', entrypoint })),
   writeFile(
     new URL('config.json', output),

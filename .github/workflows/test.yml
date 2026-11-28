@@ -39,7 +39,7 @@ jobs:
           pnpm --filter @waline/worker demo:vercel:build
           pnpm --filter @waline/worker demo:vercel:check
           WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:build
-          WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:check
+          pnpm --filter @waline/worker demo:vercel:check
           pnpm --filter @waline/worker demo:cloudflare:check
           pnpm --filter @waline/worker exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/waline-worker" --config examples/cloudflare/wrangler.toml
 

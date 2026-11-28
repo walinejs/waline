@@ -74,7 +74,7 @@ test the larger artifact with:
 
 ```sh
 WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:build
-WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:check
+pnpm --filter @waline/worker demo:vercel:check
 ```
 
 Set `MARKDOWN_TEX=mathjax` in the deployment environment to use that renderer.
