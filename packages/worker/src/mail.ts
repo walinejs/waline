@@ -4,9 +4,64 @@ import type { WalineWorkerBindings } from './types.js';
 
 type Notification = NonNullable<WalineServices['notification']>;
 
+const post = async (url: string, payload: object): Promise<boolean> => {
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+const notifyChannels = (
+  bindings: WalineWorkerBindings,
+  comment: Parameters<Notification['send']>[0],
+  body: string,
+): Promise<boolean[]> => {
+  const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
+  const siteName = bindings.SITE_NAME ?? 'Waline';
+  const channels: Promise<boolean>[] = [];
+  const path = comment.url ?? '';
+  const link =
+    bindings.SITE_URL && path.startsWith('/') && !path.startsWith('//')
+      ? `${bindings.SITE_URL.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
+      : '';
+  const message = `[${siteName}] ${body}${link ? `\n\n${link}` : ''}`;
+
+  if (discord) {
+    channels.push(
+      post(discord, {
+        content: message.slice(0, 2000),
+        allowed_mentions: { parse: [] },
+      }),
+    );
+  }
+  if (telegram && chatId) {
+    channels.push(
+      post(
+        `https://api.telegram.org/bot${encodeURIComponent(telegram).replace('%3A', ':')}/sendMessage`,
+        {
+          chat_id: chatId,
+          text: message.slice(0, 4096),
+        },
+      ),
+    );
+  }
+  return Promise.all(channels);
+};
+
 export const createMailService = (bindings: WalineWorkerBindings): Notification | undefined => {
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
-  if (!apiKey || !sender) return undefined;
+  const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
+  const hasMail = Boolean(apiKey && sender);
+  if (!hasMail && !discord && !(telegram && chatId)) return undefined;
 
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const from = senderName ? `${senderName} <${sender}>` : sender;
@@ -23,22 +78,32 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
   };
 
   return {
-    async verification(account): Promise<void> {
-      if (!bindings.SERVER_URL) throw new Error('SERVER_URL is required for verification email');
+    verification: hasMail
+      ? async (account): Promise<void> => {
+          if (!bindings.SERVER_URL) {
+            throw new Error('SERVER_URL is required for verification email');
+          }
 
-      const url = new URL('/api/verification', bindings.SERVER_URL);
-      const [, code] = account.type.split(':');
-      url.searchParams.set('email', account.email);
-      url.searchParams.set('token', code);
-      await send(account.email, 'Confirm registration', `Confirm your registration: ${url.href}`);
-    },
-    async passwordReset(account, url): Promise<void> {
-      await send(
-        account.email,
-        'Reset password',
-        `Open your profile to change your password: ${url}`,
-      );
-    },
+          const url = new URL('/api/verification', bindings.SERVER_URL);
+          const [, code] = account.type.split(':');
+          url.searchParams.set('email', account.email);
+          url.searchParams.set('token', code);
+          await send(
+            account.email,
+            'Confirm registration',
+            `Confirm your registration: ${url.href}`,
+          );
+        }
+      : undefined,
+    passwordReset: hasMail
+      ? async (account, url): Promise<void> => {
+          await send(
+            account.email,
+            'Reset password',
+            `Open your profile to change your password: ${url}`,
+          );
+        }
+      : undefined,
     async send(comment, parent, approved): Promise<void> {
       const deliveries: Promise<void>[] = [];
       const disabled = Boolean(bindings.DISABLE_AUTHOR_NOTIFY);
@@ -52,11 +117,18 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
         typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
       const body = `Comment from ${comment.nick ?? 'Anonymous'}:\n\n${content}`;
 
-      if (!disabled && !approved && comment.type !== 'administrator' && bindings.AUTHOR_EMAIL) {
-        deliveries.push(send(bindings.AUTHOR_EMAIL, 'New comment', body));
+      if (!disabled && !approved && comment.type !== 'administrator') {
+        deliveries.push(
+          notifyChannels(bindings, comment, body).then((results) =>
+            !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
+              ? send(bindings.AUTHOR_EMAIL, 'New comment', body)
+              : undefined,
+          ),
+        );
       }
 
       if (
+        hasMail &&
         parentEmail &&
         !/@mail\.[a-z0-9-]+$/iu.test(parentEmail) &&
         !selfReply &&
