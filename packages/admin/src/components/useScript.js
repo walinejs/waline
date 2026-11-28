@@ -1,6 +1,6 @@
 // The hooks original author is @hupe1980 fork from https://github.com/hupe1980/react-script-hook/blob/master/src/use-script.tsx
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { isBrowser } from '../utils/isBrowser.js';
 
@@ -38,14 +38,14 @@ export default function useScript({ src, checkForExisting = false, ...attributes
   // Tracks if script is loaded so we can avoid duplicate script tags
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
-  useEffect(() => {
+  const loadScript = useEffectEvent((src) => {
     // Nothing to do on server, or if no src specified, or
     // if script is already loaded or "error" state.
     if (!isBrowser || !src || scriptLoaded || error) return;
 
     // Check again for existing <script> tags with this src
     // in case it's changed since mount.
-    status = scripts[src];
+    let status = scripts[src];
     if (!status && checkForExisting) {
       status = checkExisting(src);
     }
@@ -96,10 +96,9 @@ export default function useScript({ src, checkForExisting = false, ...attributes
       scriptEl.removeEventListener('load', handleLoad);
       scriptEl.removeEventListener('error', handleError);
     };
-    // we need to ignore the attributes as they're a new object per call, so we'd never skip an effect call
-    // eslint-disable-next-line react/rule-suppression
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src]);
+  });
+
+  useEffect(() => loadScript(src), [src]);
 
   return [loading, error];
 }
