@@ -6,14 +6,16 @@ type Notification = NonNullable<WalineServices['notification']>;
 
 const post = async (
   url: string,
-  payload: object,
+  payload: object | URLSearchParams,
   accepted?: (response: Response) => Promise<boolean>,
 ): Promise<boolean> => {
+  const form = payload instanceof URLSearchParams;
+
   try {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
+      body: form ? payload : JSON.stringify(payload),
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
@@ -57,6 +59,27 @@ const sendLark = async (
   const sign = btoa(String.fromCodePoint(...bytes));
 
   return post(url, { ...payload, timestamp, sign }, larkAccepted);
+};
+
+const sendQmsg = (
+  bindings: WalineWorkerBindings,
+  key: string,
+  message: string,
+): Promise<boolean> => {
+  const host = (bindings.QMSG_HOST?.trim() ? bindings.QMSG_HOST : 'https://qmsg.zendee.cn').replace(
+    /\/$/u,
+    '',
+  );
+  const legacy = Boolean(bindings.QMSG_HOST?.trim()) || Boolean(bindings.QQ_ID);
+  const endpoint = legacy ? 'send' : 'v3/send';
+  const body = new URLSearchParams({ msg: message.slice(0, 1800) });
+  if (bindings.QQ_ID) body.set('qq', bindings.QQ_ID);
+
+  return post(`${host}/${endpoint}/${encodeURIComponent(key)}`, body, async (response) => {
+    const result = (await response.json()) as { success?: boolean; code?: number } | null;
+
+    return result?.success ?? (legacy && result?.code === 200);
+  });
 };
 
 const notifyChannels = (
@@ -141,6 +164,10 @@ const notifyChannels = (
     );
   }
 
+  if (bindings.QMSG_KEY) {
+    channels.push(sendQmsg(bindings, bindings.QMSG_KEY, message));
+  }
+
   return Promise.all(channels);
 };
 
@@ -154,7 +181,8 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
     !(telegram && chatId) &&
     !bindings.PUSH_PLUS_KEY &&
     !bindings.LARK_WEBHOOK &&
-    !bindings.SC_KEY
+    !bindings.SC_KEY &&
+    !bindings.QMSG_KEY
   ) {
     return undefined;
   }

@@ -61,6 +61,9 @@ export interface WalineWorkerBindings {
   LARK_WEBHOOK?: string;
   LARK_SECRET?: string;
   SC_KEY?: string;
+  QMSG_KEY?: string;
+  QMSG_HOST?: string;
+  QQ_ID?: string;
   PUSH_PLUS_KEY?: string;
   PUSH_PLUS_TOPIC?: string;
   PUSH_PLUS_TEMPLATE?: string;

@@ -114,4 +114,28 @@ describe('edge comment notifications', () => {
       transport.mockRestore();
     }
   });
+
+  it('uses Qmsg v3 by default and preserves legacy gateway configuration', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ success: true }))
+      .mockResolvedValueOnce(Response.json({ code: 200 }));
+    try {
+      await createMailService({ QMSG_KEY: 'test-key' })?.send(comment);
+      await createMailService({
+        QMSG_KEY: 'test-key',
+        QMSG_HOST: 'https://qq.example.test/',
+        QQ_ID: '12345',
+      })?.send(comment);
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
+        'https://qmsg.zendee.cn/v3/send/test-key',
+        'https://qq.example.test/send/test-key',
+      ]);
+      expect(transport.mock.calls[1]?.[1]?.body).toStrictEqual(
+        new URLSearchParams({ msg: '[Waline] Comment from Guest:\n\nHello', qq: '12345' }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
 });
