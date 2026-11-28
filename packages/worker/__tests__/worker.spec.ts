@@ -190,6 +190,29 @@ describe('createWalineWorker', () => {
     }
   });
 
+  it('migrates a verified legacy password to bcrypt', async () => {
+    const storage = models();
+    await storage.Users.add({
+      email: 'legacy@example.test',
+      password: '$P$5abcdefghh0md4ZZfpJ2SDfga9G2.Y1',
+      type: 'guest',
+    });
+    const app = createWalineWorker({ models: storage });
+    const response = await app.request(
+      '/api/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'legacy@example.test', password: 'DemoLegacyPassword' }),
+      },
+      { JWT_TOKEN: 'test-only-jwt-secret' },
+    );
+
+    expect(response.status).toBe(200);
+    const [updated] = await storage.Users.select({ email: 'legacy@example.test' });
+    expect(updated.password).toMatch(/^\$2[aby]\$10\$/u);
+  });
+
   it('accepts bcrypt hashes created by @waline/vercel', async () => {
     const Comment = model<any>();
     const Counter = model<any>();

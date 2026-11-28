@@ -170,12 +170,15 @@ class D1Model<T extends object> implements WalineModel<T> {
         ([key, value]) => key !== 'objectId' && value !== undefined,
       );
       if (!entries.length) continue;
-      const statement = `UPDATE ${this.table} SET ${entries.map(([key]) => `${column(key)} = ?`).join(', ')} WHERE id = ? RETURNING *`;
+      const conditions: unknown[] = [];
+      const predicate = whereSql(where, conditions);
+      const statement = `UPDATE ${this.table} SET ${entries.map(([key]) => `${column(key)} = ?`).join(', ')} WHERE id = ? AND (${predicate}) RETURNING *`;
       const result = await this.database
         .prepare(statement)
         .bind(
           ...entries.map(([, value]) => normalize(value)),
           (row as { objectId: unknown }).objectId,
+          ...conditions,
         )
         .first<Record<string, unknown>>();
       if (result) updated.push(mapRow<T>(result));

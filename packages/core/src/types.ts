@@ -144,6 +144,7 @@ export interface WalineServices {
   password?: {
     hash(value: string): Promise<string>;
     verify(value: string, hash: string): Promise<boolean>;
+    upgrade?(value: string, hash: string): Promise<string | undefined>;
   };
   twoFactor?: {
     create(email?: string): Promise<{ secret: string; otpauth_url: string }>;

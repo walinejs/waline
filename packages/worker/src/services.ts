@@ -44,9 +44,9 @@ const phpassEncode = (input: number[]): string => {
   return output;
 };
 const verifyPhpass = (password: string, encoded: string): boolean => {
-  if (!encoded.startsWith('$P$') && !encoded.startsWith('$H$')) return false;
+  if (!/^\$[PH]\$[./0-9A-Za-z]{31}$/u.test(encoded)) return false;
   const countLog2 = phpassAlphabet.indexOf(encoded[3]);
-  if (countLog2 < 7 || countLog2 > 30) return false;
+  if (countLog2 < 7 || countLog2 > 20) return false;
   const salt = encoded.slice(4, 12);
   if (salt.length !== 8) return false;
   const passwordBytes = [...encoder.encode(password)];
@@ -54,7 +54,9 @@ const verifyPhpass = (password: string, encoded: string): boolean => {
   for (let count = 1 << countLog2; count > 0; count -= 1) {
     digest = md5([...digest, ...passwordBytes], { asBytes: true });
   }
-  return encoded.slice(0, 34) === `${encoded.slice(0, 12)}${phpassEncode(digest)}`;
+  const calculated = `${encoded.slice(0, 12)}${phpassEncode(digest)}`;
+
+  return timingSafeEqual(encoder.encode(encoded), encoder.encode(calculated));
 };
 const hmac = async (secret: string, value: string, hash: 'SHA-1' | 'SHA-256' = 'SHA-256') => {
   const key = await crypto.subtle.importKey(
@@ -96,11 +98,30 @@ const tokenService = (secret?: string): NonNullable<WalineServices['token']> => 
 
 const passwordService: NonNullable<WalineServices['password']> = {
   async hash(value) {
+    if (encoder.encode(value).length > 72) {
+      throw new RangeError('bcrypt passwords must not exceed 72 UTF-8 bytes');
+    }
+
     return bcrypt.hash(value, 10);
   },
+  async upgrade(value, encoded) {
+    return encoder.encode(value).length <= 72 && /^\$[PH]\$/u.test(encoded)
+      ? bcrypt.hash(value, 10)
+      : undefined;
+  },
   async verify(value, encoded) {
+    if (encoder.encode(value).length > 4096) return false;
     if (encoded.startsWith('$P$') || encoded.startsWith('$H$')) return verifyPhpass(value, encoded);
-    if (/^\$2[aby]\$/u.test(encoded)) return bcrypt.compare(value, encoded);
+    if (/^\$2[aby]\$/u.test(encoded)) {
+      const cost = Number(encoded.slice(4, 6));
+
+      return (
+        /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/u.test(encoded) &&
+        cost >= 4 &&
+        cost <= 16 &&
+        bcrypt.compare(value, encoded)
+      );
+    }
     const [, marker, iterations, salt, expected] = encoded.split('$');
     if (marker !== 'waline' || !iterations || !salt || !expected) return false;
     const key = await crypto.subtle.importKey(
