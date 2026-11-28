@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - .github/workflows/release-worker.yml
+      - scripts/publish-server.js
       - packages/core/**
       - packages/worker/**
 
@@ -31,5 +32,5 @@ jobs:
           local_version=$(node -p "require('./packages/worker/package.json').version")
           remote_version=$(pnpm view @waline/worker version 2>/dev/null || echo none)
           if [[ "$local_version" != "$remote_version" ]]; then
-            pnpm --dir packages/worker publish --access public --no-git-checks
+            node scripts/publish-server.js --worker
           fi
