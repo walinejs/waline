@@ -65,6 +65,43 @@ const models = (): WalineModels => {
 };
 
 describe('createWalineWorker', () => {
+  it('uses reCAPTCHA when the Turnstile secret is empty', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ success: true }));
+    try {
+      const app = createWalineWorker({ models: models() });
+      const response = await app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            url: '/captcha',
+            comment: 'Verified guest comment',
+            nick: 'Guest',
+            recaptchaV3: 'test-response',
+          }),
+        },
+        { TURNSTILE_SECRET: '', RECAPTCHA_V3_SECRET: 'recaptcha-secret', AKISMET_KEY: 'false' },
+      );
+      expect(await response.json()).toMatchObject({ errno: 0 });
+      expect(transport).toHaveBeenCalledWith(
+        'https://recaptcha.net/recaptcha/api/siteverify',
+        expect.objectContaining({
+          body: new URLSearchParams({
+            secret: 'recaptcha-secret',
+            response: 'test-response',
+            remoteip: '',
+          }),
+          redirect: 'error',
+        }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it('filters comments with the configured forbidden words', async () => {
     const app = createWalineWorker({ models: models() });
     const env = { FORBIDDEN_WORDS: 'blocked-word, other-word', AKISMET_KEY: 'false' };

@@ -223,21 +223,21 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
   captcha: {
     async verify(input, context) {
       const data = input as { turnstile?: string; recaptchaV3?: string } | undefined;
-      const turnstile =
-        typeof bindings.TURNSTILE_SECRET === 'string' ? bindings.TURNSTILE_SECRET : undefined;
-      const recaptcha =
-        typeof bindings.RECAPTCHA_V3_SECRET === 'string' ? bindings.RECAPTCHA_V3_SECRET : undefined;
-      if (!turnstile && !recaptcha) return true;
-      const secret = turnstile ?? recaptcha!;
+      const turnstile = Boolean(bindings.TURNSTILE_SECRET?.trim());
+      const secret = bindings[turnstile ? 'TURNSTILE_SECRET' : 'RECAPTCHA_V3_SECRET']?.trim();
+      if (!secret) return true;
       const response = data?.[turnstile ? 'turnstile' : 'recaptchaV3'];
       if (!response) return false;
       const body = new URLSearchParams({ secret, response, remoteip: context.ip ?? '' });
       const endpoint = turnstile
         ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
         : 'https://recaptcha.net/recaptcha/api/siteverify';
-      const result = (await fetch(endpoint, { method: 'POST', body }).then((item) =>
-        item.json(),
-      )) as { success?: boolean };
+      const result = (await fetch(endpoint, {
+        method: 'POST',
+        body,
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      }).then((item) => item.json())) as { success?: boolean };
       return result.success === true;
     },
   },
