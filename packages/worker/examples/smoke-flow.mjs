@@ -82,12 +82,32 @@ const verifyTwoFactor = async (request, token, credentials) => {
   assert.ok(login.token);
 };
 
-const verifyDeletion = async (request, { id, replyId, token }) => {
+const readFeed = async (fetchDemo, path) => {
+  const response = await fetchDemo(path);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type') ?? '', /application\/rss\+xml/u);
+
+  return response.text();
+};
+
+const verifyFeeds = async (fetchDemo, userId) => {
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?path=/demo');
+  assert.match(feed, /&lt;em&gt;Edited demo comment&lt;\/em&gt;/u);
+  assert.match(feed, /Imported reply/u);
+  const params = new URLSearchParams({ user_id: userId, count: '1' });
+  const replies = await readFeed(fetchDemo, `/comment/rss?${params}`);
+  assert.match(replies, /Imported reply/u);
+  assert.doesNotMatch(replies, /Edited demo comment/u);
+};
+
+const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
   await request(`/api/comment/${id}`, { method: 'DELETE', token });
   const afterDelete = await request('/api/comment?path=/demo');
   assert.equal(afterDelete.count, 0);
   const afterDeleteBackup = await request('/api/db', { token });
   assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === replyId));
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?path=/demo');
+  assert.doesNotMatch(feed, /<item>/u);
 };
 
 export const verifyDemo = async (fetchDemo) => {
@@ -175,6 +195,12 @@ export const verifyDemo = async (fetchDemo) => {
   await verifyReactions(request);
   await verifyCounterTypes(request);
 
-  await verifyDeletion(request, { id: created.objectId, replyId: imported.objectId, token });
+  await verifyFeeds(fetchDemo, created.user_id);
+  await verifyDeletion(request, {
+    id: created.objectId,
+    replyId: imported.objectId,
+    token,
+    fetchDemo,
+  });
   await verifyTwoFactor(request, token, credentials);
 };

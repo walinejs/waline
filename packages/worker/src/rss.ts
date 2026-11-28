@@ -76,7 +76,7 @@ export const renderFeed = async ({
         [displayNames.get(comment.user_id ?? ''), comment.nick].find(Boolean) ?? 'Anonymous';
       const itemTitle = `${author} commented${comment.url ? ` on ${comment.url}` : ''}`;
       const body = comment.comment || '';
-      const description = markdown ? await markdown.render(body) : escapeXml(body);
+      const description = markdown ? await markdown.render(body) : body;
 
       return `<item>
       <guid isPermaLink="false">${escapeXml(String(comment.objectId))}</guid>
