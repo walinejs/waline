@@ -148,8 +148,11 @@ export default (request: Request) => app.fetch(request, { JWT_TOKEN: process.env
 The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, Turnstile/reCAPTCHA and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking and `WEBHOOK` to send Waline events.
 Markdown renders with raw HTML disabled and supports `MARKDOWN_CONFIG`,
 `MARKDOWN_EMOJI`, `MARKDOWN_SUB`, `MARKDOWN_SUP`, and `MARKDOWN_TEX`.
-Use `MARKDOWN_TEX=false` to disable math rendering. Pass KaTeX options such as
-macros through `MARKDOWN_KATEX` as JSON. The edge renderer keeps KaTeX trust disabled.
+Use `MARKDOWN_TEX=false` to disable math rendering. The bundled edge renderer
+uses KaTeX for enabled math, including sites migrating from Node's default
+MathJax renderer. Put KaTeX-compatible macros and settings in
+`MARKDOWN_KATEX` as JSON. The edge renderer keeps KaTeX trust disabled.
+`MARKDOWN_MATHJAX` settings apply to the Node server.
 Code fences use Prism grammars for markup, CSS, JavaScript, TypeScript, Bash,
 C, C++, Java, JSON, Python, SQL, and YAML. Set `MARKDOWN_HIGHLIGHT=false` to disable syntax highlighting.
 
