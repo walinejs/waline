@@ -45,7 +45,7 @@ export default function useScript({ src, checkForExisting = false, ...attributes
 
     // Check again for existing <script> tags with this src
     // in case it's changed since mount.
-    status = scripts[src];
+    let status = scripts[src];
     if (!status && checkForExisting) {
       status = checkExisting(src);
     }
