@@ -92,6 +92,7 @@ export interface WalineWorkerBindings {
   MARKDOWN_SUB?: string;
   MARKDOWN_SUP?: string;
   MARKDOWN_TEX?: string;
+  MARKDOWN_KATEX?: string;
   MARKDOWN_CONFIG?: string;
   [key: string]: unknown;
 }
