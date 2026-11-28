@@ -41,3 +41,5 @@ dist/
 
 data/*
 .pnpm-store
+# Cloudflare local state
+.wrangler/

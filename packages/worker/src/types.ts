@@ -58,6 +58,12 @@ export interface WalineWorkerBindings {
   DISCORD_WEBHOOK?: string;
   TG_BOT_TOKEN?: string;
   TG_CHAT_ID?: string;
+  PUSH_PLUS_KEY?: string;
+  PUSH_PLUS_TOPIC?: string;
+  PUSH_PLUS_TEMPLATE?: string;
+  PUSH_PLUS_CHANNEL?: string;
+  PUSH_PLUS_WEBHOOK?: string;
+  PUSH_PLUS_CALLBACKURL?: string;
   SENDER_EMAIL?: string;
   SENDER_NAME?: string;
   AUTHOR_EMAIL?: string;

@@ -146,3 +146,8 @@ For site-author comment notifications, configure `DISCORD_WEBHOOK` or both
 `TG_BOT_TOKEN` and `TG_CHAT_ID`. Store the webhook URL and bot token as secrets.
 If no configured channel accepts the notification, the Worker uses the author
 email settings when available. Reply email uses the Resend settings independently.
+
+PushPlus uses `PUSH_PLUS_KEY` as a secret and also accepts `PUSH_PLUS_TOPIC`,
+`PUSH_PLUS_TEMPLATE`, `PUSH_PLUS_CHANNEL`, `PUSH_PLUS_WEBHOOK`, and
+`PUSH_PLUS_CALLBACKURL`. The author email fallback applies when the PushPlus
+API rejects the request.

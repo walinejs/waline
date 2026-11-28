@@ -4,7 +4,11 @@ import type { WalineWorkerBindings } from './types.js';
 
 type Notification = NonNullable<WalineServices['notification']>;
 
-const post = async (url: string, payload: object): Promise<boolean> => {
+const post = async (
+  url: string,
+  payload: object,
+  accepted?: (response: Response) => Promise<boolean>,
+): Promise<boolean> => {
   try {
     const response = await fetch(url, {
       method: 'POST',
@@ -14,7 +18,7 @@ const post = async (url: string, payload: object): Promise<boolean> => {
       signal: AbortSignal.timeout(5000),
     });
 
-    return response.ok;
+    return response.ok && (!accepted || (await accepted(response)));
   } catch {
     return false;
   }
@@ -54,6 +58,29 @@ const notifyChannels = (
       ),
     );
   }
+  if (bindings.PUSH_PLUS_KEY) {
+    channels.push(
+      post(
+        'https://www.pushplus.plus/send',
+        {
+          token: bindings.PUSH_PLUS_KEY,
+          title: `[${siteName}] New comment`,
+          content: message.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+          topic: bindings.PUSH_PLUS_TOPIC,
+          template: bindings.PUSH_PLUS_TEMPLATE,
+          channel: bindings.PUSH_PLUS_CHANNEL,
+          option: bindings.PUSH_PLUS_WEBHOOK,
+          callbackUrl: bindings.PUSH_PLUS_CALLBACKURL,
+        },
+        async (response) => {
+          const result = (await response.json()) as { code?: number } | null;
+
+          return result?.code === 200;
+        },
+      ),
+    );
+  }
+
   return Promise.all(channels);
 };
 
@@ -61,7 +88,9 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
   const hasMail = Boolean(apiKey && sender);
-  if (!hasMail && !discord && !(telegram && chatId)) return undefined;
+  if (!hasMail && !discord && !(telegram && chatId) && !bindings.PUSH_PLUS_KEY) {
+    return undefined;
+  }
 
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const from = senderName ? `${senderName} <${sender}>` : sender;
