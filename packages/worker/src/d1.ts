@@ -203,6 +203,41 @@ class D1Model<T extends object> implements WalineModel<T> {
   }
 }
 
+const createCounterModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Counter'] =>
+  Object.assign(new D1Model<WalineCounter>(database, 'Counter', prefix), {
+    async change({
+      path,
+      type,
+      action,
+      updatedAt,
+    }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
+      const table = column(`${prefix}Counter`);
+      const field = column(type);
+      const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
+      const statement =
+        action === 'inc'
+          ? database
+              .prepare(
+                `INSERT INTO ${table} (url, ${field}, createdAt, updatedAt) VALUES (?, 1, ?, ?)
+           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, updatedAt = excluded.updatedAt
+           RETURNING ${field} AS value`,
+              )
+              .bind(path, timestamp, timestamp)
+          : database
+              .prepare(
+                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, updatedAt = ?
+           WHERE url = ? RETURNING ${field} AS value`,
+              )
+              .bind(timestamp, path);
+      const row = await statement.first<{ value: number }>();
+
+      return row?.value;
+    },
+  });
+
 export interface CreateD1ModelsOptions {
   tablePrefix?: string;
 }
@@ -216,7 +251,7 @@ export const createD1Models = (
     new D1Model(database, name, prefix);
   return {
     Comment: new D1Model<WalineComment>(database, 'Comment', prefix),
-    Counter: new D1Model<WalineCounter>(database, 'Counter', prefix),
+    Counter: createCounterModel(database, prefix),
     Users: new D1Model<WalineUser>(database, 'Users', prefix),
     get,
   };

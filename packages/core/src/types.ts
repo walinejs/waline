@@ -115,7 +115,14 @@ export interface WalineContext {
 
 export interface WalineModels {
   Comment: WalineModel<WalineComment>;
-  Counter: WalineModel<WalineCounter>;
+  Counter: WalineModel<WalineCounter> & {
+    change?(input: {
+      path: string;
+      type: string;
+      action: 'inc' | 'desc';
+      updatedAt: Date | string;
+    }): Promise<number | undefined>;
+  };
   Users: WalineModel<WalineUser>;
   get?(name: string): WalineModel<Record<string, unknown>>;
 }

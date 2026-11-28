@@ -14,9 +14,15 @@ const verifyDemoPage = async (fetchDemo) => {
 const verifyReactions = async (request) => {
   const increment = () =>
     request('/api/article', { method: 'POST', data: { path: '/demo', type: 'reaction0' } });
-  assert.deepEqual(await increment(), [{ reaction0: 1 }]);
-  assert.deepEqual(await increment(), [{ reaction0: 2 }]);
-  assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 2 }]);
+  const results = await Promise.all(Array.from({ length: 4 }, increment));
+  assert.deepEqual(
+    results
+      .flat()
+      .map(({ reaction0 }) => reaction0)
+      .toSorted(),
+    [1, 2, 3, 4],
+  );
+  assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
 };
 
 const verifyDeletion = async (request, { id, replyId, token }) => {
