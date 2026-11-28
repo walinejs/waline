@@ -1,77 +1,53 @@
 ---
-title: Comment Format Support
+title: コメントで利用できる書式
 icon: format
 order: 2
 ---
 
-The supported Markdown syntax in comments is as follows.
+コメントで利用できる Markdown 記法は次のとおりです。
 
 <!-- more -->
 
-## Markdown Support
+## Markdown のサポート
 
-::: details Headings
+::: preview 見出し
 
 <!-- markdownlint-disable MD025 -->
 
-# Heading1
+# 見出し1
 
 <!-- markdownlint-enable MD025 -->
 
-## Heading2
+## 見出し2
 
-### Heading3
+### 見出し3
 
-#### Heading4
+#### 見出し4
 
-##### Heading5
+##### 見出し5
 
-###### Heading7
-
-```md
-# Heading1
-
-## Heading2
-
-### Heading3
-
-#### Heading4
-
-##### Heading5
-
-###### Heading7
-```
+###### 見出し7
 
 :::
 
-::: details Text
+::: preview テキスト
 
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-
-```md
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-```
+この文には **太字**、_斜体_、~~打ち消し線~~ のテキストが含まれています。
 
 :::
 
-::: details Paragraph
+::: preview 段落
 
-This is a paragraph.
+これは段落です。
 
-This is another paragraph.
-
-```md
-This is a paragraph.
-
-This is another paragraph.
-```
+これは別の段落です。
 
 :::
 
-::: details Line Break
+::: details 改行
 
-I would like to line break at  
-this point
+この位置で改行したい  
+この行が続きます
 
 ```md
 I would like to line break at  
@@ -80,129 +56,75 @@ this point
 
 :::
 
-::: details Blockquotes
+::: preview 引用
 
-> Blockquotes can also be nested...
+> 引用は入れ子にもできます...
 >
-> > ...by using greater-than signs right next to each other...
+> > ...引用記号を隣り合わせて使うことで...
 > >
-> > > ...or with spaces between arrows.
-
-```md
-> Blockquotes can also be nested...
->
-> > ...by using greater-than signs right next to each other...
-> >
-> > > ...or with spaces between arrows.
-```
+> > > ...または記号の間にスペースを入れて入れ子にできます。
 
 :::
 
-::: details Unordered List
+::: preview 箇条書き
 
-- Create a list by starting a line with `-`
-- Make sub-lists by indenting 2 spaces:
-  - Marker character change forces new list start:
+- `-` で行を始めるとリストを作成できます
+- 2 スペースのインデントでサブリストを作成できます:
+  - マーカー文字を変えると新しいリストが始まります:
     - Ac tristique libero volutpat at
     - Facilisis in pretium nisl aliquet
     - Nulla volutpat aliquam velit  
-      link break
+      改行
 
-      New paragraph
+      新しい段落
 
-- It’s easy!
-
-```md
-- Create a list by starting a line with `-`
-- Sub-lists are made by indenting 2 spaces:
-  - Marker character change forces new list start:
-    - Ac tristique libero volutpat at
-    - Facilisis in pretium nisl aliquet
-    - Nulla volutpat aliquam velit  
-      link break
-
-      New paragraph
-
-- Very easy!
-```
+- 簡単です！
 
 :::
 
-::: details Ordered List
+::: preview 番号付きリスト
 
 1. Lorem ipsum dolor sit amet
 1. Consectetur adipiscing elit  
-   line break  
-   line break again
+   改行  
+   もう一度改行
 1. Integer molestie lorem at massa
-
-```md
-1. Lorem ipsum dolor sit amet
-1. Consectetur adipiscing elit  
-   line break  
-   line break again
-1. Integer molestie lorem at massa
-```
 
 :::
 
-::: details HR
+::: preview 水平線
 
 ---
 
-```md
----
-```
+:::
+
+::: preview リンク
+
+[ホームページ](/)
 
 :::
 
-::: details Link
+::: preview 画像
 
-[HomePage](/)
-
-```md
-[HomePage](/)
-```
+![ロゴ](/logo.png)
 
 :::
 
-::: details Image
+::: preview 表
 
-![Logo](/logo.png)
-
-```md
-![Logo](/logo.png)
-```
-
-:::
-
-::: details Table
-
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-
-```md
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-```
+|           中央            |                     右 | 左                     |
+| :-----------------------: | ---------------------: | :--------------------- |
+| 中央揃えには `:-:` を使用 | 右揃えには `-:` を使用 | 左揃えには `:-` を使用 |
+|             b             |              aaaaaaaaa | aaaa                   |
+|             c             |                   aaaa | a                      |
 
 :::
 
-::: details Code
+::: preview コード
 
-Inline Code: `code`
+インラインコード: `code`
 
-```md
-Inline Code: `code`
-```
-
-Block code:
+ブロックコード:
 
 ```js
 var foo = function (bar) {
@@ -212,69 +134,48 @@ var foo = function (bar) {
 console.log(foo(5));
 ```
 
-````md
-Block code:
-
-```js
-var foo = function (bar) {
-  return bar++;
-};
-
-console.log(foo(5));
-```
-````
-
 :::
 
-## Superscript and Subscript
+## 上付き文字と下付き文字
 
-Use `^` and `~` to mark the superscript and subscript.
-
-::: details Demo
+`^` と `~` を使って上付き文字と下付き文字を表します。
 
 <!-- prettier-ignore-start -->
 
+::: preview デモ
+
 - 19^th^
 - H~2~O
 
-```md
-- 19^th^
-- H~2~O
-```
+:::
 
 <!-- prettier-ignore-end -->
 
-:::
+## 絵文字
 
-## Emojis
+ユーザーが設定した絵文字や組み込みの Weibo 絵文字に加えて、完全な絵文字ショートハンド（顔文字）にも対応しています。
 
-Besides user-configured or built-in Weibo emojis, we also support complete Emoji shorthand emoticons.
+<!-- prettier-ignore-start -->
 
-::: details Demo
+::: preview デモ
 
-Classic:
+クラシック:
 
 :wink: :cry: :laughing: :yum:
 
-```md
-:wink: :cry: :laughing: :yum:
-```
+ショートカット:
 
-Shortcuts:
-
-8-) :) :\* :( :-) :-( ;)
-
-```md
-8-) :) :\* :( :-) :-( ;)
-```
+8-) :) :* :( :-) :-( ;)
 
 :::
 
-## Code Block Highlight
+<!-- prettier-ignore-end -->
 
-We support highlighting in almost all languages.
+## コードブロックのハイライト
 
-::: details Demo
+ほぼすべての言語のシンタックスハイライトに対応しています。
+
+::: details デモ
 
 ```html
 <!doctype html>
@@ -339,33 +240,21 @@ footer p {
 
 :::
 
-## Mathematical formula
+## 数式
 
-You can use `$ ... $` to create inline formulas, or use `$$ ... $$` to create block-level formulas.
+`$ ... $` でインライン数式を、`$$ ... $$` でブロックレベルの数式を作成できます。
 
-:::
-::: details Demo
+::: preview デモ
 
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-
-```md
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-```
+オイラーの等式 $e^{i\pi}+1=0$ は $\mathbb{R}^2$ における美しい数式です。
 
 $$
 \frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
 = \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
 $$
 
-```md
-$$
-\frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
-= \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
-$$
-```
-
 :::
 
-## Embed HTML
+## HTML の埋め込み
 
-Feel free to add any HTML content unless triggering [the protection mechanism](../guide/features/safety.md#comment-security).
+[保護機構](../guide/features/safety.md#コメントのセキュリティ) が作動しない限り、任意の HTML コンテンツを自由に追加できます。

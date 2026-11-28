@@ -1,77 +1,53 @@
 ---
-title: Comment Format Support
+title: Поддерживаемое форматирование комментариев
 icon: format
 order: 2
 ---
 
-The supported Markdown syntax in comments is as follows.
+Поддерживаемый в комментариях синтаксис Markdown приведён ниже.
 
 <!-- more -->
 
-## Markdown Support
+## Поддержка Markdown
 
-::: details Headings
+::: preview Заголовки
 
 <!-- markdownlint-disable MD025 -->
 
-# Heading1
+# Заголовок1
 
 <!-- markdownlint-enable MD025 -->
 
-## Heading2
+## Заголовок2
 
-### Heading3
+### Заголовок3
 
-#### Heading4
+#### Заголовок4
 
-##### Heading5
+##### Заголовок5
 
-###### Heading7
-
-```md
-# Heading1
-
-## Heading2
-
-### Heading3
-
-#### Heading4
-
-##### Heading5
-
-###### Heading7
-```
+###### Заголовок7
 
 :::
 
-::: details Text
+::: preview Текст
 
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-
-```md
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-```
+В этом предложении есть **полужирный**、_курсивный_ и ~~зачёркнутый~~ текст.
 
 :::
 
-::: details Paragraph
+::: preview Абзац
 
-This is a paragraph.
+Это абзац.
 
-This is another paragraph.
-
-```md
-This is a paragraph.
-
-This is another paragraph.
-```
+Это другой абзац.
 
 :::
 
-::: details Line Break
+::: details Перенос строки
 
-I would like to line break at  
-this point
+Я хочу сделать перенос строки  
+в этом месте
 
 ```md
 I would like to line break at  
@@ -80,129 +56,75 @@ this point
 
 :::
 
-::: details Blockquotes
+::: preview Цитаты
 
-> Blockquotes can also be nested...
+> Цитаты тоже могут быть вложенными...
 >
-> > ...by using greater-than signs right next to each other...
+> > ...если ставить знаки «больше» вплотную друг к другу...
 > >
-> > > ...or with spaces between arrows.
-
-```md
-> Blockquotes can also be nested...
->
-> > ...by using greater-than signs right next to each other...
-> >
-> > > ...or with spaces between arrows.
-```
+> > > ...или с пробелами между стрелками.
 
 :::
 
-::: details Unordered List
+::: preview Неупорядоченный список
 
-- Create a list by starting a line with `-`
-- Make sub-lists by indenting 2 spaces:
-  - Marker character change forces new list start:
+- Создайте список, начав строку с `-`
+- Делайте подсписки с отступом в 2 пробела:
+  - Смена символа маркера начинает новый список:
     - Ac tristique libero volutpat at
     - Facilisis in pretium nisl aliquet
     - Nulla volutpat aliquam velit  
-      link break
+      перенос строки
 
-      New paragraph
+      Новый абзац
 
-- It’s easy!
-
-```md
-- Create a list by starting a line with `-`
-- Sub-lists are made by indenting 2 spaces:
-  - Marker character change forces new list start:
-    - Ac tristique libero volutpat at
-    - Facilisis in pretium nisl aliquet
-    - Nulla volutpat aliquam velit  
-      link break
-
-      New paragraph
-
-- Very easy!
-```
+- Это просто!
 
 :::
 
-::: details Ordered List
+::: preview Упорядоченный список
 
 1. Lorem ipsum dolor sit amet
 1. Consectetur adipiscing elit  
-   line break  
-   line break again
+   перенос строки  
+   перенос строки снова
 1. Integer molestie lorem at massa
-
-```md
-1. Lorem ipsum dolor sit amet
-1. Consectetur adipiscing elit  
-   line break  
-   line break again
-1. Integer molestie lorem at massa
-```
 
 :::
 
-::: details HR
+::: preview Горизонтальная линия
 
 ---
 
-```md
----
-```
+:::
+
+::: preview Ссылка
+
+[Главная страница](/)
 
 :::
 
-::: details Link
+::: preview Изображение
 
-[HomePage](/)
-
-```md
-[HomePage](/)
-```
+![Логотип](/logo.png)
 
 :::
 
-::: details Image
+::: preview Таблица
 
-![Logo](/logo.png)
-
-```md
-![Logo](/logo.png)
-```
-
-:::
-
-::: details Table
-
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-
-```md
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-```
+|                  по центру                   |                                            справа | слева                                            |
+| :------------------------------------------: | ------------------------------------------------: | :----------------------------------------------- |
+| Для выравнивания по центру используйте `:-:` | Для выравнивания по правому краю используйте `-:` | Для выравнивания по левому краю используйте `:-` |
+|                      b                       |                                         aaaaaaaaa | aaaa                                             |
+|                      c                       |                                              aaaa | a                                                |
 
 :::
 
-::: details Code
+::: preview Код
 
-Inline Code: `code`
+Встроенный код: `code`
 
-```md
-Inline Code: `code`
-```
-
-Block code:
+Блок кода:
 
 ```js
 var foo = function (bar) {
@@ -212,69 +134,48 @@ var foo = function (bar) {
 console.log(foo(5));
 ```
 
-````md
-Block code:
-
-```js
-var foo = function (bar) {
-  return bar++;
-};
-
-console.log(foo(5));
-```
-````
-
 :::
 
-## Superscript and Subscript
+## Верхние и нижние индексы
 
-Use `^` and `~` to mark the superscript and subscript.
-
-::: details Demo
+Используйте `^` и `~` для обозначения верхнего и нижнего индексов.
 
 <!-- prettier-ignore-start -->
 
+::: preview Демонстрация
+
 - 19^th^
 - H~2~O
 
-```md
-- 19^th^
-- H~2~O
-```
+:::
 
 <!-- prettier-ignore-end -->
 
-:::
+## Эмодзи
 
-## Emojis
+Помимо настроенных пользователем или встроенных эмодзи Weibo, поддерживаются и полные наборы сокращённых смайликов Emoji.
 
-Besides user-configured or built-in Weibo emojis, we also support complete Emoji shorthand emoticons.
+<!-- prettier-ignore-start -->
 
-::: details Demo
+::: preview Демонстрация
 
-Classic:
+Классические:
 
 :wink: :cry: :laughing: :yum:
 
-```md
-:wink: :cry: :laughing: :yum:
-```
+Сокращения:
 
-Shortcuts:
-
-8-) :) :\* :( :-) :-( ;)
-
-```md
-8-) :) :\* :( :-) :-( ;)
-```
+8-) :) :* :( :-) :-( ;)
 
 :::
 
-## Code Block Highlight
+<!-- prettier-ignore-end -->
 
-We support highlighting in almost all languages.
+## Подсветка блоков кода
 
-::: details Demo
+Поддерживается подсветка почти для всех языков.
+
+::: details Демонстрация
 
 ```html
 <!doctype html>
@@ -339,33 +240,21 @@ footer p {
 
 :::
 
-## Mathematical formula
+## Математические формулы
 
-You can use `$ ... $` to create inline formulas, or use `$$ ... $$` to create block-level formulas.
+С помощью `$ ... $` можно создавать встроенные формулы, а с помощью `$$ ... $$` — блочные.
 
-:::
-::: details Demo
+::: preview Демонстрация
 
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-
-```md
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-```
+Тождество Эйлера $e^{i\pi}+1=0$ — красивая формула в $\mathbb{R}^2$.
 
 $$
 \frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
 = \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
 $$
 
-```md
-$$
-\frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
-= \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
-$$
-```
-
 :::
 
-## Embed HTML
+## Встраивание HTML
 
-Feel free to add any HTML content unless triggering [the protection mechanism](../guide/features/safety.md#comment-security).
+Можно свободно добавлять любое HTML-содержимое, если только оно не активирует [механизм защиты](../guide/features/safety.md#безопасность-комментариев).

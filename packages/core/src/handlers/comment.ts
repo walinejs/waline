@@ -1,9 +1,23 @@
 import { badRequest, forbidden, unauthorized, WalineError } from '../error.js';
-import type { GroupedCount, WalineComment, WalineContext, Where } from '../types.js';
+import type { GroupedCount, WalineComment, WalineContext, WalineUser, Where } from '../types.js';
 import { currentUser, isAdmin, requireAdmin, requireUser } from '../utils/auth.js';
 import { createCommentFormatter } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
-import { levelFor, positiveInt, requiredString } from '../utils/validation.js';
+import {
+  levelFor,
+  positiveInt,
+  requiredString,
+  optionalString,
+  stringList,
+  requiredRecord,
+} from '../utils/validation.js';
+
+const optionalReplyId = (value: unknown, field: 'pid' | 'rid'): string | number | undefined => {
+  if (value === undefined || typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
+
+  return badRequest({ field, rule: 'stringOrPositiveInteger' });
+};
 
 export const createCommentHandler = (runtime: CoreRuntime) => {
   const { config, hook, logger, models, now, random, services } = runtime;
@@ -49,7 +63,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
           offset: Math.max((page - 1) * pageSize, 0),
           order: [
             { field: 'sticky', direction: 'desc', nulls: 'last' },
-            { field: sortField, direction },
+            { field: sortField === 'like' ? 'popularity' : sortField, direction, nulls: 'last' },
             { field: 'objectId', direction },
           ],
         }),
@@ -100,13 +114,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
               .map((child) => formatComment(child, ctx, users)),
           );
           item.children = formattedChildren;
-          const map = new Map<string, Record<string, unknown>>([
-            [item.objectId as string, item],
-            ...formattedChildren.map((child) => [child.objectId as string, child] as const),
+          const map = new Map([
+            [item.objectId, item],
+            ...formattedChildren.map((child) => [child.objectId, child] as const),
           ]);
 
           for (const child of formattedChildren) {
-            const parent = map.get(child.pid as string);
+            const parent = child.pid === undefined ? undefined : map.get(child.pid);
             if (parent) {
               child.reply_user = {
                 nick: parent.nick,
@@ -168,6 +182,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const pageSize = positiveInt(input.pageSize, 10, 100);
       const where: Where<WalineComment> = {};
 
+      optionalString(input.owner, 'owner');
+      optionalString(input.status, 'status');
+      optionalString(input.keyword, 'keyword');
       if (input.owner === 'mine') where.mail = current.email;
       if (input.status) {
         where.status = input.status === 'approved' ? ['NOT IN', ['waiting', 'spam']] : input.status;
@@ -196,7 +213,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async count(input: { url?: string | string[] }, ctx: WalineContext) {
-      const urls = Array.isArray(input.url) ? input.url : input.url ? [input.url] : [];
+      const urls = stringList(input.url, 'url');
       const where: Where<WalineComment> = urls.length ? { url: ['IN', urls] } : {};
       const current = currentUser(ctx);
 
@@ -237,6 +254,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     ) {
       const rawComment = requiredString(input.comment, 'comment');
       const url = requiredString(input.url, 'url');
+      for (const field of ['link', 'mail', 'nick', 'ua', 'at'] as const) {
+        if (input[field] !== undefined && typeof input[field] !== 'string') {
+          badRequest({ field, rule: 'string' });
+        }
+      }
+      const pid = optionalReplyId(input.pid, 'pid');
+      const rid = optionalReplyId(input.rid, 'rid');
       const current = currentUser(ctx);
 
       if (!current && config.forceLogin) unauthorized();
@@ -249,8 +273,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         link: input.link,
         mail: input.mail,
         nick: input.nick,
-        pid: input.pid,
-        rid: input.rid,
+        pid,
+        rid,
         ua: input.ua,
         url,
         ip: ctx.ip,
@@ -308,14 +332,29 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       const saved = await models.Comment.add(data);
-      let parent: WalineComment | undefined;
-      if (data.pid) [parent] = await models.Comment.select({ objectId: data.pid });
+      let parent: WalineComment | undefined, parentUser: WalineUser | undefined;
+      if (data.pid) {
+        [parent] = await models.Comment.select({ objectId: data.pid });
+        if (parent?.user_id) {
+          [parentUser] = await models.Users.select({ objectId: parent.user_id });
+        }
+      }
+
       await services.webhook?.emit('new_comment', {
         comment: { ...saved, rawComment },
         reply: parent,
       });
+
+      const cmtReturn = await formatComment(saved, ctx, current ? [current] : []);
+      const parentReturn = parent
+        ? await formatComment(parent, ctx, parentUser ? [parentUser] : [])
+        : undefined;
+
       if (data.status !== 'spam' && services.notification) {
-        await services.notification.send({ ...saved, rawComment }, parent);
+        await services.notification.send(
+          { ...cmtReturn, mail: saved.mail, rawComment },
+          parentReturn && parent ? { ...parentReturn, mail: parent.mail } : undefined,
+        );
       }
       await hook('postSave', saved, parent, ctx);
       logger.debug('Comment added', saved.objectId);
@@ -331,6 +370,15 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const id = requiredString(input.objectId, 'objectId');
+      requiredRecord(input.data, 'data');
+      if (input.data.comment !== undefined) requiredString(input.data.comment, 'comment');
+      if (
+        input.data.like !== undefined &&
+        typeof input.data.like !== 'boolean' &&
+        !(typeof input.data.like === 'number' && Number.isFinite(input.data.like))
+      ) {
+        badRequest({ field: 'like' });
+      }
       const [old] = await models.Comment.select({ objectId: id });
 
       if (!old) return;
@@ -338,15 +386,32 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         typeof input.data.like === 'boolean' && Object.keys(input.data).length === 1;
       const current = currentUser(ctx);
 
+      // Match public list visibility, including legacy comments without a status.
+      if (
+        isLikeOnly &&
+        ['waiting', 'spam'].includes(old.status ?? '') &&
+        !isAdmin(ctx) &&
+        (!current || old.user_id !== current.objectId)
+      ) {
+        forbidden();
+      }
+
       if (!isLikeOnly) {
         const user = current ?? requireUser(ctx);
         if (!isAdmin(ctx) && old.user_id !== user.objectId) forbidden();
       }
 
+      // Only copy the fields that were actually sent. A like-only request has no
+      // `comment`, and passing `comment: undefined` through to storage makes the
+      // returned row lose its text, so formatComment's markdown render throws.
       const data = (
         isAdmin(ctx)
           ? { ...input.data }
-          : { comment: input.data.comment, like: input.data.like as number }
+          : Object.fromEntries(
+              (['comment', 'like'] as const)
+                .filter((key) => input.data[key] !== undefined)
+                .map((key) => [key, input.data[key]]),
+            )
       ) as Partial<WalineComment>;
 
       if (typeof input.data.like === 'boolean') {

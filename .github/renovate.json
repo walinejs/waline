@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
+    "config:recommended",
     "config:js-lib",
     ":semanticPrefixChore",
     ":prHourlyLimitNone",
@@ -26,6 +27,18 @@
     {
       "matchPackageNames": ["vite"],
       "matchUpdateTypes": ["patch"]
+    },
+    {
+      "description": "Patch/minor devDependency updates are safe to merge automatically.",
+      "automerge": true,
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"]
+    },
+    {
+      "description": "Major devDependency updates need a human review.",
+      "automerge": false,
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["major"]
     }
   ],
   "lockFileMaintenance": {
@@ -38,5 +51,7 @@
         "matchPackageNames": ["!vuepress", "!@vuepress/{/,}**", "!vuepress-{/,}**", "*"]
       }
     ]
-  }
+  },
+  "minimumReleaseAge": "1 day",
+  "timezone": "Asia/Shanghai"
 }

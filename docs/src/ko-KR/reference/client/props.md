@@ -31,7 +31,7 @@ Waline 서버 주소 URL
 - 타입: `string`
 - 기본값: `navigator.language`
 - 상세:
-  - [가이드 → 다국어](../../guide/features/i18n.md#set-language)
+  - [가이드 → 다국어](../../guide/features/i18n.md#언어-설정)
 
 표시 언어.
 
@@ -42,15 +42,24 @@ Waline 서버 주소 URL
 - `'zh-TW'`
 - `'en'`
 - `'en-US'`
+- `'de'`
+- `'es'`
+- `'es-MX'`
+- `'fr'`
+- `'fr-FR'`
+- `'id'`
+- `'id-ID'`
+- `'it'`
+- `'it-IT'`
 - `'jp'`
 - `'jp-JP'`
+- `'ko'`
+- `'ko-KR'`
 - `'pt-BR'`
 - `'ru'`
 - `'ru-RU'`
-- `fr-FR`
-- `fr`
-- `'es'`
-- `'es-MX'`
+- `'vi'`
+- `'vi-VN'`
 
 ## locale
 
@@ -69,29 +78,17 @@ Waline 로케일 설정.
   type WalineEmojiPresets = `http://${string}` | `https://${string}`;
 
   interface WalineEmojiInfo {
-    /**
-     * Emoji name show on tab
-     */
+    /** Emoji name show on tab */
     name: string;
-    /**
-     * Current folder link
-     */
+    /** Current folder link */
     folder?: string;
-    /**
-     * Common prefix of Emoji icons
-     */
+    /** Common prefix of Emoji icons */
     prefix?: string;
-    /**
-     * Type of Emoji icons, will be regarded as file extension
-     */
+    /** Type of Emoji icons, will be regarded as file extension */
     type?: string;
-    /**
-     * Emoji icon show on tab
-     */
+    /** Emoji icon show on tab */
     icon: string;
-    /**
-     * Emoji image list
-     */
+    /** Emoji image list */
     items: string[];
   }
   ```
@@ -234,22 +231,20 @@ $\TeX$ 렌더러를 가져와 미리보기 기능을 제공할 수 있습니다.
 
   ```ts
   interface WalineSearchImageData extends Record<string, unknown> {
-    /**
-     * Image link
-     */
+    /** Image link */
     src: string;
 
     /**
      * Image title
      *
-     * @description Used for alt attribute of image
+     * Used for alt attribute of image
      */
     title?: string;
 
     /**
      * Image preview link
      *
-     * @description For better loading performance, we will use this thumbnail first in the list
+     * For better loading performance, we will use this thumbnail first in the list
      *
      * @default src
      */
@@ -259,9 +254,7 @@ $\TeX$ 렌더러를 가져와 미리보기 기능을 제공할 수 있습니다.
   type WalineSearchResult = WalineSearchImageData[];
 
   interface WalineSearchOptions {
-    /**
-     * Search action
-     */
+    /** Search action */
     search: (word: string) => Promise<WalineSearchResult>;
 
     /**
@@ -274,7 +267,8 @@ $\TeX$ 렌더러를 가져와 미리보기 기능을 제공할 수 있습니다.
     /**
      * Fetch more action
      *
-     * @description It will be triggered when the list scrolls to the bottom. If your search service supports paging, you should set this to achieve infinite scrolling
+     * It will be triggered when the list scrolls to the bottom. If your search service supports
+     * paging, you should set this to achieve infinite scrolling
      *
      * @default (word) => search(word)
      */

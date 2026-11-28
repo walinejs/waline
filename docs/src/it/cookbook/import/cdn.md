@@ -1,20 +1,20 @@
 ---
-title: Import Waline via CDN
+title: Importare Waline via CDN
 icon: import
 order: 1
 ---
 
-This cookbook is about importing Waline via CDN.
+Questo ricettario spiega come importare Waline via CDN.
 
 <!-- more -->
 
-For China Mainland users, we recommend using [unpkg](https://unpkg.com/@waline/client). For foreign users, we recommend using jsDelivr.
+Per gli utenti della Cina continentale consigliamo di usare [unpkg](https://unpkg.com/@waline/client). Per gli utenti esteri consigliamo jsDelivr.
 
-To make Waline SSR friendly, we split Waline's styles in V2 version. This means, you need to import Waline's CSS style file, and import Waline script file and call Waline.
+A partire dalla V3, gli stili di Waline sono forniti in un file CSS separato per mantenere il client compatibile con l'SSR. Questo significa che devi importare il file CSS di Waline, poi importare e chiamare il file di script di Waline.
 
-## Comment
+## Commenti
 
-Normally, you may want Waline to render a list of comments, you can import Waline as follows:
+Normalmente potresti voler che Waline mostri un elenco di commenti: in quel caso puoi importare Waline come segue:
 
 ```html
 <!-- style file -->
@@ -29,11 +29,11 @@ Normally, you may want Waline to render a list of comments, you can import Walin
 </script>
 ```
 
-## Pageviews and comments
+## Visualizzazioni e commenti
 
-Sometimes, you may want to display the number of page views and comments of the article on the home page or article list, but do not need to load the comment component, then you can import a Gzip < 1KB script file in the following ways:
+A volte potresti voler mostrare nella home page o nell'elenco degli articoli il numero di visualizzazioni e di commenti dell'articolo, senza però caricare il componente dei commenti: in questo caso puoi importare un file di script Gzip < 1KB nei modi seguenti:
 
-Pageviews:
+Visualizzazioni:
 
 ```html
 <script type="module">
@@ -45,7 +45,7 @@ Pageviews:
 </script>
 ```
 
-Comments count:
+Conteggio dei commenti:
 
 ```html
 <script type="module">
@@ -57,10 +57,10 @@ Comments count:
 </script>
 ```
 
-## More
+## Ulteriori informazioni
 
-::: info Specifies version
+::: info Specificare la versione
 
-You may have noticed that in the above cases, we have explicitly declared the `@v2` version after `@aline/client`. Your website is not working properly.
+Potresti aver notato che negli esempi precedenti abbiamo dichiarato esplicitamente la versione `@v3` dopo `@waline/client`. Questo è consigliato perché evita che il tuo sito si rompa quando viene pubblicata una nuova versione major del client Waline.
 
 :::

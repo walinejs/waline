@@ -9,7 +9,7 @@ Waline 通过 `UserList` 支持用户排行榜和读者墙的展示，方便在�
 
 ## 组件选项
 
-排行榜挂件或者读者墙挂件名为 `UserList`，包含三个选项:
+排行榜挂件或者读者墙挂件名为 `UserList`，包含六个选项:
 
 - `el` (可选的): 需要挂载的元素
 - `serverURL`: 服务器地址
@@ -30,7 +30,7 @@ Waline 通过 `UserList` 支持用户排行榜和读者墙的展示，方便在�
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client/dist/waline.mjs';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
 
   UserList({
     el: '#waline-users',
@@ -45,7 +45,7 @@ Waline 通过 `UserList` 支持用户排行榜和读者墙的展示，方便在�
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client/dist/waline.mjs';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
 
   UserList({
     el: '#waline-users',
@@ -65,7 +65,7 @@ Waline 通过 `UserList` 支持用户排行榜和读者墙的展示，方便在�
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client/dist/waline.mjs';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
 
   UserList({ serverURL: 'http://waline.vercel.app', count: 10 }).then(({ users }) => {
     document.getElementById('waline-users').innerHTML = users.map(

@@ -1,7 +1,7 @@
 # Waline Config File
 # For more information:
 # - https://waline.js.org
-# - https://waline.js.org/reference/component.html
+# - https://waline.js.org/reference/client/api.html
 waline:
   # New! Whether enable this plugin
   enable: false
@@ -30,12 +30,12 @@ waline:
 
   # Custom emoji
   # emoji:
-  #   - https://unpkg.com/@waline/emojis@1.1.0/weibo
-  #   - https://unpkg.com/@waline/emojis@1.1.0/alus
-  #   - https://unpkg.com/@waline/emojis@1.1.0/bilibili
-  #   - https://unpkg.com/@waline/emojis@1.1.0/qq
-  #   - https://unpkg.com/@waline/emojis@1.1.0/tieba
-  #   - https://unpkg.com/@waline/emojis@1.1.0/tw-emoji
+  #   - https://unpkg.com/@waline/emojis@1.4.0/weibo
+  #   - https://unpkg.com/@waline/emojis@1.4.0/alus
+  #   - https://unpkg.com/@waline/emojis@1.4.0/bilibili
+  #   - https://unpkg.com/@waline/emojis@1.4.0/qq
+  #   - https://unpkg.com/@waline/emojis@1.4.0/tieba
+  #   - https://unpkg.com/@waline/emojis@1.4.0/tw-emoji
 
   # Comment information, valid meta are nick, mail and link
   # meta:
@@ -58,3 +58,6 @@ waline:
 
   # comment per page
   # pageSize: 10
+
+  # Enable quick reaction. https://waline.js.org/guide/features/reaction.html
+  # reaction: false

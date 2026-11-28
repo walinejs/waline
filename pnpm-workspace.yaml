@@ -11,31 +11,36 @@ allowBuilds:
   unrs-resolver: true
 
 catalog:
+  marked: ^18.1.2
+  sass-embedded: 1.108.2
   typescript: ^7.0.2
-  vue: ^3.5.43
-  vite: 8.3.1
+  vue: ^3.5.44
+  vite: 8.4.0
 
-enableGlobalVirtualStore: true
+virtualStoreType: global
 
 minimumReleaseAgeExclude:
+  - '@mdit/*'
+  - '@mr-hope/*'
   - '@oxfmt/*'
   - '@oxlint/*'
   - '@oxlint-tsgolint/*'
-  - '@mdit/*'
   - '@vercel/*'
   - '@vitest/*'
   - '@vue/*'
   - '@vuepress/*'
-  - oxc-config-hope
-  - oxfmt
-  - oxlint
-  - oxlint-tsgolint
-  - tsdown
-  - vercel
-  - vitest
-  - vue
-  - vuepress-*
-  - stylelint-config-hope
+  - '@waline/*'
+  - 'oxc-config-hope'
+  - 'oxfmt'
+  - 'oxlint'
+  - 'oxlint-tsgolint'
+  - 'stylelint-config-hope'
+  - 'tsdown'
+  - 'vercel'
+  - 'vitest'
+  - 'vue'
+  - 'vuepress'
+  - 'vuepress-*'
 
 minimumReleaseAgeExcludePrune: true
 
@@ -43,9 +48,10 @@ overrides:
   # FIXME: vulnerable
   '@cloudbase/database>lodash.unset': ^4.18.0
   # FIXME: vulnerable
-  '@cloudbase/node-sdk>axios': 1.18.0
+  '@cloudbase/node-sdk>axios': 1.21.1
   # FIXME: https://github.com/next-theme/utils/issues/42
   '@next-theme/utils>js-yaml': ^5.0.0
+  '@vercel/backends>rolldown': ^1.0.0
   '@waline/api': workspace:*
   '@waline/client': workspace:*
   '@xmldom/xmldom': ^0.9.10
@@ -64,3 +70,4 @@ packageExtensions:
 trustPolicy: no-downgrade
 
 trustPolicyIgnoreAfter: 720
+trustPolicyExcludePrune: true

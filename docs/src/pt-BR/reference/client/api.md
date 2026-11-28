@@ -1,103 +1,99 @@
 ---
-title: Client API
+title: API do Cliente
 icon: config
 ---
 
-## Client API
+## API do Cliente
 
-Waline provides three APIs:
+O Waline fornece três APIs:
 
-- `init`: Initialize Waline
+- `init`: inicializa o Waline
 
-- `commentCount`: Count comments
+- `commentCount`: conta os comentários
 
-- `pageviewCount`: Count pageviews
+- `pageviewCount`: conta as visualizações de página
 
-As well as:
+Além disso:
 
-- `RecentComment`: Waline recent comments widget
+- `RecentComment`: widget de comentários recentes do Waline
 
-- `UserList`: User List
+- `UserList`: lista de usuários
 
-- `version`: Waline client version
+- `version`: versão do cliente Waline
 
 ## init
 
-The `init` API accepts a `WalineInitOptions` options and returns a `WalineInstance`.
+A API `init` aceita as opções `WalineInitOptions` e retorna uma `WalineInstance`.
 
-Type:
+Tipo:
 
 ```ts
 const init: (options: WalineInitOptions) => WalineInstance;
 ```
 
-Return:
+Retorno:
 
 ```ts
 interface WalineInstance {
   /**
    * Element where Waline is mounted
    *
-   * @description when initialized with `el: null`, it will be `null`
+   * When initialized with `el: null`, it will be `null`
    */
   el: HTMLElement | null;
 
   /**
    * Update Waline instance
    *
-   * @description when not setting `path` option, it will be reset to `window.location.pathname`
+   * When not setting `path` option, it will be reset to `window.location.pathname`
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
-  /**
-   * Unmount and destroy Waline instance
-   */
+  /** Unmount and destroy Waline instance */
   destroy: () => void;
 }
 ```
 
-The initialization options accept all [Waline Component Props](props.md), in addition, the following options are added.
+As opções de inicialização aceitam todas as [Props do Componente Waline](props.md) e, além disso, adicionam as seguintes opções.
 
 ### el
 
-- Type: `string | HTMLElement | null`
-- Default: `'#waline'`
+- Tipo: `string | HTMLElement | null`
+- Padrão: `'#waline'`
 
-The DOM element to be mounted on initialization. It must be a valid **CSS selector string** or HTMLElement Object.
+O elemento DOM no qual o Waline será montado na inicialização. Deve ser uma **string de seletor CSS** válida ou um objeto HTMLElement.
 
-If you only want the counter below, set this option to `null`.
+Se você quiser apenas o contador abaixo, defina esta opção como `null`.
 
 ### comment
 
-- Type: `boolean | string`
-- Default: `false`
+- Tipo: `boolean | string`
+- Padrão: `false`
 
-Article comment count counter, when filled in a string, it will be used as a CSS selector.
+Contador do número de comentários do artigo. Quando preenchido com uma string, ela será usada como seletor CSS.
 
 ### pageview
 
-- Type: `boolean | string`
-- Default: `false`
+- Tipo: `boolean | string`
+- Padrão: `false`
 
-Pageview counter. When filled in a string, it will be used as a CSS selector.
+Contador de visualizações de página. Quando preenchido com uma string, ela será usada como seletor CSS.
 
 ## commentCount
 
-The `commentCount` function receives the `WalineCommentCountOptions` option and updates the number of article comments on the page, and returns a function `WalineAbort` that can cancel the current operation.
+A função `commentCount` recebe a opção `WalineCommentCountOptions` e atualiza o número de comentários do artigo na página, retornando uma função `WalineAbort` que pode cancelar a operação atual.
 
-Type:
+Tipo:
 
 ```ts
 const commentCount: (options: WalineCommentCountOptions) => WalineAbort;
 ```
 
-Options:
+Opções:
 
 ```ts
 interface WalineCommentCountOptions {
-  /**
-   * Waline server url
-   */
+  /** Waline server url */
   serverURL: string;
 
   /**
@@ -116,7 +112,7 @@ interface WalineCommentCountOptions {
 }
 ```
 
-Returns:
+Retorna:
 
 ```ts
 type WalineAbort = (reason?: any) => void;
@@ -124,21 +120,19 @@ type WalineAbort = (reason?: any) => void;
 
 ## pageviewCount
 
-The `pageviewCount` function receives the `WalinePageviewCountOptions` option and updates the number of article comments on the page, and returns a function `WalineAbort` that can cancel the current operation.
+A função `pageviewCount` recebe a opção `WalinePageviewCountOptions`, atualiza a contagem de visualizações da página e retorna uma função `WalineAbort` que pode cancelar a operação atual.
 
-Type:
+Tipo:
 
 ```ts
 const pageviewCount: (options: WalinePageviewCountOptions) => WalineAbort;
 ```
 
-Options:
+Opções:
 
 ```ts
 interface WalinePageviewCountOptions {
-  /**
-   * Waline server url
-   */
+  /** Waline server url */
   serverURL: string;
 
   /**
@@ -164,7 +158,7 @@ interface WalinePageviewCountOptions {
 }
 ```
 
-Returns:
+Retorna:
 
 ```ts
 type WalineAbort = (reason?: any) => void;
@@ -174,84 +168,68 @@ type WalineAbort = (reason?: any) => void;
 
 ### RecentComments
 
-`RecentComments` is a widget displaying recent comments.
+`RecentComments` é um widget que exibe os comentários recentes.
 
-Type:
+Tipo:
 
 ```ts
 const RecentComments: (options: WalineRecentCommentsOptions) => Promise<WalineRecentCommentsResult>;
 ```
 
-Options:
+Opções:
 
 ```ts
 interface WalineRecentCommentsOptions {
-  /**
-   * Waline serverURL
-   */
+  /** Waline serverURL */
   serverURL: string;
 
-  /**
-   * fetch number of latest comments
-   */
+  /** Fetch number of latest comments */
   count: number;
 
-  /**
-   * Element to be mounted
-   */
+  /** Element to be mounted */
   el?: string | HTMLElement;
 }
 ```
 
-Returns:
+Retorna:
 
 ```ts
 interface WalineRecentCommentsResult {
-  /**
-   * Comment Data
-   */
-  comments: WalineComment[];
+  /** Comment Data */
+  comments: RecentCommentData[];
 
-  /**
-   * Umount widget
-   */
+  /** Umount widget */
   destroy: () => void;
 }
 ```
 
 ### UserList
 
-`UserList` is a widget that displays user interaction leader boards or comment walls.
+`UserList` é um widget que exibe o ranking de interações dos usuários ou o mural de comentários.
 
-Type:
+Tipo:
 
 ```ts
 const RecentComments: (options: WalineRecentCommentsOptions) => Promise<WalineRecentCommentsResult>;
 ```
 
-Options:
+Opções:
 
 ```ts
 interface WalineUserListOptions {
-  /**
-   * Waline serverURL
-   */
+  /** Waline serverURL */
   serverURL: string;
 
-  /**
-   * fetch number of user list
-   */
+  /** Fetch number of user list */
   count: number;
 
-  /**
-   * Element to be mounted
-   */
+  /** Element to be mounted */
   el?: string | HTMLElement;
 
   /**
    * Language of error message
    *
-   * @default 'zh-CN'
+   * @default navigator.language
    */
   lang?: string;
 
@@ -262,25 +240,19 @@ interface WalineUserListOptions {
    */
   locale?: WalineLocale;
 
-  /**
-   * list mode or avatar wall mode
-   */
-  mode: 'list' | 'wall';
+  /** List mode or avatar wall mode */
+  mode?: 'list' | 'wall';
 }
 ```
 
-Returns:
+Retorna:
 
 ```ts
 interface WalineUserListResult {
-  /**
-   * User Data
-   */
+  /** User Data */
   users: WalineUser[];
 
-  /**
-   * Umount widget
-   */
+  /** Umount widget */
   destroy: () => void;
 }
 ```

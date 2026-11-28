@@ -38,20 +38,18 @@ interface WalineInstance {
   /**
    * Waline 被挂载到的元素
    *
-   * @description 当通过 `el: null` 初始化，值为 `null`
+   * 当通过 `el: null` 初始化，值为 `null`
    */
   el: HTMLElement | null;
 
   /**
    * 更新 Waline 实例
    *
-   * @description 只要不设置`path` 选项，更新时它就会被重置为 `windows.location.pathname`
+   * 只要不设置`path` 选项，更新时它就会被重置为 `windows.location.pathname`
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
-  /**
-   * 取消挂载并摧毁 Waline 实例
-   */
+  /** 取消挂载并摧毁 Waline 实例 */
   destroy: () => void;
 }
 ```
@@ -95,9 +93,7 @@ const commentCount: (options: WalineCommentCountOptions) => WalineAbort;
 
 ```ts
 interface WalineCommentCountOptions {
-  /**
-   * Waline 服务端地址
-   */
+  /** Waline 服务端地址 */
   serverURL: string;
 
   /**
@@ -124,7 +120,7 @@ type WalineAbort = (reason?: any) => void;
 
 ## pageviewCount
 
-`pageviewCount` 函数接收 `WalinePageviewCountOptions` 选项，并负责更新页面上的文章评论数，同时返回一个可以取消当前操作的函数 `WalineAbort`。
+`pageviewCount` 函数接收 `WalinePageviewCountOptions` 选项，并负责更新页面上的浏览量，同时返回一个可以取消当前操作的函数 `WalineAbort`。
 
 类型:
 
@@ -136,13 +132,11 @@ const pageviewCount: (options: WalinePageviewCountOptions) => WalineAbort;
 
 ```ts
 interface WalinePageviewCountOptions {
-  /**
-   * Waline 服务端地址
-   */
+  /** Waline 服务端地址 */
   serverURL: string;
 
   /**
-   * 评论数 CSS 选择器
+   * 浏览量 CSS 选择器
    *
    * @default '.waline-pageview-count'
    */
@@ -186,19 +180,13 @@ const RecentComments: (options: WalineRecentCommentsOptions) => Promise<WalineRe
 
 ```ts
 interface WalineRecentCommentsOptions {
-  /**
-   * Waline 服务端地址
-   */
+  /** Waline 服务端地址 */
   serverURL: string;
 
-  /**
-   * 获取最新评论的数量
-   */
+  /** 获取最新评论的数量 */
   count: number;
 
-  /**
-   * 需要挂载的元素
-   */
+  /** 需要挂载的元素 */
   el?: string | HTMLElement;
 }
 ```
@@ -207,14 +195,10 @@ interface WalineRecentCommentsOptions {
 
 ```ts
 interface WalineRecentCommentsResult {
-  /**
-   * 评论数据
-   */
-  comments: WalineComment[];
+  /** 评论数据 */
+  comments: RecentCommentData[];
 
-  /**
-   * 取消挂载挂件
-   */
+  /** 取消挂载挂件 */
   destroy: () => void;
 }
 ```
@@ -233,41 +217,35 @@ const UserList: (options: WalineUserListOptions) => Promise<WalineUserListResult
 
 ```ts
 interface WalineUserListOptions {
-  /**
-   * Waline 服务端地址
-   */
+  /** Waline 服务端地址 */
   serverURL: string;
 
-  /**
-   * 获取用户列表的数量
-   */
+  /** 获取用户列表的数量 */
   count: number;
 
-  /**
-   * 需要挂载的元素
-   */
+  /** 需要挂载的元素 */
   el?: string | HTMLElement;
 
   /**
    * 错误提示消息所使用的语言
    *
-   * @default 'zh-CN'
+   * @default navigator.language
    */
   lang?: string;
 
   /**
    * 自定义 waline 语言显示
    *
-   * @see [自定义语言](https://waline.js.org/client/i18n.html)
+   * @see [自定义语言](https://waline.js.org/guide/features/i18n.html)
    */
   locale?: WalineLocale;
 
   /**
    * 列表模式还是头像墙模式
    *
-   * list mode or avatar wall mode
+   * List mode or avatar wall mode
    */
-  mode: 'list' | 'wall';
+  mode?: 'list' | 'wall';
 }
 ```
 
@@ -275,14 +253,10 @@ interface WalineUserListOptions {
 
 ```ts
 interface WalineUserListResult {
-  /**
-   * 用户数据
-   */
+  /** 用户数据 */
   users: WalineUser[];
 
-  /**
-   * 取消挂载挂件
-   */
+  /** 取消挂载挂件 */
   destroy: () => void;
 }
 ```

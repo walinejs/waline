@@ -40,7 +40,7 @@ MONGO_OPT_SSL=true
 
 ## MySQL
 
-Using MySQL to store data is also a good choice. Besides our own MySQL service, we can also use [FreeDB)(https://freedb.tech), which provides 25M of database support for free, or [PlanetScale](https://planetscale.com) which only support paid plan now.
+Using MySQL to store data is also a good choice. Besides our own MySQL service, we can also use [FreeDB](https://freedb.tech), which provides 25 MB of database storage for free, or [PlanetScale](https://planetscale.com), which currently only supports paid plans.
 
 If you want to use MySQL as storage, you need to import [waline.sql](https://github.com/walinejs/waline/blob/main/assets/waline.sql) first to create table and table structure, then set these environment variables in project.
 
@@ -92,16 +92,16 @@ Download [waline.sqlite](https://github.com/walinejs/waline/blob/main/assets/wal
 | `PG_USER`            | ✅       |           | PostgreSQL server username          |
 | `PG_PASSWORD`        | ✅       |           | PostgreSQL server password          |
 | `PG_HOST`            |          | 127.0.0.1 | PostgreSQL server address           |
-| `PG_PORT`            |          | 3211      | PostgreSQL server port              |
+| `PG_PORT`            |          | 5432      | PostgreSQL server port              |
 | `PG_PREFIX`          |          | `wl_`     | PostgreSQL table prefix             |
 | `PG_SSL`             |          | `false`   | set to `true` to use SSL connection |
 | `POSTGRES_DATABASE`  |          |           | alias for `PG_DB`                   |
 | `POSTGRES_USER`      |          |           | alias for `PG_USER`                 |
 | `POSTGRES_PASSWORD`  |          |           | alias for `PG_PASSWORD`             |
 | `POSTGRES_HOST`      |          | 127.0.0.1 | alias for `PG_HOST`                 |
-| `POSTGRES_PORT`      |          | 3211      | alias for `PG_PORT`                 |
+| `POSTGRES_PORT`      |          | 5432      | alias for `PG_PORT`                 |
 | `POSTGRES_PREFIX`    |          | `wl_`     | alias for `PG_PREFIX`               |
-| `POSTGRES_SSL`       |          | `false`   | alias for `POSTGRES_SSL`            |
+| `POSTGRES_SSL`       |          | `false`   | alias for `PG_SSL`                  |
 
 ## GitHub
 

@@ -2,6 +2,7 @@ const cloudbase = require('@cloudbase/node-sdk');
 
 const Base = require('./base.js');
 const { normalizeOrder } = require('./order.js');
+const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 const { TCB_ENV, TCB_ID, TCB_KEY } = process.env;
 const app = cloudbase.init({
@@ -131,12 +132,57 @@ module.exports = class extends Base {
   }
 
   async _select(where, { desc, field, limit, offset, order } = {}) {
-    let instance = await this.collection(this.tableName);
-
-    instance = this.where(instance, where);
+    const collection = await this.collection(this.tableName);
     const normalizedOrder = normalizeOrder(order, desc, (orderField) =>
       orderField === 'objectId' ? '_id' : orderField,
     );
+
+    if (isPopularityOrder(normalizedOrder)) {
+      const sameThread = $.and([$.eq(['$rid', '$$root']), $.eq(['$url', '$$url'])]);
+      const replyScore = $.add([1, $.ifNull(['$like', 0])]);
+      const repliesScore = $.arrayElemAt([`$${REPLIES}.score`, 0]);
+      let pipeline = this.where(collection.aggregate(), where, 'match');
+      pipeline = pipeline
+        .lookup({
+          from: this.tableName,
+          let: { root: '$_id', url: '$url' },
+          pipeline: $.pipeline()
+            .match({ status: _.nin(['waiting', 'spam']) })
+            .match(_.expr(sameThread))
+            .group({ _id: null, score: $.sum(replyScore) })
+            .done(),
+          as: REPLIES,
+        })
+        .addFields({
+          [POPULARITY]: $.add([$.ifNull(['$like', 0]), $.ifNull([repliesScore, 0])]),
+        })
+        .sort(
+          Object.fromEntries(
+            normalizedOrder.map(({ field, direction }) => [
+              field === 'popularity' ? POPULARITY : field,
+              direction === 'desc' ? -1 : 1,
+            ]),
+          ),
+        );
+
+      if (offset) pipeline = pipeline.skip(offset);
+      if (limit) pipeline = pipeline.limit(limit);
+      pipeline = pipeline.project(
+        field
+          ? Object.fromEntries(
+              ['_id', ...field].map((key) => [key === 'objectId' ? '_id' : key, 1]),
+            )
+          : { [POPULARITY]: 0, [REPLIES]: 0 },
+      );
+      const { data } = await pipeline.end();
+
+      return data.map(({ _id, ...cmt }) => ({
+        ...withoutPopularity(cmt),
+        objectId: _id.toString(),
+      }));
+    }
+
+    let instance = this.where(collection, where);
 
     for (const { field: orderField, direction } of normalizedOrder) {
       instance = instance.orderBy(orderField, direction);
@@ -205,10 +251,8 @@ module.exports = class extends Base {
     group.forEach((f) => {
       _id[f] = `$${f}`;
     });
-    instance = instance.aggregate();
-    this.where(instance, where, 'match');
-    instance = instance.group({ _id, count: $.sum(1) });
-    const { data } = await instance.end();
+    const pipeline = this.where(instance.aggregate(), where, 'match');
+    const { data } = await pipeline.group({ _id, count: $.sum(1) }).end();
 
     return data.map(({ _id, count }) => ({ ..._id, count }));
   }

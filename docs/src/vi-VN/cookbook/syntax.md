@@ -1,77 +1,53 @@
 ---
-title: Comment Format Support
+title: Hỗ trợ định dạng bình luận
 icon: format
 order: 2
 ---
 
-The supported Markdown syntax in comments is as follows.
+Các cú pháp Markdown được hỗ trợ trong bình luận như sau.
 
 <!-- more -->
 
-## Markdown Support
+## Hỗ trợ Markdown
 
-::: details Headings
+::: preview Tiêu đề
 
 <!-- markdownlint-disable MD025 -->
 
-# Heading1
+# Tiêu đề 1
 
 <!-- markdownlint-enable MD025 -->
 
-## Heading2
+## Tiêu đề 2
 
-### Heading3
+### Tiêu đề 3
 
-#### Heading4
+#### Tiêu đề 4
 
-##### Heading5
+##### Tiêu đề 5
 
-###### Heading7
-
-```md
-# Heading1
-
-## Heading2
-
-### Heading3
-
-#### Heading4
-
-##### Heading5
-
-###### Heading7
-```
+###### Tiêu đề 7
 
 :::
 
-::: details Text
+::: preview Văn bản
 
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-
-```md
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-```
+Câu này có văn bản **in đậm**、_in nghiêng_ và ~~gạch bỏ~~.
 
 :::
 
-::: details Paragraph
+::: preview Đoạn văn
 
-This is a paragraph.
+Đây là một đoạn văn.
 
-This is another paragraph.
-
-```md
-This is a paragraph.
-
-This is another paragraph.
-```
+Đây là một đoạn văn khác.
 
 :::
 
-::: details Line Break
+::: details Ngắt dòng
 
-I would like to line break at  
-this point
+Tôi muốn ngắt dòng tại  
+điểm này
 
 ```md
 I would like to line break at  
@@ -80,129 +56,75 @@ this point
 
 :::
 
-::: details Blockquotes
+::: preview Trích dẫn
 
-> Blockquotes can also be nested...
+> Trích dẫn cũng có thể lồng nhau...
 >
-> > ...by using greater-than signs right next to each other...
+> > ...bằng cách đặt các dấu lớn hơn ngay cạnh nhau...
 > >
-> > > ...or with spaces between arrows.
-
-```md
-> Blockquotes can also be nested...
->
-> > ...by using greater-than signs right next to each other...
-> >
-> > > ...or with spaces between arrows.
-```
+> > > ...hoặc có dấu cách giữa các dấu mũi tên.
 
 :::
 
-::: details Unordered List
+::: preview Danh sách không có thứ tự
 
-- Create a list by starting a line with `-`
-- Make sub-lists by indenting 2 spaces:
-  - Marker character change forces new list start:
+- Tạo danh sách bằng cách bắt đầu dòng với `-`
+- Tạo danh sách con bằng cách thụt lề 2 dấu cách:
+  - Việc đổi ký tự đánh dấu sẽ buộc bắt đầu danh sách mới:
     - Ac tristique libero volutpat at
     - Facilisis in pretium nisl aliquet
     - Nulla volutpat aliquam velit  
-      link break
+      ngắt dòng
 
-      New paragraph
+      Đoạn văn mới
 
-- It’s easy!
-
-```md
-- Create a list by starting a line with `-`
-- Sub-lists are made by indenting 2 spaces:
-  - Marker character change forces new list start:
-    - Ac tristique libero volutpat at
-    - Facilisis in pretium nisl aliquet
-    - Nulla volutpat aliquam velit  
-      link break
-
-      New paragraph
-
-- Very easy!
-```
+- Thật đơn giản!
 
 :::
 
-::: details Ordered List
+::: preview Danh sách có thứ tự
 
 1. Lorem ipsum dolor sit amet
 1. Consectetur adipiscing elit  
-   line break  
-   line break again
+   ngắt dòng  
+   ngắt dòng lần nữa
 1. Integer molestie lorem at massa
-
-```md
-1. Lorem ipsum dolor sit amet
-1. Consectetur adipiscing elit  
-   line break  
-   line break again
-1. Integer molestie lorem at massa
-```
 
 :::
 
-::: details HR
+::: preview Đường kẻ ngang
 
 ---
 
-```md
----
-```
+:::
+
+::: preview Liên kết
+
+[Trang chủ](/)
 
 :::
 
-::: details Link
-
-[HomePage](/)
-
-```md
-[HomePage](/)
-```
-
-:::
-
-::: details Image
+::: preview Hình ảnh
 
 ![Logo](/logo.png)
 
-```md
-![Logo](/logo.png)
-```
+:::
+
+::: preview Bảng
+
+|      căn giữa       |           căn phải | căn trái           |
+| :-----------------: | -----------------: | :----------------- |
+| Căn giữa dùng `:-:` | Căn phải dùng `-:` | Căn trái dùng `:-` |
+|          b          |          aaaaaaaaa | aaaa               |
+|          c          |               aaaa | a                  |
 
 :::
 
-::: details Table
+::: preview Mã
 
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
+Mã nội dòng: `code`
 
-```md
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-```
-
-:::
-
-::: details Code
-
-Inline Code: `code`
-
-```md
-Inline Code: `code`
-```
-
-Block code:
+Khối mã:
 
 ```js
 var foo = function (bar) {
@@ -212,69 +134,48 @@ var foo = function (bar) {
 console.log(foo(5));
 ```
 
-````md
-Block code:
-
-```js
-var foo = function (bar) {
-  return bar++;
-};
-
-console.log(foo(5));
-```
-````
-
 :::
 
-## Superscript and Subscript
+## Chỉ số trên và chỉ số dưới
 
-Use `^` and `~` to mark the superscript and subscript.
-
-::: details Demo
+Dùng `^` và `~` để đánh dấu chỉ số trên và chỉ số dưới.
 
 <!-- prettier-ignore-start -->
 
+::: preview Bản demo
+
 - 19^th^
 - H~2~O
 
-```md
-- 19^th^
-- H~2~O
-```
+:::
 
 <!-- prettier-ignore-end -->
 
-:::
+## Emoji
 
-## Emojis
+Ngoài emoji Weibo do người dùng tự cấu hình hoặc emoji có sẵn, chúng tôi còn hỗ trợ đầy đủ các biểu tượng cảm xúc viết tắt dạng Emoji.
 
-Besides user-configured or built-in Weibo emojis, we also support complete Emoji shorthand emoticons.
+<!-- prettier-ignore-start -->
 
-::: details Demo
+::: preview Bản demo
 
-Classic:
+Cổ điển:
 
 :wink: :cry: :laughing: :yum:
 
-```md
-:wink: :cry: :laughing: :yum:
-```
+Viết tắt:
 
-Shortcuts:
-
-8-) :) :\* :( :-) :-( ;)
-
-```md
-8-) :) :\* :( :-) :-( ;)
-```
+8-) :) :* :( :-) :-( ;)
 
 :::
 
-## Code Block Highlight
+<!-- prettier-ignore-end -->
 
-We support highlighting in almost all languages.
+## Tô sáng khối mã
 
-::: details Demo
+Chúng tôi hỗ trợ tô sáng gần như mọi ngôn ngữ.
+
+::: details Bản demo
 
 ```html
 <!doctype html>
@@ -339,33 +240,21 @@ footer p {
 
 :::
 
-## Mathematical formula
+## Công thức toán học
 
-You can use `$ ... $` to create inline formulas, or use `$$ ... $$` to create block-level formulas.
+Bạn có thể dùng `$ ... $` để tạo công thức nội dòng, hoặc dùng `$$ ... $$` để tạo công thức cấp khối.
 
-:::
-::: details Demo
+::: preview Bản demo
 
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-
-```md
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-```
+Đồng nhất thức Euler $e^{i\pi}+1=0$ là một công thức đẹp trong $\mathbb{R}^2$.
 
 $$
 \frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
 = \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
 $$
 
-```md
-$$
-\frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
-= \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
-$$
-```
-
 :::
 
-## Embed HTML
+## Nhúng HTML
 
-Feel free to add any HTML content unless triggering [the protection mechanism](../guide/features/safety.md#comment-security).
+Bạn có thể thoải mái thêm bất kỳ nội dung HTML nào, miễn là không kích hoạt [cơ chế bảo vệ](../guide/features/safety.md#bao-mat-binh-luan).

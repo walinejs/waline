@@ -6,27 +6,51 @@ This directory is a brief example of a [Waline](https://waline.js.org/) app that
 
 Deploy your own Waline project with Vercel.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/import/project?template=https://github.com/walinejs/waline/tree/main/example)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwalinejs%2Fwaline%2Ftree%2Fmain%2Fexample)
 
 ### How We Created This Example
 
 ```js
-//index.js
-const Waline = require('@waline/vercel');
-module.exports = Waline();
+//index.cjs
+const Application = require('@waline/vercel');
+
+module.exports = Application({
+  plugins: [],
+  async postSave(comment) {
+    // do what ever you want after comment saved
+  },
+});
 
 //vercel.json
 {
+  "name": "comment",
+  "github": {
+    "silent": true
+  },
+  "env": {
+    "NODE_OPTIONS": "--experimental-require-module"
+  },
   "builds": [
     {
-      "src": "index.js",
-      "use": "@vercel/node"
+      "src": "robots.txt",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "index.cjs",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "node_modules/@mathjax/mathjax-newcm-font/**/*",
+          "node_modules/mhchemparser/**/*",
+          "node_modules/ip2region/data/**"
+        ]
+      }
     }
   ],
-  "routes": [
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "dest": "index.js"
+      "source": "/((?!robots\\.txt$).*)",
+      "destination": "index.cjs"
     }
   ]
 }

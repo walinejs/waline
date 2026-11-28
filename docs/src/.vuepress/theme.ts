@@ -30,6 +30,7 @@ import {
   zhSidebarConfig,
   zhTWSidebarConfig,
 } from './sidebar.js';
+import { walineOptions } from './waline.js';
 
 export default hopeTheme(
   {
@@ -166,6 +167,7 @@ export default hopeTheme(
       math: {
         type: 'mathjax',
       },
+      preview: true,
       sub: true,
       sup: true,
       tasklist: true,
@@ -174,6 +176,7 @@ export default hopeTheme(
     plugins: {
       comment: {
         provider: 'Waline',
+        ...walineOptions,
         locales: {
           '/': {
             admin: '可爱的管理员',
@@ -295,8 +298,8 @@ export default hopeTheme(
         },
       },
 
-      components: {
-        components: ['BiliBili', 'VidStack'],
+      media: {
+        embeds: ['bilibili', 'youtube'],
       },
 
       docsearch: {

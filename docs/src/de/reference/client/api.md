@@ -38,20 +38,18 @@ interface WalineInstance {
   /**
    * Element, an dem Waline eingebunden ist
    *
-   * @description Wenn mit `el: null` initialisiert, wird es `null` sein
+   * Wenn mit `el: null` initialisiert, wird es `null` sein
    */
   el: HTMLElement | null;
 
   /**
    * Waline-Instanz aktualisieren
    *
-   * @description Wenn die `path`-Option nicht gesetzt ist, wird sie auf `window.location.pathname` zurückgesetzt
+   * Wenn die `path`-Option nicht gesetzt ist, wird sie auf `window.location.pathname` zurückgesetzt
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
-  /**
-   * Waline-Instanz aushängen und zerstören
-   */
+  /** Waline-Instanz aushängen und zerstören */
   destroy: () => void;
 }
 ```
@@ -95,9 +93,7 @@ Optionen:
 
 ```ts
 interface WalineCommentCountOptions {
-  /**
-   * Waline-Server-URL
-   */
+  /** Waline-Server-URL */
   serverURL: string;
 
   /**
@@ -124,7 +120,7 @@ type WalineAbort = (reason?: any) => void;
 
 ## pageviewCount
 
-Die `pageviewCount`-Funktion empfängt die `WalinePageviewCountOptions`-Option und aktualisiert die Anzahl der Artikelkommentare auf der Seite und gibt eine Funktion `WalineAbort` zurück, die die aktuelle Operation abbrechen kann.
+Die `pageviewCount`-Funktion empfängt die `WalinePageviewCountOptions`-Option, aktualisiert die Anzahl der Seitenaufrufe auf der Seite und gibt eine Funktion `WalineAbort` zurück, die die aktuelle Operation abbrechen kann.
 
 Typ:
 
@@ -136,9 +132,7 @@ Optionen:
 
 ```ts
 interface WalinePageviewCountOptions {
-  /**
-   * Waline-Server-URL
-   */
+  /** Waline-Server-URL */
   serverURL: string;
 
   /**
@@ -186,19 +180,13 @@ Optionen:
 
 ```ts
 interface WalineRecentCommentsOptions {
-  /**
-   * Waline-Server-URL
-   */
+  /** Waline-Server-URL */
   serverURL: string;
 
-  /**
-   * Anzahl der neuesten Kommentare abrufen
-   */
+  /** Anzahl der neuesten Kommentare abrufen */
   count: number;
 
-  /**
-   * Element zum Einbinden
-   */
+  /** Element zum Einbinden */
   el?: string | HTMLElement;
 }
 ```
@@ -207,14 +195,10 @@ Rückgabe:
 
 ```ts
 interface WalineRecentCommentsResult {
-  /**
-   * Kommentardaten
-   */
-  comments: WalineComment[];
+  /** Kommentardaten */
+  comments: RecentCommentData[];
 
-  /**
-   * Widget aushängen
-   */
+  /** Widget aushängen */
   destroy: () => void;
 }
 ```
@@ -233,25 +217,19 @@ Optionen:
 
 ```ts
 interface WalineUserListOptions {
-  /**
-   * Waline-Server-URL
-   */
+  /** Waline-Server-URL */
   serverURL: string;
 
-  /**
-   * Anzahl der Benutzerliste abrufen
-   */
+  /** Anzahl der Benutzerliste abrufen */
   count: number;
 
-  /**
-   * Element zum Einbinden
-   */
+  /** Element zum Einbinden */
   el?: string | HTMLElement;
 
   /**
    * Sprache der Fehlermeldung
    *
-   * @default 'zh-CN'
+   * @default navigator.language
    */
   lang?: string;
 
@@ -262,10 +240,8 @@ interface WalineUserListOptions {
    */
   locale?: WalineLocale;
 
-  /**
-   * Listenmodus oder Avatar-Wand-Modus
-   */
-  mode: 'list' | 'wall';
+  /** Listenmodus oder Avatar-Wand-Modus */
+  mode?: 'list' | 'wall';
 }
 ```
 
@@ -273,14 +249,10 @@ Rückgabe:
 
 ```ts
 interface WalineUserListResult {
-  /**
-   * Benutzerdaten
-   */
+  /** Benutzerdaten */
   users: WalineUser[];
 
-  /**
-   * Widget aushängen
-   */
+  /** Widget aushängen */
   destroy: () => void;
 }
 ```

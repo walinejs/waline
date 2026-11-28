@@ -1,77 +1,53 @@
 ---
-title: Comment Format Support
+title: Prise en charge du format des commentaires
 icon: format
 order: 2
 ---
 
-The supported Markdown syntax in comments is as follows.
+Voici la syntaxe Markdown prise en charge dans les commentaires.
 
 <!-- more -->
 
-## Markdown Support
+## Prise en charge de Markdown
 
-::: details Headings
+::: preview Titres
 
 <!-- markdownlint-disable MD025 -->
 
-# Heading1
+# Titre 1
 
 <!-- markdownlint-enable MD025 -->
 
-## Heading2
+## Titre 2
 
-### Heading3
+### Titre 3
 
-#### Heading4
+#### Titre 4
 
-##### Heading5
+##### Titre 5
 
-###### Heading7
-
-```md
-# Heading1
-
-## Heading2
-
-### Heading3
-
-#### Heading4
-
-##### Heading5
-
-###### Heading7
-```
+###### Titre 7
 
 :::
 
-::: details Text
+::: preview Texte
 
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-
-```md
-This sentence has **bold**、_italic_ and ~~delete~~ style text.
-```
+Cette phrase contient du texte en **gras**, en _italique_ et en ~~barré~~.
 
 :::
 
-::: details Paragraph
+::: preview Paragraphe
 
-This is a paragraph.
+Ceci est un paragraphe.
 
-This is another paragraph.
-
-```md
-This is a paragraph.
-
-This is another paragraph.
-```
+Ceci est un autre paragraphe.
 
 :::
 
-::: details Line Break
+::: details Saut de ligne
 
-I would like to line break at  
-this point
+Je souhaite effectuer un saut de ligne à  
+cet endroit
 
 ```md
 I would like to line break at  
@@ -80,129 +56,75 @@ this point
 
 :::
 
-::: details Blockquotes
+::: preview Citations
 
-> Blockquotes can also be nested...
+> Les citations peuvent aussi être imbriquées...
 >
-> > ...by using greater-than signs right next to each other...
+> > ...en plaçant des signes supérieurs juste à côté les uns des autres...
 > >
-> > > ...or with spaces between arrows.
-
-```md
-> Blockquotes can also be nested...
->
-> > ...by using greater-than signs right next to each other...
-> >
-> > > ...or with spaces between arrows.
-```
+> > > ...ou avec des espaces entre les flèches.
 
 :::
 
-::: details Unordered List
+::: preview Liste non ordonnée
 
-- Create a list by starting a line with `-`
-- Make sub-lists by indenting 2 spaces:
-  - Marker character change forces new list start:
+- Créez une liste en commençant une ligne par `-`
+- Créez des sous-listes en indentant de 2 espaces :
+  - Un changement de caractère de puce force le démarrage d'une nouvelle liste :
     - Ac tristique libero volutpat at
     - Facilisis in pretium nisl aliquet
     - Nulla volutpat aliquam velit  
-      link break
+      saut de ligne
 
-      New paragraph
+      Nouveau paragraphe
 
-- It’s easy!
-
-```md
-- Create a list by starting a line with `-`
-- Sub-lists are made by indenting 2 spaces:
-  - Marker character change forces new list start:
-    - Ac tristique libero volutpat at
-    - Facilisis in pretium nisl aliquet
-    - Nulla volutpat aliquam velit  
-      link break
-
-      New paragraph
-
-- Very easy!
-```
+- C'est facile !
 
 :::
 
-::: details Ordered List
+::: preview Liste ordonnée
 
 1. Lorem ipsum dolor sit amet
 1. Consectetur adipiscing elit  
-   line break  
-   line break again
+   saut de ligne  
+   encore un saut de ligne
 1. Integer molestie lorem at massa
-
-```md
-1. Lorem ipsum dolor sit amet
-1. Consectetur adipiscing elit  
-   line break  
-   line break again
-1. Integer molestie lorem at massa
-```
 
 :::
 
-::: details HR
+::: preview Ligne horizontale
 
 ---
 
-```md
----
-```
+:::
+
+::: preview Lien
+
+[Page d'accueil](/)
 
 :::
 
-::: details Link
-
-[HomePage](/)
-
-```md
-[HomePage](/)
-```
-
-:::
-
-::: details Image
+::: preview Image
 
 ![Logo](/logo.png)
 
-```md
-![Logo](/logo.png)
-```
+:::
+
+::: preview Tableau
+
+|            centre            |                               droite | gauche                               |
+| :--------------------------: | -----------------------------------: | :----------------------------------- |
+| Pour centrer, utilisez `:-:` | Pour aligner à droite, utilisez `-:` | Pour aligner à gauche, utilisez `:-` |
+|              b               |                            aaaaaaaaa | aaaa                                 |
+|              c               |                                 aaaa | a                                    |
 
 :::
 
-::: details Table
+::: preview Code
 
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
+Code en ligne : `code`
 
-```md
-|           center           |                    right | left                    |
-| :------------------------: | -----------------------: | :---------------------- |
-| For center align use `:-:` | For right align use `-:` | For left align use `:-` |
-|             b              |                aaaaaaaaa | aaaa                    |
-|             c              |                     aaaa | a                       |
-```
-
-:::
-
-::: details Code
-
-Inline Code: `code`
-
-```md
-Inline Code: `code`
-```
-
-Block code:
+Bloc de code :
 
 ```js
 var foo = function (bar) {
@@ -212,69 +134,48 @@ var foo = function (bar) {
 console.log(foo(5));
 ```
 
-````md
-Block code:
-
-```js
-var foo = function (bar) {
-  return bar++;
-};
-
-console.log(foo(5));
-```
-````
-
 :::
 
-## Superscript and Subscript
+## Exposant et indice
 
-Use `^` and `~` to mark the superscript and subscript.
-
-::: details Demo
+Utilisez `^` et `~` pour marquer l'exposant et l'indice.
 
 <!-- prettier-ignore-start -->
 
-- 19^th^
+::: preview Démo
+
+- 19^e^
 - H~2~O
 
-```md
-- 19^th^
-- H~2~O
-```
+:::
 
 <!-- prettier-ignore-end -->
 
-:::
-
 ## Emojis
 
-Besides user-configured or built-in Weibo emojis, we also support complete Emoji shorthand emoticons.
+Outre les emojis Weibo intégrés ou configurés par l'utilisateur, nous prenons également en charge l'ensemble des émoticônes abrégées Emoji.
 
-::: details Demo
+<!-- prettier-ignore-start -->
 
-Classic:
+::: preview Démo
+
+Classiques :
 
 :wink: :cry: :laughing: :yum:
 
-```md
-:wink: :cry: :laughing: :yum:
-```
+Raccourcis :
 
-Shortcuts:
-
-8-) :) :\* :( :-) :-( ;)
-
-```md
-8-) :) :\* :( :-) :-( ;)
-```
+8-) :) :* :( :-) :-( ;)
 
 :::
 
-## Code Block Highlight
+<!-- prettier-ignore-end -->
 
-We support highlighting in almost all languages.
+## Coloration syntaxique des blocs de code
 
-::: details Demo
+Nous prenons en charge la coloration syntaxique dans presque tous les langages.
+
+::: details Démo
 
 ```html
 <!doctype html>
@@ -339,33 +240,21 @@ footer p {
 
 :::
 
-## Mathematical formula
+## Formule mathématique
 
-You can use `$ ... $` to create inline formulas, or use `$$ ... $$` to create block-level formulas.
+Vous pouvez utiliser `$ ... $` pour créer des formules en ligne, ou `$$ ... $$` pour créer des formules en bloc.
 
-:::
-::: details Demo
+::: preview Démo
 
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-
-```md
-Euler’s identity $e^{i\pi}+1=0$ is a beautiful formula in $\mathbb{R}^2$.
-```
+L'identité d'Euler $e^{i\pi}+1=0$ est une belle formule dans $\mathbb{R}^2$.
 
 $$
 \frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
 = \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
 $$
 
-```md
-$$
-\frac {\partial^r} {\partial \omega^r} \left(\frac {y^{\omega}} {\omega}\right)
-= \left(\frac {y^{\omega}} {\omega}\right) \left\{(\log y)^r + \sum_{i=1}^r \frac {(-1)^i r \cdots (r-i+1) (\log y)^{r-i}} {\omega^i} \right\}
-$$
-```
-
 :::
 
-## Embed HTML
+## Intégration de HTML
 
-Feel free to add any HTML content unless triggering [the protection mechanism](../guide/features/safety.md#comment-security).
+N'hésitez pas à ajouter tout contenu HTML, sauf si cela déclenche [le mécanisme de protection](../guide/features/safety.md#securite-des-commentaires).

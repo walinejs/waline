@@ -29,16 +29,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
+      - name: Setup pnpm
+        uses: pnpm/setup@v3
         with:
-          node-version: 24
-          check-latest: true
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          runtime: node@^26.13.0
+          require-lockfile: true
 
       - name: Create GitHub deployment
         uses: actions/github-script@v9
@@ -99,6 +94,7 @@ jobs:
       - name: Build preview artifacts
         run: |
           set -e
+          pnpm --dir packages/core build
           pnpm api:build
           pnpm client:build
           pnpm admin:build
@@ -184,6 +180,15 @@ jobs:
           mv "$TGZ_FILE" packages/server/__tests__/fixtures/vercel/waline-vercel-current-pr.tgz
           CORE_TGZ_FILE=$(ls ./packages/server/__tests__/fixtures/vercel/waline-core-*.tgz | head -n 1)
           mv "$CORE_TGZ_FILE" packages/server/__tests__/fixtures/vercel/waline-core-current-pr.tgz
+          # Validate both runtime entry points before deploying the packed core.
+          tar -tzf packages/server/__tests__/fixtures/vercel/waline-core-current-pr.tgz > /tmp/core_tar_list.txt
+          for entry in package/dist/index.cjs package/dist/index.js; do
+            if ! grep -Fxq "$entry" /tmp/core_tar_list.txt; then
+              echo "ERROR: @waline/core tarball is missing $entry" >&2
+              cat /tmp/core_tar_list.txt
+              exit 1
+            fi
+          done
           ls -lah packages/server/__tests__/fixtures/vercel/waline-vercel-current-pr.tgz
 
           echo ""
@@ -214,7 +219,9 @@ jobs:
         id: vercel
         run: |
           set -o pipefail
-          pnpm vercel deploy ./packages/server/__tests__/fixtures/vercel --yes --token "$VERCEL_TOKEN" | tee vercel-deploy.log
+          # Local tarballs keep the same filename/version across PR commits.
+          # Skip the build cache so npm installs the current checkout artifacts.
+          pnpm vercel deploy ./packages/server/__tests__/fixtures/vercel --yes --force --token "$VERCEL_TOKEN" | tee vercel-deploy.log
           url=$(awk '/https:\/\// { value=$0 } END { print value }' vercel-deploy.log)
           if [ -z "$url" ]; then
             echo "Unable to find Vercel preview URL in deploy output" >&2
