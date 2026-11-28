@@ -33,6 +33,13 @@ jobs:
       - name: Package Build Test
         run: pnpm run build
 
+      - name: Edge Demo Test
+        if: matrix.node-version == 26
+        run: |
+          pnpm --filter @waline/worker demo:vercel:build
+          pnpm --filter @waline/worker demo:vercel:check
+          pnpm dlx wrangler@4.169.0 deploy --dry-run --outdir "$RUNNER_TEMP/waline-worker" --config packages/worker/examples/cloudflare/wrangler.toml
+
       - name: Linter test
         run: pnpm run lint:check
 

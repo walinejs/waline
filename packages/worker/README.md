@@ -30,10 +30,18 @@ migrations remotely, and set `JWT_TOKEN` using Wrangler secrets.
 ### Vercel Edge Functions
 
 The [Edge example](./examples/vercel) includes a Fetch handler, rewrites for
-the Waline routes, and an HTTPS adapter for persistent D1 storage. Use
-`packages/worker/examples/vercel` as the Vercel project directory and include
-the built workspace dependencies (or install `@waline/worker` in a standalone
-copy of the example once the package is published).
+the Waline routes, and an HTTPS adapter for persistent D1 storage. From the built workspace, create and smoke-test the standalone Edge bundle:
+
+```sh
+pnpm --filter @waline/worker demo:vercel:build
+pnpm --filter @waline/worker demo:vercel:check
+```
+
+This writes a [Vercel Build Output API](https://vercel.com/docs/build-output-api/primitives#functions-with-edge-runtime)
+artifact to `packages/worker/examples/vercel/.vercel/output`. The artifact
+contains the function and its dependencies, so it does not require a published
+`@waline/worker` package. The smoke check loads the built artifact into an Edge
+runtime and executes SQL against local SQLite without account credentials.
 
 Apply both D1 migrations and set these server-side environment variables:
 
@@ -42,7 +50,9 @@ Apply both D1 migrations and set these server-side environment variables:
 - `CLOUDFLARE_D1_DATABASE_ID`: the migrated D1 database ID
 - `CLOUDFLARE_D1_API_TOKEN`: a token with D1 write access to the target account
 
-After starting the project with Vercel CLI or deploying it, open `/` for the
+To deploy, link the example directory to a Vercel project, configure its environment
+variables, and run `vercel deploy --prebuilt` from that directory after building.
+After deployment, open `/` for the
 comment demo and `/ui/` for the dashboard. The demo calls the Cloudflare D1
 REST API, which is subject to Cloudflare's account API rate limits.
 

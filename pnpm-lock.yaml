@@ -640,9 +640,15 @@ importers:
         specifier: ^2.0.10
         version: 2.0.10
     devDependencies:
+      '@edge-runtime/vm':
+        specifier: 3.2.0
+        version: 3.2.0
       '@types/md5':
         specifier: ^2.3.5
         version: 2.3.6
+      esbuild:
+        specifier: 0.27.0
+        version: 0.27.0
       tsdown:
         specifier: ^0.23.0
         version: 0.23.7(publint@0.3.25)(tsx@4.21.0)(typescript@7.0.2)(unrun@0.3.1(synckit@0.11.13))
@@ -9583,13 +9589,11 @@ snapshots:
   '@edge-runtime/ponyfill@2.4.2':
     optional: true
 
-  '@edge-runtime/primitives@4.1.0':
-    optional: true
+  '@edge-runtime/primitives@4.1.0': {}
 
   '@edge-runtime/vm@3.2.0':
     dependencies:
       '@edge-runtime/primitives': 4.1.0
-    optional: true
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:
@@ -13420,7 +13424,6 @@ snapshots:
       '@esbuild/win32-arm64': 0.27.0
       '@esbuild/win32-ia32': 0.27.0
       '@esbuild/win32-x64': 0.27.0
-    optional: true
 
   escalade@3.2.0: {}
 

@@ -41,6 +41,8 @@
   "scripts": {
     "build": "tsdown",
     "clean": "rimraf dist",
+    "demo:vercel:build": "node examples/vercel/build.mjs",
+    "demo:vercel:check": "node examples/vercel/smoke.mjs",
     "prepublishOnly": "pnpm run clean && pnpm run build",
     "test": "vitest run __tests__"
   },
@@ -58,7 +60,9 @@
     "ua-parser-js": "^2.0.10"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "3.2.0",
     "@types/md5": "^2.3.5",
+    "esbuild": "0.27.0",
     "tsdown": "^0.23.0",
     "typescript": "catalog:"
   },
