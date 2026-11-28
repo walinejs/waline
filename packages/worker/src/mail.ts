@@ -242,6 +242,70 @@ const notifyChannels = (
   return Promise.all(channels);
 };
 
+const renderMailTemplate = (
+  template: string,
+  data: Record<string, object | undefined>,
+  html: boolean,
+): string =>
+  template.replaceAll(
+    /\{\{\s*(?<scope>self|parent|site)\.(?<key>[a-zA-Z_][\w]*)\s*(?:\|\s*safe\s*)?\}\}/gu,
+    (_match, scope: string, key: string) => {
+      const fields = data[scope] as Record<string, unknown> | undefined;
+      const value = fields && Object.hasOwn(fields, key) ? fields[key] : undefined;
+      const text = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+      return html
+        ? text
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;')
+        : text;
+    },
+  );
+
+const commentContent = (comment: Parameters<Notification['send']>[0]): string =>
+  typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
+
+type SendMail = (to: string, subject: string, text: string, html?: string) => Promise<void>;
+
+const createCommentDelivery = (
+  bindings: WalineWorkerBindings,
+  send: SendMail,
+  {
+    comment,
+    parent,
+    content,
+    body,
+  }: {
+    comment: Parameters<Notification['send']>[0];
+    parent: Parameters<Notification['send']>[1];
+    content: string;
+    body: string;
+  },
+): ((to: string, subject: string, template?: string) => Promise<void>) => {
+  const siteName = bindings.SITE_NAME ?? 'Waline';
+  const path = comment.url ?? '';
+  const siteUrl = bindings.SITE_URL ?? '';
+  const postUrl =
+    siteUrl && path.startsWith('/') && !path.startsWith('//')
+      ? `${siteUrl.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
+      : '';
+  const data = {
+    self: { ...comment, comment: content },
+    parent,
+    site: { name: siteName, url: siteUrl, postUrl },
+  };
+  return (to, subject, template) =>
+    send(
+      to,
+      renderMailTemplate(subject, data, false),
+      body,
+      template ? renderMailTemplate(template, data, true) : undefined,
+    );
+};
+
 export const createMailService = (bindings: WalineWorkerBindings): Notification | undefined => {
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
@@ -261,11 +325,11 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
 
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const from = senderName ? `${senderName} <${sender}>` : sender;
-  const send = async (to: string, subject: string, text: string): Promise<void> => {
+  const send = async (to: string, subject: string, text: string, html?: string): Promise<void> => {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject: `[${siteName}] ${subject}`, text }),
+      body: JSON.stringify({ from, to: [to], subject, text, html }),
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
@@ -286,7 +350,7 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
           url.searchParams.set('token', code);
           await send(
             account.email,
-            'Confirm registration',
+            `[${siteName}] Confirm registration`,
             `Confirm your registration: ${url.href}`,
           );
         }
@@ -295,7 +359,7 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
       ? async (account, url): Promise<void> => {
           await send(
             account.email,
-            'Reset password',
+            `[${siteName}] Reset password`,
             `Open your profile to change your password: ${url}`,
           );
         }
@@ -309,15 +373,21 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
         comment.user_id && parent?.user_id
           ? comment.user_id === parent.user_id
           : email === parentEmail;
-      const content =
-        typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
-      const body = `Comment from ${comment.nick ?? 'Anonymous'}:\n\n${content}`;
+      const content = commentContent(comment);
+      const { nick = 'Anonymous' } = comment;
+      const body = `Comment from ${nick}:\n\n${content}`;
+
+      const deliver = createCommentDelivery(bindings, send, { comment, parent, content, body });
 
       if (!disabled && !approved && comment.type !== 'administrator') {
         deliveries.push(
           notifyChannels(bindings, comment, body).then((results) =>
             !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
-              ? send(bindings.AUTHOR_EMAIL, 'New comment', body)
+              ? deliver(
+                  bindings.AUTHOR_EMAIL,
+                  bindings.MAIL_SUBJECT_ADMIN ?? `[${siteName}] New comment`,
+                  bindings.MAIL_TEMPLATE_ADMIN,
+                )
               : undefined,
           ),
         );
@@ -331,7 +401,13 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
         parent?.type !== 'administrator' &&
         comment.status !== 'waiting'
       ) {
-        deliveries.push(send(parentEmail, 'New reply', body));
+        deliveries.push(
+          deliver(
+            parentEmail,
+            bindings.MAIL_SUBJECT ?? `[${siteName}] New reply`,
+            bindings.MAIL_TEMPLATE,
+          ),
+        );
       }
 
       await Promise.allSettled(deliveries);

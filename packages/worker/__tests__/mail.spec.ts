@@ -165,4 +165,21 @@ describe('edge comment notifications', () => {
       transport.mockRestore();
     }
   });
+
+  it('renders the author email subject and escapes comment fields in HTML', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response());
+    try {
+      await createMailService({
+        AUTHOR_EMAIL: 'author@example.test',
+        RESEND_API_KEY: 'test-mail-key',
+        SENDER_EMAIL: 'waline@example.test',
+        MAIL_SUBJECT_ADMIN: 'New comment by {{self.nick}}',
+        MAIL_TEMPLATE_ADMIN: '<p>{{self.comment | safe}}</p>',
+      })?.send({ ...comment, rawComment: '<em>Hello</em>' });
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('"subject":"New comment by Guest"');
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('<p>&lt;em&gt;Hello&lt;/em&gt;</p>');
+    } finally {
+      transport.mockRestore();
+    }
+  });
 });

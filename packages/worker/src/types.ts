@@ -55,6 +55,10 @@ export interface WalineWorkerBindings {
   AKISMET_KEY?: string;
   WEBHOOK?: string;
   RESEND_API_KEY?: string;
+  MAIL_SUBJECT?: string;
+  MAIL_TEMPLATE?: string;
+  MAIL_SUBJECT_ADMIN?: string;
+  MAIL_TEMPLATE_ADMIN?: string;
   DISCORD_WEBHOOK?: string;
   TG_BOT_TOKEN?: string;
   TG_CHAT_ID?: string;

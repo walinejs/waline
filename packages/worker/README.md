@@ -165,3 +165,9 @@ For WeCom application notifications, store `QYWX_AM` as a secret using the
 existing comma-separated format (corp ID, secret, recipient, agent ID, thumbnail
 media ID). `QYWX_PROXY` and `QYWX_PROXY_PORT` are optional. Set an explicit
 `https://` URL for an encrypted proxy connection.
+
+Resend comment email supports `MAIL_SUBJECT` and `MAIL_TEMPLATE` for replies,
+and `MAIL_SUBJECT_ADMIN` and `MAIL_TEMPLATE_ADMIN` for the site author.
+Templates substitute scalar properties such as `{{self.nick}}`,
+`{{parent.nick}}`, and `{{site.postUrl}}`. Substitutions in HTML are escaped,
+including expressions with the legacy `safe` suffix.
