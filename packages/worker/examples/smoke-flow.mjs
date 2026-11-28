@@ -1,5 +1,7 @@
 /* oxlint-disable import/no-nodejs-modules -- Assertions run in the local test host. */
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { createHmac } from 'node:crypto';
 
 const verifyDemoPage = async (fetchDemo) => {
   const response = await fetchDemo('/?path=/demo&lng=en');
@@ -44,6 +46,40 @@ const verifyCounterTypes = async (request) => {
   const values = Object.fromEntries(types.map((type) => [type, Number(type !== 'reaction8')]));
   assert.deepEqual(await request(`/api/article?${params}`), [values]);
   assert.equal(await request(`/article?path=${path}`, { raw: true }), 1);
+};
+
+const totp = (secret) => {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = Array.from(secret, (symbol) =>
+    alphabet.indexOf(symbol).toString(2).padStart(5, '0'),
+  ).join('');
+  const bytes = Buffer.from(
+    (bits.match(/[01]{8}/gu) ?? []).map((byte) => Number.parseInt(byte, 2)),
+  );
+  const counter = Buffer.alloc(8);
+  const timeStep = Math.floor(Date.now() / 30_000);
+  counter.writeBigUInt64BE(BigInt(timeStep));
+  const digest = createHmac('sha1', bytes).update(counter).digest();
+  const offset = digest[19] % 16;
+  const value = (digest.readUInt32BE(offset) % 0x80000000) % 1_000_000;
+
+  return String(value).padStart(6, '0');
+};
+
+const verifyTwoFactor = async (request, token, credentials) => {
+  const { secret, otpauth_url: uri } = await request('/api/token/2fa', { token });
+  assert.match(secret, /^[A-Z2-7]{32}$/u);
+  assert.equal(new URL(uri).searchParams.get('secret'), secret);
+
+  const code = totp(secret);
+  await request('/api/token/2fa', { method: 'POST', token, data: { secret, code } });
+  const status = await request(`/api/token/2fa?email=${encodeURIComponent(credentials.email)}`);
+  assert.equal(status.enable, true);
+
+  const withoutCode = await request('/api/token', { method: 'POST', data: credentials, raw: true });
+  assert.notEqual(withoutCode.errno, 0);
+  const login = await request('/api/token', { method: 'POST', data: { ...credentials, code } });
+  assert.ok(login.token);
 };
 
 const verifyDeletion = async (request, { id, replyId, token }) => {
@@ -140,4 +176,5 @@ export const verifyDemo = async (fetchDemo) => {
   await verifyCounterTypes(request);
 
   await verifyDeletion(request, { id: created.objectId, replyId: imported.objectId, token });
+  await verifyTwoFactor(request, token, credentials);
 };
