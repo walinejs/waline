@@ -244,11 +244,34 @@ describe('createWalineWorker', () => {
     }
   });
 
-  it('migrates a verified legacy password to bcrypt', async () => {
+  it('rejects malformed imported password records as invalid credentials', async () => {
+    const storage = models();
+    await storage.Users.add({
+      email: 'old-worker@example.test',
+      password: '$waline$9999999$c2FsdA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      type: 'guest',
+    });
+    const app = createWalineWorker({ models: storage });
+    const response = await app.request(
+      '/api/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'old-worker@example.test', password: 'password' }),
+      },
+      { JWT_TOKEN: 'test-only-jwt-secret' },
+    );
+    expect(await response.json()).toMatchObject({ errno: 1001, errmsg: 'LOGIN_FAILED' });
+  });
+
+  it.each([
+    ['PHPass', '$P$5abcdefghh0md4ZZfpJ2SDfga9G2.Y1'],
+    ['PBKDF2', '$waline$10000$c2FsdA$Sq7Bs3KhVL-5THw_7oAtk_pT3PB0D9l4xsI2y4NWyog'],
+  ])('migrates a verified %s password to bcrypt', async (_format, encoded) => {
     const storage = models();
     await storage.Users.add({
       email: 'legacy@example.test',
-      password: '$P$5abcdefghh0md4ZZfpJ2SDfga9G2.Y1',
+      password: encoded,
       type: 'guest',
     });
     const app = createWalineWorker({ models: storage });

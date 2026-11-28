@@ -107,7 +107,7 @@ const passwordService: NonNullable<WalineServices['password']> = {
     return bcrypt.hash(value, 10);
   },
   async upgrade(value, encoded) {
-    return encoder.encode(value).length <= 72 && /^\$[PH]\$/u.test(encoded)
+    return encoder.encode(value).length <= 72 && /^\$(?:[PH]|waline)\$/u.test(encoded)
       ? bcrypt.hash(value, 10)
       : undefined;
   },
@@ -124,8 +124,14 @@ const passwordService: NonNullable<WalineServices['password']> = {
         bcrypt.compare(value, encoded)
       );
     }
-    const [, marker, iterations, salt, expected] = encoded.split('$');
-    if (marker !== 'waline' || !iterations || !salt || !expected) return false;
+    const legacy =
+      /^\$waline\$(?<rounds>[1-9]\d{0,6})\$(?<salt>[\w-]{2,128})\$(?<digest>[\w-]{43})$/u.exec(
+        encoded,
+      );
+    if (!legacy?.groups) return false;
+    const { rounds, salt, digest: expected } = legacy.groups;
+    const iterations = Number(rounds);
+    if (iterations > 1_000_000 || salt.length % 4 === 1) return false;
     const key = await crypto.subtle.importKey(
       'raw',
       asBuffer(encoder.encode(value)),
@@ -139,7 +145,7 @@ const passwordService: NonNullable<WalineServices['password']> = {
           name: 'PBKDF2',
           hash: 'SHA-256',
           salt: asBuffer(decodeBase64Url(salt)),
-          iterations: Number(iterations),
+          iterations,
         },
         key,
         256,
