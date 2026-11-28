@@ -40,10 +40,15 @@ const installMathjax = async (
   parser: ReturnType<typeof MarkdownIt>,
   config?: string,
 ): Promise<void> => {
-  const [{ MathJaxTexFont }, { createMathjaxInstance, mathjax }] = await Promise.all([
-    import('@mathjax/mathjax-tex-font/js/svg.js'),
-    import('@mdit/plugin-mathjax/async'),
-  ]);
+  const modules =
+    (globalThis as { WALINE_BUNDLE_MATHJAX?: boolean }).WALINE_BUNDLE_MATHJAX === false
+      ? undefined
+      : await Promise.all([
+          import('@mathjax/mathjax-tex-font/js/svg.js'),
+          import('@mdit/plugin-mathjax/async'),
+        ]);
+  if (!modules) throw new Error('This build excludes MathJax');
+  const [{ MathJaxTexFont }, { createMathjaxInstance, mathjax }] = modules;
   const options = config ? (JSON.parse(config) as MarkdownItMathjaxOptions) : {};
   const packages = options.tex?.packages?.filter(
     (name) => !['html', 'texhtml', 'action', 'setoptions', 'require', 'autoload'].includes(name),

@@ -15,6 +15,7 @@ assert.equal(config.version, 3);
 const [{ src, dest }] = config.routes;
 const routePattern = new RegExp(src, 'u');
 const origin = 'https://waline.example';
+const mathjax = process.env.WALINE_BUNDLE_MATHJAX === 'true';
 const functionPath = new URL(dest, origin).pathname.slice(1);
 const functionDir = new URL(`functions/${functionPath}.func/`, output);
 const metadata = JSON.parse(await readFile(new URL('.vc-config.json', functionDir), 'utf8'));
@@ -49,7 +50,7 @@ try {
           env: {
             JWT_TOKEN: 'local-demo-only-secret',
             COMMENT_AUDIT: 'true',
-            MARKDOWN_TEX: 'mathjax',
+            MARKDOWN_TEX: mathjax ? 'mathjax' : 'katex',
             CLOUDFLARE_ACCOUNT_ID: 'local-account',
             CLOUDFLARE_D1_DATABASE_ID: 'local-database',
             CLOUDFLARE_D1_API_TOKEN: 'local-d1-token',
@@ -78,7 +79,7 @@ addEventListener('fetch', (event) => {
   assert.equal(demo.status, 200);
   assert.match(await demo.text(), /Waline Worker/u);
 
-  await verifyDemo((path, init) => runtime.dispatchFetch(route(path), init));
+  await verifyDemo((path, init) => runtime.dispatchFetch(route(path), init), { mathjax });
 } finally {
   database.close();
 }

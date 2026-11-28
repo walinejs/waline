@@ -68,6 +68,17 @@ contains the function and its dependencies, so it does not require a published
 built artifact into an Edge runtime and exercises the same authentication, comment, and migration flows
 against local SQLite without account credentials.
 
+The default prebuilt demo includes KaTeX and targets the Vercel Hobby Edge
+function size limit. To include MathJax on Vercel Pro or Enterprise, build and
+test the larger artifact with:
+
+```sh
+WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:build
+WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:check
+```
+
+Set `MARKDOWN_TEX=mathjax` in the deployment environment to use that renderer.
+
 Apply both D1 migrations and set these server-side environment variables:
 
 - `JWT_TOKEN`: a strong signing secret

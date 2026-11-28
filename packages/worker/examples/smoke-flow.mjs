@@ -154,7 +154,7 @@ const verifyCommentUpdates = async (request, id, token) => {
   assert.equal(edited.data[0].like, 4);
 };
 
-export const verifyDemo = async (fetchDemo) => {
+export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   const request = async (path, { method = 'GET', data, token, raw = false } = {}) => {
     const response = await fetchDemo(path, {
       method,
@@ -194,8 +194,9 @@ export const verifyDemo = async (fetchDemo) => {
   assert.equal(listed.data[0].objectId, created.objectId);
   assert.match(
     listed.data[0].comment,
-    /<strong>Edge runtime demo<\/strong>[\s\S]*<span class="token builtin">number<\/span>[\s\S]*<svg/u,
+    /<strong>Edge runtime demo<\/strong>[\s\S]*<span class="token builtin">number<\/span>/u,
   );
+  assert.match(listed.data[0].comment, mathjax ? /<svg/u : /<math/u);
 
   const imported = await request('/api/db?table=Comment', {
     method: 'POST',
