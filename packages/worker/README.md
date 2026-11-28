@@ -46,6 +46,11 @@ After starting the project with Vercel CLI or deploying it, open `/` for the
 comment demo and `/ui/` for the dashboard. The demo calls the Cloudflare D1
 REST API, which is subject to Cloudflare's account API rate limits.
 
+Run `pnpm --filter @waline/worker test` to exercise the Edge handler locally.
+The Edge runtime test uses SQLite with the bundled migrations behind a test-only
+D1 HTTP transport. It covers registration, login, and comment writes and reads
+without a Cloudflare account or token.
+
 ## Cloudflare Workers with D1
 
 ```ts
@@ -105,8 +110,15 @@ password reset links. The first account is still the site administrator. Set
 `AUTHOR_EMAIL` to receive new comment notifications. `SENDER_NAME` is optional,
 and `DISABLE_AUTHOR_NOTIFY` disables notifications to the site author.
 
-Additional notification channels, region lookup, and custom Markdown renderers
-can be added through the corresponding `@waline/core` service interfaces.
+For IP region labels, set `REGION_LOOKUP_URL` to an HTTPS endpoint you operate
+or trust. The Worker sends the comment IP and requested detail level as `ip`
+and `depth` query parameters and expects a JSON object with an `address` string.
+Set `REGION_LOOKUP_TOKEN` if the endpoint requires a Bearer token. With no endpoint
+configured, the Worker sends no IP lookups. `DISABLE_REGION` and
+`DISABLE_USERAGENT` use the same flags as the Node server.
+
+Additional notification channels and custom Markdown renderers can be added
+through the corresponding `@waline/core` service interfaces.
 
 ## Environment bindings
 

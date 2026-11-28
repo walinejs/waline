@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createOutboundServices } from '../src/outbound.js';
+import { createRegionService } from '../src/region.js';
 
 describe('outbound integrations', () => {
   it('checks configured akismet with request and comment metadata', async () => {
@@ -39,6 +40,25 @@ describe('outbound integrations', () => {
           method: 'POST',
           body: '{"type":"new_comment","data":{"objectId":"1"}}',
         }),
+      );
+    } finally {
+      request.mockRestore();
+    }
+  });
+
+  it('reuses a region lookup for the same ip and detail level', async () => {
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ address: 'Example' }));
+
+    try {
+      const service = createRegionService({ REGION_LOOKUP_URL: 'https://geo.example.test/lookup' });
+      const first = service?.lookup('192.0.2.1', 1);
+      const second = service?.lookup('192.0.2.1', 1);
+      await expect(Promise.all([first, second])).resolves.toStrictEqual(['Example', 'Example']);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request.mock.calls[0]?.[0]).toStrictEqual(
+        new URL('https://geo.example.test/lookup?ip=192.0.2.1&depth=1'),
       );
     } finally {
       request.mockRestore();

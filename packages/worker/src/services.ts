@@ -2,10 +2,12 @@
 import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
+import { UAParser } from 'ua-parser-js';
 
 import { createMailService } from './mail.js';
 import { createMarkdownService } from './markdown.js';
 import { createOutboundServices } from './outbound.js';
+import { createRegionService } from './region.js';
 import type { WalineWorkerBindings } from './types.js';
 
 const encoder = new TextEncoder();
@@ -216,23 +218,8 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
         : '';
     },
   },
-  userAgent: {
-    parse(value = '') {
-      const browser = /(?:Chrome|CriOS)\/(?<version>[\d.]+)/u.exec(value)?.groups?.version;
-      const firefox = /Firefox\/(?<version>[\d.]+)/u.exec(value)?.groups?.version;
-      const safari = /Version\/(?<version>[\d.]+).*Safari/u.exec(value)?.groups?.version;
-      return {
-        browser: browser
-          ? { name: 'Chrome', version: browser }
-          : firefox
-            ? { name: 'Firefox', version: firefox }
-            : safari
-              ? { name: 'Safari', version: safari }
-              : {},
-        os: {},
-      };
-    },
-  },
+  userAgent: { parse: (value) => new UAParser(value).getResult() },
+  region: createRegionService(bindings),
   captcha: {
     async verify(input, context) {
       const data = input as { turnstile?: string; recaptchaV3?: string } | undefined;

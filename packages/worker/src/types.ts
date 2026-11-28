@@ -45,6 +45,8 @@ export interface WalineWorkerBindings {
   LOGIN?: string;
   COMMENT_AUDIT?: string;
   DISABLE_REGION?: string;
+  REGION_LOOKUP_URL?: string;
+  REGION_LOOKUP_TOKEN?: string;
   DISABLE_USERAGENT?: string;
   AVATAR_PROXY?: string;
   LEVELS?: string;

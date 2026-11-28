@@ -1,5 +1,14 @@
 // @vitest-environment edge-runtime
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+
 import { describe, expect, it, vi } from 'vitest';
+
+const parseQuery = (request?: RequestInit): { sql: string; params: (string | null)[] } => {
+  if (typeof request?.body !== 'string') throw new TypeError('Expected JSON SQL request');
+
+  return JSON.parse(request.body) as { sql: string; params: (string | null)[] };
+};
 
 describe('vercel edge example', () => {
   it('restores the rewritten URL and reads article counts through D1 over HTTPS', async () => {
@@ -30,6 +39,76 @@ describe('vercel edge example', () => {
       expect(init?.headers).toMatchObject({ authorization: 'Bearer test-only-d1-token' });
       expect(init?.body).toContain('"params":["/"]');
     } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
+  it('writes and retrieves comments through the edge handler and real sqlite', async () => {
+    const database = new DatabaseSync(':memory:');
+    for (const migration of ['0001_initial.sql', '0002_comment_popularity.sql']) {
+      database.exec(readFileSync(new URL(`../migrations/${migration}`, import.meta.url), 'utf8'));
+    }
+
+    vi.stubEnv('JWT_TOKEN', 'test-only-jwt-secret');
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'example-account');
+    vi.stubEnv('CLOUDFLARE_D1_DATABASE_ID', 'example-database');
+    vi.stubEnv('CLOUDFLARE_D1_API_TOKEN', 'test-only-d1-token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((_endpoint, request) => {
+        const { sql, params } = parseQuery(request);
+        const results = database.prepare(sql).all(...params);
+
+        return Promise.resolve(
+          Response.json({ success: true, result: [{ success: true, results }] }),
+        );
+      }),
+    );
+
+    try {
+      const { default: handler } = await import('../examples/vercel/api/waline.js');
+      const route = (path: string): string =>
+        `https://waline.example/api/waline?__waline_path=${path}`;
+      const credentials = { email: 'edge@example.test', password: 'LocalEdgeDemoOnly' };
+      const json = { 'content-type': 'application/json' };
+      const registration = await handler(
+        new Request(route('api/user'), {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify({ ...credentials, display_name: 'Guest' }),
+        }),
+      );
+      await expect(registration.json()).resolves.toMatchObject({ errno: 0 });
+      const login = await handler(
+        new Request(route('api/token'), {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify(credentials),
+        }),
+      );
+      const session = (await login.json()) as { errno: number; data: { token: string } };
+      expect(session.errno).toBe(0);
+      const requestUrl = route('api/comment');
+      const created = await handler(
+        new Request(requestUrl, {
+          method: 'POST',
+          headers: { ...json, authorization: `Bearer ${session.data.token}` },
+          body: JSON.stringify({ url: '/edge', comment: '**Edge demo**', nick: 'Guest' }),
+        }),
+      );
+      await expect(created.json()).resolves.toMatchObject({
+        errno: 0,
+        data: { objectId: '1', comment: '<p><strong>Edge demo</strong></p>\n' },
+      });
+      const listed = await handler(new Request(`${requestUrl}&path=/edge&sortBy=like_desc`));
+      await expect(listed.json()).resolves.toMatchObject({
+        errno: 0,
+        data: { count: 1, data: [{ objectId: '1', nick: 'Guest' }] },
+      });
+    } finally {
+      database.close();
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();
       vi.resetModules();

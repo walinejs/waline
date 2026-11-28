@@ -20,6 +20,8 @@ export const createD1HttpDatabase = ({
     const execute = async <T>(): Promise<D1Result<T>> => {
       const response = await fetch(endpoint, {
         method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
         headers: {
           authorization: `Bearer ${token}`,
           'content-type': 'application/json',

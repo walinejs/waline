@@ -636,6 +636,9 @@ importers:
       md5:
         specifier: 2.3.0
         version: 2.3.0
+      ua-parser-js:
+        specifier: ^2.0.10
+        version: 2.0.10
     devDependencies:
       '@types/md5':
         specifier: ^2.3.5
