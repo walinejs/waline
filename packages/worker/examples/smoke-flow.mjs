@@ -82,6 +82,30 @@ const verifyTwoFactor = async (request, token, credentials) => {
   assert.ok(login.token);
 };
 
+const verifyModeration = async (request, adminToken) => {
+  const credentials = { email: 'guest@example.test', password: 'GuestDemoPassword' };
+  await request('/api/user', { method: 'POST', data: credentials });
+  const { token } = await request('/api/token', { method: 'POST', data: credentials });
+  const path = '/moderation';
+  const comment = await request('/api/comment', {
+    method: 'POST',
+    token,
+    data: { url: path, comment: 'Awaiting review' },
+  });
+  assert.equal(comment.status, 'waiting');
+  const before = await request(`/api/comment?path=${path}`);
+  assert.equal(before.count, 0);
+
+  await request(`/api/comment/${comment.objectId}`, {
+    method: 'PUT',
+    token: adminToken,
+    data: { status: 'approved' },
+  });
+  const after = await request(`/api/comment?path=${path}`);
+  assert.equal(after.count, 1);
+  assert.match(after.data[0].comment, /Awaiting review/u);
+};
+
 const readFeed = async (fetchDemo, path) => {
   const response = await fetchDemo(path);
   assert.equal(response.status, 200);
@@ -108,6 +132,26 @@ const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
   assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === replyId));
   const feed = await readFeed(fetchDemo, '/api/comment/rss?path=/demo');
   assert.doesNotMatch(feed, /<item>/u);
+};
+
+const verifyCommentUpdates = async (request, id, token) => {
+  await request(`/api/comment?id=${id}`, {
+    method: 'PUT',
+    token,
+    data: { comment: '*Edited demo comment*' },
+  });
+  await Promise.all(
+    Array.from({ length: 4 }, () =>
+      request(`/api/comment/${id}`, {
+        method: 'PUT',
+        token,
+        data: { like: true },
+      }),
+    ),
+  );
+  const edited = await request('/api/comment?path=/demo&sortBy=like_desc');
+  assert.match(edited.data[0].comment, /<em>Edited demo comment<\/em>/u);
+  assert.equal(edited.data[0].like, 4);
 };
 
 export const verifyDemo = async (fetchDemo) => {
@@ -174,24 +218,7 @@ export const verifyDemo = async (fetchDemo) => {
   assert.equal(reply.user_id, created.user_id);
   assert.equal(reply.link, null);
 
-  await request(`/api/comment?id=${created.objectId}`, {
-    method: 'PUT',
-    token,
-    data: { comment: '*Edited demo comment*' },
-  });
-  await Promise.all(
-    Array.from({ length: 4 }, () =>
-      request(`/api/comment/${created.objectId}`, {
-        method: 'PUT',
-        token,
-        data: { like: true },
-      }),
-    ),
-  );
-  const edited = await request('/api/comment?path=/demo&sortBy=like_desc');
-  assert.match(edited.data[0].comment, /<em>Edited demo comment<\/em>/u);
-  assert.equal(edited.data[0].like, 4);
-
+  await verifyCommentUpdates(request, created.objectId, token);
   await verifyReactions(request);
   await verifyCounterTypes(request);
 
@@ -202,5 +229,6 @@ export const verifyDemo = async (fetchDemo) => {
     token,
     fetchDemo,
   });
+  await verifyModeration(request, token);
   await verifyTwoFactor(request, token, credentials);
 };

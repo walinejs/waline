@@ -41,6 +41,7 @@ try {
     vars: {
       JWT_TOKEN: 'local-demo-only-secret',
       LOGIN: 'force',
+      COMMENT_AUDIT: 'true',
       AKISMET_KEY: 'false',
       WEBHOOK: '',
       RESEND_API_KEY: '',
