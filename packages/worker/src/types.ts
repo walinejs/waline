@@ -94,6 +94,7 @@ export interface WalineWorkerBindings {
   MARKDOWN_TEX?: string;
   MARKDOWN_HIGHLIGHT?: string;
   MARKDOWN_KATEX?: string;
+  MARKDOWN_MATHJAX?: string;
   MARKDOWN_CONFIG?: string;
   [key: string]: unknown;
 }

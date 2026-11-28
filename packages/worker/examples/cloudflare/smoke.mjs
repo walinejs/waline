@@ -42,6 +42,7 @@ try {
       JWT_TOKEN: 'local-demo-only-secret',
       LOGIN: 'force',
       COMMENT_AUDIT: 'true',
+      MARKDOWN_TEX: 'mathjax',
       AKISMET_KEY: 'false',
       WEBHOOK: '',
       RESEND_API_KEY: '',

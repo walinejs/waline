@@ -1,6 +1,7 @@
 import { fullEmoji } from '@mdit/plugin-emoji';
 import { katex } from '@mdit/plugin-katex';
 import type { MarkdownItKatexOptions } from '@mdit/plugin-katex';
+import type { MarkdownItMathjaxOptions } from '@mdit/plugin-mathjax/async';
 import { spoiler } from '@mdit/plugin-spoiler';
 import { sub } from '@mdit/plugin-sub';
 import { sup } from '@mdit/plugin-sup';
@@ -32,8 +33,30 @@ const highlight = (code: string, language: string): string => {
 };
 
 interface MarkdownService {
-  render: (value: string) => string;
+  render: (value: string) => string | Promise<string>;
 }
+
+const installMathjax = async (
+  parser: ReturnType<typeof MarkdownIt>,
+  config?: string,
+): Promise<void> => {
+  const [{ MathJaxTexFont }, { createMathjaxInstance, mathjax }] = await Promise.all([
+    import('@mathjax/mathjax-tex-font/js/svg.js'),
+    import('@mdit/plugin-mathjax/async'),
+  ]);
+  const options = config ? (JSON.parse(config) as MarkdownItMathjaxOptions) : {};
+  const packages = options.tex?.packages?.filter(
+    (name) => !['html', 'texhtml', 'action', 'setoptions', 'require', 'autoload'].includes(name),
+  );
+  const instance = await createMathjaxInstance({
+    output: 'svg',
+    tex: { ...options.tex, packages },
+    svg: { ...options.svg, fontData: MathJaxTexFont },
+    asyncLoad: (file) => Promise.reject(new Error(`Unexpected MathJax runtime module: ${file}`)),
+  });
+  if (!instance) throw new Error('MathJax failed to initialize');
+  parser.use(mathjax, instance);
+};
 
 const parsers = new WeakMap<WalineWorkerBindings, MarkdownService>();
 
@@ -57,7 +80,8 @@ export const createMarkdownService = (bindings: WalineWorkerBindings): MarkdownS
   if (enabled(bindings.MARKDOWN_SUB)) parser.use(sub);
   if (enabled(bindings.MARKDOWN_SUP)) parser.use(sup);
   parser.use(spoiler);
-  if (enabled(bindings.MARKDOWN_TEX)) {
+  const useMathjax = bindings.MARKDOWN_TEX === 'mathjax';
+  if (!useMathjax && enabled(bindings.MARKDOWN_TEX)) {
     const katexOptions = bindings.MARKDOWN_KATEX
       ? (JSON.parse(bindings.MARKDOWN_KATEX) as MarkdownItKatexOptions)
       : {};
@@ -65,7 +89,15 @@ export const createMarkdownService = (bindings: WalineWorkerBindings): MarkdownS
     parser.use(katex, { output: 'mathml', ...katexOptions, trust: false });
   }
 
-  const service: MarkdownService = { render: (value) => parser.render(value ?? '') };
+  let initialized: Promise<void> | undefined;
+  const service: MarkdownService = {
+    render(value): string | Promise<string> {
+      if (!useMathjax) return parser.render(value ?? '');
+      initialized ??= installMathjax(parser, bindings.MARKDOWN_MATHJAX);
+
+      return initialized.then(() => parser.render(value ?? ''));
+    },
+  };
   parsers.set(bindings, service);
 
   return service;

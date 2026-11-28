@@ -49,6 +49,7 @@ try {
           env: {
             JWT_TOKEN: 'local-demo-only-secret',
             COMMENT_AUDIT: 'true',
+            MARKDOWN_TEX: 'mathjax',
             CLOUDFLARE_ACCOUNT_ID: 'local-account',
             CLOUDFLARE_D1_DATABASE_ID: 'local-database',
             CLOUDFLARE_D1_API_TOKEN: 'local-d1-token',

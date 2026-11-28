@@ -19,4 +19,14 @@ describe('edge Markdown', () => {
       'token keyword',
     );
   });
+
+  it('renders MathJax with the bundled TeX font and configured macros', async () => {
+    const markdown = createMarkdownService({
+      MARKDOWN_TEX: 'mathjax',
+      MARKDOWN_MATHJAX: JSON.stringify({ tex: { macros: { demo: String.raw`\mathbb{R}` } } }),
+    });
+    const result = await markdown.render(String.raw`$\demo$`);
+    expect(result).toContain('<svg');
+    expect(result).not.toContain('merror');
+  });
 });

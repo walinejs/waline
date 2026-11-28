@@ -149,10 +149,11 @@ The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoi
 Markdown renders with raw HTML disabled and supports `MARKDOWN_CONFIG`,
 `MARKDOWN_EMOJI`, `MARKDOWN_SUB`, `MARKDOWN_SUP`, and `MARKDOWN_TEX`.
 Use `MARKDOWN_TEX=false` to disable math rendering. The bundled edge renderer
-uses KaTeX for enabled math, including sites migrating from Node's default
-MathJax renderer. Put KaTeX-compatible macros and settings in
+uses KaTeX by default. Put KaTeX-compatible macros and settings in
 `MARKDOWN_KATEX` as JSON. The edge renderer keeps KaTeX trust disabled.
-`MARKDOWN_MATHJAX` settings apply to the Node server.
+Set `MARKDOWN_TEX=mathjax` to select MathJax SVG rendering with a bundled TeX
+font. Pass `tex` and `svg` options as JSON through `MARKDOWN_MATHJAX`.
+HTML-related and runtime-loading TeX packages are excluded.
 Code fences use Prism grammars for markup, CSS, JavaScript, TypeScript, Bash,
 C, C++, Java, JSON, Python, SQL, and YAML. Set `MARKDOWN_HIGHLIGHT=false` to disable syntax highlighting.
 
