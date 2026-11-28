@@ -205,15 +205,12 @@ const notifyChannels = (
       }),
     );
   }
-  if (telegram && chatId) {
+  if (telegram && chatId && /^\d+:[\w-]+$/u.test(telegram)) {
     channels.push(
-      post(
-        `https://api.telegram.org/bot${encodeURIComponent(telegram).replace('%3A', ':')}/sendMessage`,
-        {
-          chat_id: chatId,
-          text: render(bindings.TG_TEMPLATE, message).slice(0, 4096),
-        },
-      ),
+      post(`https://api.telegram.org/bot${telegram}/sendMessage`, {
+        chat_id: chatId,
+        text: render(bindings.TG_TEMPLATE, message).slice(0, 4096),
+      }),
     );
   }
   if (bindings.PUSH_PLUS_KEY) {
