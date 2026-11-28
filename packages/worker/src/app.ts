@@ -226,7 +226,11 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       }
     };
 
-  app.get('/', (context) => context.html(demo));
+  app.get('/', (context) => {
+    const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
+
+    return context.html(demo(bindings));
+  });
   app.get('/ui/*', async (context) => {
     const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
     const services =

@@ -1,12 +1,30 @@
 /* oxlint-disable import/no-nodejs-modules -- Assertions run in the local test host. */
 import assert from 'node:assert/strict';
 
+const verifyDemoPage = async (fetchDemo) => {
+  const response = await fetchDemo('/?path=/demo&lng=en');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type') ?? '', /text\/html/u);
+  const html = await response.text();
+  assert.match(html, /id="waline"/u);
+  assert.match(html, /params\.get\('path'\)/u);
+  assert.match(html, /params\.get\('lng'\)/u);
+};
+
 const verifyReactions = async (request) => {
   const increment = () =>
     request('/api/article', { method: 'POST', data: { path: '/demo', type: 'reaction0' } });
   assert.deepEqual(await increment(), [{ reaction0: 1 }]);
   assert.deepEqual(await increment(), [{ reaction0: 2 }]);
   assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 2 }]);
+};
+
+const verifyDeletion = async (request, { id, replyId, token }) => {
+  await request(`/api/comment/${id}`, { method: 'DELETE', token });
+  const afterDelete = await request('/api/comment?path=/demo');
+  assert.equal(afterDelete.count, 0);
+  const afterDeleteBackup = await request('/api/db', { token });
+  assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === replyId));
 };
 
 export const verifyDemo = async (fetchDemo) => {
@@ -24,6 +42,7 @@ export const verifyDemo = async (fetchDemo) => {
 
     return payload.data;
   };
+  await verifyDemoPage(fetchDemo);
   const credentials = { email: 'demo@example.test', password: 'LocalDemoPassword' };
   await request('/api/user', {
     method: 'POST',
@@ -81,9 +100,5 @@ export const verifyDemo = async (fetchDemo) => {
 
   await verifyReactions(request);
 
-  await request(`/api/comment/${created.objectId}`, { method: 'DELETE', token });
-  const afterDelete = await request('/api/comment?path=/demo');
-  assert.equal(afterDelete.count, 0);
-  const afterDeleteBackup = await request('/api/db', { token });
-  assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === imported.objectId));
+  await verifyDeletion(request, { id: created.objectId, replyId: imported.objectId, token });
 };
