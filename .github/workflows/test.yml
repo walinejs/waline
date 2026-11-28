@@ -43,6 +43,22 @@ jobs:
           pnpm --filter @waline/worker demo:cloudflare:check
           pnpm --filter @waline/worker exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/waline-worker" --config examples/cloudflare/wrangler.toml
 
+      - name: Worker package installation
+        if: matrix.node-version == 26
+        run: |
+          stage=$(mktemp -d "$RUNNER_TEMP/waline-worker-pack.XXXXXX")
+          node scripts/publish-server.js --worker --dry-run --skip-build --pack-destination "$stage"
+          cd "$stage"
+          npm install --no-audit --ignore-scripts ./waline-worker-*.tgz
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { createWalineWorker } from "@waline/worker";
+
+            const response = await createWalineWorker().request("/");
+            assert.equal(response.status, 200);
+            assert.match(await response.text(), /id="waline"/u);
+          '
+
       - name: Linter test
         run: pnpm run lint:check
 
