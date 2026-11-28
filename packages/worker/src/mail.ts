@@ -127,6 +127,20 @@ const notifyChannels = (
     );
   }
 
+  if (bindings.SC_KEY) {
+    channels.push(
+      post(
+        `https://sctapi.ftqq.com/${encodeURIComponent(bindings.SC_KEY)}.send`,
+        { title: `[${siteName.replaceAll(/[\r\n]/gu, ' ')}] New comment`, desp: message },
+        async (response) => {
+          const result = (await response.json()) as { code?: number } | null;
+
+          return result?.code === 0;
+        },
+      ),
+    );
+  }
+
   return Promise.all(channels);
 };
 
@@ -139,7 +153,8 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
     !discord &&
     !(telegram && chatId) &&
     !bindings.PUSH_PLUS_KEY &&
-    !bindings.LARK_WEBHOOK
+    !bindings.LARK_WEBHOOK &&
+    !bindings.SC_KEY
   ) {
     return undefined;
   }

@@ -154,3 +154,5 @@ API rejects the request.
 
 For Feishu or Lark, set `LARK_WEBHOOK` and, if signature verification is
 enabled on the bot, `LARK_SECRET`. Store both values as secrets.
+
+For ServerChan Turbo, configure the SendKey as the `SC_KEY` secret.

@@ -96,4 +96,22 @@ describe('edge comment notifications', () => {
       clock.mockRestore();
     }
   });
+
+  it('uses the ServerChan Turbo SendKey and includes the comment permalink', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code: 0 }));
+    try {
+      await createMailService({
+        SC_KEY: 'SCT-test',
+        SITE_URL: 'https://waline.example.test/',
+      })?.send({ ...comment, url: '/post', objectId: '42' });
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
+        'https://sctapi.ftqq.com/SCT-test.send',
+      ]);
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('https://waline.example.test/post#42');
+    } finally {
+      transport.mockRestore();
+    }
+  });
 });

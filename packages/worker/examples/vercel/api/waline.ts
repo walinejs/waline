@@ -33,6 +33,7 @@ const bindings = {
   TG_CHAT_ID: process.env.TG_CHAT_ID,
   LARK_WEBHOOK: process.env.LARK_WEBHOOK,
   LARK_SECRET: process.env.LARK_SECRET,
+  SC_KEY: process.env.SC_KEY,
   PUSH_PLUS_KEY: process.env.PUSH_PLUS_KEY,
   PUSH_PLUS_TOPIC: process.env.PUSH_PLUS_TOPIC,
   PUSH_PLUS_TEMPLATE: process.env.PUSH_PLUS_TEMPLATE,
