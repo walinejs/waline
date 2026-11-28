@@ -26,7 +26,6 @@ import type {
   WorkerResolverContext,
 } from './types.js';
 
-const VERSION = packageJson.version;
 const isFalse = (value: unknown): boolean =>
   typeof value === 'string' && ['0', 'false'].includes(value.toLowerCase());
 const split = (value: unknown): string[] | undefined =>
@@ -90,7 +89,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
 
   app.use('*', cors());
   app.use('*', async (context, next) => {
-    context.header('x-waline-version', VERSION);
+    context.header('x-waline-version', packageJson.version);
     await next();
   });
 
@@ -170,6 +169,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
           disableUserAgent: Boolean(
             bindings.DISABLE_USERAGENT && !isFalse(bindings.DISABLE_USERAGENT),
           ),
+          forbiddenWords: split(bindings.FORBIDDEN_WORDS),
           forceLogin: bindings.LOGIN === 'force',
           ipQps: Number(bindings.IPQPS ?? 60),
           levels:

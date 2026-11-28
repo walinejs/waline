@@ -65,6 +65,23 @@ const models = (): WalineModels => {
 };
 
 describe('createWalineWorker', () => {
+  it('filters comments with the configured forbidden words', async () => {
+    const app = createWalineWorker({ models: models() });
+    const env = { FORBIDDEN_WORDS: 'blocked-word, other-word', AKISMET_KEY: 'false' };
+    const created = await app.request(
+      '/api/comment',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: '/moderation', comment: 'BLOCKED-WORD', nick: 'Guest' }),
+      },
+      env,
+    );
+    expect(await created.json()).toMatchObject({ errno: 0, data: { status: 'spam' } });
+    const listed = await app.request('/api/comment?path=/moderation', {}, env);
+    expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
+  });
+
   it('serves dashboard and version headers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [] });
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });

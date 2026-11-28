@@ -10,6 +10,7 @@ const bindings = {
   SITE_URL: process.env.SITE_URL,
   LOGIN: process.env.LOGIN,
   COMMENT_AUDIT: process.env.COMMENT_AUDIT,
+  FORBIDDEN_WORDS: process.env.FORBIDDEN_WORDS,
   IPQPS: process.env.IPQPS,
   LEVELS: process.env.LEVELS,
   AVATAR_PROXY: process.env.AVATAR_PROXY,

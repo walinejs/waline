@@ -50,6 +50,7 @@ export interface WalineWorkerBindings {
   DISABLE_USERAGENT?: string;
   AVATAR_PROXY?: string;
   LEVELS?: string;
+  FORBIDDEN_WORDS?: string;
   IPQPS?: string;
   LIKE_INC_MAX?: string;
   AKISMET_KEY?: string;
