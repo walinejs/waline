@@ -25,6 +25,27 @@ const verifyReactions = async (request) => {
   assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
 };
 
+const verifyCounterTypes = async (request) => {
+  const path = '/counter-types';
+  const types = ['time', ...Array.from({ length: 9 }, (_, index) => `reaction${index}`)];
+  const change = (type, action) =>
+    request('/api/article', { method: 'POST', data: { path, type, action } });
+
+  assert.deepEqual(await change('time', 'desc'), [0]);
+  const increments = await Promise.all(types.map((type) => change(type, 'inc')));
+  assert.deepEqual(
+    increments,
+    types.map((type) => [{ [type]: 1 }]),
+  );
+  assert.deepEqual(await change('reaction8', 'desc'), [{ reaction8: 0 }]);
+  assert.deepEqual(await change('reaction8', 'desc'), [{ reaction8: 0 }]);
+
+  const params = new URLSearchParams([['path', path], ...types.map((type) => ['type', type])]);
+  const values = Object.fromEntries(types.map((type) => [type, Number(type !== 'reaction8')]));
+  assert.deepEqual(await request(`/api/article?${params}`), [values]);
+  assert.equal(await request(`/article?path=${path}`, { raw: true }), 1);
+};
+
 const verifyDeletion = async (request, { id, replyId, token }) => {
   await request(`/api/comment/${id}`, { method: 'DELETE', token });
   const afterDelete = await request('/api/comment?path=/demo');
@@ -34,7 +55,7 @@ const verifyDeletion = async (request, { id, replyId, token }) => {
 };
 
 export const verifyDemo = async (fetchDemo) => {
-  const request = async (path, { method = 'GET', data, token } = {}) => {
+  const request = async (path, { method = 'GET', data, token, raw = false } = {}) => {
     const response = await fetchDemo(path, {
       method,
       headers: {
@@ -44,6 +65,7 @@ export const verifyDemo = async (fetchDemo) => {
       body: data ? JSON.stringify(data) : undefined,
     });
     const payload = await response.json();
+    if (raw) return payload;
     assert.equal(payload.errno, 0, `${method} ${path}: ${JSON.stringify(payload)}`);
 
     return payload.data;
@@ -109,6 +131,7 @@ export const verifyDemo = async (fetchDemo) => {
   assert.equal(edited.data[0].like, 4);
 
   await verifyReactions(request);
+  await verifyCounterTypes(request);
 
   await verifyDeletion(request, { id: created.objectId, replyId: imported.objectId, token });
 };
