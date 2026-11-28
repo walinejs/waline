@@ -6,8 +6,20 @@ import { sub } from '@mdit/plugin-sub';
 import { sup } from '@mdit/plugin-sup';
 import MarkdownIt from 'markdown-it/browser';
 import type { MarkdownItOptions } from 'markdown-it/browser';
-import prism from 'prismjs';
 
+import prism from './prism.js';
+/* oxlint-disable import/no-unassigned-import -- Prism components register their grammars by side effect. */
+import 'prismjs/components/prism-bash.js';
+import 'prismjs/components/prism-c.js';
+import 'prismjs/components/prism-cpp.js';
+import 'prismjs/components/prism-java.js';
+import 'prismjs/components/prism-json.js';
+import 'prismjs/components/prism-python.js';
+import 'prismjs/components/prism-sql.js';
+import 'prismjs/components/prism-typescript.js';
+import 'prismjs/components/prism-yaml.js';
+
+/* oxlint-enable import/no-unassigned-import */
 import type { WalineWorkerBindings } from './types.js';
 
 const enabled = (value?: string): boolean => !['false', '0'].includes(value?.toLowerCase() ?? '');

@@ -80,12 +80,18 @@ export const verifyDemo = async (fetchDemo) => {
   const created = await request('/api/comment', {
     method: 'POST',
     token,
-    data: { url: '/demo', comment: '**Edge runtime demo**' },
+    data: {
+      url: '/demo',
+      comment: '**Edge runtime demo**\n\n```ts\nconst value: number = 42;\n```',
+    },
   });
   const listed = await request('/api/comment?path=/demo&sortBy=like_desc');
   assert.equal(listed.count, 1);
   assert.equal(listed.data[0].objectId, created.objectId);
-  assert.match(listed.data[0].comment, /<strong>Edge runtime demo<\/strong>/u);
+  assert.match(
+    listed.data[0].comment,
+    /<strong>Edge runtime demo<\/strong>[\s\S]*<span class="token builtin">number<\/span>/u,
+  );
 
   const imported = await request('/api/db?table=Comment', {
     method: 'POST',

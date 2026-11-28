@@ -6,3 +6,5 @@ declare module 'prismjs' {
 
   export default prism;
 }
+
+declare module 'prismjs/components/prism-*.js';

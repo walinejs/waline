@@ -7,4 +7,5 @@ export default defineConfig({
   target: 'es2022',
   platform: 'neutral',
   publint: true,
+  deps: { alwaysBundle: [/^prismjs\/components\//u] },
 });
