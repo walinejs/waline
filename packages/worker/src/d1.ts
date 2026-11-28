@@ -23,6 +23,15 @@ const column = (value: string): string =>
 const normalize = (value: unknown): unknown =>
   value instanceof Date ? value.toISOString() : typeof value === 'boolean' ? Number(value) : value;
 
+// The D1 HTTP API accepts string parameters. Emit SQL NULL for null
+// values and keep all user-provided strings and numbers parameterized.
+const parameter = (value: unknown, values: unknown[]): string => {
+  if (value === null) return 'NULL';
+
+  values.push(normalize(value));
+  return '?';
+};
+
 const mapRow = <T extends object>(row: Record<string, unknown>): T => {
   const { id, ...data } = row;
   return { ...data, objectId: String(id) } as T;
@@ -38,8 +47,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       continue;
     }
     if (!Array.isArray(expected)) {
-      clauses.push(`${name} = ?`);
-      values.push(normalize(expected));
+      clauses.push(`${name} = ${parameter(expected, values)}`);
       continue;
     }
     const [operator, operand] = expected as [string, unknown];
@@ -47,18 +55,16 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       const list = Array.isArray(operand) ? operand : [operand];
       clauses.push(
         list.length
-          ? `${name} ${operator} (${list.map(() => '?').join(', ')})`
+          ? `${name} ${operator} (${list.map((value) => parameter(value, values)).join(', ')})`
           : operator === 'IN'
             ? '0'
             : '1',
       );
-      values.push(...list.map(normalize));
     } else {
       const sqlOperator = operator === 'LIKE' ? 'LIKE' : operator;
       if (!['>', '>=', '<', '<=', '!=', 'LIKE'].includes(sqlOperator))
         throw new TypeError(`Unsupported operator: ${operator}`);
-      clauses.push(`${name} ${sqlOperator} ?`);
-      values.push(normalize(operand));
+      clauses.push(`${name} ${sqlOperator} ${parameter(operand, values)}`);
     }
   }
 
@@ -152,10 +158,12 @@ class D1Model<T extends object> implements WalineModel<T> {
     data.createdAt ??= now;
     data.updatedAt ??= now;
     const entries = Object.entries(data).filter(([, value]) => value !== undefined);
-    const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => column(key)).join(', ')}) VALUES (${entries.map(() => '?').join(', ')}) RETURNING *`;
+    const values: unknown[] = [];
+    const placeholders = entries.map(([, value]) => parameter(value, values)).join(', ');
+    const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => column(key)).join(', ')}) VALUES (${placeholders}) RETURNING *`;
     const row = await this.database
       .prepare(sql)
-      .bind(...entries.map(([, value]) => normalize(value)))
+      .bind(...values)
       .first<Record<string, unknown>>();
     if (!row) throw new Error('D1 insert did not return a row');
     return mapRow<T>(row);
@@ -170,16 +178,16 @@ class D1Model<T extends object> implements WalineModel<T> {
         ([key, value]) => key !== 'objectId' && value !== undefined,
       );
       if (!entries.length) continue;
-      const conditions: unknown[] = [];
-      const predicate = whereSql(where, conditions);
-      const statement = `UPDATE ${this.table} SET ${entries.map(([key]) => `${column(key)} = ?`).join(', ')} WHERE id = ? AND (${predicate}) RETURNING *`;
+      const values: unknown[] = [];
+      const assignments = entries
+        .map(([key, value]) => `${column(key)} = ${parameter(value, values)}`)
+        .join(', ');
+      values.push((row as { objectId: unknown }).objectId);
+      const predicate = whereSql(where, values);
+      const statement = `UPDATE ${this.table} SET ${assignments} WHERE id = ? AND (${predicate}) RETURNING *`;
       const result = await this.database
         .prepare(statement)
-        .bind(
-          ...entries.map(([, value]) => normalize(value)),
-          (row as { objectId: unknown }).objectId,
-          ...conditions,
-        )
+        .bind(...values)
         .first<Record<string, unknown>>();
       if (result) updated.push(mapRow<T>(result));
     }

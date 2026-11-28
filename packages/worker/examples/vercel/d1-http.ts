@@ -29,7 +29,7 @@ export const createD1HttpDatabase = ({
         body: JSON.stringify({
           sql,
           params: params.map((value) => {
-            if (value === null || typeof value === 'string') return value;
+            if (typeof value === 'string') return value;
             if (typeof value === 'number') return String(value);
 
             throw new TypeError('Unsupported D1 HTTP parameter type');

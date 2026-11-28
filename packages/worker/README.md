@@ -27,7 +27,8 @@ to manage them. The first registered account becomes an administrator.
 
 Run `pnpm --filter @waline/worker demo:cloudflare:check` to apply the migrations
 to a fresh temporary D1 database and verify registration, authentication,
-authenticated comment writes, and ranked reads in local Wrangler. It cleans up
+authenticated comment writes, ranked reads, and migration import and export
+in local Wrangler. It cleans up
 the server and database automatically.
 
 For deployment, replace the example D1 database ID with your own, apply the
@@ -47,7 +48,8 @@ This writes a [Vercel Build Output API](https://vercel.com/docs/build-output-api
 artifact to `packages/worker/examples/vercel/.vercel/output`. The artifact
 contains the function and its dependencies, so it does not require a published
 `@waline/worker` package. The smoke check loads the built artifact into an Edge
-runtime and executes SQL against local SQLite without account credentials.
+runtime and exercises the same authentication, comment, and migration flows
+against local SQLite without account credentials.
 
 Apply both D1 migrations and set these server-side environment variables:
 

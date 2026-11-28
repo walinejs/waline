@@ -6,11 +6,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { EdgeVM } from '@edge-runtime/vm';
 import { transform } from 'esbuild';
 
+import { verifyDemo } from '../smoke-flow.mjs';
+
 const entrypoint = new URL('.vercel/output/functions/api/waline.func/index.js', import.meta.url);
 const output = await readFile(entrypoint, 'utf8');
 const { code } = await transform(output, { format: 'iife', globalName: 'WalineEdge' });
 const database = new DatabaseSync(':memory:');
-const route = (path) => `https://waline.example/api/waline?__waline_path=${path}`;
+const route = (path) => {
+  const url = new URL(path, 'https://waline.example');
+  url.searchParams.set('__waline_path', url.pathname.slice(1));
+  url.pathname = '/api/waline';
+
+  return url.href;
+};
 
 try {
   const migrations = await Promise.all(
@@ -50,22 +58,11 @@ addEventListener('fetch', (event) => {
 });`,
   });
 
-  const demo = await runtime.dispatchFetch(route(''));
+  const demo = await runtime.dispatchFetch(route('/'));
   assert.equal(demo.status, 200);
   assert.match(await demo.text(), /Waline Worker/u);
 
-  const created = await runtime.dispatchFetch(route('api/comment'), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ url: '/demo', comment: '**Edge demo**', nick: 'Guest' }),
-  });
-  assert.equal(created.status, 200);
-  assert.match(await created.text(), /<strong>Edge demo<\/strong>/u);
-
-  const listed = await runtime.dispatchFetch(`${route('api/comment')}&path=/demo&sortBy=like_desc`);
-  assert.equal(listed.status, 200);
-  const result = await listed.json();
-  assert.equal(result.data.count, 1);
+  await verifyDemo((path, init) => runtime.dispatchFetch(route(path), init));
 } finally {
   database.close();
 }

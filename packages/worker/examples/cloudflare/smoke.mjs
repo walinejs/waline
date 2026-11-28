@@ -1,5 +1,4 @@
 /* oxlint-disable import/no-nodejs-modules -- This script runs a local Wrangler test session. */
-import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { unstable_dev } from 'wrangler';
+
+import { verifyDemo } from '../smoke-flow.mjs';
 
 const run = promisify(execFile);
 const config = fileURLToPath(new URL('wrangler.toml', import.meta.url));
@@ -51,35 +52,7 @@ try {
   });
 
   try {
-    const request = async (path, { method = 'GET', data, token } = {}) => {
-      const response = await worker.fetch(path, {
-        method,
-        headers: {
-          'content-type': 'application/json',
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        },
-        body: data ? JSON.stringify(data) : undefined,
-      });
-      const payload = await response.json();
-      assert.equal(payload.errno, 0, `${method} ${path}: ${JSON.stringify(payload)}`);
-
-      return payload.data;
-    };
-    const credentials = { email: 'demo@example.test', password: 'LocalDemoPassword' };
-    await request('/api/user', {
-      method: 'POST',
-      data: { ...credentials, display_name: 'Demo' },
-    });
-    const { token } = await request('/api/token', { method: 'POST', data: credentials });
-    const created = await request('/api/comment', {
-      method: 'POST',
-      token,
-      data: { url: '/demo', comment: '**Cloudflare demo**' },
-    });
-    const listed = await request('/api/comment?path=/demo&sortBy=like_desc');
-    assert.equal(listed.count, 1);
-    assert.equal(listed.data[0].objectId, created.objectId);
-    assert.match(listed.data[0].comment, /<strong>Cloudflare demo<\/strong>/u);
+    await verifyDemo((path, init) => worker.fetch(path, init));
   } finally {
     await worker.stop();
   }

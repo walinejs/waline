@@ -112,13 +112,13 @@ describe('vercel edge example', () => {
         new Request(`${legacyUrl}&id=1`, {
           method: 'PUT',
           headers: { ...json, authorization: `Bearer ${session.data.token}` },
-          body: JSON.stringify({ comment: '**Edited**' }),
+          body: JSON.stringify({ comment: '**Edited**', link: null }),
         }),
       );
       expect(edited.headers.get('deprecation')).toBe('true');
       await expect(edited.json()).resolves.toMatchObject({
         errno: 0,
-        data: { objectId: '1', comment: '<p><strong>Edited</strong></p>\n' },
+        data: { objectId: '1', link: null, comment: '<p><strong>Edited</strong></p>\n' },
       });
       const raw = await handler(new Request(`${legacyUrl}&path=/edge`));
       await expect(raw.json()).resolves.toMatchObject({
