@@ -24,6 +24,41 @@ const post = async (
   }
 };
 
+const larkAccepted = async (response: Response): Promise<boolean> => {
+  const result = (await response.json()) as { code?: number; StatusCode?: number } | null;
+
+  return (result?.code ?? result?.StatusCode) === 0;
+};
+
+const sendLark = async (
+  url: string,
+  secret: string | undefined,
+  title: string,
+  text: string,
+): Promise<boolean> => {
+  const payload = {
+    msg_type: 'post',
+    content: { post: { en_us: { title, content: [[{ tag: 'text', text }]] } } },
+  };
+
+  if (!secret) return post(url, payload, larkAccepted);
+
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(`${timestamp}\n${secret}`),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new Uint8Array());
+  const bytes = new Uint8Array(signature);
+  const sign = btoa(String.fromCodePoint(...bytes));
+
+  return post(url, { ...payload, timestamp, sign }, larkAccepted);
+};
+
 const notifyChannels = (
   bindings: WalineWorkerBindings,
   comment: Parameters<Notification['send']>[0],
@@ -81,6 +116,17 @@ const notifyChannels = (
     );
   }
 
+  if (bindings.LARK_WEBHOOK) {
+    channels.push(
+      sendLark(
+        bindings.LARK_WEBHOOK,
+        bindings.LARK_SECRET,
+        `[${siteName}] New comment`,
+        message,
+      ).catch(() => false),
+    );
+  }
+
   return Promise.all(channels);
 };
 
@@ -88,7 +134,13 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
   const hasMail = Boolean(apiKey && sender);
-  if (!hasMail && !discord && !(telegram && chatId) && !bindings.PUSH_PLUS_KEY) {
+  if (
+    !hasMail &&
+    !discord &&
+    !(telegram && chatId) &&
+    !bindings.PUSH_PLUS_KEY &&
+    !bindings.LARK_WEBHOOK
+  ) {
     return undefined;
   }
 

@@ -151,3 +151,6 @@ PushPlus uses `PUSH_PLUS_KEY` as a secret and also accepts `PUSH_PLUS_TOPIC`,
 `PUSH_PLUS_TEMPLATE`, `PUSH_PLUS_CHANNEL`, `PUSH_PLUS_WEBHOOK`, and
 `PUSH_PLUS_CALLBACKURL`. The author email fallback applies when the PushPlus
 API rejects the request.
+
+For Feishu or Lark, set `LARK_WEBHOOK` and, if signature verification is
+enabled on the bot, `LARK_SECRET`. Store both values as secrets.

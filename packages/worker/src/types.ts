@@ -58,6 +58,8 @@ export interface WalineWorkerBindings {
   DISCORD_WEBHOOK?: string;
   TG_BOT_TOKEN?: string;
   TG_CHAT_ID?: string;
+  LARK_WEBHOOK?: string;
+  LARK_SECRET?: string;
   PUSH_PLUS_KEY?: string;
   PUSH_PLUS_TOPIC?: string;
   PUSH_PLUS_TEMPLATE?: string;

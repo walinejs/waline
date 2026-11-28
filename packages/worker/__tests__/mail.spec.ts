@@ -71,4 +71,29 @@ describe('edge comment notifications', () => {
       transport.mockRestore();
     }
   });
+
+  it('signs Feishu requests and treats an accepted response as success', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code: 0 }));
+    const webhook = 'https://feishu.example.test/bot';
+    try {
+      await createMailService({
+        LARK_WEBHOOK: webhook,
+        LARK_SECRET: 'test-secret',
+        AUTHOR_EMAIL: 'author@example.test',
+        RESEND_API_KEY: 'test-mail-key',
+        SENDER_EMAIL: 'waline@example.test',
+      })?.send(comment);
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([webhook]);
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('"timestamp":"1700000000"');
+      expect(transport.mock.calls[0]?.[1]?.body).toContain(
+        '"sign":"mbm4Y4oluIPQ00qlBIhX8vAZ0EKv3nw0LuTb91jPL84="',
+      );
+    } finally {
+      transport.mockRestore();
+      clock.mockRestore();
+    }
+  });
 });
