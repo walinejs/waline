@@ -129,4 +129,4 @@ dir:
 
 Один увлечённый пользователь Waline записал видеоруководство. Если описанные выше инструкции не совсем понятны, можно обратиться к видео:
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />

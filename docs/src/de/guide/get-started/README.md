@@ -129,4 +129,4 @@ So können Sie Waline zu Ihrer Webseite oder Website hinzufügen:
 
 Ein enthusiastischer Waline-Benutzer hat das folgende Video-Tutorial erstellt. Wenn die obigen Anweisungen nicht klar sind, können Sie sich auf das Video beziehen:
 
-<VidStack src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
+<YouTubeEmbed src="https://www.youtube.com/watch?v=SzEHzsme8uY" />
