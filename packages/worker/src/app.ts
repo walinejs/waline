@@ -174,7 +174,11 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
               ? split(bindings.LEVELS)?.map(Number)
               : false,
           likeIncMax: Number(bindings.LIKE_INC_MAX || 1),
-          normalUserType: 'guest',
+          serverUrl: bindings.SERVER_URL,
+          normalUserType:
+            services.notification?.verification && bindings.SERVER_URL
+              ? `verify:${crypto.randomUUID().replaceAll('-', '')}:${Date.now() + 3_600_000}`
+              : 'guest',
           ...(await resolve(options.config, requestContext)),
         },
       };

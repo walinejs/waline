@@ -3,6 +3,7 @@ import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
 
+import { createMailService } from './mail.js';
 import { createMarkdownService } from './markdown.js';
 import { createOutboundServices } from './outbound.js';
 import type { WalineWorkerBindings } from './types.js';
@@ -178,6 +179,7 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
     },
   },
   markdown: createMarkdownService(bindings),
+  notification: createMailService(bindings),
   ...createOutboundServices(bindings),
   avatar: {
     stringify(value) {

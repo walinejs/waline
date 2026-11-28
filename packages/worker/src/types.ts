@@ -52,6 +52,11 @@ export interface WalineWorkerBindings {
   LIKE_INC_MAX?: string;
   AKISMET_KEY?: string;
   WEBHOOK?: string;
+  RESEND_API_KEY?: string;
+  SENDER_EMAIL?: string;
+  SENDER_NAME?: string;
+  AUTHOR_EMAIL?: string;
+  DISABLE_AUTHOR_NOTIFY?: string;
   MARKDOWN_EMOJI?: string;
   MARKDOWN_SUB?: string;
   MARKDOWN_SUP?: string;

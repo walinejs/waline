@@ -96,9 +96,17 @@ export default (request: Request) => app.fetch(request, { JWT_TOKEN: process.env
 The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, Turnstile/reCAPTCHA and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking and `WEBHOOK` to send Waline events.
 Markdown renders with raw HTML disabled and supports `MARKDOWN_CONFIG`,
 `MARKDOWN_EMOJI`, `MARKDOWN_SUB`, `MARKDOWN_SUP`, and `MARKDOWN_TEX`.
-Use `MARKDOWN_TEX=false` to disable math rendering. Email, advanced notification,
-region lookup and custom Markdown renderers can be added through the corresponding
-`@waline/core` service interfaces.
+Use `MARKDOWN_TEX=false` to disable math rendering.
+
+For [Resend email](https://resend.com/docs/api-reference/emails/send-email), set
+`RESEND_API_KEY` as a secret and set `SENDER_EMAIL` to a verified sender. Set
+`SERVER_URL` to the canonical Waline address to enable signup verification and
+password reset links. The first account is still the site administrator. Set
+`AUTHOR_EMAIL` to receive new comment notifications. `SENDER_NAME` is optional,
+and `DISABLE_AUTHOR_NOTIFY` disables notifications to the site author.
+
+Additional notification channels, region lookup, and custom Markdown renderers
+can be added through the corresponding `@waline/core` service interfaces.
 
 ## Environment bindings
 

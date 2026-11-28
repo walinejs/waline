@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import type { WalineModel, WalineModels, Where } from '@waline/core';
 /* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createD1Models, createWalineWorker } from '../src/index.js';
 import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
@@ -125,6 +125,69 @@ describe('createWalineWorker', () => {
       '/api/oauth?type=github&redirect=https://untrusted.example/',
     );
     expect(untrusted.status).toBe(400);
+  });
+
+  it('supports registration verification, password reset and comment mail', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
+    const app = createWalineWorker({ models: models(), oauthServices: [] });
+    const env = {
+      JWT_TOKEN: 'test-only-jwt-secret',
+      RESEND_API_KEY: 'test-only-mail-secret',
+      SENDER_EMAIL: 'waline@example.test',
+      AUTHOR_EMAIL: 'author@example.test',
+      SERVER_URL: 'https://waline.example.test',
+    };
+    const request = (path: string, method: string, body: Record<string, string>) =>
+      app.request(
+        path,
+        {
+          method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        env,
+      );
+    const mail = (index: number) => {
+      const body = transport.mock.calls[index]?.[1]?.body;
+
+      return JSON.parse(typeof body === 'string' ? body : '{}') as { to: string[]; text: string };
+    };
+
+    try {
+      const admin = { email: 'admin@example.test', password: 'DemoAdminPassword' };
+      await request('/api/user', 'POST', admin);
+      const user = { email: 'guest@example.test', password: 'DemoGuestPassword' };
+      const registration = await request('/api/user', 'POST', user);
+      expect(await registration.json()).toMatchObject({ errno: 0, data: { verify: true } });
+      expect(mail(0).to).toStrictEqual([user.email]);
+
+      const verification = new URL(mail(0).text.split(' ').at(-1) ?? '');
+      expect(verification.searchParams.get('token')).toMatch(/^[0-9a-f]{32}$/u);
+      const verified = await app.request(verification.href, {}, env);
+      expect(verified.status).toBe(302);
+
+      const reset = await request('/api/user/password', 'PUT', { email: user.email });
+      expect(await reset.json()).toMatchObject({ errno: 0 });
+      expect(mail(1)).toMatchObject({
+        to: [user.email],
+        text: expect.stringContaining(`${env.SERVER_URL}/ui/profile?token=`),
+      });
+
+      const comment = await request('/api/comment', 'POST', {
+        url: '/news',
+        comment: 'Demo notification',
+        nick: 'Guest',
+      });
+      expect(await comment.json()).toMatchObject({ errno: 0 });
+      expect(mail(2)).toStrictEqual({
+        from: env.SENDER_EMAIL,
+        subject: '[Waline] New comment',
+        to: [env.AUTHOR_EMAIL],
+        text: 'Comment from Guest:\n\nDemo notification',
+      });
+    } finally {
+      transport.mockRestore();
+    }
   });
 
   it('accepts bcrypt hashes created by @waline/vercel', async () => {
