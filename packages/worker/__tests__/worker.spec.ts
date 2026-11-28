@@ -78,12 +78,12 @@ describe('createWalineWorker', () => {
     const created = await app.request('/api/comment', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ comment: '<b>Hello</b>', nick: 'Guest', url: '/' }),
+      body: JSON.stringify({ comment: '**Hello** <b>raw</b>', nick: 'Guest', url: '/' }),
     });
     expect(created.status).toBe(200);
     expect(await created.json()).toMatchObject({
       errno: 0,
-      data: { comment: '<p>&lt;b&gt;Hello&lt;/b&gt;</p>', url: '/' },
+      data: { comment: '<p><strong>Hello</strong> &lt;b&gt;raw&lt;/b&gt;</p>\n', url: '/' },
     });
 
     const listed = await app.request('/api/comment?path=/');

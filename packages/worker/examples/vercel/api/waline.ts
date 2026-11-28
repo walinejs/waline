@@ -11,6 +11,14 @@ const bindings = {
   SERVER_URL: process.env.SERVER_URL,
   OAUTH_URL: process.env.OAUTH_URL,
   SECURE_DOMAINS: process.env.SECURE_DOMAINS,
+  AKISMET_KEY: process.env.AKISMET_KEY,
+  WEBHOOK: process.env.WEBHOOK,
+  LIKE_INC_MAX: process.env.LIKE_INC_MAX,
+  MARKDOWN_CONFIG: process.env.MARKDOWN_CONFIG,
+  MARKDOWN_TEX: process.env.MARKDOWN_TEX,
+  MARKDOWN_EMOJI: process.env.MARKDOWN_EMOJI,
+  MARKDOWN_SUB: process.env.MARKDOWN_SUB,
+  MARKDOWN_SUP: process.env.MARKDOWN_SUP,
 };
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;

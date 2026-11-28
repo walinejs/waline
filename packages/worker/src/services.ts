@@ -3,6 +3,8 @@ import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
 
+import { createMarkdownService } from './markdown.js';
+import { createOutboundServices } from './outbound.js';
 import type { WalineWorkerBindings } from './types.js';
 
 const encoder = new TextEncoder();
@@ -157,18 +159,6 @@ const otp = async (secret: string, counter: number): Promise<string> => {
   return String(number).padStart(6, '0');
 };
 
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-const renderMarkdown = (value: string): string =>
-  `<p>${escapeHtml(value)
-    .replaceAll(/\n{2,}/gu, '</p><p>')
-    .replaceAll('\n', '<br>')}</p>`;
-
 export const createDefaultServices = (bindings: WalineWorkerBindings): WalineServices => ({
   token: tokenService(typeof bindings.JWT_TOKEN === 'string' ? bindings.JWT_TOKEN : undefined),
   password: passwordService,
@@ -187,7 +177,8 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
       ).includes(code);
     },
   },
-  markdown: { render: renderMarkdown },
+  markdown: createMarkdownService(bindings),
+  ...createOutboundServices(bindings),
   avatar: {
     stringify(value) {
       if (typeof value.avatar === 'string' && value.avatar) return value.avatar;
@@ -247,9 +238,10 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
       );
       endpoint.searchParams.set('code', input.code);
       if (input.state) endpoint.searchParams.set('state', input.state);
-      return fetch(endpoint, { headers: { 'user-agent': '@waline/worker' } }).then((response) =>
-        response.json(),
-      );
+      return fetch(endpoint, {
+        redirect: 'error',
+        headers: { 'user-agent': '@waline/worker' },
+      }).then((response) => response.json());
     },
   },
   fetch,

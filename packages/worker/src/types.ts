@@ -49,6 +49,14 @@ export interface WalineWorkerBindings {
   AVATAR_PROXY?: string;
   LEVELS?: string;
   IPQPS?: string;
+  LIKE_INC_MAX?: string;
+  AKISMET_KEY?: string;
+  WEBHOOK?: string;
+  MARKDOWN_EMOJI?: string;
+  MARKDOWN_SUB?: string;
+  MARKDOWN_SUP?: string;
+  MARKDOWN_TEX?: string;
+  MARKDOWN_CONFIG?: string;
   [key: string]: unknown;
 }
 

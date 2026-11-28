@@ -606,6 +606,21 @@ importers:
 
   packages/worker:
     dependencies:
+      '@mdit/plugin-emoji':
+        specifier: 1.3.0
+        version: 1.3.0(markdown-it@15.0.3)
+      '@mdit/plugin-katex':
+        specifier: 1.2.1
+        version: 1.2.1(markdown-it@15.0.3)
+      '@mdit/plugin-spoiler':
+        specifier: 2.2.1
+        version: 2.2.1(markdown-it@15.0.3)
+      '@mdit/plugin-sub':
+        specifier: 1.2.1
+        version: 1.2.1(markdown-it@15.0.3)
+      '@mdit/plugin-sup':
+        specifier: 1.2.1
+        version: 1.2.1(markdown-it@15.0.3)
       '@waline/core':
         specifier: workspace:*
         version: link:../core
@@ -615,6 +630,9 @@ importers:
       hono:
         specifier: ^4.9.9
         version: 4.13.23
+      markdown-it:
+        specifier: ^15.0.3
+        version: 15.0.3
       md5:
         specifier: 2.3.0
         version: 2.3.0

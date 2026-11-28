@@ -173,7 +173,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
             bindings.LEVELS && !isFalse(bindings.LEVELS)
               ? split(bindings.LEVELS)?.map(Number)
               : false,
-          likeIncMax: 1,
+          likeIncMax: Number(bindings.LIKE_INC_MAX || 1),
           normalUserType: 'guest',
           ...(await resolve(options.config, requestContext)),
         },
