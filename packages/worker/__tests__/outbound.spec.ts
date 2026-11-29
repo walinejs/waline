@@ -46,6 +46,29 @@ describe('outbound integrations', () => {
     }
   });
 
+  it('rejects webhook redirects without sending the payload to the redirect target', async () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(null, {
+        status: 307,
+        headers: { location: 'https://redirect.example.test/webhook' },
+      }),
+    );
+
+    try {
+      const url = 'https://hooks.test/waline';
+      const { webhook } = createOutboundServices({ WEBHOOK: url });
+      await expect(webhook?.emit('new_comment', { objectId: '1' })).rejects.toThrow(
+        'Webhook HTTP request failed with 307',
+      );
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        url,
+        expect.objectContaining({ redirect: 'manual' }),
+      );
+    } finally {
+      request.mockRestore();
+    }
+  });
+
   it('reuses a region lookup for the same ip and detail level', async () => {
     const request = vi
       .spyOn(globalThis, 'fetch')
