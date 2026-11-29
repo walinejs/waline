@@ -1,4 +1,4 @@
-name: Verify deployed Waline Worker
+name: Verify deployed Waline Edge
 on:
   push:
     branches: [codex/verify-worker-3890]
@@ -14,4 +14,4 @@ jobs:
           runtime: node@26
           require-lockfile: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @waline/worker demo:deployment:check https://waline-pr3890-demo.75cdn.workers.dev --fresh-demo --mathjax
+      - run: pnpm --filter @waline/worker demo:deployment:check https://waline-pr3890-edge.vercel.app --fresh-demo
