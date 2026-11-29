@@ -33,11 +33,15 @@ jobs:
       - name: Package Build Test
         run: pnpm run build
 
-      - name: Edge Demo Test
-        if: matrix.node-version == 26
+      - name: Vercel Edge Demo Test
+        if: matrix.node-version == 22 || matrix.node-version == 26
         run: |
           pnpm --filter @waline/worker demo:vercel:build
           pnpm --filter @waline/worker demo:vercel:check
+
+      - name: MathJax and Cloudflare Edge Demo Test
+        if: matrix.node-version == 26
+        run: |
           WALINE_BUNDLE_MATHJAX=true pnpm --filter @waline/worker demo:vercel:build
           pnpm --filter @waline/worker demo:vercel:check
           pnpm --filter @waline/worker demo:cloudflare:check
