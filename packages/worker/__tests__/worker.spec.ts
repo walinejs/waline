@@ -192,6 +192,20 @@ describe('createWalineWorker', () => {
     expect(response.status).toBe(403);
   });
 
+  it.each([
+    ['blog.example.test', 200],
+    ['other.test', 403],
+  ])('checks hostname %s against configured domain patterns', async (hostname, status) => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request(
+      '/api/token',
+      { headers: { origin: `https://${hostname}` } },
+      { SECURE_DOMAINS: String.raw`/^([a-z]+\.)?example\.test$/,/[/` },
+    );
+
+    expect(response.status).toBe(status);
+  });
+
   it('validates oauth destinations and accepts configured providers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [{ name: 'github' }] });
     const allowed = await app.request('/api/oauth?type=github&redirect=%2Fui%2Fprofile');

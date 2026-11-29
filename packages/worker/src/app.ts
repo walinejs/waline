@@ -19,6 +19,7 @@ import { demo } from './demo.js';
 import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
+import { matchesSecureDomain } from './secure-domains.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -115,15 +116,11 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       } catch {
         throw new WalineError('FORBIDDEN', 403);
       }
-      if (
-        ![
-          ...secureDomains,
-          'localhost',
-          '127.0.0.1',
-          ...oauthServices.map((item) => item.origin ?? ''),
-        ].some((domain) => domain === checked)
-      )
-        throw new WalineError('FORBIDDEN', 403);
+      const allowed =
+        secureDomains.some((domain) => matchesSecureDomain(domain, checked)) ||
+        ['localhost', '127.0.0.1'].includes(checked) ||
+        oauthServices.some(({ origin }) => origin === checked);
+      if (!allowed) throw new WalineError('FORBIDDEN', 403);
     }
     const providedCore = await resolve(options.core, requestContext);
     let models: WalineModels;
