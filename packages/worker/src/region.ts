@@ -22,7 +22,7 @@ export const createRegionService = ({
     try {
       const response = await fetch(url, {
         headers: token ? { authorization: `Bearer ${token}` } : undefined,
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(2000),
       });
 

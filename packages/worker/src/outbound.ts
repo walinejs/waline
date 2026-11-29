@@ -28,7 +28,7 @@ export const createOutboundServices = ({
               const response = await fetch('https://rest.akismet.com/1.1/comment-check', {
                 method: 'POST',
                 body,
-                redirect: 'error',
+                redirect: 'manual',
                 signal: AbortSignal.timeout(3000),
               });
 
@@ -46,7 +46,7 @@ export const createOutboundServices = ({
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ type, data }),
-            redirect: 'error',
+            redirect: 'manual',
             signal: AbortSignal.timeout(5000),
           });
 

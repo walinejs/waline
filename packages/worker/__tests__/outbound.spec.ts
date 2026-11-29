@@ -20,7 +20,7 @@ describe('outbound integrations', () => {
         expect.objectContaining({
           method: 'POST',
           body: expect.any(URLSearchParams),
-          redirect: 'error',
+          redirect: 'manual',
         }),
       );
     } finally {

@@ -109,7 +109,7 @@ describe('createWalineWorker', () => {
             response: 'test-response',
             remoteip: '',
           }),
-          redirect: 'error',
+          redirect: 'manual',
         }),
       );
     } finally {
@@ -221,7 +221,7 @@ describe('createWalineWorker', () => {
       ]);
       expect(transport).toHaveBeenCalledWith(
         new URL('https://oauth.example.test/github?code=test-code'),
-        expect.objectContaining({ redirect: 'error', signal: expect.any(AbortSignal) }),
+        expect.objectContaining({ redirect: 'manual', signal: expect.any(AbortSignal) }),
       );
     } finally {
       transport.mockRestore();

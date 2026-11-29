@@ -16,7 +16,7 @@ const post = async (
       method: 'POST',
       headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
       body: form ? payload : JSON.stringify(payload),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
 
@@ -101,7 +101,7 @@ const sendWeCom = async (
   const tokenUrl = new URL('/cgi-bin/gettoken', base);
   tokenUrl.search = new URLSearchParams({ corpid: corpId, corpsecret: secret }).toString();
   const tokenResponse = await fetch(tokenUrl, {
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(5000),
   });
   if (!tokenResponse.ok) return false;
@@ -321,7 +321,7 @@ const resendSender =
       method: 'POST',
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject, text, html }),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
 

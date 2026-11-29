@@ -261,12 +261,15 @@ export const createDefaultServices = (
       const endpoint = turnstile
         ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
         : 'https://recaptcha.net/recaptcha/api/siteverify';
-      const result = (await fetch(endpoint, {
+      const verification = await fetch(endpoint, {
         method: 'POST',
         body,
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(5000),
-      }).then((item) => item.json())) as { success?: boolean };
+      });
+      if (!verification.ok) return false;
+
+      const result = (await verification.json()) as { success?: boolean };
       return result.success === true;
     },
   },
@@ -276,7 +279,7 @@ export const createDefaultServices = (
       endpoint.searchParams.set('code', input.code);
       if (input.state) endpoint.searchParams.set('state', input.state);
       const response = await fetch(endpoint, {
-        redirect: 'error',
+        redirect: 'manual',
         headers: { 'user-agent': '@waline/worker' },
         signal: AbortSignal.timeout(5000),
       });
