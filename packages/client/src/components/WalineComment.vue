@@ -9,6 +9,8 @@ import { computed, onMounted, onUnmounted, provide, ref } from 'vue';
 import { useLikeStorage, useUserInfo } from '../composables/index.js';
 import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
 import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
+import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
+import { applyCommentSubmission } from '../utils/commentSubmission.js';
 import { getConfig, getDarkStyle } from '../utils/index.js';
 import { version } from '../version.js';
 import ArticleReaction from './ArticleReaction.vue';
@@ -114,22 +116,10 @@ const onEdit = (comment: WalineComment | null): void => {
   edit.value = comment;
 };
 
-const onSubmit = (comment: WalineComment): void => {
-  if (edit.value) {
-    edit.value.comment = comment.comment;
-    edit.value.orig = comment.orig;
-  } else if ('rid' in comment) {
-    const repliedComment = data.value.find(({ objectId }) => objectId === comment.rid);
+const onSubmit: CommentSubmitHandler = ({ operation, comment, path, serverURL }) => {
+  if (path !== config.value.path || serverURL !== config.value.serverURL) return;
 
-    if (!repliedComment) return;
-
-    if (!Array.isArray(repliedComment.children)) repliedComment.children = [];
-
-    repliedComment.children.push(comment);
-  } else {
-    data.value.unshift(comment);
-    count.value += 1;
-  }
+  count.value += applyCommentSubmission(data.value, operation, comment);
 };
 
 const onStatusChange = async ({
@@ -323,7 +313,7 @@ onUnmounted(() => {
 
     <ArticleReaction />
 
-    <CommentBox v-if="!reply && !edit" @log="refreshComments" @submit="onSubmit" />
+    <CommentBox v-if="!reply && !edit" :on-submit-result="onSubmit" @log="refreshComments" />
 
     <div class="wl-meta-head">
       <div class="wl-count">
@@ -356,10 +346,10 @@ onUnmounted(() => {
         :comment="comment"
         :reply="reply"
         :edit="edit"
+        :on-submit-result="onSubmit"
         @log="refreshComments"
         @reply="onReply"
         @edit="onEdit"
-        @submit="onSubmit"
         @status="onStatusChange"
         @delete="onDelete"
         @sticky="onSticky"
