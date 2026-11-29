@@ -238,6 +238,12 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   };
   await verifyDemoPage(fetchDemo);
   const { token, credentials } = await registerFirstUsers(request);
+  const duplicateRegistration = await request('/api/user?lang=zh-CN', {
+    method: 'POST',
+    data: credentials,
+    raw: true,
+  });
+  assert.equal(duplicateRegistration.errmsg, '用户已存在');
   const created = await request('/api/comment', {
     method: 'POST',
     token,

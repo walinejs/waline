@@ -1,6 +1,8 @@
 import { WalineError } from '@waline/core';
 import type { Context } from 'hono';
 
+import { localizeError } from './locales.js';
+
 export const success = (context: Context, data?: unknown, raw = false): Response =>
   raw ? context.json(data) : context.json(data === undefined ? { errno: 0 } : { errno: 0, data });
 
@@ -10,7 +12,13 @@ export const errorResponse = (context: Context, error: unknown, action = false):
       return context.json({ errno: error.status, errmsg: error.code }, error.status);
     }
     return context.json(
-      { errno: 1001, errmsg: error.messageKey ?? error.code, data: error.details },
+      {
+        errno: 1001,
+        errmsg: error.messageKey
+          ? localizeError(error.messageKey, context.req.query('lang'))
+          : error.code,
+        data: error.details,
+      },
       action ? 200 : (error.status as 400 | 500 | 501),
     );
   }
