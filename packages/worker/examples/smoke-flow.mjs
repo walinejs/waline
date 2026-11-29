@@ -149,8 +149,8 @@ const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
 };
 
 const verifyCommentUpdates = async (request, id, token) => {
-  await request(`/api/comment?id=${id}`, {
-    method: 'PUT',
+  await request(`/api/comment?id=${id}&method=put`, {
+    method: 'POST',
     token,
     data: { comment: '*Edited demo comment*' },
   });

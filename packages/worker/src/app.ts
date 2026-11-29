@@ -1,4 +1,4 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
@@ -11,6 +11,7 @@ import type {
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cors } from 'hono/cors';
+import { methodOverride } from 'hono/method-override';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models } from './d1.js';
@@ -73,6 +74,12 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
   }
   const app = new Hono<Environment>();
 
+  const override = methodOverride({ app, query: 'method' });
+  app.on('POST', '*', (context, next) =>
+    /^(?:GET|PUT|DELETE)$/iu.test(context.req.query('method') ?? '')
+      ? override(context, next)
+      : next(),
+  );
   app.use('*', cors());
   app.use('*', async (context, next) => {
     context.header('x-waline-version', packageJson.version);
@@ -225,14 +232,12 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
   app.get('/ui', (context) => context.redirect('/ui/'));
 
   const addRoutes = (prefix: string, deprecated: boolean): void => {
-    const wrap = <T extends (context: Context<Environment>) => Promise<Response>>(handler: T): T =>
-      (async (context: Context<Environment>) => {
-        if (deprecated) {
-          context.header('deprecation', 'true');
-          (context as any).set?.('deprecated', true);
-        }
+    const wrap =
+      (handler: (context: Context<Environment>) => Promise<Response>) =>
+      (context: Context<Environment>) => {
+        if (deprecated) context.header('deprecation', 'true');
         return handler(context);
-      }) as T;
+      };
     app.get(
       `${prefix}/comment`,
       wrap(
