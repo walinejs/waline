@@ -203,6 +203,21 @@ configured, the Worker sends no IP lookups. `DISABLE_REGION` and
 Additional notification channels and custom Markdown renderers can be added
 through the corresponding `@waline/core` service interfaces.
 
+## Move a Node server to an edge runtime
+
+Keep the existing client and admin URLs pointed at the new server, and set
+`SERVER_URL` to its canonical public URL. Configure `SITE_URL` for comment links.
+The edge server also retains the legacy routes without the `/api` prefix.
+
+| Existing setup                                  | Edge configuration                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL, MongoDB, or other Node storage adapter     | Import an export into D1 or provide an edge-compatible `models` adapter.                                                                |
+| SMTP email                                      | Configure Resend or provide a `services.notification` implementation.                                                                   |
+| Local IP region database                        | Configure `REGION_LOOKUP_URL` or provide `services.region`.                                                                             |
+| `GRAVATAR_STR` or a custom Node avatar function | Provide an equivalent `services.avatar` implementation. The bundled formatter supports QQ avatars and Libravatar.                       |
+| Nunjucks email and push templates               | The bundled notification service supports field interpolation. Supply a custom notification service for control flow or custom filters. |
+| Custom Node Markdown plugins                    | Supply an edge-compatible `services.markdown` renderer.                                                                                 |
+
 ## Environment bindings
 
 The common `@waline/vercel` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
