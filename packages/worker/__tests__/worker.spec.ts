@@ -134,6 +134,19 @@ describe('createWalineWorker', () => {
     expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
   });
 
+  it('uses the configured canonical API URL in the dashboard', async () => {
+    const app = createWalineWorker({ oauthServices: [] });
+    const response = await app.request(
+      '/ui/login',
+      {},
+      { SERVER_URL: 'https://comments.example.test/waline/' },
+    );
+
+    expect(await response.text()).toContain(
+      'window.serverURL = "https://comments.example.test/waline/api/"',
+    );
+  });
+
   it('serves dashboard and version headers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [] });
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
