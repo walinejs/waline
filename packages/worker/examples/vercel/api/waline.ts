@@ -86,6 +86,16 @@ const app =
 export default function handler(request: Request): Response | Promise<Response> {
   if (!app) return new Response('Configure the D1 and JWT environment variables.', { status: 503 });
 
+  if (
+    bindings.MARKDOWN_TEX === 'mathjax' &&
+    (globalThis as { WALINE_BUNDLE_MATHJAX?: boolean }).WALINE_BUNDLE_MATHJAX === false
+  ) {
+    return new Response(
+      'This Edge artifact excludes MathJax. Select KaTeX or deploy the MathJax build.',
+      { status: 503 },
+    );
+  }
+
   const url = new URL(request.url);
   const path = url.searchParams.get('__waline_path');
 

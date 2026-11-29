@@ -44,37 +44,45 @@ try {
   );
   for (const migration of migrations) database.exec(migration);
 
-  const runtime = new EdgeVM({
-    extend(context) {
-      return Object.assign(context, {
-        process: {
-          env: {
-            JWT_TOKEN: 'local-demo-only-secret',
-            COMMENT_AUDIT: 'true',
-            MARKDOWN_TEX: mathjax ? 'mathjax' : 'katex',
-            CLOUDFLARE_ACCOUNT_ID: 'local-account',
-            CLOUDFLARE_D1_DATABASE_ID: 'local-database',
-            CLOUDFLARE_D1_API_TOKEN: 'local-d1-token',
+  const createRuntime = (renderer) =>
+    new EdgeVM({
+      extend(context) {
+        return Object.assign(context, {
+          process: {
+            env: {
+              JWT_TOKEN: 'local-demo-only-secret',
+              COMMENT_AUDIT: 'true',
+              MARKDOWN_TEX: renderer,
+              CLOUDFLARE_ACCOUNT_ID: 'local-account',
+              CLOUDFLARE_D1_DATABASE_ID: 'local-database',
+              CLOUDFLARE_D1_API_TOKEN: 'local-d1-token',
+            },
           },
-        },
-        fetch(endpoint, request) {
-          const url = new URL(endpoint);
-          assert.equal(url.origin, 'https://api.cloudflare.com');
-          assert.equal(request.headers.authorization, 'Bearer local-d1-token');
-          const { sql, params } = JSON.parse(request.body);
-          const results = database.prepare(sql).all(...params);
+          fetch(endpoint, request) {
+            const url = new URL(endpoint);
+            assert.equal(url.origin, 'https://api.cloudflare.com');
+            assert.equal(request.headers.authorization, 'Bearer local-d1-token');
+            const { sql, params } = JSON.parse(request.body);
+            const results = database.prepare(sql).all(...params);
 
-          return Promise.resolve(
-            context.Response.json({ success: true, result: [{ success: true, results }] }),
-          );
-        },
-      });
-    },
-    initialCode: `${code}
+            return Promise.resolve(
+              context.Response.json({ success: true, result: [{ success: true, results }] }),
+            );
+          },
+        });
+      },
+      initialCode: `${code}
 addEventListener('fetch', (event) => {
   event.respondWith(WalineEdge.default(event.request));
 });`,
-  });
+    });
+
+  const runtime = createRuntime(mathjax ? 'mathjax' : 'katex');
+  if (!mathjax) {
+    const misconfigured = await createRuntime('mathjax').dispatchFetch(route('/'));
+    assert.equal(misconfigured.status, 503);
+    assert.match(await misconfigured.text(), /excludes MathJax/u);
+  }
 
   const demo = await runtime.dispatchFetch(route('/'));
   assert.equal(demo.status, 200);
