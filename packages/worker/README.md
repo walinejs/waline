@@ -68,6 +68,12 @@ contains the function and its dependencies, so it does not require a published
 built artifact into an Edge runtime and exercises the same authentication, comment, and migration flows
 against local SQLite without account credentials.
 
+To open the built demo in a browser, run
+`pnpm --filter @waline/worker demo:vercel:preview` and visit
+`http://127.0.0.1:3000/`. The management page is at `/ui/`. The preview
+runs the Edge artifact with an in-memory SQLite database. Its data is
+discarded when the preview stops.
+
 The default prebuilt demo includes KaTeX and targets the Vercel Hobby Edge
 function size limit. To include MathJax on Vercel Pro or Enterprise, build and
 test the larger artifact with:

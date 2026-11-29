@@ -45,6 +45,7 @@
     "demo:deployment:check": "node examples/check-deployment.mjs",
     "demo:vercel:build": "node examples/vercel/build.mjs",
     "demo:vercel:check": "node examples/vercel/smoke.mjs",
+    "demo:vercel:preview": "node examples/vercel/preview.mjs",
     "prepublishOnly": "pnpm run clean && pnpm run build",
     "test": "vitest run __tests__"
   },
