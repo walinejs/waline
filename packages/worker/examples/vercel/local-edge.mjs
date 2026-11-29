@@ -25,7 +25,7 @@ const { code } = await transform(source, { format: 'iife', globalName: 'WalineEd
 const route = (path) => {
   const url = new URL(path, origin);
   assert.match(url.pathname, routePattern);
-  const target = new URL(url.pathname.replace(routePattern, dest), origin);
+  const target = new URL(url.pathname.replace(routePattern, dest), url.origin);
   for (const [key, value] of url.searchParams) {
     if (key !== '__waline_path') target.searchParams.append(key, value);
   }

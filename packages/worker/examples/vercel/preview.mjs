@@ -4,13 +4,16 @@ import { buffer } from 'node:stream/consumers';
 
 import { createLocalEdge } from './local-edge.mjs';
 
+const port = Number(process.env.WALINE_PREVIEW_PORT ?? '3000');
+const origin = `http://127.0.0.1:${port}`;
 const edge = await createLocalEdge();
 const runtime = edge.createRuntime(edge.mathjax ? 'mathjax' : 'katex');
 const server = createServer(async (request, response) => {
   try {
     const { method, url, headers } = request;
     const body = method === 'GET' || method === 'HEAD' ? undefined : await buffer(request);
-    const result = await edge.fetch(runtime, url, { method, headers, body });
+    const path = new URL(url, origin).href;
+    const result = await edge.fetch(runtime, path, { method, headers, body });
     response.writeHead(result.status, Object.fromEntries(result.headers));
     response.end(new Uint8Array(await result.arrayBuffer()));
   } catch {
@@ -19,6 +22,6 @@ const server = createServer(async (request, response) => {
 });
 
 server.once('close', edge.close);
-server.listen(3000, '127.0.0.1', () => {
-  process.stdout.write('Waline Edge preview running at http://127.0.0.1:3000/\n');
+server.listen(port, '127.0.0.1', () => {
+  process.stdout.write(`Waline Edge preview running at ${origin}/\n`);
 });
