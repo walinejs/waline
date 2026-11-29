@@ -1,7 +1,16 @@
 /* oxlint-disable import/no-nodejs-modules -- This script checks a deployed demo from Node.js. */
 import assert from 'node:assert/strict';
 
-const [input] = process.argv.slice(2);
+import { verifyDemo } from './smoke-flow.mjs';
+
+const [input, ...flags] = process.argv.slice(2);
+assert.ok(
+  flags.every((flag) => ['--fresh-demo', '--mathjax'].includes(flag)),
+  'Unknown check option.',
+);
+const freshDemo = flags.includes('--fresh-demo');
+const mathjax = flags.includes('--mathjax');
+assert.ok(!mathjax || freshDemo, '--mathjax requires --fresh-demo.');
 assert.ok(input, 'Pass the URL of a deployed Waline demo.');
 const base = new URL(input);
 assert.ok(['http:', 'https:'].includes(base.protocol), 'Use an HTTP or HTTPS demo URL.');
@@ -28,3 +37,15 @@ const counters = await request(`/api/article?path=${encodeURIComponent(path)}&ty
 const counted = await counters.json();
 assert.equal(counted.errno, 0, JSON.stringify(counted));
 assert.equal(typeof counted.data?.[0]?.time, 'number');
+
+if (freshDemo) {
+  await verifyDemo(
+    (route, init) =>
+      fetch(new URL(route, base), {
+        ...init,
+        redirect: 'error',
+        signal: AbortSignal.timeout(15_000),
+      }),
+    { mathjax },
+  );
+}

@@ -115,6 +115,17 @@ The check requests the comment and admin pages and reads ranked comments and
 article counters from the configured database. It creates no accounts or
 comments and can also run against a local Wrangler URL.
 
+For a dedicated deployment backed by a fresh, disposable database, pass
+`--fresh-demo` to also run the shared write checks:
+
+```sh
+pnpm --filter @waline/worker demo:deployment:check https://your-demo.example --fresh-demo
+```
+
+Enable `COMMENT_AUDIT=true` before this run and add `--mathjax` if that renderer
+is configured. The write check creates test accounts and comments, imports
+sample data, and updates counters. Use a fresh database for each run.
+
 ## Cloudflare Workers with D1
 
 ```ts
