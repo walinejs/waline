@@ -152,7 +152,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
           ? createD1Models(bindings.DB, { tablePrefix: options.tablePrefix })
           : (undefined as never));
       if (!models) throw new Error('A D1 DB binding or options.models is required');
-      const defaults = createDefaultServices(bindings);
+      const defaults = createDefaultServices(bindings, options.renderNotificationTemplate);
       services = { ...defaults, ...(await resolve(options.services, requestContext)) };
       coreOptions = {
         models,

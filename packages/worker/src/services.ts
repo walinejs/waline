@@ -10,7 +10,7 @@ import { createMarkdownService } from './markdown.js';
 import { oauthBaseUrl } from './oauth.js';
 import { createOutboundServices } from './outbound.js';
 import { createRegionService } from './region.js';
-import type { WalineWorkerBindings } from './types.js';
+import type { NotificationTemplateRenderer, WalineWorkerBindings } from './types.js';
 
 const encoder = new TextEncoder();
 const asBuffer = (value: Uint8Array): ArrayBuffer =>
@@ -209,7 +209,10 @@ const otp = async (secret: string, counter: number): Promise<string> => {
   return String(number).padStart(6, '0');
 };
 
-export const createDefaultServices = (bindings: WalineWorkerBindings): WalineServices => ({
+export const createDefaultServices = (
+  bindings: WalineWorkerBindings,
+  renderNotificationTemplate?: NotificationTemplateRenderer,
+): WalineServices => ({
   token: tokenService(typeof bindings.JWT_TOKEN === 'string' ? bindings.JWT_TOKEN : undefined),
   password: passwordService,
   twoFactor: {
@@ -228,7 +231,7 @@ export const createDefaultServices = (bindings: WalineWorkerBindings): WalineSer
     },
   },
   markdown: createMarkdownService(bindings),
-  notification: createMailService(bindings),
+  notification: createMailService(bindings, renderNotificationTemplate),
   ...createOutboundServices(bindings),
   avatar: {
     stringify(value) {

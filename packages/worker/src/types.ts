@@ -109,6 +109,12 @@ export type Resolvable<T, Bindings extends object = WalineWorkerBindings> =
   | T
   | ((context: WorkerResolverContext<Bindings>) => T | Promise<T>);
 
+export type NotificationTemplateRenderer = (
+  template: string,
+  data: Record<string, object | undefined>,
+  html: boolean,
+) => string | undefined;
+
 export interface WalineWorkerOptions<Bindings extends object = WalineWorkerBindings> {
   models?: Resolvable<WalineModels, Bindings>;
   config?: Resolvable<WalineConfig, Bindings>;
@@ -118,6 +124,7 @@ export interface WalineWorkerOptions<Bindings extends object = WalineWorkerBindi
   core?: Resolvable<CreateWalineCoreOptions, Bindings>;
   tablePrefix?: string;
   adminAssetUrl?: string;
+  renderNotificationTemplate?: NotificationTemplateRenderer;
   oauthServices?: { name: string; origin?: string }[];
   onError?: (error: unknown, context: WalineContext) => void | Promise<void>;
 }

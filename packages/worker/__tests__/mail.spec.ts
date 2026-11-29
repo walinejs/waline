@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMailService } from '../src/mail.js';
+import type { NotificationTemplateRenderer } from '../src/types.js';
 
 describe('edge comment notifications', () => {
   const comment = { nick: 'Guest', comment: 'Hello', mail: 'guest@example.test' };
@@ -193,6 +194,26 @@ describe('edge comment notifications', () => {
       })?.send(comment, { nick: 'Parent' });
 
       expect(transport.mock.calls[0]?.[1]?.body).toContain('Guest replied to Parent on Example');
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('passes notification templates and their context to a custom renderer', async () => {
+    const template = '{% if self.nick %}New comment{% endif %}';
+    const render = vi.fn<NotificationTemplateRenderer>().mockReturnValue('Rendered comment');
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response());
+    try {
+      await createMailService(
+        { DISCORD_WEBHOOK: discord, DISCORD_TEMPLATE: template },
+        render,
+      )?.send(comment);
+      expect(render).toHaveBeenCalledWith(
+        template,
+        expect.objectContaining({ self: expect.objectContaining({ nick: 'Guest' }) }),
+        false,
+      );
+      expect(transport.mock.calls[0]?.[1]?.body).toContain('Rendered comment');
     } finally {
       transport.mockRestore();
     }

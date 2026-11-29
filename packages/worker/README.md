@@ -212,14 +212,14 @@ The edge server also retains the legacy routes without the `/api` prefix.
 Existing Node sessions remain valid when the signing key and account IDs are
 preserved. Users whose account IDs change during import need to sign in again.
 
-| Existing setup                                  | Edge configuration                                                                                                                      |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| SQL, MongoDB, or other Node storage adapter     | Import an export into D1 or provide an edge-compatible `models` adapter.                                                                |
-| SMTP email                                      | Configure Resend or provide a `services.notification` implementation.                                                                   |
-| Local IP region database                        | Configure `REGION_LOOKUP_URL` or provide `services.region`.                                                                             |
-| `GRAVATAR_STR` or a custom Node avatar function | Provide an equivalent `services.avatar` implementation. The bundled formatter supports QQ avatars and Libravatar.                       |
-| Nunjucks email and push templates               | The bundled notification service supports field interpolation. Supply a custom notification service for control flow or custom filters. |
-| Custom Node Markdown plugins                    | Supply an edge-compatible `services.markdown` renderer.                                                                                 |
+| Existing setup                                  | Edge configuration                                                                                                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL, MongoDB, or other Node storage adapter     | Import an export into D1 or provide an edge-compatible `models` adapter.                                                                                       |
+| SMTP email                                      | Configure Resend or provide a `services.notification` implementation.                                                                                          |
+| Local IP region database                        | Configure `REGION_LOOKUP_URL` or provide `services.region`.                                                                                                    |
+| `GRAVATAR_STR` or a custom Node avatar function | Provide an equivalent `services.avatar` implementation. The bundled formatter supports QQ avatars and Libravatar.                                              |
+| Nunjucks email and push templates               | The bundled notification service supports field interpolation. Pass a precompiled renderer as `renderNotificationTemplate` for control flow or custom filters. |
+| Custom Node Markdown plugins                    | Supply an edge-compatible `services.markdown` renderer.                                                                                                        |
 
 ## Environment bindings
 
@@ -259,3 +259,8 @@ Push channels support `QQ_TEMPLATE`, `TG_TEMPLATE`, `WX_TEMPLATE`,
 `SC_TEMPLATE`, `DISCORD_TEMPLATE`, and `LARK_TEMPLATE` with the same field
 substitution syntax. Telegram sends the rendered template as plain text.
 PushPlus uses the site-author email subject and HTML template when configured.
+
+The `renderNotificationTemplate` Worker option receives the configured template
+string, its `self`, `parent` and `site` data, and a boolean indicating HTML
+output. It can dispatch to a compiled template and return the rendered string.
+Returning `undefined` uses the built-in field interpolation for that template.

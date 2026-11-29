@@ -1,6 +1,6 @@
 import type { WalineServices } from '@waline/core';
 
-import type { WalineWorkerBindings } from './types.js';
+import type { NotificationTemplateRenderer, WalineWorkerBindings } from './types.js';
 
 type Notification = NonNullable<WalineServices['notification']>;
 
@@ -172,11 +172,16 @@ const renderMailTemplate = (
 const commentContent = (comment: Parameters<Notification['send']>[0]): string =>
   typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
 
-const notifyChannels = (
+interface CommentNotification {
+  comment: Parameters<Notification['send']>[0];
+  parent: Parameters<Notification['send']>[1];
+  body: string;
+}
+
+const notifyChannels = async (
   bindings: WalineWorkerBindings,
-  comment: Parameters<Notification['send']>[0],
-  body: string,
-  parent?: Parameters<Notification['send']>[1],
+  { comment, parent, body }: CommentNotification,
+  renderTemplate: NotificationTemplateRenderer,
 ): Promise<boolean[]> => {
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
   const siteName = bindings.SITE_NAME ?? 'Waline';
@@ -194,7 +199,7 @@ const notifyChannels = (
     site: { name: siteName, url: bindings.SITE_URL, postUrl: link },
   };
   const render = (template: string | undefined, fallback: string, html = false): string =>
-    template ? renderMailTemplate(template, data, html) : fallback;
+    template ? (renderTemplate(template, data, html) ?? fallback) : fallback;
   const title = render(bindings.MAIL_SUBJECT_ADMIN, `[${siteName}] New comment`);
 
   if (discord) {
@@ -284,17 +289,8 @@ type SendMail = (to: string, subject: string, text: string, html?: string) => Pr
 const createCommentDelivery = (
   bindings: WalineWorkerBindings,
   send: SendMail,
-  {
-    comment,
-    parent,
-    content,
-    body,
-  }: {
-    comment: Parameters<Notification['send']>[0];
-    parent: Parameters<Notification['send']>[1];
-    content: string;
-    body: string;
-  },
+  renderTemplate: NotificationTemplateRenderer,
+  { comment, parent, body }: CommentNotification,
 ): ((to: string, subject: string, template?: string) => Promise<void>) => {
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const path = comment.url ?? '';
@@ -304,20 +300,40 @@ const createCommentDelivery = (
       ? `${siteUrl.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
       : '';
   const data = {
-    self: { ...comment, comment: content },
+    self: { ...comment, comment: commentContent(comment) },
     parent,
     site: { name: siteName, url: siteUrl, postUrl },
   };
-  return (to, subject, template) =>
-    send(
+  return async (to, subject, template) => {
+    await send(
       to,
-      renderMailTemplate(subject, data, false),
+      renderTemplate(subject, data, false) ?? subject,
       body,
-      template ? renderMailTemplate(template, data, true) : undefined,
+      template ? renderTemplate(template, data, true) : undefined,
     );
+  };
 };
 
-export const createMailService = (bindings: WalineWorkerBindings): Notification | undefined => {
+const resendSender =
+  (apiKey: string | undefined, from: string | undefined): SendMail =>
+  async (to, subject, text, html) => {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject, text, html }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!response.ok) throw new Error(`Email delivery failed with HTTP ${response.status}`);
+  };
+
+export const createMailService = (
+  bindings: WalineWorkerBindings,
+  customRenderer?: NotificationTemplateRenderer,
+): Notification | undefined => {
+  const renderTemplate: NotificationTemplateRenderer = (template, data, html) =>
+    customRenderer?.(template, data, html) ?? renderMailTemplate(template, data, html);
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
   const hasMail = Boolean(apiKey && sender);
@@ -336,17 +352,7 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
 
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const from = senderName ? `${senderName} <${sender}>` : sender;
-  const send = async (to: string, subject: string, text: string, html?: string): Promise<void> => {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, text, html }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!response.ok) throw new Error(`Email delivery failed with HTTP ${response.status}`);
-  };
+  const send = resendSender(apiKey, from);
 
   return {
     verification: hasMail
@@ -388,11 +394,15 @@ export const createMailService = (bindings: WalineWorkerBindings): Notification 
       const { nick = 'Anonymous' } = comment;
       const body = `Comment from ${nick}:\n\n${content}`;
 
-      const deliver = createCommentDelivery(bindings, send, { comment, parent, content, body });
+      const deliver = createCommentDelivery(bindings, send, renderTemplate, {
+        comment,
+        parent,
+        body,
+      });
 
       if (!disabled && !approved && comment.type !== 'administrator') {
         deliveries.push(
-          notifyChannels(bindings, comment, body, parent).then((results) =>
+          notifyChannels(bindings, { comment, body, parent }, renderTemplate).then((results) =>
             !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
               ? deliver(
                   bindings.AUTHOR_EMAIL,
