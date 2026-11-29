@@ -221,8 +221,9 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
         }"
       >
         <CommentBox
-          :edit="edit"
-          :reply-id="reply?.objectId"
+          :key="isEditingCurrent ? 'edit' : 'reply'"
+          :edit="isEditingCurrent ? edit : null"
+          :reply-id="isEditingCurrent ? undefined : reply?.objectId"
           :reply-user="comment.nick"
           :root-id="rootId"
           @log="emit('log')"

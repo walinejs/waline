@@ -57,7 +57,7 @@ const emit = defineEmits<{
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 
-const editor = useEditor();
+const editor = useEditor(props.edit);
 const userMeta = useUserMeta();
 const userInfo = useUserInfo();
 
@@ -533,10 +533,6 @@ const updatePreview = (value: string): void => {
 const updatePreviewDebounced = useDebounceFn(() => updatePreview(editor.value), 150);
 
 onMounted(() => {
-  if (props.edit?.objectId) {
-    editor.value = props.edit.orig;
-  }
-
   // watch editor
   watchImmediate(
     () => editor.value,
