@@ -1,5 +1,8 @@
 import type { RemovableRef } from '@vueuse/core';
 import { useStorage } from '@vueuse/core';
+import type { WalineComment } from '@waline/api';
+import type { Ref } from 'vue';
+import { ref } from 'vue';
 
 export interface UserMeta {
   nick: string;
@@ -14,5 +17,10 @@ export const useUserMeta = (): RemovableRef<UserMeta> =>
     link: '',
   });
 
-export const useEditor = (): RemovableRef<string> =>
-  useStorage<string>('WALINE_COMMENT_BOX_EDITOR', '');
+export const useEditor = (edit?: Pick<WalineComment, 'orig'> | null): Ref<string> => {
+  if (edit) return ref(edit.orig ?? '');
+
+  // Only new comments and replies use the persistent draft.
+  // oxlint-disable-next-line react/hooks
+  return useStorage('WALINE_COMMENT_BOX_EDITOR', '');
+};

@@ -5,6 +5,7 @@ import { computed, inject } from 'vue';
 
 import { useLikeStorage, useUserInfo } from '../composables/index.js';
 import { configKey } from '../config/index.js';
+import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
 import { getTimeAgo, isLinkHttp } from '../utils/index.js';
 import CommentBox from './CommentBox.vue';
 import {
@@ -22,6 +23,7 @@ const {
   edit = null,
   rootId,
   reply = null,
+  onSubmitResult,
 } = defineProps<{
   /** Comment data */
   comment: WalineComment;
@@ -31,11 +33,12 @@ const {
   rootId: string | number;
   /** Current comment to be replied */
   reply?: WalineComment | null;
+  onSubmitResult: CommentSubmitHandler;
 }>();
 
 const emit = defineEmits<{
   (event: 'log'): void;
-  (event: 'submit' | 'delete' | 'like' | 'sticky', comment: WalineComment): void;
+  (event: 'delete' | 'like' | 'sticky', comment: WalineComment): void;
   (event: 'edit' | 'reply', comment: WalineComment | null): void;
   (event: 'status', statusInfo: { status: WalineCommentStatus; comment: WalineComment }): void;
 }>();
@@ -221,14 +224,15 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
         }"
       >
         <CommentBox
-          :edit="edit"
-          :reply-id="reply?.objectId"
+          :key="isEditingCurrent ? 'edit' : 'reply'"
+          :edit="isEditingCurrent ? edit : null"
+          :reply-id="isEditingCurrent ? undefined : reply?.objectId"
           :reply-user="comment.nick"
           :root-id="rootId"
+          :on-submit-result="onSubmitResult"
           @log="emit('log')"
           @cancel-reply="emit('reply', null)"
           @cancel-edit="emit('edit', null)"
-          @submit="emit('submit', $event)"
         />
       </div>
 
@@ -240,6 +244,7 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
           :reply="reply"
           :edit="edit"
           :root-id="rootId"
+          :on-submit-result="onSubmitResult"
           @log="emit('log')"
           @delete="emit('delete', $event)"
           @edit="emit('edit', $event)"
@@ -247,7 +252,6 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
           @reply="emit('reply', $event)"
           @status="emit('status', $event)"
           @sticky="emit('sticky', $event)"
-          @submit="emit('submit', $event)"
         />
       </div>
     </div>

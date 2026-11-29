@@ -5,7 +5,17 @@ import type { WalineComment, WalineCommentData, UserInfo } from '@waline/api';
 import { addComment, login, updateComment } from '@waline/api';
 import autosize from 'autosize';
 import type { DeepReadonly, CSSProperties } from 'vue';
-import { computed, inject, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  inject,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 
 import {
   useEditor,
@@ -16,6 +26,7 @@ import {
 } from '../composables/index.js';
 import { configKey } from '../config/index.js';
 import type { WalineSearchResult } from '../typings/index.js';
+import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
 import type { WalineEmojiConfig } from '../utils/index.js';
 import {
   getEmojisInfo,
@@ -47,17 +58,22 @@ const props = defineProps<{
   replyId?: string | number;
   /** User name to be replied */
   replyUser?: string;
+  onSubmitResult: CommentSubmitHandler;
 }>();
 
 const emit = defineEmits<{
   (event: 'log' | 'cancelEdit' | 'cancelReply'): void;
-  (event: 'submit', comment: WalineComment): void;
 }>();
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 
-const editor = useEditor();
+const editor = useEditor(props.edit);
+let unmounted = false;
+
+onUnmounted(() => {
+  unmounted = true;
+});
 const userMeta = useUserMeta();
 const userInfo = useUserInfo();
 
@@ -205,7 +221,13 @@ const syncUserMeta = ({ link, mail, nick }: Partial<WalineCommentData>): void =>
 const submitComment = async (): Promise<void> => {
   if (isSubmitting.value) return;
 
-  const { serverURL, lang, login, wordLimit, requiredMeta, recaptchaV3Key, turnstileKey } =
+  const { edit, replyId, rootId, replyUser, onSubmitResult } = props;
+  const operation: CommentOperation = edit
+    ? { type: 'edit', objectId: edit.objectId }
+    : { type: replyId != null && rootId != null ? 'reply' : 'post' };
+  const submittedDraft = editor.value;
+
+  const { serverURL, lang, login, wordLimit, requiredMeta, recaptchaV3Key, turnstileKey, path } =
     config.value;
 
   const comment: WalineCommentData = {
@@ -213,11 +235,11 @@ const submitComment = async (): Promise<void> => {
     nick: userMeta.value.nick,
     mail: userMeta.value.mail,
     link: userMeta.value.link,
-    url: config.value.path,
+    url: path,
     ua: '',
   };
 
-  if (!props.edit) {
+  if (operation.type !== 'edit') {
     // https://github.com/walinejs/waline/issues/2163
     if (userInfo.value.token) {
       // login user
@@ -277,10 +299,10 @@ const submitComment = async (): Promise<void> => {
 
   comment.comment = parseEmoji(comment.comment, emoji.value.map);
 
-  if (props.replyId && props.rootId) {
-    comment.pid = props.replyId;
-    comment.rid = props.rootId;
-    comment.at = props.replyUser;
+  if (operation.type === 'reply') {
+    comment.pid = replyId;
+    comment.rid = rootId;
+    comment.at = replyUser;
   }
 
   isSubmitting.value = true;
@@ -303,9 +325,9 @@ const submitComment = async (): Promise<void> => {
       comment,
     };
 
-    const response = await (props.edit
+    const response = await (operation.type === 'edit'
       ? updateComment({
-          objectId: props.edit.objectId,
+          objectId: operation.objectId,
           ...options,
         })
       : addComment(options));
@@ -318,8 +340,11 @@ const submitComment = async (): Promise<void> => {
       return;
     }
 
+    // The editor can unmount while saving, so apply the result via the captured callback.
     // oxlint-disable-next-line typescript/no-non-null-assertion
-    emit('submit', response.data!);
+    onSubmitResult({ operation, comment: response.data!, path, serverURL });
+
+    if (unmounted || editor.value !== submittedDraft) return;
 
     editor.value = '';
 
@@ -328,12 +353,10 @@ const submitComment = async (): Promise<void> => {
     // ensure changes are applied to dom to avoid  https://github.com/walinejs/waline/issues/2371
     await nextTick();
 
-    if (props.replyId) {
-      emit('cancelReply');
-    }
-    if (props.edit?.objectId) {
-      emit('cancelEdit');
-    }
+    if (unmounted) return;
+
+    if (operation.type === 'reply') emit('cancelReply');
+    if (operation.type === 'edit') emit('cancelEdit');
   } catch (err: unknown) {
     isSubmitting.value = false;
 
@@ -533,10 +556,6 @@ const updatePreview = (value: string): void => {
 const updatePreviewDebounced = useDebounceFn(() => updatePreview(editor.value), 150);
 
 onMounted(() => {
-  if (props.edit?.objectId) {
-    editor.value = props.edit.orig;
-  }
-
   // watch editor
   watchImmediate(
     () => editor.value,
