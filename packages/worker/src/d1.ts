@@ -169,28 +169,33 @@ class D1Model<T extends object> implements WalineModel<T> {
     return mapRow<T>(row);
   }
 
+  private async updateWhere(data: Partial<T>, where: Where<T>): Promise<T[]> {
+    const entries = Object.entries({ ...data, updatedAt: new Date().toISOString() }).filter(
+      ([key, value]) => key !== 'objectId' && value !== undefined,
+    );
+    const values: unknown[] = [];
+    const assignments = entries
+      .map(([key, value]) => `${column(key)} = ${parameter(value, values)}`)
+      .join(', ');
+    const predicate = whereSql(where, values);
+    const result = await this.database
+      .prepare(`UPDATE ${this.table} SET ${assignments} WHERE ${predicate} RETURNING *`)
+      .bind(...values)
+      .all<Record<string, unknown>>();
+
+    return (result.results ?? []).map(mapRow<T>);
+  }
+
   async update(data: Partial<T> | ((current: T) => Partial<T>), where: Where<T>): Promise<T[]> {
+    if (typeof data !== 'function') return this.updateWhere(data, where);
+
     const rows = await this.select(where);
     const updated: T[] = [];
     for (const row of rows) {
-      const changes = typeof data === 'function' ? data(row) : data;
-      const entries = Object.entries({ ...changes, updatedAt: new Date().toISOString() }).filter(
-        ([key, value]) => key !== 'objectId' && value !== undefined,
-      );
-      if (!entries.length) continue;
-      const values: unknown[] = [];
-      const assignments = entries
-        .map(([key, value]) => `${column(key)} = ${parameter(value, values)}`)
-        .join(', ');
-      values.push((row as { objectId: unknown }).objectId);
-      const predicate = whereSql(where, values);
-      const statement = `UPDATE ${this.table} SET ${assignments} WHERE id = ? AND (${predicate}) RETURNING *`;
-      const result = await this.database
-        .prepare(statement)
-        .bind(...values)
-        .first<Record<string, unknown>>();
-      if (result) updated.push(mapRow<T>(result));
+      const { objectId } = row as { objectId: string };
+      updated.push(...(await this.updateWhere(data(row), { ...where, objectId })));
     }
+
     return updated;
   }
 

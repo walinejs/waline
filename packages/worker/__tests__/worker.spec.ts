@@ -470,6 +470,24 @@ describe('createD1Models', () => {
     expect(calls[0].values).toEqual(['/a', 10, 2]);
   });
 
+  it('updates matching rows in one D1 request', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const { Comment } = createD1Models(database);
+      await Comment.add({ url: '/demo', status: 'waiting' });
+      await Comment.add({ url: '/demo', status: 'waiting' });
+      const prepare = vi.spyOn(database, 'prepare');
+
+      const updated = await Comment.update({ status: 'approved' }, { status: 'waiting' });
+
+      expect(updated).toHaveLength(2);
+      expect(updated.map(({ status }) => status)).toEqual(['approved', 'approved']);
+      expect(prepare).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^UPDATE /u));
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('creates and reuses an OAuth account in D1', async () => {
     const { database, sqlite } = sqliteD1();
     const storage = createD1Models(database);
