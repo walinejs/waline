@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHmac, randomUUID } from 'node:crypto';
 
+import { hash } from 'bcryptjs';
+
 const verifyDemoPage = async (fetchDemo) => {
   const response = await fetchDemo('/?path=/demo&lng=en');
   assert.equal(response.status, 200);
@@ -181,6 +183,37 @@ const registerFirstUsers = async (request) => {
   return { token: accounts[adminIndex].token, credentials: credentials[adminIndex] };
 };
 
+const verifyImportedAccountAndCounters = async (request, token) => {
+  const credentials = { email: 'imported@example.test', password: randomUUID() };
+  const user = await request('/api/db?table=Users', {
+    method: 'POST',
+    token,
+    data: {
+      objectId: 'legacy-account',
+      email: credentials.email,
+      password: await hash(credentials.password, 10),
+      display_name: 'Imported account',
+      type: 'guest',
+    },
+  });
+  assert.notEqual(user.objectId, 'legacy-account');
+  const login = await request('/api/token', { method: 'POST', data: credentials });
+  assert.equal(login.objectId, user.objectId);
+
+  const counts = { time: 7, reaction0: 2 };
+  await request('/api/db?table=Counter', {
+    method: 'POST',
+    token,
+    data: { url: '/imported', ...counts },
+  });
+  const backup = await request('/api/db', { token });
+  assert.ok(backup.data.Users.some(({ objectId }) => objectId === user.objectId));
+  assert.ok(
+    backup.data.Counter.some(({ url, time }) => url === '/imported' && time === counts.time),
+  );
+  assert.deepEqual(await request('/api/article?path=/imported&type=time&type=reaction0'), [counts]);
+};
+
 export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   const request = async (path, { method = 'GET', data, token, raw = false } = {}) => {
     const response = await fetchDemo(path, {
@@ -257,5 +290,6 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
     fetchDemo,
   });
   await verifyModeration(request, token);
+  await verifyImportedAccountAndCounters(request, token);
   await verifyTwoFactor(request, token, credentials);
 };
