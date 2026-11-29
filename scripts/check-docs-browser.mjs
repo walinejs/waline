@@ -64,7 +64,9 @@ try {
       });
 
       const response = await page.goto(`${origin}${route}`);
-      assert.equal(response?.status(), 200, route);
+      if (!response) throw new Error(`${route}: navigation did not return an HTTP response`);
+
+      assert.equal(response.status(), 200, route);
       assert.match(
         await response.text(),
         /<h1[ >]/u,
