@@ -266,7 +266,11 @@ describe('createWalineWorker', () => {
       .mockResolvedValueOnce(Response.json(profile));
     const storage = models();
     const app = createWalineWorker({ models: storage, oauthServices: [{ name: 'github' }] });
-    const env = { OAUTH_URL: 'https://oauth.example.test/', JWT_TOKEN: 'test-signing-secret' };
+    const env = {
+      OAUTH_URL: 'https://oauth.example.test/',
+      JWT_TOKEN: 'test-signing-secret',
+      SECURE_DOMAINS: 'blog.example.test',
+    };
     const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
     try {
       const rejected = await app.request(callback, {}, env);
