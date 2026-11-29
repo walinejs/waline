@@ -1,4 +1,4 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/no-console, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
@@ -17,6 +17,7 @@ import { createD1Models } from './d1.js';
 import { dashboard } from './dashboard.js';
 import { demo } from './demo.js';
 import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
+import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
 import { createDefaultServices } from './services.js';
 import type {
@@ -55,22 +56,6 @@ const body = async (context: Context): Promise<Record<string, any>> => {
     return parsed as Record<string, any>;
   }
   return context.req.json<Record<string, any>>().catch(() => ({}));
-};
-
-const success = (context: Context, data?: unknown, raw = false): Response =>
-  raw ? context.json(data) : context.json(data === undefined ? { errno: 0 } : { errno: 0, data });
-
-const errorResponse = (context: Context, error: unknown, action = false): Response => {
-  if (error instanceof WalineError) {
-    if (error.status === 401 || error.status === 403)
-      return context.json({ errno: error.status, errmsg: error.code }, error.status);
-    return context.json(
-      { errno: 1001, errmsg: error.messageKey ?? error.code, data: error.details },
-      action ? 200 : (error.status as 400 | 500 | 501),
-    );
-  }
-  console.error(error);
-  return context.json({ errno: 500, errmsg: 'Internal Server Error' }, 500);
 };
 
 const serverUrl = (request: Request): string => new URL(request.url).origin;
@@ -359,7 +344,19 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         ),
       ),
     );
-    app.get(`${prefix}/token`, wrap(run(({ context }) => context.state.userInfo)));
+    app.get(
+      `${prefix}/token`,
+      wrap(
+        run(({ bindings, context }) => {
+          const user = context.state.userInfo;
+          const storage =
+            options.storageType ??
+            (bindings.DB && !options.models && !options.core ? 'd1' : undefined);
+
+          return user?.type === 'administrator' && storage ? { ...user, storage } : user;
+        }),
+      ),
+    );
     app.post(
       `${prefix}/token`,
       wrap(

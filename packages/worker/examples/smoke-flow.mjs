@@ -178,9 +178,15 @@ const registerFirstUsers = async (request) => {
     credentials.map((data) => request('/api/token', { method: 'POST', data })),
   );
   assert.deepEqual(accounts.map(({ type }) => type).toSorted(), ['administrator', 'guest']);
-  const adminIndex = accounts.findIndex(({ type }) => type === 'administrator');
+  const admin = accounts.find(({ type }) => type === 'administrator');
+  const guest = accounts.find(({ type }) => type === 'guest');
+  const adminProfile = await request('/api/token', { token: admin.token });
+  const guestProfile = await request('/api/token', { token: guest.token });
+  assert.equal(adminProfile.storage, 'd1');
+  assert.equal(guestProfile.storage, undefined);
+  const adminIndex = accounts.indexOf(admin);
 
-  return { token: accounts[adminIndex].token, credentials: credentials[adminIndex] };
+  return { token: admin.token, credentials: credentials[adminIndex] };
 };
 
 const verifyImportedAccountAndCounters = async (request, token) => {

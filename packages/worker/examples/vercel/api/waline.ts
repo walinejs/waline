@@ -79,6 +79,7 @@ const token = process.env.CLOUDFLARE_D1_API_TOKEN;
 const app =
   accountId && databaseId && token && bindings.JWT_TOKEN
     ? createWalineWorker({
+        storageType: 'd1',
         models: createD1Models(createD1HttpDatabase({ accountId, databaseId, token })),
       })
     : null;

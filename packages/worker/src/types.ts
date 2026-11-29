@@ -123,6 +123,7 @@ export interface WalineWorkerOptions<Bindings extends object = WalineWorkerBindi
   logger?: Resolvable<Partial<WalineLogger>, Bindings>;
   core?: Resolvable<CreateWalineCoreOptions, Bindings>;
   tablePrefix?: string;
+  storageType?: string;
   adminAssetUrl?: string;
   renderNotificationTemplate?: NotificationTemplateRenderer;
   oauthServices?: { name: string; origin?: string }[];
