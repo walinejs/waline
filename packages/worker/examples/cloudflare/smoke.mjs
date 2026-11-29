@@ -72,8 +72,9 @@ try {
 
   try {
     await verifyDemo((path, init) => worker.fetch(path, init));
-    if (!webhookEvents.has('new_comment'))
+    if (!webhookEvents.has('new_comment')) {
       throw new Error('Worker did not deliver the comment webhook');
+    }
   } finally {
     await worker.stop();
   }
