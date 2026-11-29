@@ -80,6 +80,41 @@ describe('createWalineWorker', () => {
     await expect(token?.verify(expired)).rejects.toThrow('Invalid token claims');
   });
 
+  it('requires configured captcha approval for registration and login', async () => {
+    const verify = vi
+      .fn<(input: unknown, context: object) => Promise<boolean>>()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    const app = createWalineWorker({ models: models(), services: { captcha: { verify } } });
+    const input = {
+      email: 'guest@example.test',
+      password: 'test-password',
+      turnstile: 'test-token',
+    };
+    const submit = (path: string) =>
+      app.request(
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+        { JWT_TOKEN: 'test-signing-secret' },
+      );
+
+    expect((await submit('/api/user')).status).toBe(403);
+    expect(await (await submit('/api/user')).json()).toMatchObject({ errno: 0 });
+    expect((await submit('/api/token')).status).toBe(403);
+    expect(await (await submit('/api/token')).json()).toMatchObject({ errno: 0 });
+    expect(verify).toHaveBeenCalledTimes(4);
+    expect(verify).toHaveBeenCalledWith(
+      expect.objectContaining({ turnstile: 'test-token' }),
+      expect.any(Object),
+    );
+  });
+
   it('uses reCAPTCHA when the Turnstile secret is empty', async () => {
     const transport = vi
       .spyOn(globalThis, 'fetch')

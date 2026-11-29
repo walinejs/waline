@@ -1,4 +1,4 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/curly, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
@@ -18,6 +18,7 @@ import { createD1Models } from './d1.js';
 import { dashboard } from './dashboard.js';
 import { demo } from './demo.js';
 import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
+import { body } from './request.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
 import { matchesSecureDomain } from './secure-domains.js';
@@ -51,14 +52,6 @@ const queries = (context: Context): Record<string, string | string[]> => {
 
 const requestId = (context: Context): string | undefined =>
   context.req.query('id') || context.req.param('id');
-
-const body = async (context: Context): Promise<Record<string, any>> => {
-  if (!context.req.header('content-type')?.includes('application/json')) {
-    const parsed = await context.req.parseBody({ all: true });
-    return parsed as Record<string, any>;
-  }
-  return context.req.json<Record<string, any>>().catch(() => ({}));
-};
 
 const serverUrl = (request: Request): string => new URL(request.url).origin;
 export const createWalineWorker = <Bindings extends object = WalineWorkerBindings>(
@@ -317,8 +310,8 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     app.post(
       `${prefix}/user`,
       wrap(
-        run(async ({ core, context }, request) =>
-          core.user.register((await body(request)) as any, context),
+        run(async ({ core, context, services }, request) =>
+          core.user.register((await body(request, { context, services })) as any, context),
         ),
       ),
     );
@@ -362,8 +355,8 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     app.post(
       `${prefix}/token`,
       wrap(
-        run(async ({ core, context }, request) => ({
-          ...(await core.auth.login((await body(request)) as any, context)),
+        run(async ({ core, context, services }, request) => ({
+          ...(await core.auth.login((await body(request, { context, services })) as any, context)),
           password: null,
         })),
       ),
