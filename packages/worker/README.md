@@ -4,7 +4,7 @@ Waline server for Web Runtime environments. It uses [Hono](https://hono.dev/) fo
 
 ## Run the demos from this repository
 
-Build both workspace packages from the repository root:
+Use Node.js 22 or newer and build both workspace packages from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
