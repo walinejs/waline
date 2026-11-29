@@ -1,0 +1,17 @@
+name: Verify deployed Waline Worker
+on:
+  push:
+    branches: [codex/verify-worker-3890]
+permissions:
+  contents: read
+jobs:
+  remote-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          require-lockfile: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @waline/worker demo:deployment:check https://waline-pr3890-demo.75cdn.workers.dev --fresh-demo --mathjax
