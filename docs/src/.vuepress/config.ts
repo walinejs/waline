@@ -1,9 +1,15 @@
-// oxlint-disable unicorn/prefer-module
+/* oxlint-disable unicorn/prefer-module, import/no-nodejs-modules */
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
 import { viteBundler } from '@vuepress/bundler-vite';
 import { defineUserConfig } from 'vuepress';
 import { path } from 'vuepress/utils';
 
 import theme from './theme.js';
+
+const configRequire = createRequire(path.resolve(__dirname, 'config.ts'));
+const bundlerRequire = createRequire(configRequire.resolve('@vuepress/bundler-vite'));
 
 export default defineUserConfig({
   head: [['link', { rel: 'manifest', href: '/manifest.webmanifest' }]],
@@ -78,6 +84,20 @@ export default defineUserConfig({
 
   bundler: viteBundler({
     viteOptions: {
+      plugins: [
+        {
+          name: 'waline:reuse-vue-in-docs-ssr',
+          enforce: 'pre',
+          resolveId(source, _importer, { ssr }): { id: string; external: true } | null {
+            // Render with the same external Vue runtime as VuePress's Node renderer.
+            if (ssr && (source === 'vue' || source === 'vue/server-renderer')) {
+              return { id: pathToFileURL(bundlerRequire.resolve(source)).href, external: true };
+            }
+
+            return null;
+          },
+        },
+      ],
       ssr: {
         noExternal: ['@fancyapps/ui'],
       },
@@ -95,7 +115,15 @@ export default defineUserConfig({
 
   theme,
 
-  alias: {
-    '@MigrationTool': path.resolve(__dirname, './components/MigrationTool.vue'),
+  alias: (app) => {
+    // The bundler entry and all plugins must share VuePress's client injection keys,
+    // even if pnpm installs separate copies for different peer dependency sets.
+    const clientRequire = createRequire(app.dir.client('package.json'));
+
+    return {
+      '@vuepress/client': clientRequire.resolve('@vuepress/client'),
+      '@vuepress/client/app': clientRequire.resolve('@vuepress/client/app'),
+      '@MigrationTool': path.resolve(__dirname, './components/MigrationTool.vue'),
+    };
   },
 });

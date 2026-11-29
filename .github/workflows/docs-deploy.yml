@@ -1,6 +1,11 @@
 name: Deploy theme docs
 
 on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/check-docs-browser.mjs'
+      - '.github/workflows/docs-deploy.yml'
   push:
     branches:
       - main
@@ -35,7 +40,16 @@ jobs:
           pnpm run docs:build
           > docs/src/.vuepress/dist/.nojekyll
 
+      - name: Smoke test rendered docs
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/waline-docs-smoke" --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/waline-docs-smoke/node_modules/playwright-core" \
+            CHROMIUM_PATH="$(command -v google-chrome)" \
+            node "$GITHUB_WORKSPACE/scripts/check-docs-browser.mjs" "$GITHUB_WORKSPACE/docs/src/.vuepress/dist"
+
       - name: Deploy
+        if: github.event_name == 'push'
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
