@@ -104,5 +104,9 @@ export default function handler(request: Request): Response | Promise<Response> 
     url.searchParams.delete('__waline_path');
   }
 
-  return app.fetch(new Request(url, request), bindings);
+  // On Vercel the client address is supplied through X-Forwarded-For.
+  const forwarded = new Request(url, request);
+  forwarded.headers.delete('cf-connecting-ip');
+
+  return app.fetch(forwarded, bindings);
 }
