@@ -124,7 +124,8 @@ pnpm --filter @waline/worker demo:deployment:check https://your-demo.example --f
 
 Enable `COMMENT_AUDIT=true` before this run and add `--mathjax` if that renderer
 is configured. The write check creates test accounts and comments, imports
-sample data, and updates counters. Use a fresh database for each run.
+sample data, and updates counters. The test passwords are randomly generated.
+Use a fresh database for each run and discard it after verification.
 
 ## Cloudflare Workers with D1
 

@@ -1,7 +1,7 @@
 /* oxlint-disable import/no-nodejs-modules -- Assertions run in the local test host. */
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 const verifyDemoPage = async (fetchDemo) => {
   const response = await fetchDemo('/?path=/demo&lng=en');
@@ -83,7 +83,7 @@ const verifyTwoFactor = async (request, token, credentials) => {
 };
 
 const verifyModeration = async (request, adminToken) => {
-  const credentials = { email: 'guest@example.test', password: 'GuestDemoPassword' };
+  const credentials = { email: 'guest@example.test', password: randomUUID() };
   await request('/api/user', { method: 'POST', data: credentials });
   const { token } = await request('/api/token', { method: 'POST', data: credentials });
   const path = '/moderation';
@@ -157,16 +157,16 @@ const verifyCommentUpdates = async (request, id, token) => {
 const registerFirstUsers = async (request) => {
   const credentials = ['demo', 'other'].map((name) => ({
     email: `${name}@example.test`,
-    password: 'LocalDemoPassword',
+    password: randomUUID(),
   }));
   await Promise.all(credentials.map((data) => request('/api/user', { method: 'POST', data })));
   const accounts = await Promise.all(
     credentials.map((data) => request('/api/token', { method: 'POST', data })),
   );
   assert.deepEqual(accounts.map(({ type }) => type).toSorted(), ['administrator', 'guest']);
-  const admin = accounts.find(({ type }) => type === 'administrator');
+  const adminIndex = accounts.findIndex(({ type }) => type === 'administrator');
 
-  return { token: admin.token, credentials: { email: admin.email, password: 'LocalDemoPassword' } };
+  return { token: accounts[adminIndex].token, credentials: credentials[adminIndex] };
 };
 
 export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
