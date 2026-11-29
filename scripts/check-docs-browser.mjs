@@ -39,21 +39,20 @@ let browser;
 try {
   const origin = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  const context = await browser.newContext();
-
-  // Keep CI independent of analytics, search, and comment services.
-  await context.route('**/*', (route) =>
-    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-  );
-
   const routes = [
-    ['/', 'Waline'],
-    ['/en/', 'Waline'],
-    ['/guide/get-started/', '快速上手'],
+    ['/', 'Waline', 'zh-CN'],
+    ['/en/', 'Waline', 'en-US'],
+    ['/guide/get-started/', '快速上手', 'zh-CN'],
   ];
 
   await Promise.all(
-    routes.map(async ([route, heading]) => {
+    routes.map(async ([route, heading, locale]) => {
+      // Match the site language so the locale suggestion dialog does not intercept navigation.
+      const context = await browser.newContext({ locale });
+      // Keep CI independent of analytics, search, and comment services.
+      await context.route('**/*', (request) =>
+        new URL(request.request().url()).origin === origin ? request.continue() : request.abort(),
+      );
       const page = await context.newPage();
       const errors = [];
 
@@ -93,7 +92,7 @@ try {
       }
 
       assert.deepEqual(errors, [], route);
-      await page.close();
+      await context.close();
       console.log(`Verified docs page: ${route}`);
     }),
   );
