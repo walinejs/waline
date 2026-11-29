@@ -51,6 +51,9 @@ export const createLocalEdge = async () => {
     new EdgeVM({
       extend(context) {
         return Object.assign(context, {
+          // Older Node 22 Web Crypto requires its own realm's buffer types.
+          ArrayBuffer,
+          Uint8Array,
           process: {
             env: {
               JWT_TOKEN: 'local-demo-only-secret',

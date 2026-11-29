@@ -71,7 +71,8 @@ against local SQLite without account credentials.
 To open the built demo in a browser, run
 `pnpm --filter @waline/worker demo:vercel:preview` and visit
 `http://127.0.0.1:3000/`. The management page is at `/ui/`. The preview
-runs the Edge artifact with an in-memory SQLite database. Its data is
+runs the Edge artifact with an in-memory SQLite database and requires Node.js
+22.13 or newer. Its data is
 discarded when the preview stops.
 
 The default prebuilt demo includes KaTeX and targets the Vercel Hobby Edge
