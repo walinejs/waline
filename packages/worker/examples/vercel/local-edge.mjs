@@ -47,7 +47,7 @@ export const createLocalEdge = async () => {
     throw err;
   }
 
-  const createRuntime = (renderer) =>
+  const createRuntime = (renderer, { turnstile = false } = {}) =>
     new EdgeVM({
       extend(context) {
         return Object.assign(context, {
@@ -59,6 +59,7 @@ export const createLocalEdge = async () => {
               JWT_TOKEN: 'local-demo-only-secret',
               COMMENT_AUDIT: 'true',
               MARKDOWN_TEX: renderer,
+              TURNSTILE_SECRET: turnstile ? 'local-turnstile-secret' : undefined,
               CLOUDFLARE_ACCOUNT_ID: 'local-account',
               CLOUDFLARE_D1_DATABASE_ID: 'local-database',
               CLOUDFLARE_D1_API_TOKEN: 'local-d1-token',
@@ -66,6 +67,19 @@ export const createLocalEdge = async () => {
           },
           fetch(endpoint, request) {
             const url = new URL(endpoint);
+            if (
+              turnstile &&
+              url.href === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+            ) {
+              assert.equal(request.method, 'POST');
+              assert.equal(request.redirect, 'manual');
+              assert.equal(request.body.get('secret'), 'local-turnstile-secret');
+              return Promise.resolve(
+                context.Response.json({
+                  success: request.body.get('response') === 'test-approved',
+                }),
+              );
+            }
             assert.equal(url.origin, 'https://api.cloudflare.com');
             assert.equal(request.headers.authorization, 'Bearer local-d1-token');
             const { sql, params } = JSON.parse(request.body);

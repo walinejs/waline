@@ -19,6 +19,22 @@ try {
   assert.match(await demo.text(), /Waline Worker/u);
 
   await verifyDemo((path, init) => edge.fetch(runtime, path, init), { mathjax });
+
+  const captchaRuntime = edge.createRuntime(mathjax ? 'mathjax' : 'katex', { turnstile: true });
+  const submit = (path, turnstile) =>
+    edge.fetch(captchaRuntime, path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'captcha@example.test',
+        password: 'local-demo-password',
+        turnstile,
+      }),
+    });
+  assert.equal((await submit('/api/user', 'test-rejected')).status, 403);
+  assert.equal((await (await submit('/api/user', 'test-approved')).json()).errno, 0);
+  assert.equal((await submit('/api/token', 'test-rejected')).status, 403);
+  assert.equal((await (await submit('/api/token', 'test-approved')).json()).errno, 0);
 } finally {
   edge.close();
 }
