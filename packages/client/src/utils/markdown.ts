@@ -1,4 +1,3 @@
-import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 
@@ -52,15 +51,4 @@ const getMarked = (
 export const parseMarkdown = (
   content: string,
   { emojiMap, highlighter, texRenderer }: ParseMarkdownOptions,
-): string => {
-  if (!DOMPurify.isSupported) return '';
-
-  const html = getMarked(highlighter, texRenderer).parse(parseEmoji(content, emojiMap)) as string;
-
-  return DOMPurify.sanitize(html, {
-    // Retain the exact wrappers emitted by the documented MathJax renderer.
-    ADD_TAGS: ['mjx-container', 'mjx-assistive-mml'],
-    ADD_ATTR: ['jax'],
-    FORBID_TAGS: ['form', 'input', 'style'],
-  });
-};
+): string => getMarked(highlighter, texRenderer).parse(parseEmoji(content, emojiMap)) as string;

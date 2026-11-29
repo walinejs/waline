@@ -29,7 +29,6 @@ const alwaysBundle = [
   '@waline/api',
   '@webc.site/math',
   'autosize',
-  'dompurify',
   'marked',
   'marked-highlight',
   'recaptcha-v3',
