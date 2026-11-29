@@ -11,7 +11,7 @@ import {
 } from '../utils/validation.js';
 
 export const createAuthHandler = (runtime: CoreRuntime) => {
-  const { config, models, services } = runtime;
+  const { config, logger, models, services } = runtime;
   const avatar = createAvatarFormatter(runtime);
 
   return {
@@ -75,6 +75,20 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
         const twoFactor = requiredCapability(services.twoFactor, 'twoFactor');
         if (!input.code || !(await twoFactor.verify(account['2fa'], input.code))) {
           throw new WalineError('TWO_FACTOR_AUTH_ERROR', 400);
+        }
+      }
+
+      if (passwordService.upgrade) {
+        try {
+          const password = await passwordService.upgrade(input.password, account.password);
+          if (password) {
+            await models.Users.update(
+              { password },
+              { objectId: account.objectId, password: account.password },
+            );
+          }
+        } catch {
+          logger.warn('Unable to upgrade password hash after login');
         }
       }
 

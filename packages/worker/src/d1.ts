@@ -1,0 +1,316 @@
+/* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
+import type {
+  CountOptions,
+  GroupedCount,
+  SelectOptions,
+  WalineComment,
+  WalineCounter,
+  WalineModel,
+  WalineModels,
+  WalineUser,
+  Where,
+} from '@waline/core';
+
+import type { D1Database } from './types.js';
+
+const identifier = (value: string): string => {
+  if (!/^[A-Za-z0-9_]+$/u.test(value)) throw new TypeError(`Invalid identifier: ${value}`);
+  return `"${value}"`;
+};
+
+const column = (value: string): string =>
+  identifier(value.toLowerCase() === 'objectid' ? 'id' : value);
+const normalize = (value: unknown): unknown =>
+  value instanceof Date ? value.toISOString() : typeof value === 'boolean' ? Number(value) : value;
+
+// The D1 HTTP API accepts string parameters. Emit SQL NULL for null
+// values and keep all user-provided strings and numbers parameterized.
+const parameter = (value: unknown, values: unknown[]): string => {
+  if (value === null) return 'NULL';
+
+  values.push(normalize(value));
+  return '?';
+};
+
+const mapRow = <T extends object>(row: Record<string, unknown>): T => {
+  const { id, ...data } = row;
+  return { ...data, objectId: String(id) } as T;
+};
+
+const whereSql = (where: Where<any>, values: unknown[]): string => {
+  const clauses: string[] = [];
+  for (const [key, expected] of Object.entries(where)) {
+    if (key === '_complex') continue;
+    const name = column(key);
+    if (expected === undefined || expected === null) {
+      clauses.push(`${name} IS NULL`);
+      continue;
+    }
+    if (!Array.isArray(expected)) {
+      clauses.push(`${name} = ${parameter(expected, values)}`);
+      continue;
+    }
+    const [operator, operand] = expected as [string, unknown];
+    if (operator === 'IN' || operator === 'NOT IN') {
+      const list = Array.isArray(operand) ? operand : [operand];
+      clauses.push(
+        list.length
+          ? `${name} ${operator} (${list.map((value) => parameter(value, values)).join(', ')})`
+          : operator === 'IN'
+            ? '0'
+            : '1',
+      );
+    } else {
+      const sqlOperator = operator === 'LIKE' ? 'LIKE' : operator;
+      if (!['>', '>=', '<', '<=', '!=', 'LIKE'].includes(sqlOperator))
+        throw new TypeError(`Unsupported operator: ${operator}`);
+      clauses.push(`${name} ${sqlOperator} ${parameter(operand, values)}`);
+    }
+  }
+
+  if (where._complex) {
+    const complex = where._complex as Where<any> & { _logic?: 'and' | 'or' };
+    const pieces: string[] = [];
+    for (const [key, value] of Object.entries(complex)) {
+      if (key === '_logic') continue;
+      pieces.push(whereSql({ [key]: value }, values));
+    }
+    if (pieces.length) clauses.push(`(${pieces.join(complex._logic === 'or' ? ' OR ' : ' AND ')})`);
+  }
+  return clauses.filter(Boolean).join(' AND ') || '1';
+};
+
+class D1Model<T extends object> implements WalineModel<T> {
+  readonly table: string;
+
+  constructor(
+    private readonly database: Pick<D1Database, 'prepare'>,
+    tableName: string,
+    prefix: string,
+  ) {
+    this.table = identifier(`${prefix}${tableName}`);
+  }
+
+  async select(where: Where<T>, options: SelectOptions<T> = {}): Promise<T[]> {
+    const values: unknown[] = [];
+    const fields = options.field?.length
+      ? [...new Set([...options.field.map(String), 'objectId'])].map(column).join(', ')
+      : '*';
+    let sql = `SELECT ${fields} FROM ${this.table} WHERE ${whereSql(where, values)}`;
+    const orders =
+      options.order ?? (options.desc ? [{ field: options.desc, direction: 'desc' as const }] : []);
+    if (orders.length) {
+      const ordering = orders.map(({ field, direction, nulls }) => {
+        const expression =
+          field === 'popularity'
+            ? `(COALESCE(${this.table}."like", 0) + (
+              SELECT COALESCE(SUM(1 + COALESCE(reply."like", 0)), 0)
+              FROM ${this.table} AS reply
+              WHERE reply."rid" = CAST(${this.table}."id" AS TEXT)
+                AND reply."url" = ${this.table}."url"
+                AND reply."status" NOT IN ('waiting', 'spam')
+            ))`
+            : column(String(field));
+
+        return `${expression} ${direction.toUpperCase()}${nulls ? ` NULLS ${nulls.toUpperCase()}` : ''}`;
+      });
+      sql += ` ORDER BY ${ordering.join(', ')}`;
+    }
+    if (options.limit !== undefined) {
+      sql += ' LIMIT ?';
+      values.push(options.limit);
+    } else if (options.offset !== undefined) sql += ' LIMIT -1';
+    if (options.offset !== undefined) {
+      sql += ' OFFSET ?';
+      values.push(options.offset);
+    }
+    const result = await this.database
+      .prepare(sql)
+      .bind(...values)
+      .all<Record<string, unknown>>();
+    return (result.results ?? []).map(mapRow<T>);
+  }
+
+  async count(
+    where: Where<T> = {},
+    options: CountOptions<T> = {},
+  ): Promise<number | GroupedCount[]> {
+    const values: unknown[] = [];
+    const groups = options.group?.map(String) ?? [];
+    const fields = groups.length
+      ? `${groups.map(column).join(', ')}, COUNT(*) AS count`
+      : 'COUNT(*) AS count';
+    let sql = `SELECT ${fields} FROM ${this.table} WHERE ${whereSql(where, values)}`;
+    if (groups.length) sql += ` GROUP BY ${groups.map(column).join(', ')}`;
+    const result = await this.database
+      .prepare(sql)
+      .bind(...values)
+      .all<GroupedCount>();
+    return groups.length ? (result.results ?? []) : Number(result.results?.[0]?.count ?? 0);
+  }
+
+  async add(input: Partial<T>): Promise<T> {
+    const data = { ...input } as Record<string, unknown>;
+    const suppliedId = data.objectId;
+    delete data.objectId;
+    if (suppliedId !== undefined) data.id = suppliedId;
+    const now = new Date().toISOString();
+    data.createdAt ??= now;
+    data.updatedAt ??= now;
+    const entries = Object.entries(data).filter(([, value]) => value !== undefined);
+    const values: unknown[] = [];
+    const placeholders = entries.map(([, value]) => parameter(value, values)).join(', ');
+    const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => column(key)).join(', ')}) VALUES (${placeholders}) RETURNING *`;
+    const row = await this.database
+      .prepare(sql)
+      .bind(...values)
+      .first<Record<string, unknown>>();
+    if (!row) throw new Error('D1 insert did not return a row');
+    return mapRow<T>(row);
+  }
+
+  private async updateWhere(data: Partial<T>, where: Where<T>): Promise<T[]> {
+    const entries = Object.entries({ ...data, updatedAt: new Date().toISOString() }).filter(
+      ([key, value]) => key !== 'objectId' && value !== undefined,
+    );
+    const values: unknown[] = [];
+    const assignments = entries
+      .map(([key, value]) => `${column(key)} = ${parameter(value, values)}`)
+      .join(', ');
+    const predicate = whereSql(where, values);
+    const result = await this.database
+      .prepare(`UPDATE ${this.table} SET ${assignments} WHERE ${predicate} RETURNING *`)
+      .bind(...values)
+      .all<Record<string, unknown>>();
+
+    return (result.results ?? []).map(mapRow<T>);
+  }
+
+  async update(data: Partial<T> | ((current: T) => Partial<T>), where: Where<T>): Promise<T[]> {
+    if (typeof data !== 'function') return this.updateWhere(data, where);
+
+    const rows = await this.select(where);
+    const updated: T[] = [];
+    for (const row of rows) {
+      const { objectId } = row as { objectId: string };
+      updated.push(...(await this.updateWhere(data(row), { ...where, objectId })));
+    }
+
+    return updated;
+  }
+
+  async delete(where: Where<T>): Promise<void> {
+    const values: unknown[] = [];
+    await this.database
+      .prepare(`DELETE FROM ${this.table} WHERE ${whereSql(where, values)}`)
+      .bind(...values)
+      .run();
+  }
+}
+
+const createCommentModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Comment'] =>
+  Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
+    async adjustLike(id: string, delta: number): Promise<WalineComment | undefined> {
+      const table = column(`${prefix}Comment`);
+      const row = await database
+        .prepare(
+          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updatedAt = ?
+           WHERE id = ? RETURNING *`,
+        )
+        .bind(delta, new Date().toISOString(), id)
+        .first<Record<string, unknown>>();
+
+      return row ? mapRow<WalineComment>(row) : undefined;
+    },
+  });
+
+const createCounterModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Counter'] =>
+  Object.assign(new D1Model<WalineCounter>(database, 'Counter', prefix), {
+    async change({
+      path,
+      type,
+      action,
+      updatedAt,
+    }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
+      const table = column(`${prefix}Counter`);
+      const field = column(type);
+      const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
+      const statement =
+        action === 'inc'
+          ? database
+              .prepare(
+                `INSERT INTO ${table} (url, ${field}, createdAt, updatedAt) VALUES (?, 1, ?, ?)
+           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, updatedAt = excluded.updatedAt
+           RETURNING ${field} AS value`,
+              )
+              .bind(path, timestamp, timestamp)
+          : database
+              .prepare(
+                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, updatedAt = ?
+           WHERE url = ? RETURNING ${field} AS value`,
+              )
+              .bind(timestamp, path);
+      const row = await statement.first<{ value: number }>();
+
+      return row?.value;
+    },
+  });
+
+const createUserModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Users'] =>
+  Object.assign(new D1Model<WalineUser>(database, 'Users', prefix), {
+    async createAccount(data: Partial<WalineUser>, replacePending = false) {
+      const table = column(`${prefix}Users`);
+      const now = new Date().toISOString();
+      const entries = Object.entries({ ...data, createdAt: now, updatedAt: now }).filter(
+        ([key, value]) => key !== 'type' && value !== undefined,
+      );
+      const values: unknown[] = [];
+      const names = entries.map(([key]) => column(key));
+      const placeholders = entries.map(([, value]) => parameter(value, values));
+      const normalType = parameter(data.type ?? 'guest', values);
+      const updates = [...names.filter((name) => name !== '"createdAt"'), 'type']
+        .map((name) => `${name} = excluded.${name}`)
+        .join(', ');
+      const conflict = replacePending
+        ? `DO UPDATE SET ${updates} WHERE ${table}.type LIKE 'verify:%'`
+        : 'DO NOTHING';
+      const sql = `INSERT INTO ${table} (${names.join(', ')}, type)
+        VALUES (${placeholders.join(', ')},
+          CASE WHEN EXISTS (SELECT 1 FROM ${table}) THEN ${normalType} ELSE 'administrator' END)
+        ON CONFLICT(email) ${conflict} RETURNING *`;
+      const row = await database
+        .prepare(sql)
+        .bind(...values)
+        .first<Record<string, unknown>>();
+
+      return row ? mapRow<WalineUser>(row) : undefined;
+    },
+  });
+
+export interface CreateD1ModelsOptions {
+  tablePrefix?: string;
+}
+
+export const createD1Models = (
+  database: Pick<D1Database, 'prepare'>,
+  options: CreateD1ModelsOptions = {},
+): WalineModels => {
+  const prefix = options.tablePrefix ?? 'wl_';
+  const get = (name: string): WalineModel<Record<string, unknown>> =>
+    new D1Model(database, name, prefix);
+  return {
+    Comment: createCommentModel(database, prefix),
+    Counter: createCounterModel(database, prefix),
+    Users: createUserModel(database, prefix),
+    get,
+  };
+};

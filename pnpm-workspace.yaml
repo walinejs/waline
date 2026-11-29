@@ -9,6 +9,7 @@ allowBuilds:
   sqlite3: true
   better-sqlite3: true
   unrs-resolver: true
+  workerd: false
 
 catalog:
   marked: ^18.1.2

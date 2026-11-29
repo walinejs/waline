@@ -1,0 +1,81 @@
+{
+  "name": "@waline/worker",
+  "version": "0.1.0",
+  "description": "Web Runtime server for Waline powered by Hono",
+  "keywords": [
+    "blog",
+    "cloudflare",
+    "comment",
+    "hono",
+    "vercel",
+    "waline",
+    "worker"
+  ],
+  "license": "MIT",
+  "author": "lizheming <i@imnerd.org>",
+  "repository": {
+    "url": "git+https://github.com/walinejs/waline.git",
+    "directory": "packages/worker"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "migrations",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./migrations/*": "./migrations/*"
+  },
+  "publishConfig": {
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rimraf dist",
+    "compile:notification-templates": "node examples/compile-notification-templates.mjs",
+    "demo:cloudflare:check": "node examples/cloudflare/smoke.mjs",
+    "demo:deployment:check": "node examples/check-deployment.mjs",
+    "demo:vercel:build": "node examples/vercel/build.mjs",
+    "demo:vercel:check": "node examples/vercel/smoke.mjs",
+    "demo:vercel:preview": "node examples/vercel/preview.mjs",
+    "prepublishOnly": "pnpm run clean && pnpm run build",
+    "test": "vitest run __tests__"
+  },
+  "dependencies": {
+    "@mathjax/mathjax-tex-font": "4.1.3",
+    "@mdit/plugin-emoji": "1.3.0",
+    "@mdit/plugin-katex": "1.2.1",
+    "@mdit/plugin-mathjax": "2.1.1",
+    "@mdit/plugin-spoiler": "2.2.1",
+    "@mdit/plugin-sub": "1.2.1",
+    "@mdit/plugin-sup": "1.2.1",
+    "@waline/core": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "hono": "^4.9.9",
+    "markdown-it": "^15.0.3",
+    "md5": "2.3.0",
+    "prismjs": "^1.30.0",
+    "ua-parser-js": "^2.0.10"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "3.2.0",
+    "@types/md5": "^2.3.5",
+    "esbuild": "0.27.0",
+    "nunjucks": "3.2.4",
+    "tsdown": "^0.23.0",
+    "typescript": "catalog:",
+    "wrangler": "4.169.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

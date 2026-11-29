@@ -58,6 +58,13 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
 
     if (!['inc', 'desc'].includes(action)) badRequest({ field: 'action' });
 
+    if (models.Counter.change) {
+      const value = await models.Counter.change({ path, type, action, updatedAt: now() });
+      if (value === undefined) return ctx.state.deprecated ? 0 : [0];
+
+      return ctx.state.deprecated ? value : [{ [type]: value }];
+    }
+
     const rows = await models.Counter.select({ url: path });
 
     if (!rows.length) {

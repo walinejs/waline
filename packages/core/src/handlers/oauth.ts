@@ -56,9 +56,9 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
       return { user: updated };
     }
 
-    const count = (await models.Users.count()) as number;
+    const count = models.Users.createAccount ? undefined : await models.Users.count();
     const passwordService = services.password;
-    const created = await models.Users.add({
+    const data = {
       email: profile.email,
       display_name: profile.name,
       url: profile.url,
@@ -66,7 +66,11 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
       [input.type]: String(profileId),
       password: passwordService ? await passwordService.hash(String(random())) : undefined,
       type: count === 0 ? 'administrator' : 'guest',
-    });
+    };
+    const created = models.Users.createAccount
+      ? await models.Users.createAccount(data)
+      : await models.Users.add(data);
+    if (!created) throw new WalineError('OAUTH_FAILED', 400);
 
     return {
       token: await tokenService.sign(created.objectId),

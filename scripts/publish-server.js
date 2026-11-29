@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 const rootDir = path.join(import.meta.dirname, '..');
-const serverDir = path.join(rootDir, 'packages/server');
+const target = process.argv.includes('--worker') ? 'worker' : 'server';
+const packageDir = path.join(rootDir, 'packages', target);
 const coreDir = path.join(rootDir, 'packages/core');
 const dryRun = process.argv.includes('--dry-run');
 const skipBuild = process.argv.includes('--skip-build');
@@ -30,7 +31,7 @@ const run = (command, args, options = {}) =>
     ...options,
   });
 
-const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'waline-server-'));
+const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), `waline-${target}-`));
 const stageDir = path.join(stageRoot, 'package');
 const npmOptions = {
   cwd: stageDir,
@@ -41,22 +42,23 @@ const npmOptions = {
 };
 
 try {
-  if (!skipBuild) run('pnpm', ['--dir', coreDir, 'build']);
+  if (!skipBuild) {
+    run('pnpm', ['--dir', coreDir, 'build']);
+    if (target === 'worker') run('pnpm', ['--dir', packageDir, 'build']);
+  }
 
-  fs.cpSync(serverDir, stageDir, {
+  fs.cpSync(packageDir, stageDir, {
     recursive: true,
-    filter: (source) => path.basename(source) !== 'node_modules',
+    filter: (source) => !['node_modules', '.vercel', '.wrangler'].includes(path.basename(source)),
   });
 
-  const serverPackage = readPackage(serverDir);
+  const manifest = readPackage(packageDir);
   const corePackage = readPackage(coreDir);
+  if (target === 'worker') delete manifest.scripts.prepublishOnly;
 
-  serverPackage.dependencies['@waline/core'] = corePackage.version;
-  serverPackage.bundledDependencies = ['@waline/core'];
-  fs.writeFileSync(
-    path.join(stageDir, 'package.json'),
-    `${JSON.stringify(serverPackage, null, 2)}\n`,
-  );
+  manifest.dependencies['@waline/core'] = corePackage.version;
+  manifest.bundledDependencies = ['@waline/core'];
+  fs.writeFileSync(path.join(stageDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
   const bundledCoreDir = path.join(stageDir, 'node_modules/@waline/core');
   fs.mkdirSync(bundledCoreDir, { recursive: true });

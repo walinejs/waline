@@ -114,9 +114,23 @@ export interface WalineContext {
 }
 
 export interface WalineModels {
-  Comment: WalineModel<WalineComment>;
-  Counter: WalineModel<WalineCounter>;
-  Users: WalineModel<WalineUser>;
+  Comment: WalineModel<WalineComment> & {
+    adjustLike?(id: string, delta: number): Promise<WalineComment | undefined>;
+  };
+  Counter: WalineModel<WalineCounter> & {
+    change?(input: {
+      path: string;
+      type: string;
+      action: 'inc' | 'desc';
+      updatedAt: Date | string;
+    }): Promise<number | undefined>;
+  };
+  Users: WalineModel<WalineUser> & {
+    createAccount?(
+      data: Partial<WalineUser>,
+      replacePending?: boolean,
+    ): Promise<WalineUser | undefined>;
+  };
   get?(name: string): WalineModel<Record<string, unknown>>;
 }
 
@@ -144,6 +158,7 @@ export interface WalineServices {
   password?: {
     hash(value: string): Promise<string>;
     verify(value: string, hash: string): Promise<boolean>;
+    upgrade?(value: string, hash: string): Promise<string | undefined>;
   };
   twoFactor?: {
     create(email?: string): Promise<{ secret: string; otpauth_url: string }>;

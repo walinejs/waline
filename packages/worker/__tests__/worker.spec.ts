@@ -1,0 +1,625 @@
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+
+import type { WalineModel, WalineModels, Where } from '@waline/core';
+/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
+import { describe, expect, it, vi } from 'vitest';
+
+import { createD1Models, createWalineWorker } from '../src/index.js';
+import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
+import { createDefaultServices } from '../src/services.js';
+
+type Row = Record<string, any> & { objectId: string };
+
+const matches = (row: Row, where: Where<any>): boolean =>
+  Object.entries(where).every(([key, expected]) => {
+    if (key === '_complex') return true;
+    if (Array.isArray(expected)) {
+      const [operator, operand] = expected;
+      if (operator === 'IN') return operand.includes(row[key]);
+      if (operator === 'NOT IN') return !operand.includes(row[key]);
+      if (operator === '!=') return row[key] !== operand;
+      return true;
+    }
+    return expected === undefined ? row[key] === undefined : row[key] === expected;
+  });
+
+const model = <T extends Row>(rows: T[] = []): WalineModel<T> => ({
+  async select(where, options = {}) {
+    const result = rows.filter((row) => matches(row, where));
+    return result.slice(
+      options.offset ?? 0,
+      options.limit ? (options.offset ?? 0) + options.limit : undefined,
+    );
+  },
+  async count(where = {}, options = {}) {
+    const selected = rows.filter((row) => matches(row, where));
+    if (!options.group) return selected.length;
+    return [];
+  },
+  async add(data) {
+    const row = { objectId: String(rows.length + 1), ...data } as T;
+    rows.push(row);
+    return row;
+  },
+  async update(data, where) {
+    const selected = rows.filter((row) => matches(row, where));
+    for (const row of selected) Object.assign(row, typeof data === 'function' ? data(row) : data);
+    return selected;
+  },
+  async delete(where) {
+    for (let index = rows.length - 1; index >= 0; index -= 1)
+      if (matches(rows[index], where)) rows.splice(index, 1);
+  },
+});
+
+const models = (): WalineModels => {
+  const Comment = model<any>();
+  const Counter = model<any>();
+  const Users = model<any>();
+  return {
+    Comment,
+    Counter,
+    Users,
+    get: (name) => ({ Comment, Counter, Users })[name as 'Comment'],
+  };
+};
+
+describe('createWalineWorker', () => {
+  it('shares the Node token format and accepts existing edge sessions', async () => {
+    const { token } = createDefaultServices({ JWT_TOKEN: 'test-signing-secret' });
+    const nodeSession = 'eyJhbGciOiJIUzI1NiJ9.MQ.5nmcq-6OwpUppIhsGSMulQFlrGv3j0wW1x40ja5H8pM';
+    const edgeSession =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.tn54EGG_x4ut0cspzL0WXNPAsDqfSYlcXScGAHCqM2E';
+    const expired =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxNzAwMDAwMDAwfQ.fffhf_WOGatnjqwvtI9E99Ponpwdq2k2w18mWmvKYfk';
+
+    await expect(token?.verify(nodeSession)).resolves.toBe('1');
+    await expect(token?.sign('1')).resolves.toBe(nodeSession);
+    await expect(token?.verify(edgeSession)).resolves.toBe('1');
+    await expect(token?.verify(expired)).rejects.toThrow('Invalid token claims');
+  });
+
+  it('requires configured captcha approval for registration and login', async () => {
+    const verify = vi
+      .fn<(input: unknown, context: object) => Promise<boolean>>()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    const app = createWalineWorker({ models: models(), services: { captcha: { verify } } });
+    const input = {
+      email: 'guest@example.test',
+      password: 'test-password',
+      turnstile: 'test-token',
+    };
+    const submit = (path: string) =>
+      app.request(
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+        { JWT_TOKEN: 'test-signing-secret' },
+      );
+
+    expect((await submit('/api/user')).status).toBe(403);
+    expect(await (await submit('/api/user')).json()).toMatchObject({ errno: 0 });
+    expect((await submit('/api/token')).status).toBe(403);
+    expect(await (await submit('/api/token')).json()).toMatchObject({ errno: 0 });
+    expect(verify).toHaveBeenCalledTimes(4);
+    expect(verify).toHaveBeenCalledWith(
+      expect.objectContaining({ turnstile: 'test-token' }),
+      expect.any(Object),
+    );
+  });
+
+  it('uses reCAPTCHA when the Turnstile secret is empty', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ success: true }));
+    try {
+      const app = createWalineWorker({ models: models() });
+      const response = await app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            url: '/captcha',
+            comment: 'Verified guest comment',
+            nick: 'Guest',
+            recaptchaV3: 'test-response',
+          }),
+        },
+        { TURNSTILE_SECRET: '', RECAPTCHA_V3_SECRET: 'recaptcha-secret', AKISMET_KEY: 'false' },
+      );
+      expect(await response.json()).toMatchObject({ errno: 0 });
+      expect(transport).toHaveBeenCalledWith(
+        'https://recaptcha.net/recaptcha/api/siteverify',
+        expect.objectContaining({
+          body: new URLSearchParams({
+            secret: 'recaptcha-secret',
+            response: 'test-response',
+            remoteip: '',
+          }),
+          redirect: 'manual',
+        }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('filters comments with the configured forbidden words', async () => {
+    const app = createWalineWorker({ models: models() });
+    const env = { FORBIDDEN_WORDS: 'blocked-word, other-word', AKISMET_KEY: 'false' };
+    const created = await app.request(
+      '/api/comment',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: '/moderation', comment: 'BLOCKED-WORD', nick: 'Guest' }),
+      },
+      env,
+    );
+    expect(await created.json()).toMatchObject({ errno: 0, data: { status: 'spam' } });
+    const listed = await app.request('/api/comment?path=/moderation', {}, env);
+    expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
+  });
+
+  it('uses the configured canonical API URL in the dashboard', async () => {
+    const app = createWalineWorker({ oauthServices: [] });
+    const response = await app.request(
+      '/ui/login',
+      {},
+      { SERVER_URL: 'https://comments.example.test/waline/' },
+    );
+
+    expect(await response.text()).toContain(
+      'window.serverURL = "https://comments.example.test/waline/api/"',
+    );
+  });
+
+  it('serves dashboard and version headers', async () => {
+    const app = createWalineWorker({ models: models(), oauthServices: [] });
+    const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-waline-version')).toBe('0.1.0');
+    expect(await response.text()).toContain('Waline Management System');
+  });
+
+  it('creates and lists comments through the core', async () => {
+    const app = createWalineWorker({ models: models() });
+    const created = await app.request('/api/comment', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ comment: '**Hello** <b>raw</b>', nick: 'Guest', url: '/' }),
+    });
+    expect(created.status).toBe(200);
+    expect(await created.json()).toMatchObject({
+      errno: 0,
+      data: { comment: '<p><strong>Hello</strong> &lt;b&gt;raw&lt;/b&gt;</p>\n', url: '/' },
+    });
+
+    const listed = await app.request('/api/comment?path=/');
+    expect(await listed.json()).toMatchObject({
+      errno: 0,
+      data: { count: 1, data: [{ nick: 'Guest' }] },
+    });
+  });
+
+  it('keeps deprecated raw response shapes', async () => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request('/article?path=/&type=time');
+    expect(response.headers.get('deprecation')).toBe('true');
+    expect(await response.json()).toEqual(0);
+  });
+
+  it('enforces secure domains', async () => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request(
+      '/api/token',
+      { headers: { origin: 'https://evil.example' } },
+      { SECURE_DOMAINS: 'safe.example' },
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it.each([
+    ['blog.example.test', 200],
+    ['other.test', 403],
+  ])('checks hostname %s against configured domain patterns', async (hostname, status) => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request(
+      '/api/token',
+      { headers: { origin: `https://${hostname}` } },
+      { SECURE_DOMAINS: String.raw`/^([a-z]+\.)?example\.test$/,/[/` },
+    );
+
+    expect(response.status).toBe(status);
+  });
+
+  it('validates oauth destinations and accepts configured providers', async () => {
+    const app = createWalineWorker({ models: models(), oauthServices: [{ name: 'github' }] });
+    const allowed = await app.request('/api/oauth?type=github&redirect=%2Fui%2Fprofile');
+    expect(allowed.status).toBe(302);
+    const target = new URL(allowed.headers.get('location') ?? '');
+    const callback = new URL(target.searchParams.get('redirect') ?? '');
+    expect(callback.pathname).toBe('/api/oauth');
+    expect(callback.searchParams.get('redirect')).toBe('/ui/profile');
+
+    const unknown = await app.request('/api/oauth?type=unknown');
+    expect(unknown.status).toBe(400);
+    const untrusted = await app.request(
+      '/api/oauth?type=github&redirect=https://untrusted.example/',
+    );
+    expect(untrusted.status).toBe(400);
+  });
+
+  it('creates an account from an OAuth callback and rejects a failed exchange', async () => {
+    const profile = { id: 'oauth-user', email: 'oauth@example.test', name: 'Demo OAuth' };
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(profile, { status: 502 }))
+      .mockResolvedValueOnce(Response.json(profile));
+    const storage = models();
+    const app = createWalineWorker({ models: storage, oauthServices: [{ name: 'github' }] });
+    const env = {
+      OAUTH_URL: 'https://oauth.example.test/',
+      JWT_TOKEN: 'test-signing-secret',
+      SECURE_DOMAINS: 'blog.example.test',
+    };
+    const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
+    try {
+      const rejected = await app.request(callback, {}, env);
+      expect(rejected.status).toBe(502);
+      expect(await storage.Users.count()).toBe(0);
+
+      const accepted = await app.request(callback, {}, env);
+      expect(accepted.status).toBe(302);
+      const redirect = new URL(accepted.headers.get('location') ?? '');
+      expect(redirect.pathname).toBe('/ui/profile');
+      expect(redirect.searchParams.get('token')).toBeTruthy();
+      expect(await storage.Users.select({ email: profile.email })).toMatchObject([
+        { email: profile.email, github: profile.id, type: 'administrator' },
+      ]);
+      expect(transport).toHaveBeenCalledWith(
+        new URL('https://oauth.example.test/github?code=test-code'),
+        expect.objectContaining({ redirect: 'manual', signal: expect.any(AbortSignal) }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('supports registration verification, password reset and comment mail', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
+    const app = createWalineWorker({ models: models(), oauthServices: [] });
+    const env = {
+      JWT_TOKEN: 'test-only-jwt-secret',
+      RESEND_API_KEY: 'test-only-mail-secret',
+      SENDER_EMAIL: 'waline@example.test',
+      AUTHOR_EMAIL: 'author@example.test',
+      SERVER_URL: 'https://waline.example.test',
+    };
+    const request = (path: string, method: string, body: Record<string, string>) =>
+      app.request(
+        path,
+        {
+          method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        env,
+      );
+    const mail = (index: number) => {
+      const body = transport.mock.calls[index]?.[1]?.body;
+
+      return JSON.parse(typeof body === 'string' ? body : '{}') as { to: string[]; text: string };
+    };
+
+    try {
+      const admin = { email: 'admin@example.test', password: 'DemoAdminPassword' };
+      await request('/api/user', 'POST', admin);
+      const user = { email: 'guest@example.test', password: 'DemoGuestPassword' };
+      const registration = await request('/api/user', 'POST', user);
+      expect(await registration.json()).toMatchObject({ errno: 0, data: { verify: true } });
+      expect(mail(0).to).toStrictEqual([user.email]);
+
+      const verification = new URL(mail(0).text.split(' ').at(-1) ?? '');
+      expect(verification.searchParams.get('token')).toMatch(/^[0-9a-f]{32}$/u);
+      const verified = await app.request(verification.href, {}, env);
+      expect(verified.status).toBe(302);
+
+      const reset = await request('/api/user/password', 'PUT', { email: user.email });
+      expect(await reset.json()).toMatchObject({ errno: 0 });
+      expect(mail(1)).toMatchObject({
+        to: [user.email],
+        text: expect.stringContaining(`${env.SERVER_URL}/ui/profile?token=`),
+      });
+
+      const comment = await request('/api/comment', 'POST', {
+        url: '/news',
+        comment: 'Demo notification',
+        nick: 'Guest',
+      });
+      expect(await comment.json()).toMatchObject({ errno: 0 });
+      expect(mail(2)).toStrictEqual({
+        from: env.SENDER_EMAIL,
+        subject: '[Waline] New comment',
+        to: [env.AUTHOR_EMAIL],
+        text: 'Comment from Guest:\n\nDemo notification',
+      });
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('rejects malformed imported password records as invalid credentials', async () => {
+    const storage = models();
+    await storage.Users.add({
+      email: 'old-worker@example.test',
+      password: '$waline$9999999$c2FsdA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      type: 'guest',
+    });
+    const app = createWalineWorker({ models: storage });
+    const response = await app.request(
+      '/api/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'old-worker@example.test', password: 'password' }),
+      },
+      { JWT_TOKEN: 'test-only-jwt-secret' },
+    );
+    expect(await response.json()).toMatchObject({ errno: 1001, errmsg: 'LOGIN_FAILED' });
+  });
+
+  it.each([
+    ['PHPass', '$P$5abcdefghh0md4ZZfpJ2SDfga9G2.Y1'],
+    ['PBKDF2', '$waline$10000$c2FsdA$Sq7Bs3KhVL-5THw_7oAtk_pT3PB0D9l4xsI2y4NWyog'],
+  ])('migrates a verified %s password to bcrypt', async (_format, encoded) => {
+    const storage = models();
+    await storage.Users.add({
+      email: 'legacy@example.test',
+      password: encoded,
+      type: 'guest',
+    });
+    const app = createWalineWorker({ models: storage });
+    const response = await app.request(
+      '/api/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'legacy@example.test', password: 'DemoLegacyPassword' }),
+      },
+      { JWT_TOKEN: 'test-only-jwt-secret' },
+    );
+
+    expect(response.status).toBe(200);
+    const [updated] = await storage.Users.select({ email: 'legacy@example.test' });
+    expect(updated.password).toMatch(/^\$2[aby]\$10\$/u);
+  });
+
+  it('accepts bcrypt hashes created by @waline/vercel', async () => {
+    const Comment = model<any>();
+    const Counter = model<any>();
+    const Users = model<any>([
+      {
+        objectId: '1',
+        email: 'admin@example.com',
+        password: '$2b$10$nKdNetRIFSoDfLxyftK90ukhxTRg.5jcb8KFzpM3OSbTbbp.E6CIy',
+        type: 'administrator',
+      },
+    ]);
+    const app = createWalineWorker({
+      models: { Comment, Counter, Users, get: () => Comment },
+    });
+    const response = await app.request(
+      '/api/token',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'admin@example.com', password: 'secret' }),
+      },
+      { JWT_TOKEN: 'unit-test-secret' },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ errno: 0, data: { email: 'admin@example.com' } });
+  });
+});
+
+const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
+  const database: D1Database = {
+    prepare(sql) {
+      const statement = sqlite.prepare(sql);
+      let values: unknown[] = [];
+      return {
+        bind(...input) {
+          values = input;
+          return this;
+        },
+        async all<T>() {
+          return { success: true, results: statement.all(...(values as any[])) as T[] };
+        },
+        async first<T>() {
+          return (statement.get(...(values as any[])) as T | undefined) ?? null;
+        },
+        async run<T>() {
+          const result = statement.run(...(values as any[]));
+          return {
+            success: true,
+            meta: {
+              changes: Number(result.changes),
+              last_row_id: Number(result.lastInsertRowid),
+            },
+          } as D1Result<T>;
+        },
+      };
+    },
+    async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      return Promise.all(statements.map((statement) => statement.run<T>()));
+    },
+    async exec(sql) {
+      sqlite.exec(sql);
+    },
+  };
+  return { database, sqlite };
+};
+
+describe('createD1Models', () => {
+  it('maps objectId, conditions, ordering and pagination to parameterized SQL', async () => {
+    const calls: { sql: string; values: unknown[] }[] = [];
+    class Statement implements D1PreparedStatement {
+      values: unknown[] = [];
+      constructor(private readonly sql: string) {}
+      bind(...values: unknown[]) {
+        this.values = values;
+        calls.push({ sql: this.sql, values });
+        return this;
+      }
+      async all<T>(): Promise<D1Result<T>> {
+        return { success: true, results: [{ id: 3, url: '/a', time: 2 }] as T[] };
+      }
+      async first<T>(): Promise<T | null> {
+        return { id: 4, url: '/b' } as T;
+      }
+      async run<T>(): Promise<D1Result<T>> {
+        return { success: true };
+      }
+    }
+    const database: D1Database = {
+      prepare: (sql) => new Statement(sql),
+      batch: async () => [],
+      exec: async () => undefined,
+    };
+    const storage = createD1Models(database);
+    await expect(
+      storage.Counter.select(
+        { url: ['IN', ['/a']] },
+        { limit: 10, offset: 2, order: [{ field: 'objectId', direction: 'desc' }] },
+      ),
+    ).resolves.toEqual([{ objectId: '3', url: '/a', time: 2 }]);
+    expect(calls[0].sql).toContain('FROM "wl_Counter"');
+    expect(calls[0].sql).toContain('"id" DESC');
+    expect(calls[0].values).toEqual(['/a', 10, 2]);
+  });
+
+  it('updates matching rows in one D1 request', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const { Comment } = createD1Models(database);
+      await Comment.add({ url: '/demo', status: 'waiting' });
+      await Comment.add({ url: '/demo', status: 'waiting' });
+      const prepare = vi.spyOn(database, 'prepare');
+
+      const updated = await Comment.update({ status: 'approved' }, { status: 'waiting' });
+
+      expect(updated).toHaveLength(2);
+      expect(updated.map(({ status }) => status)).toEqual(['approved', 'approved']);
+      expect(prepare).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^UPDATE /u));
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('creates and reuses an OAuth account in D1', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const profile = { id: 'd1-profile', email: 'oauth-d1@example.test' };
+    const app = createWalineWorker({
+      models: storage,
+      oauthServices: [{ name: 'github' }],
+      services: { oauth: { authorize: () => Promise.resolve(profile) } },
+    });
+    const env = { JWT_TOKEN: 'test-signing-secret' };
+    const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
+    try {
+      const created = await app.request(callback, {}, env);
+      const repeated = await app.request(callback, {}, env);
+      expect(created.status).toBe(302);
+      expect(repeated.status).toBe(302);
+      expect(await storage.Users.count()).toBe(1);
+      const [account] = await storage.Users.select({ email: profile.email });
+      expect(account).toMatchObject({ github: profile.id, type: 'administrator' });
+
+      const location = new URL(repeated.headers.get('location') ?? '');
+      const token = location.searchParams.get('token');
+      const session = await app.request(
+        '/api/token',
+        { headers: { authorization: `Bearer ${token}` } },
+        env,
+      );
+      expect(await session.json()).toMatchObject({ errno: 0, data: { email: profile.email } });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('runs the bundled migration and model operations against SQLite', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const created = await storage.Counter.add({ url: '/sqlite', time: 1 });
+    expect(created.objectId).toBe('1');
+    await storage.Counter.update((current) => ({ time: Number(current.time) + 1 }), {
+      objectId: created.objectId,
+    });
+    await expect(storage.Counter.select({ url: '/sqlite' })).resolves.toMatchObject([
+      { objectId: '1', time: 2, url: '/sqlite' },
+    ]);
+
+    const first = await storage.Comment.add({
+      url: '/rank',
+      comment: 'First',
+      status: 'approved',
+      like: 5,
+    });
+    const second = await storage.Comment.add({
+      url: '/rank',
+      comment: 'Second',
+      status: 'approved',
+      like: 0,
+    });
+    await storage.Comment.add({
+      url: '/rank',
+      comment: 'Reply',
+      status: 'approved',
+      rid: second.objectId,
+      pid: second.objectId,
+      like: 6,
+    });
+    await storage.Comment.add({
+      url: '/rank',
+      comment: 'Reply',
+      status: 'waiting',
+      rid: first.objectId,
+      pid: first.objectId,
+      like: 100,
+    });
+
+    const app = createWalineWorker({ models: storage });
+    const ranked = await app.request('/api/comment?path=/rank&sortBy=like_desc&pageSize=1');
+    expect(await ranked.json()).toMatchObject({
+      errno: 0,
+      data: { data: [{ objectId: second.objectId, like: 0 }] },
+    });
+    await storage.Comment.update({ mail: 'parent@example.com' }, { objectId: second.objectId });
+    const feed = await app.request(
+      '/api/comment/rss?email=parent@example.com&count=1',
+      {},
+      { SITE_URL: 'https://example.com', SITE_NAME: 'Example' },
+    );
+    const xml = await feed.text();
+
+    expect(feed.status).toBe(200);
+    expect(xml).toContain('Example Reply Comments');
+    expect(xml).toContain('https://example.com/rank#');
+    expect(xml).toContain('Reply');
+    expect(xml).not.toContain('>Second<');
+    sqlite.close();
+  });
+});
