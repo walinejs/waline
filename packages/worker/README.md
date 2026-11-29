@@ -208,6 +208,8 @@ through the corresponding `@waline/core` service interfaces.
 Keep the existing client and admin URLs pointed at the new server, and set
 `SERVER_URL` to its canonical public URL. Configure `SITE_URL` for comment links.
 The edge server also retains the legacy routes without the `/api` prefix.
+Existing Node sessions remain valid when the signing key and account IDs are
+preserved. Users whose account IDs change during import need to sign in again.
 
 | Existing setup                                  | Edge configuration                                                                                                                      |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

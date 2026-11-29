@@ -76,27 +76,45 @@ const hmac = async (secret: string, value: string, hash: 'SHA-1' | 'SHA-256' = '
 const tokenService = (secret?: string): NonNullable<WalineServices['token']> => ({
   async sign(subject) {
     if (!secret) throw new Error('JWT_TOKEN is required for authentication');
-    const header = base64Url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
-    const payload = base64Url(
-      encoder.encode(JSON.stringify({ sub: subject, iat: Math.floor(Date.now() / 1000) })),
-    );
+    const header = base64Url(encoder.encode(JSON.stringify({ alg: 'HS256' })));
+    const payload = base64Url(encoder.encode(subject));
     return `${header}.${payload}.${base64Url(await hmac(secret, `${header}.${payload}`))}`;
   },
   async verify(token) {
     if (!secret) throw new Error('JWT_TOKEN is required for authentication');
-    const [header, payload, signature] = token.split('.');
+    const [header, payload, signature, extra] = token.split('.');
     if (
       !header ||
       !payload ||
       !signature ||
+      extra !== undefined ||
       !timingSafeEqual(await hmac(secret, `${header}.${payload}`), decodeBase64Url(signature))
     )
       throw new Error('Invalid token');
-    const decoded = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload))) as {
-      sub?: string;
+    const decoder = new TextDecoder();
+    const metadata = JSON.parse(decoder.decode(decodeBase64Url(header))) as {
+      alg?: string;
+      typ?: string;
     };
-    if (!decoded.sub) throw new Error('Invalid token subject');
-    return decoded.sub;
+    if (metadata.alg !== 'HS256') throw new Error('Invalid token algorithm');
+    const contents = decoder.decode(decodeBase64Url(payload));
+    if (metadata.typ === undefined) return contents;
+
+    const { sub, exp, nbf } = JSON.parse(contents) as {
+      sub?: string;
+      exp?: number;
+      nbf?: number;
+    };
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      typeof sub !== 'string' ||
+      (exp !== undefined && (typeof exp !== 'number' || now >= exp)) ||
+      (nbf !== undefined && (typeof nbf !== 'number' || now < nbf))
+    ) {
+      throw new Error('Invalid token claims');
+    }
+
+    return sub;
   },
 });
 

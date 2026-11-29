@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createD1Models, createWalineWorker } from '../src/index.js';
 import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
+import { createDefaultServices } from '../src/services.js';
 
 type Row = Record<string, any> & { objectId: string };
 
@@ -65,6 +66,20 @@ const models = (): WalineModels => {
 };
 
 describe('createWalineWorker', () => {
+  it('shares the Node token format and accepts existing edge sessions', async () => {
+    const { token } = createDefaultServices({ JWT_TOKEN: 'test-signing-secret' });
+    const nodeSession = 'eyJhbGciOiJIUzI1NiJ9.MQ.5nmcq-6OwpUppIhsGSMulQFlrGv3j0wW1x40ja5H8pM';
+    const edgeSession =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.tn54EGG_x4ut0cspzL0WXNPAsDqfSYlcXScGAHCqM2E';
+    const expired =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxNzAwMDAwMDAwfQ.fffhf_WOGatnjqwvtI9E99Ponpwdq2k2w18mWmvKYfk';
+
+    await expect(token?.verify(nodeSession)).resolves.toBe('1');
+    await expect(token?.sign('1')).resolves.toBe(nodeSession);
+    await expect(token?.verify(edgeSession)).resolves.toBe('1');
+    await expect(token?.verify(expired)).rejects.toThrow('Invalid token claims');
+  });
+
   it('uses reCAPTCHA when the Turnstile secret is empty', async () => {
     const transport = vi
       .spyOn(globalThis, 'fetch')
