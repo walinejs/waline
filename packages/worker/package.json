@@ -41,6 +41,7 @@
   "scripts": {
     "build": "tsdown",
     "clean": "rimraf dist",
+    "compile:notification-templates": "node examples/compile-notification-templates.mjs",
     "demo:cloudflare:check": "node examples/cloudflare/smoke.mjs",
     "demo:deployment:check": "node examples/check-deployment.mjs",
     "demo:vercel:build": "node examples/vercel/build.mjs",
@@ -69,6 +70,7 @@
     "@edge-runtime/vm": "3.2.0",
     "@types/md5": "^2.3.5",
     "esbuild": "0.27.0",
+    "nunjucks": "3.2.4",
     "tsdown": "^0.23.0",
     "typescript": "catalog:",
     "wrangler": "4.169.0"

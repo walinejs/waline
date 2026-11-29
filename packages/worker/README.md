@@ -264,3 +264,19 @@ The `renderNotificationTemplate` Worker option receives the configured template
 string, its `self`, `parent` and `site` data, and a boolean indicating HTML
 output. It can dispatch to a compiled template and return the rendered string.
 Returning `undefined` uses the built-in field interpolation for that template.
+
+### Precompile Nunjucks notification templates
+
+Save the template strings you use for notification subjects and messages in a
+JSON array. From the built workspace, run:
+
+```sh
+pnpm --filter @waline/worker compile:notification-templates /absolute/path/templates.json /absolute/path/notification-templates.mjs
+```
+
+Import `renderNotificationTemplate` from the generated module and pass it to
+`createWalineWorker({ renderNotificationTemplate })` in your Worker or Edge entry.
+Set the corresponding notification environment variables to the same template
+strings. The bundler includes the compiled functions in your deployment.
+Generated HTML templates escape interpolated values, including uses of
+Nunjucks' `safe` filter.
