@@ -85,7 +85,7 @@ const verifyTwoFactor = async (request, token, credentials) => {
 const verifyModeration = async (request, adminToken) => {
   const credentials = { email: 'guest@example.test', password: randomUUID() };
   await request('/api/user', { method: 'POST', data: credentials });
-  const { token } = await request('/api/token', { method: 'POST', data: credentials });
+  const { token, objectId } = await request('/api/token', { method: 'POST', data: credentials });
   const path = '/moderation';
   const comment = await request('/api/comment', {
     method: 'POST',
@@ -104,6 +104,18 @@ const verifyModeration = async (request, adminToken) => {
   const after = await request(`/api/comment?path=${path}`);
   assert.equal(after.count, 1);
   assert.match(after.data[0].comment, /Awaiting review/u);
+
+  await request('/api/user', { method: 'PUT', token, data: { display_name: 'Demo Guest' } });
+  const profile = await request('/api/token', { token });
+  assert.equal(profile.display_name, 'Demo Guest');
+  const users = await request('/api/user?pageSize=10', { token: adminToken });
+  assert.ok(
+    users.data.some((user) => user.objectId === objectId && user.display_name === 'Demo Guest'),
+  );
+
+  await request(`/api/user?id=${objectId}`, { method: 'DELETE', token: adminToken });
+  const banned = await request('/api/token', { token });
+  assert.equal(banned, undefined);
 };
 
 const readFeed = async (fetchDemo, path) => {
