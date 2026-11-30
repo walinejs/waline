@@ -29,14 +29,14 @@ No local commands are needed for this path. The steps below are for manual deplo
 
 #### 1. Create a project and install the package
 
-Prepare a Cloudflare account and Node.js 22 or later. From an empty directory:
+Prepare a Cloudflare account and Node.js 22.12 or later. From an empty directory:
 
 ```sh
 mkdir waline-worker
 cd waline-worker
 npm init -y
 npm install @waline/worker@0.1.0
-npm install -D wrangler
+npm install -D wrangler@4.169.0
 ```
 
 Create `index.ts` in this directory:

@@ -29,14 +29,14 @@ icon: deploy
 
 #### 1. 创建项目并安装依赖
 
-准备一个 Cloudflare 账号及 Node.js 22 或更新版本。在一个空目录里执行：
+准备一个 Cloudflare 账号及 Node.js 22.12 或更新版本。在一个空目录里执行：
 
 ```sh
 mkdir waline-worker
 cd waline-worker
 npm init -y
 npm install @waline/worker@0.1.0
-npm install -D wrangler
+npm install -D wrangler@4.169.0
 ```
 
 在项目目录新建 `index.ts`：
