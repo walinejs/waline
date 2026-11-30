@@ -8,6 +8,8 @@ order: 1
 
 <!-- more -->
 
+本页使用 Node.js 版 `@waline/vercel`。如果你想用 `@waline/worker` 在 Vercel Edge Functions 上运行，请参考 [Vercel Edge 部署](./worker.md#部署到-vercel-edge)。
+
 ## 部署服务端
 
 [![Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwalinejs%2Fwaline%2Ftree%2Fmain%2Fexample)
