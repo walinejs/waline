@@ -51,4 +51,45 @@ describe('mysql storage', () => {
       globalThis.think = originalThink;
     }
   });
+
+  it.each(['asc', 'desc'])(
+    'sorts NULL and zero sticky comments together in %s order',
+    async (direction) => {
+      const originalThink = globalThis.think;
+
+      try {
+        globalThis.think = { ...thinkHelper, Service: Object };
+        const MySQLStorage = require('../src/service/storage/mysql.js');
+        const storage = new MySQLStorage('Comment');
+        let pagination, sortOrder;
+
+        storage.model = () => ({
+          where() {},
+          order(order) {
+            sortOrder = Object.entries(order);
+          },
+          limit(...args) {
+            pagination = args;
+          },
+          select: async () => [],
+        });
+
+        const order = [
+          { field: 'sticky', direction: 'desc', nulls: 'last' },
+          { field: 'insertedAt', direction, nulls: 'last' },
+          { field: 'objectId', direction },
+        ];
+        await storage.select({ rid: undefined }, { order, offset: 2, limit: 2 });
+
+        expect(sortOrder).toStrictEqual([
+          ['COALESCE(`sticky`, 0)', 'DESC'],
+          ['insertedAt', direction.toUpperCase()],
+          ['id', direction.toUpperCase()],
+        ]);
+        expect(pagination).toStrictEqual([2, 2]);
+      } finally {
+        globalThis.think = originalThink;
+      }
+    },
+  );
 });

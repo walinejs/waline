@@ -2,7 +2,7 @@ const Base = require('./base.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
-module.exports = class extends Base {
+class MySQLStorage extends Base {
   mapOrderField(field) {
     return field === 'objectId' ? 'id' : field;
   }
@@ -16,11 +16,21 @@ module.exports = class extends Base {
   }
 
   getQueryOrder(order, instance) {
-    return order.map((entry) =>
-      entry.field === 'popularity'
-        ? { ...entry, field: sqlPopularity(instance.tableName, (key) => this.quoteIdentifier(key)) }
-        : entry,
-    );
+    return order.map((entry) => {
+      if (entry.field === 'popularity') {
+        return {
+          ...entry,
+          field: sqlPopularity(instance.tableName, (key) => this.quoteIdentifier(key)),
+        };
+      }
+
+      // Other SQL adapters inherit this service but keep their own sort semantics.
+      if (entry.field === 'sticky' && this.constructor === MySQLStorage) {
+        return { ...entry, field: `COALESCE(${this.quoteIdentifier('sticky')}, 0)` };
+      }
+
+      return entry;
+    });
   }
 
   getSqlOrder(order, instance) {
@@ -138,4 +148,6 @@ module.exports = class extends Base {
 
     return instance.where(this.parseWhere(where)).delete();
   }
-};
+}
+
+module.exports = MySQLStorage;
