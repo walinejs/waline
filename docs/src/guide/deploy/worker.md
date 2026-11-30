@@ -9,84 +9,94 @@ icon: deploy
 
 ::: tip
 
-这篇教程使用 Waline 仓库中的部署示例，不依赖已发布的 npm 包。它与[常规的 Vercel 部署](./vercel.md)不同，后者使用 Node.js 版 `@waline/vercel`，不需要按本教程创建 D1 数据库。
+两种部署方式都使用已发布的 npm 包，不需要克隆 Waline 仓库或编译源码。本教程与[常规的 Vercel 部署](./vercel.md)不同，后者使用 Node.js 版 `@waline/vercel`，不需要按本教程创建 D1 数据库。
 
 :::
 
-## 准备项目
-
-准备一个 Cloudflare 账号、本地 Git、Node.js 和 pnpm。使用仓库根目录 [`package.json`](https://github.com/walinejs/waline/blob/main/package.json) 中 `devEngines` 指定的版本。
-
-```sh
-git clone https://github.com/walinejs/waline.git
-cd waline
-pnpm install --frozen-lockfile
-pnpm --filter @waline/core build
-pnpm --filter @waline/worker build
-```
-
-除非特别说明，下面的命令都在 Waline 仓库根目录运行。使用 `pnpm --filter @waline/worker exec` 时，命令会在 Worker 包目录运行，因此配置路径是 `examples/cloudflare/wrangler.toml`。
-
 ## 部署到 Cloudflare Workers
 
-### 1. 在本地预览（可选）
+### 1. 创建项目并安装依赖
+
+准备一个 Cloudflare 账号及 Node.js 22 或更新版本。在一个空目录里执行：
 
 ```sh
-pnpm --filter @waline/worker exec wrangler d1 migrations apply DB --local --config examples/cloudflare/wrangler.toml
-pnpm --filter @waline/worker exec wrangler dev --config examples/cloudflare/wrangler.toml --var JWT_TOKEN:local-demo-only-secret
+mkdir waline-worker
+cd waline-worker
+npm init -y
+npm install @waline/worker@0.1.0
+npm install -D wrangler
 ```
 
-打开 <http://localhost:8787/> 体验评论，在 <http://localhost:8787/ui/> 注册测试管理员。这里使用的是本地 D1；测试账号和评论不会自动同步到线上，请勿在线上复用此示例密钥。
+在项目目录新建 `index.ts`：
 
-### 2. 创建并绑定线上数据库
+```ts
+import { createWalineWorker } from '@waline/worker';
 
-登录 Wrangler 后创建 D1。请使用与你要部署 Worker 相同的 Cloudflare 账号。
+export default createWalineWorker();
+```
+
+### 2. 创建并绑定 D1 数据库
+
+使用要部署 Worker 的 Cloudflare 账号登录 Wrangler，然后创建 D1 数据库：
 
 ```sh
-pnpm --filter @waline/worker exec wrangler login
-pnpm --filter @waline/worker exec wrangler d1 create waline-comments
+npx wrangler login
+npx wrangler d1 create waline-comments
 ```
 
-打开 `packages/worker/examples/cloudflare/wrangler.toml`。在已有的 `[[d1_databases]]` 区块中填写命令返回的 `database_name` 与 `database_id`，保留 `binding = "DB"` 和 `migrations_dir = "../../migrations"`：
+在 `index.ts` 旁边新建 `wrangler.toml`。把数据库名和 ID 换成命令的输出，绑定名保留为 `DB`，迁移目录指向已安装的 npm 包：
 
 ```toml
+name = "waline-worker"
+main = "index.ts"
+compatibility_date = "2026-09-30"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "waline-comments"
 database_id = "替换为命令返回的数据库 UUID"
-migrations_dir = "../../migrations"
+migrations_dir = "node_modules/@waline/worker/migrations"
 
 [vars]
 SITE_NAME = "我的博客"
 SITE_URL = "https://blog.example.com"
 ```
 
-保留配置文件开头的 `name`、`main` 和 `compatibility_date`。如果需要自定义 Worker 名称，在首次部署前修改 `name`。
+如果要自定义 Worker 名称，请在首次部署前修改 `name`。接下来的 Wrangler 命令都在同一目录运行。
 
-### 3. 初始化数据库、配置密钥并部署
+### 3. 在本地预览（可选）
 
 ```sh
-pnpm --filter @waline/worker exec wrangler d1 migrations apply DB --remote --config examples/cloudflare/wrangler.toml
-pnpm --filter @waline/worker exec wrangler secret put JWT_TOKEN --config examples/cloudflare/wrangler.toml
-pnpm --filter @waline/worker exec wrangler deploy --config examples/cloudflare/wrangler.toml
+npx wrangler d1 migrations apply DB --local
+npx wrangler dev --var JWT_TOKEN:local-demo-only-secret
 ```
 
-`--remote` 初始化的是线上 D1。Waline 的迁移文件在 `packages/worker/migrations/` 中，Wrangler 会按顺序应用还未执行的迁移。
+打开 <http://localhost:8787/> 体验评论，在 <http://localhost:8787/ui/> 注册测试管理员。这里使用的是本地 D1，测试账号和评论不会同步到线上。请勿在线上复用示例密钥。
 
-设置 `JWT_TOKEN` 时，输入一个新的强随机密钥，比如用 `openssl rand -hex 32` 本地生成。不要把密钥写进 `wrangler.toml` 或提交到 Git。从配置密钥到部署，都用同一份 Wrangler 配置，以免写到另一个 Worker。
+### 4. 初始化线上数据库、配置密钥并部署
 
-部署成功后，复制 Wrangler 打印的 `https://…workers.dev` 地址，也可以在 Cloudflare 控制台为 Worker 配置[自定义域名](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)。
+```sh
+npx wrangler d1 migrations apply DB --remote
+npx wrangler secret put JWT_TOKEN
+npx wrangler deploy
+```
 
-### 4. 验证并接入客户端
+`--remote` 初始化的是线上 D1。Wrangler 会使用 npm 包内的 SQL 文件依次执行尚未应用的迁移。
+
+设置 `JWT_TOKEN` 时，输入一个新的强随机密钥，比如用 `openssl rand -hex 32` 本地生成。不要把密钥写进 `wrangler.toml` 或提交到 Git。配置密钥和部署使用同一份配置，避免操作到不同的 Worker。
+
+部署成功后，复制 Wrangler 打印的 `https://…workers.dev` 地址。也可以在 Cloudflare 控制台为 Worker 配置[自定义域名](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)。
+
+### 5. 验证并接入客户端
 
 1. 打开部署地址的 `/ui/`，**先注册你自己的账号，再公开服务地址**。第一个注册的账号会成为管理员。
 2. 打开部署地址的 `/` 发布一条测试评论，再到管理后台确认保存成功。
 3. 按照[客户端接入](../get-started/client.md)配置 `serverURL`。填部署地址，例如 `https://waline.example.com`，不要加 `/ui/` 或 `/api`。
 
-还可以从仓库根目录运行只读检查：
+也可以运行随包提供的只读检查：
 
 ```sh
-pnpm --filter @waline/worker demo:deployment:check https://waline.example.com
+node node_modules/@waline/worker/examples/check-deployment.mjs https://waline.example.com
 ```
 
 ## 部署到 Vercel Edge
@@ -108,29 +118,30 @@ pnpm --filter @waline/worker demo:deployment:check https://waline.example.com
 
 ### 2. 构建并上传 Edge 产物
 
-从仓库根目录运行：
+在同一个项目目录安装 esbuild，然后运行 npm 包附带的构建脚本：
 
 ```sh
-pnpm --filter @waline/worker demo:vercel:build
-pnpm --filter @waline/worker demo:vercel:check
+npm install -D esbuild@0.27.0
+node node_modules/@waline/worker/examples/vercel/build.mjs
+mkdir -p .vercel
+cp -R node_modules/@waline/worker/examples/vercel/.vercel/output .vercel/
 ```
 
-构建会生成 `packages/worker/examples/vercel/.vercel/output`。然后切换到示例目录，关联 Vercel 项目，确认上面的环境变量已配置后上传：
+这会生成包含路由和依赖的 Vercel Edge 产物。关联 Vercel 项目，确认上面列出的变量都已设置后，再部署：
 
 ```sh
-cd packages/worker/examples/vercel
-pnpm exec vercel link
-pnpm exec vercel deploy --prebuilt --prod
+npx vercel link
+npx vercel deploy --prebuilt --prod
 ```
 
-默认产物使用 KaTeX。如果需要 MathJax，且项目套餐支持更大的 Edge 产物，参照 [Worker 示例](https://github.com/walinejs/waline/tree/main/packages/worker#vercel-edge-functions)构建 MathJax 版本后，再设置 `MARKDOWN_TEX=mathjax`。仅修改变量不会把 MathJax 加到已生成的 KaTeX 产物中。
+默认产物使用 KaTeX。如果套餐支持更大的 Edge 产物，可以用 `WALINE_BUNDLE_MATHJAX=true node node_modules/@waline/worker/examples/vercel/build.mjs` 重新构建，重新复制产物，并在 Vercel 设置 `MARKDOWN_TEX=mathjax` 后部署。只改环境变量不会把 MathJax 加进产物。
 
 部署完成后也使用 `/`、`/ui/` 和上面的客户端接入步骤。Vercel Edge 示例通过 Cloudflare D1 REST API 读写数据库，受 Cloudflare API 限制，不使用 Worker 的 `DB` 绑定。
 
 ## 环境配置、更新与排错
 
 - **站点地址与访问限制**：`SITE_URL` 填博客网址，`SERVER_URL` 填评论服务的正式网址。使用 `SECURE_DOMAINS` 时，填写允许的网站和评论服务自身的主机名，以逗号分隔，不带协议或路径。如果只读检查因访问限制返回 403，用已允许的博客页面和管理后台验证。
-- **如何更新**：备份线上数据库后，更新到要部署的 Waline 版本，重新安装依赖、构建 Core 和 Worker，并执行 `d1 migrations apply DB --remote` 后再部署。保留原数据库绑定和 `JWT_TOKEN`；更换签名密钥后，已有会话需要重新登录。
+- **如何更新**：先备份线上数据库，安装目标版本的 `@waline/worker`，再执行 `npx wrangler d1 migrations apply DB --remote`。如果部署在 Vercel，重新构建并复制 Edge 产物，再部署。保留原数据库绑定和 `JWT_TOKEN`；更换签名密钥后，已有会话需要重新登录。
 - **如何修改环境变量**：Cloudflare 普通变量写到 Wrangler 配置的 `[vars]` 后重新部署；密钥通过 `wrangler secret put` 设置。Vercel 在项目的环境变量设置中修改，然后对相应环境重新部署。
 - **提示没有 `DB` 或数据库表不存在**：确认 Cloudflare 绑定名为 `DB`、数据库 ID 正确，而且对这份配置执行过 `--remote` 迁移。Vercel Edge 返回 503 时，先检查所需的 4 个变量是否属于此次部署环境。
 - **已有 Node.js 版 Waline**：先从旧后台导出，再把数据导入新部署验证，最后切换客户端地址。详见[数据迁移](../../migration/tool.md)及 [Worker 的迁移说明](https://github.com/walinejs/waline/tree/main/packages/worker#move-a-node-server-to-an-edge-runtime)。Node.js 数据库适配器和 SMTP 配置不能直接照搬到 D1/Worker。
