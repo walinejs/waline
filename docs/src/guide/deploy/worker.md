@@ -15,7 +15,19 @@ icon: deploy
 
 ## 部署到 Cloudflare Workers
 
-### 1. 创建项目并安装依赖
+### 从 GitHub 一键部署（推荐）
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/walinejs/cloudflare-starter)
+
+1. 登录 Cloudflare 并授权 GitHub，填写新仓库、Worker 和 D1 数据库的名称。Cloudflare 会自动创建并绑定 D1。
+2. 设置 `JWT_TOKEN`，用密码生成器生成至少 32 个字符的随机密钥，不要提交到 Git。部署命令保留为 `npm run deploy`，它会先执行尚未应用的 D1 迁移，再部署 Worker。如果该界面没有密钥输入框，请在 Worker 的 **Settings → Variables and Secrets** 中将其添加为 **Secret**，再开始使用。
+3. 部署后打开 Worker 地址的 `/ui/` 注册管理员，并将 Worker 根地址填到 Waline 客户端的 `serverURL`。
+
+一键部署不需要在本地运行任何命令。下面的命令用于手动部署或本地开发。
+
+### 手动部署
+
+#### 1. 创建项目并安装依赖
 
 准备一个 Cloudflare 账号及 Node.js 22 或更新版本。在一个空目录里执行：
 
@@ -35,7 +47,7 @@ import { createWalineWorker } from '@waline/worker';
 export default createWalineWorker();
 ```
 
-### 2. 创建并绑定 D1 数据库
+#### 2. 创建并绑定 D1 数据库
 
 使用要部署 Worker 的 Cloudflare 账号登录 Wrangler，然后创建 D1 数据库：
 
@@ -64,7 +76,7 @@ SITE_URL = "https://blog.example.com"
 
 如果要自定义 Worker 名称，请在首次部署前修改 `name`。接下来的 Wrangler 命令都在同一目录运行。
 
-### 3. 在本地预览（可选）
+#### 3. 在本地预览（可选）
 
 ```sh
 npx wrangler d1 migrations apply DB --local
@@ -73,7 +85,7 @@ npx wrangler dev --var JWT_TOKEN:local-demo-only-secret
 
 打开 <http://localhost:8787/> 体验评论，在 <http://localhost:8787/ui/> 注册测试管理员。这里使用的是本地 D1，测试账号和评论不会同步到线上。请勿在线上复用示例密钥。
 
-### 4. 初始化线上数据库、配置密钥并部署
+#### 4. 初始化线上数据库、配置密钥并部署
 
 ```sh
 npx wrangler d1 migrations apply DB --remote
@@ -87,7 +99,7 @@ npx wrangler deploy
 
 部署成功后，复制 Wrangler 打印的 `https://…workers.dev` 地址。也可以在 Cloudflare 控制台为 Worker 配置[自定义域名](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)。
 
-### 5. 验证并接入客户端
+#### 5. 验证并接入客户端
 
 1. 打开部署地址的 `/ui/`，**先注册你自己的账号，再公开服务地址**。第一个注册的账号会成为管理员。
 2. 打开部署地址的 `/` 发布一条测试评论，再到管理后台确认保存成功。
@@ -103,7 +115,7 @@ node node_modules/@waline/worker/examples/check-deployment.mjs https://waline.ex
 
 ### 1. 准备 Cloudflare D1 和变量
 
-按上一节创建 D1、填写 Wrangler 配置并执行 **`d1 migrations apply DB --remote`**。不需要运行 `wrangler deploy` 或设置 Cloudflare Worker 的 `JWT_TOKEN`。
+按上面的手动方式创建 D1、填写 Wrangler 配置并执行 **`d1 migrations apply DB --remote`**。不需要运行 `wrangler deploy` 或设置 Cloudflare Worker 的 `JWT_TOKEN`。
 
 在 Cloudflare 创建仅限目标账号、具有 **D1: Edit** 权限的 [API Token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)。在 Vercel 项目的环境变量中设置下列变量。可以先创建一个独立的 Vercel 项目，也可以在下一步关联项目时新建：
 

@@ -15,7 +15,19 @@ Both deployments use the published npm package, not a checkout of the Waline rep
 
 ## Deploy to Cloudflare Workers
 
-### 1. Create a project and install the package
+### Deploy from GitHub (recommended)
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/walinejs/cloudflare-starter)
+
+1. Sign in to Cloudflare, connect GitHub, and choose names for the copied repository, Worker and D1 database. Cloudflare creates and binds D1 automatically.
+2. Set `JWT_TOKEN` to a strong random secret of at least 32 characters. Keep the deploy command `npm run deploy`, which applies pending D1 migrations before deploying. Do not commit the secret. If the setup screen does not show this secret, add it as a **Secret** in the Worker’s **Settings → Variables and Secrets** before using the site.
+3. Once deployed, open the Worker’s `/ui/` page, register the first administrator and set your client’s `serverURL` to the Worker’s base URL.
+
+No local commands are needed for this path. The steps below are for manual deployment or local development.
+
+### Deploy manually
+
+#### 1. Create a project and install the package
 
 Prepare a Cloudflare account and Node.js 22 or later. From an empty directory:
 
@@ -35,7 +47,7 @@ import { createWalineWorker } from '@waline/worker';
 export default createWalineWorker();
 ```
 
-### 2. Create and bind D1
+#### 2. Create and bind D1
 
 Sign in to the Cloudflare account where you will deploy the Worker, then create a D1 database:
 
@@ -64,7 +76,7 @@ SITE_URL = "https://blog.example.com"
 
 If you want a different Worker name, change `name` before the first deployment. Run the remaining Wrangler commands from this same directory.
 
-### 3. Preview locally (optional)
+#### 3. Preview locally (optional)
 
 ```sh
 npx wrangler d1 migrations apply DB --local
@@ -73,7 +85,7 @@ npx wrangler dev --var JWT_TOKEN:local-demo-only-secret
 
 Open <http://localhost:8787/> to try commenting, and <http://localhost:8787/ui/> to register a test administrator. This uses a local D1 database. Test accounts and comments do not sync to production. Do not reuse the example secret in production.
 
-### 4. Run migrations, set the secret and deploy
+#### 4. Run migrations, set the secret and deploy
 
 ```sh
 npx wrangler d1 migrations apply DB --remote
@@ -87,7 +99,7 @@ When prompted for `JWT_TOKEN`, enter a strong random signing secret. For example
 
 Copy the `https://…workers.dev` URL printed by Wrangler. You can also configure a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
 
-### 5. Verify the deployment and connect the client
+#### 5. Verify the deployment and connect the client
 
 1. Open `/ui/` on the deployment and **register your own account before sharing the URL**. The first registered user becomes an administrator.
 2. Open `/`, post a test comment, then confirm it appears in the dashboard.
@@ -103,7 +115,7 @@ node node_modules/@waline/worker/examples/check-deployment.mjs https://waline.ex
 
 ### 1. Prepare D1 and configure variables
 
-Follow the previous section to create D1, update the Wrangler configuration and run **`d1 migrations apply DB --remote`**. You do not need to deploy a Cloudflare Worker or add a Cloudflare Worker secret.
+Follow the manual Cloudflare steps to create D1 and update the Wrangler configuration, then run **`d1 migrations apply DB --remote`**. You do not need to deploy a Cloudflare Worker or add a Cloudflare Worker secret.
 
 Create a Cloudflare [API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) with **D1: Edit** access, scoped to the target Cloudflare account. Add these variables to your Vercel project. You can create a separate project in the dashboard or when linking the example in the next step:
 
