@@ -61,7 +61,7 @@ describe('mysql storage', () => {
         globalThis.think = { ...thinkHelper, Service: Object };
         const MySQLStorage = require('../src/service/storage/mysql.js');
         const storage = new MySQLStorage('Comment');
-        let sortOrder, pagination;
+        let pagination, sortOrder;
 
         storage.model = () => ({
           where() {},
