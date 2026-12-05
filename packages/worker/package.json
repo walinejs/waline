@@ -71,7 +71,7 @@
     "@types/md5": "^2.3.5",
     "esbuild": "0.27.0",
     "nunjucks": "3.2.4",
-    "tsdown": "^0.23.0",
+    "tsdown": "^0.23.7",
     "typescript": "catalog:",
     "wrangler": "4.169.0"
   },
