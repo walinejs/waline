@@ -238,7 +238,7 @@ API rejects the request.
 For Feishu or Lark, set `LARK_WEBHOOK` and, if signature verification is
 enabled on the bot, `LARK_SECRET`. Store both values as secrets.
 
-For ServerChan Turbo, configure the SendKey as the `SC_KEY` secret.
+For ServerChan (Max, ServerChan3, or Turbo), configure the SendKey as the `SC_KEY` secret.
 
 For QQ notifications, set `QMSG_KEY` as a secret. By default, Qmsg v3 sends
 to the QQ account bound to the bot. Setting `QMSG_HOST` or `QQ_ID` selects

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createMailService } from '../src/mail.js';
+import { createMailService, resolveServerChanUrl } from '../src/mail.js';
 import type { NotificationTemplateRenderer } from '../src/types.js';
 
 describe('edge comment notifications', () => {
@@ -114,6 +114,91 @@ describe('edge comment notifications', () => {
     } finally {
       transport.mockRestore();
     }
+  });
+
+  it('routes ServerChan Max, ServerChan3, and Turbo SendKeys with case preservation', async () => {
+    const maxKey = 'scx-12345-AbCdEfGhIjKlMnOpQrStUvWx';
+    const sc3Key = 'sctp12345tAbCdEf';
+    const turboKey = 'SCT12345TAbCdEf';
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code: 0 }))
+      .mockResolvedValueOnce(Response.json({ code: 0 }))
+      .mockResolvedValueOnce(Response.json({ code: 0 }));
+    try {
+      await createMailService({
+        SC_KEY: `  ${maxKey}  `,
+        SITE_URL: 'https://waline.example.test/',
+      })?.send({ ...comment, url: '/post', objectId: '42' });
+      await createMailService({
+        SC_KEY: sc3Key,
+        SITE_URL: 'https://waline.example.test/',
+      })?.send({ ...comment, url: '/post', objectId: '42' });
+      await createMailService({
+        SC_KEY: turboKey,
+        SITE_URL: 'https://waline.example.test/',
+      })?.send({ ...comment, url: '/post', objectId: '42' });
+
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
+        `https://12345.max.ft07.com/${maxKey}.send`,
+        `https://12345.push.ft07.com/send/${sc3Key}.send`,
+        `https://sctapi.ftqq.com/${turboKey}.send`,
+      ]);
+      expect(transport.mock.calls[0]?.[1]?.method).toBe('POST');
+      expect(transport.mock.calls[0]?.[1]?.headers).toStrictEqual({
+        'content-type': 'application/json',
+      });
+      expect(transport.mock.calls[0]?.[1]?.body).toBe(
+        JSON.stringify({
+          title: '[Waline] New comment',
+          desp: '[Waline] Comment from Guest:\n\nHello\n\nhttps://waline.example.test/post#42',
+        }),
+      );
+      expect(resolveServerChanUrl('SCX-12345-AbCdEf')).toBe(
+        'https://sctapi.ftqq.com/SCX-12345-AbCdEf.send',
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it.each([
+    'scx-0-abc',
+    'scx-abc-def',
+    'scx-1-',
+    'scx-1',
+    'scx-123456789012345678901-abc',
+    'sctpabc',
+    'sctp12345',
+  ])('rejects invalid ServerChan SendKey %s without fallback or key leak', async (invalidKey) => {
+    let caught: unknown;
+    try {
+      resolveServerChanUrl(invalidKey);
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).not.toContain(invalidKey);
+
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+    try {
+      await createMailService({
+        SC_KEY: invalidKey,
+        AUTHOR_EMAIL: 'author@example.test',
+        RESEND_API_KEY: 'test-only-mail-secret',
+        SENDER_EMAIL: 'waline@example.test',
+      })?.send(comment);
+
+      expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
+        'https://api.resend.com/emails',
+      ]);
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('ignores whitespace-only ServerChan SendKey', () => {
+    expect(createMailService({ SC_KEY: '   ' })).toBeUndefined();
   });
 
   it('uses Qmsg v3 by default and preserves legacy gateway configuration', async () => {

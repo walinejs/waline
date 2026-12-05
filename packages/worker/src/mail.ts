@@ -4,6 +4,39 @@ import type { NotificationTemplateRenderer, WalineWorkerBindings } from './types
 
 type Notification = NonNullable<WalineServices['notification']>;
 
+const SCX_KEY_REGEX = /^scx-(?<uid>[1-9][0-9]{0,19})-(?<secret>.+)$/u;
+const SCTP_KEY_REGEX = /^sctp(?<uid>[0-9]+)t/u;
+
+export const resolveServerChanUrl = (sendKey: string): string => {
+  const key = sendKey.trim();
+
+  if (!key) {
+    throw new Error('ServerChan SendKey is required');
+  }
+
+  if (key.startsWith('scx-')) {
+    const match = SCX_KEY_REGEX.exec(key);
+
+    if (!match?.groups) {
+      throw new Error('Invalid ServerChan Max SendKey format');
+    }
+
+    return `https://${match.groups.uid}.max.ft07.com/${encodeURIComponent(key)}.send`;
+  }
+
+  if (key.startsWith('sctp')) {
+    const match = SCTP_KEY_REGEX.exec(key);
+
+    if (!match?.groups) {
+      throw new Error('Invalid ServerChan3 SendKey format');
+    }
+
+    return `https://${match.groups.uid}.push.ft07.com/send/${encodeURIComponent(key)}.send`;
+  }
+
+  return `https://sctapi.ftqq.com/${encodeURIComponent(key)}.send`;
+};
+
 const post = async (
   url: string,
   payload: object | URLSearchParams,
@@ -24,6 +57,16 @@ const post = async (
   } catch {
     return false;
   }
+};
+
+const sendServerChan = async (sendKey: string, title: string, desp: string): Promise<boolean> => {
+  const url = resolveServerChanUrl(sendKey);
+
+  return post(url, { title: title.replaceAll(/[\r\n]/gu, ' '), desp }, async (response) => {
+    const result = (await response.json()) as { code?: number } | null;
+
+    return result?.code === 0;
+  });
 };
 
 const larkAccepted = async (response: Response): Promise<boolean> => {
@@ -253,17 +296,10 @@ const notifyChannels = async (
     );
   }
 
-  if (bindings.SC_KEY) {
+  const scKey = bindings.SC_KEY?.trim();
+  if (scKey) {
     channels.push(
-      post(
-        `https://sctapi.ftqq.com/${encodeURIComponent(bindings.SC_KEY)}.send`,
-        { title: title.replaceAll(/[\r\n]/gu, ' '), desp: render(bindings.SC_TEMPLATE, message) },
-        async (response) => {
-          const result = (await response.json()) as { code?: number } | null;
-
-          return result?.code === 0;
-        },
-      ),
+      sendServerChan(scKey, title, render(bindings.SC_TEMPLATE, message)).catch(() => false),
     );
   }
 
@@ -343,7 +379,7 @@ export const createMailService = (
     !(telegram && chatId) &&
     !bindings.PUSH_PLUS_KEY &&
     !bindings.LARK_WEBHOOK &&
-    !bindings.SC_KEY &&
+    !bindings.SC_KEY?.trim() &&
     !bindings.QMSG_KEY &&
     !bindings.QYWX_AM
   ) {

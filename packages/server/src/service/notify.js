@@ -1,8 +1,40 @@
 const crypto = require('node:crypto');
 
-const FormData = require('form-data');
 const nodemailer = require('nodemailer');
 const nunjucks = require('nunjucks');
+
+const SCX_KEY_REGEX = /^scx-(?<uid>[1-9][0-9]{0,19})-(?<secret>.+)$/u;
+const SCTP_KEY_REGEX = /^sctp(?<uid>[0-9]+)t/u;
+
+const resolveServerChanUrl = (sendKey) => {
+  const key = sendKey.trim();
+
+  if (!key) {
+    throw new Error('ServerChan SendKey is required');
+  }
+
+  if (key.startsWith('scx-')) {
+    const match = SCX_KEY_REGEX.exec(key);
+
+    if (!match?.groups) {
+      throw new Error('Invalid ServerChan Max SendKey format');
+    }
+
+    return `https://${match.groups.uid}.max.ft07.com/${encodeURIComponent(key)}.send`;
+  }
+
+  if (key.startsWith('sctp')) {
+    const match = SCTP_KEY_REGEX.exec(key);
+
+    if (!match?.groups) {
+      throw new Error('Invalid ServerChan3 SendKey format');
+    }
+
+    return `https://${match.groups.uid}.push.ft07.com/send/${encodeURIComponent(key)}.send`;
+  }
+
+  return `https://sctapi.ftqq.com/${encodeURIComponent(key)}.send`;
+};
 
 module.exports = class NotifyService extends think.Service {
   constructor(controller) {
@@ -62,10 +94,13 @@ module.exports = class NotifyService extends think.Service {
 
   async wechat({ title, content }, self, parent) {
     const { SC_KEY, SITE_NAME, SITE_URL } = process.env;
+    const sendKey = SC_KEY?.trim();
 
-    if (!SC_KEY) {
+    if (!sendKey) {
       return false;
     }
+
+    const url = resolveServerChanUrl(sendKey);
 
     const data = {
       self,
@@ -88,15 +123,18 @@ module.exports = class NotifyService extends think.Service {
     title = this.controller.locale(title, data);
     content = this.controller.locale(contentWechat, data);
 
-    const form = new FormData();
+    const form = new URLSearchParams();
 
-    form.append('text', title);
-    form.append('desp', content);
+    form.set('title', title);
+    form.set('text', title);
+    form.set('desp', content);
 
-    return fetch(`https://sctapi.ftqq.com/${SC_KEY}.send`, {
+    return fetch(url, {
       method: 'POST',
-      headers: form.getHeaders(),
-      body: form,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: form.toString(),
     }).then((resp) => resp.json());
   }
 
