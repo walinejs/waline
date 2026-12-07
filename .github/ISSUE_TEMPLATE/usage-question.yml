@@ -1,0 +1,37 @@
+---
+name: Usage question / 使用咨询（AI）
+description: Ask a public Waline usage question and opt in to an automated first reply.
+title: '[Question]: '
+labels:
+  - ai-qa
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for questions about using Waline. You may receive an automated reply based on public project materials.
+        For community help without automated replies, use [Discussions](https://github.com/walinejs/waline/discussions).
+        Use the bug or feature form for other reports. Report security issues privately via [Security](https://github.com/walinejs/waline/security/advisories/new).
+        本表单仅用于公开的 Waline 使用咨询，可能收到基于项目公开资料的自动回复。
+        不要填写 API Key、密码、Token、个人信息或未公开的漏洞细节。不要上传含敏感信息的日志。
+  - type: textarea
+    id: question
+    attributes:
+      label: Question / 你的问题
+      description: What are you trying to do, and what is unclear?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Waline versions / Waline 版本
+      description: Client and server package versions if known.
+  - type: input
+    id: host
+    attributes:
+      label: Hosting or integration / 部署或集成方式
+      description: For example Cloudflare Workers, Vercel, Docker, VuePress, or Hexo.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried / 已尝试的方法
+      description: Add any public documentation you checked and redact sensitive values.
