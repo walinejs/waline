@@ -30,7 +30,7 @@ icon: valine
    - `placeholder`: используйте `locale.placeholder`
    - `highlight`: используйте `highlighter`
    - `avatarForce`, `avatar`: используйте переменную окружения сервера `AVATAR_PROXY`
-   - `recordIP`: IP-адрес пользователя больше не отображается, а на сервере появилась переменная окружения `DISABLE_USERAGENT`
+   - `recordIP`: IP-адреса пользователей больше не отображаются. Установите `DISABLE_USERAGENT=true` на сервере, чтобы прекратить сохранять User-Agent комментариев.
    - `requiredFields`: переименован в `requiredMeta`
    - `langMode`: переименован в `locale`
    - `emojiCDN`, `emojiMap`: используйте более мощные параметры `emoji`

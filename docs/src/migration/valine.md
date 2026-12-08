@@ -36,7 +36,7 @@ Waline V2 已经移除了 Valine 支持进而转向更好的配置方案。以�
 - `placeholder`: 使用 `locale.placeholder`
 - `highlight`: 使用 `highlighter`
 - `avatarForce`, `avatar`: 使用服务端的 `AVATAR_PROXY` 环境变量
-- `recordIP`: 不再显示用户 IP，同时在服务端提供 `DISABLE_USERAGENT` 环境变量
+- `recordIP`: 不再显示用户 IP。可在服务端将 `DISABLE_USERAGENT` 设为 `true`，停止存储评论的 UA。
 - `requiredFields`: 重命名为 `requiredMeta`
 - `langMode`: 重命名为 `locale`
 - `emojiCDN`, `emojiMap`: 使用更强大的 `emoji` 选项

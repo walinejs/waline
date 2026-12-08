@@ -30,7 +30,7 @@ Waline V2는 Valine 지원을 제거하고 더 나은 구성으로 전환했습�
 - `placeholder`: `locale.placeholder`를 사용하세요
 - `highlight`: `highlighter`를 사용하세요
 - `avatarForce`, `avatar`: 서버의 `AVATAR_PROXY` 환경 변수를 사용하세요
-- `recordIP`: 더 이상 사용자 IP를 표시하지 않으며, 서버에서 `DISABLE_USERAGENT` 환경 변수를 제공합니다
+- `recordIP`: 사용자 IP 주소를 더 이상 표시하지 않습니다. 서버에서 `DISABLE_USERAGENT=true`로 설정하면 댓글의 사용자 에이전트 저장을 중지할 수 있습니다.
 - `requiredFields`: `requiredMeta`로 이름이 변경됨
 - `langMode`: `locale`로 이름이 변경됨
 - `emojiCDN`, `emojiMap`: 더 강력한 `emoji` 옵션을 사용하세요

@@ -52,4 +52,4 @@ Wenn die Kommentarüberprüfung aktiviert ist, werden alle neuen Kommentare stan
 
 Da Waline serverseitig ist, kann niemand Kommentardaten oder Seitenaufrufe manipulieren.
 
-In der Zwischenzeit können Sie die Variablen `DISABLE_USERAGENT` und `DISABLE_REGION` auf der Serverseite festlegen, um zu verhindern, dass andere die UA und den geografischen Standort von Benutzerkommentaren anzeigen.
+Die Kommentar-API lässt den unverarbeiteten User-Agent weg und verwendet gespeicherte Werte, um Browser und Betriebssystem anzugeben. Mit `DISABLE_USERAGENT=true` auf dem Server werden keine User-Agent-Werte mehr geschrieben. Bereits gespeicherte Werte bleiben erhalten. Mit `DISABLE_REGION=true` wird die Region der kommentierenden Personen ausgeblendet.

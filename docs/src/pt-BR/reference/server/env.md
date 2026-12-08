@@ -28,7 +28,7 @@ Ao usar o Vercel, você deve defini-las em `Settings` - `Environment Variables`.
 
 | Variáveis de Ambiente   | Padrão                                                                  | Descrição                                                                     |
 | ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     |                                                                         | se deve ocultar o user agent do usuário que comenta. O valor padrão é `false` |
+| `DISABLE_USERAGENT`     | `false`                                                                 | Defina como `true` para deixar de salvar o agente de usuário dos comentários. |
 | `DISABLE_REGION`        |                                                                         | se deve ocultar a região do usuário que comenta. O valor padrão é `false`     |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | se deve desativar a notificação ao autor                                      |
 | `AVATAR_PROXY`          | `''`                                                                    | URL do serviço de proxy de avatar. Deixe vazio para desativá-lo               |

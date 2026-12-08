@@ -52,4 +52,4 @@ Ketika moderasi komentar diaktifkan, semua komentar baru akan disembunyikan seca
 
 Karena Waline memiliki sisi server, tidak ada yang dapat memanipulasi data komentar atau tampilan halaman.
 
-Sementara itu, Anda dapat menetapkan variabel `DISABLE_USERAGENT` dan `DISABLE_REGION` di sisi server untuk mencegah orang lain melihat UA dan lokasi geografis komentar pengguna.
+API komentar tidak menyertakan user agent mentah dan menggunakan nilai yang tersimpan untuk menampilkan informasi peramban dan sistem operasi. Setel `DISABLE_USERAGENT=true` di server untuk berhenti menyimpan nilai user agent. Nilai yang sudah tersimpan tetap tersedia. Setel `DISABLE_REGION=true` untuk menyembunyikan wilayah pemberi komentar.

@@ -30,7 +30,7 @@ icon: valine
    - `placeholder`: dùng `locale.placeholder`
    - `highlight`: dùng `highlighter`
    - `avatarForce`, `avatar`: dùng biến môi trường `AVATAR_PROXY` của máy chủ
-   - `recordIP`: không còn hiển thị IP người dùng, máy chủ cung cấp biến môi trường `DISABLE_USERAGENT`
+   - `recordIP`: Địa chỉ IP của người dùng không còn được hiển thị. Đặt `DISABLE_USERAGENT=true` trên máy chủ để ngừng lưu tác nhân người dùng của bình luận.
    - `requiredFields`: đổi tên thành `requiredMeta`
    - `langMode`: đổi tên thành `locale`
    - `emojiCDN`, `emojiMap`: dùng các tùy chọn `emoji` mạnh hơn

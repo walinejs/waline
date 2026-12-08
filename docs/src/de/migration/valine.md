@@ -30,7 +30,7 @@ Waline V2 hat die Valine-Unterstützung entfernt und zu einer besseren Konfigura
 - `placeholder`: verwenden Sie `locale.placeholder`
 - `highlight`: verwenden Sie `highlighter`
 - `avatarForce`, `avatar`: verwenden Sie die Umgebungsvariable `AVATAR_PROXY` des Servers
-- `recordIP`: zeigt die Benutzer-IP nicht mehr an und stellt die Umgebungsvariable `DISABLE_USERAGENT` auf dem Server bereit
+- `recordIP`: IP-Adressen werden nicht mehr angezeigt. Mit `DISABLE_USERAGENT=true` auf dem Server werden keine User-Agent-Werte für Kommentare mehr gespeichert.
 - `requiredFields`: umbenannt in `requiredMeta`
 - `langMode`: umbenannt in `locales`
 - `emojiCDN`, `emojiMap`: verwenden Sie leistungsstärkere `emoji`-Optionen

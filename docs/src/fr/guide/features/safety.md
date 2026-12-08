@@ -52,4 +52,4 @@ Lorsque la modération des commentaires est activée, tous les nouveaux commenta
 
 Waline disposant d'un côté serveur, personne ne peut altérer les données des commentaires ni les pages vues.
 
-Par ailleurs, vous pouvez définir les variables `DISABLE_USERAGENT` et `DISABLE_REGION` côté serveur pour empêcher quiconque de consulter l'UA et la localisation géographique des commentaires des utilisateurs.
+L’API des commentaires omet l’agent utilisateur brut et s’appuie sur les valeurs enregistrées pour renvoyer le navigateur et le système d’exploitation. Définissez `DISABLE_USERAGENT=true` côté serveur pour cesser d’enregistrer ces valeurs. Les valeurs déjà enregistrées sont conservées. Définissez `DISABLE_REGION=true` pour masquer la région des personnes qui commentent.

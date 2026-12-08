@@ -52,4 +52,4 @@ Quando la revisione dei commenti è abilitata, tutti i nuovi commenti sono nasco
 
 Poiché Waline ha un lato server, nessuno può manomettere i dati dei commenti o le visualizzazioni.
 
-Inoltre puoi impostare sul server le variabili `DISABLE_USERAGENT` e `DISABLE_REGION` per impedire ad altri di vedere lo user agent e la posizione geografica dei commenti degli utenti.
+L’API dei commenti omette lo user agent originale e usa i valori salvati per restituire le informazioni sul browser e sul sistema operativo. Imposta `DISABLE_USERAGENT=true` sul server per interrompere il salvataggio dei valori dello user agent. I valori già salvati vengono conservati. Imposta `DISABLE_REGION=true` per nascondere la regione di chi commenta.

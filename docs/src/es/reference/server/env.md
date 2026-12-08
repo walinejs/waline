@@ -28,7 +28,7 @@ Si usas Vercel, debes configurarlas en `Settings` - `Environment Variables`.
 
 | Variables de entorno    | Valor predeterminado                                                    | Descripción                                                                            |
 | ----------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     |                                                                         | si se oculta el user agent del usuario que comenta. El valor predeterminado es `false` |
+| `DISABLE_USERAGENT`     | `false`                                                                 | Establece `true` para dejar de guardar nuevos agentes de usuario para los comentarios. |
 | `DISABLE_REGION`        |                                                                         | si se oculta la región del usuario que comenta. El valor predeterminado es `false`     |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | si se desactiva la notificación al autor                                               |
 | `AVATAR_PROXY`          | `''`                                                                    | URL del servicio de proxy de avatares. Déjala vacía para desactivarlo                  |

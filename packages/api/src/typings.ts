@@ -15,7 +15,7 @@ export interface WalineCommentData {
   /** Content of comment */
   comment: string;
 
-  /** User Agent */
+  /** User-Agent to store when `DISABLE_USERAGENT` is off. */
   ua: string;
 
   /** Comment page path */
@@ -114,20 +114,16 @@ export interface BaseWalineResponseComment {
   addr?: string;
 
   /**
-   * User browser
+   * Browser derived from the stored User-Agent.
    *
-   * Not available with `DISABLE_USERAGENT=true` 用户浏览器
-   *
-   * `DISABLE_USERAGENT=true` 时不可用
+   * 根据已存储的 User-Agent 解析出的浏览器。
    */
   browser?: string;
 
   /**
-   * User location
+   * Operating system derived from the stored User-Agent.
    *
-   * Not available with `DISABLE_USERAGENT=true` 用户位置
-   *
-   * `DISABLE_USERAGENT=true` 时不可用
+   * 根据已存储的 User-Agent 解析出的操作系统。
    */
   os?: string;
 

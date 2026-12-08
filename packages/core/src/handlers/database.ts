@@ -3,7 +3,7 @@ import { requireAdmin } from '../utils/auth.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { requiredCapability, requiredString, requiredRecord } from '../utils/validation.js';
 
-export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
+export const createDatabaseHandler = ({ config, models, now }: CoreRuntime) => ({
   async export(_input: object, ctx: WalineContext) {
     requireAdmin(ctx);
     const [Comment, Counter, Users] = await Promise.all([
@@ -28,6 +28,7 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
     requiredRecord(input.data, 'data');
     const { objectId: _objectId, ...data } = input.data;
 
+    if (config.disableUserAgent && input.table.toLowerCase() === 'comment') delete data.ua;
     return model.add(data);
   },
 
@@ -51,7 +52,13 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
       ...data
     } = input.data;
 
-    return model.update(data, { objectId: input.objectId });
+    const where = { objectId: input.objectId };
+    if (config.disableUserAgent && input.table.toLowerCase() === 'comment' && 'ua' in data) {
+      delete data.ua;
+      if (!Object.keys(data).length) return model.select(where);
+    }
+
+    return model.update(data, where);
   },
 
   async clear(input: { table: string }, ctx: WalineContext) {
