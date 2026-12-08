@@ -235,6 +235,14 @@ describe('core utilities', () => {
 
   it('covers formatter fallbacks', async () => {
     const env = setup();
+    const userAgent = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
+    const source = {
+      objectId: 'c',
+      comment: 'x',
+      url: '/',
+      insertedAt: new Date(),
+      ua: userAgent,
+    };
     const runtime: any = {
       models: env.options.models,
       config: { avatarProxy: 'https://proxy.test' },
@@ -248,20 +256,25 @@ describe('core utilities', () => {
     const noAvatar = createAvatarFormatter({ ...runtime, config: {}, services: {} });
     await expect(noAvatar(guest)).resolves.toBe('');
     const format = createCommentFormatter(runtime);
-    await expect(
-      format(
-        { objectId: 'c', comment: 'x', url: '/', insertedAt: new Date(), ip: '1', ua: '' },
-        context(administrator),
-      ),
-    ).resolves.toMatchObject({ ip: '1', addr: 'region-3', orig: 'x' });
+    await expect(format({ ...source, ip: '1' }, context(administrator))).resolves.toMatchObject({
+      ip: '1',
+      ua: userAgent,
+      addr: 'region-3',
+      orig: 'x',
+    });
+    await expect(format(source, context())).resolves.toMatchObject({ ua: userAgent });
     const plain = createCommentFormatter({
       ...runtime,
       config: { disableUserAgent: true, disableRegion: true },
       services: {},
     });
-    await expect(
-      plain({ objectId: 'c', comment: 'x', url: '/', insertedAt: new Date() }, context()),
-    ).resolves.not.toHaveProperty('browser');
+    const disabled = await plain(source, context());
+    expect(disabled).not.toHaveProperty('ua');
+    expect(disabled).not.toHaveProperty('browser');
+    expect(disabled).not.toHaveProperty('os');
+    await expect(plain(source, context(administrator))).resolves.toMatchObject({
+      ua: userAgent,
+    });
     const sparseAgent = createCommentFormatter({
       ...runtime,
       services: { userAgent: { parse: () => ({ browser: {}, os: {} }) } },

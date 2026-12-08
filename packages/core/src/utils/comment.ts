@@ -15,9 +15,11 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     const { ua: uaText, ip, ...rest } = source;
     const result: Partial<WalineComment> & Record<string, unknown> = {
       ...rest,
-      ua: uaText,
       ip,
     };
+
+    if (isAdmin(ctx) || !config.disableUserAgent) result.ua = uaText;
+
     const author = users.find((item) => item.objectId === source.user_id);
 
     if (author) {
