@@ -30,7 +30,7 @@ Password-reset emails require `SERVER_URL` to be set to the trusted HTTP(S) URL 
 
 | Environment Variables   | Default                                                                 | Description                                                       |
 | ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     |                                                                         | wether hide the user agent of commenter. Default value is `false` |
+| `DISABLE_USERAGENT`     | `false`                                                                 | Set to `true` to hide commenters’ browser and OS from non-admins. |
 | `DISABLE_REGION`        |                                                                         | wether hide commenter's region. Default value is `false`          |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | wether disable author notification                                |
 | `AVATAR_PROXY`          | `''`                                                                    | Avatar proxy service URL. Leave empty to disable it               |

@@ -823,8 +823,10 @@ components:
           type: string
         browser:
           type: string
+          description: Browser derived from the User-Agent. With DISABLE_USERAGENT=true, only administrators receive this field.
         os:
           type: string
+          description: Operating system derived from the User-Agent. With DISABLE_USERAGENT=true, only administrators receive this field.
         insertedAt:
           type: string
           format: date-time
@@ -840,6 +842,7 @@ components:
           type: string
         ua:
           type: string
+          description: Raw User-Agent, available only to administrators.
         like:
           type: integer
         children:
