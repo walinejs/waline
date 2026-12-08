@@ -28,7 +28,7 @@ Khi dùng Vercel, bạn nên đặt qua `Settings` - `Environment Variables`.
 
 | Biến môi trường         | Mặc định                                                                | Mô tả                                                                       |
 | ----------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     | `false`                                                                 | Đặt thành `true` để ngừng lưu các giá trị user agent mới của các bình luận. |
+| `DISABLE_USERAGENT`     |                                                                         | có ẩn user agent của người bình luận hay không. Giá trị mặc định là `false` |
 | `DISABLE_REGION`        |                                                                         | có ẩn khu vực của người bình luận hay không. Giá trị mặc định là `false`    |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | có tắt thông báo cho tác giả hay không                                      |
 | `AVATAR_PROXY`          | `''`                                                                    | URL dịch vụ proxy avatar. Để trống để tắt dịch vụ này                       |

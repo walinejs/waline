@@ -52,4 +52,4 @@ Cuando la revisión de comentarios está activada, todos los comentarios nuevos 
 
 Como Waline tiene servidor, nadie puede alterar los datos de los comentarios ni las visitas a la página.
 
-La API de comentarios omite el agente de usuario original y usa los valores guardados para devolver el navegador y el sistema operativo. Configura `DISABLE_USERAGENT=true` en el servidor para dejar de guardar valores de agente de usuario. Los valores ya guardados se conservan. Configura `DISABLE_REGION=true` para ocultar la región de los comentaristas.
+Además, puedes establecer las variables `DISABLE_USERAGENT` y `DISABLE_REGION` en el servidor para impedir que otros vean el UA y la ubicación geográfica de los comentarios de los usuarios.

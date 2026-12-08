@@ -52,4 +52,4 @@ When comment review is enabled, all new comments will be hidden by default. You 
 
 Since Waline have server side, no body can tamper with comment data or pageviews.
 
-The comment API omits the raw User-Agent and uses stored values to return browser and operating system information. Set `DISABLE_USERAGENT=true` on the server to stop writing User-Agent values. Existing values are retained. Set `DISABLE_REGION=true` to hide commenters’ regions.
+Meanwhile, you can set `DISABLE_USERAGENT` and `DISABLE_REGION` variables on the server side to prevent others from viewing the UA and geographic location of user comments.

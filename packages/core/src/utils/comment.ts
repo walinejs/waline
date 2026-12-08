@@ -18,6 +18,8 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
       ip,
     };
 
+    if (isAdmin(ctx) || !config.disableUserAgent) result.ua = uaText;
+
     const author = users.find((item) => item.objectId === source.user_id);
 
     if (author) {
@@ -28,9 +30,9 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
       result.label = author.label;
     }
 
-    const parsed = uaText ? services.userAgent?.parse(uaText) : undefined;
+    const parsed = services.userAgent?.parse(uaText);
 
-    if (parsed) {
+    if (!config.disableUserAgent && parsed) {
       result.browser = `${parsed.browser?.name ?? ''}${(parsed.browser?.version ?? '')
         .split('.')
         .slice(0, 2)

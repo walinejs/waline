@@ -28,7 +28,7 @@ Anda harus mengatur melalui `Settings` - `Environment Variables` saat menggunaka
 
 | Variabel Lingkungan     | Bawaan                                                                  | Deskripsi                                                                     |
 | ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     | `false`                                                                 | Setel ke `true` untuk berhenti menyimpan user agent komentar.                 |
+| `DISABLE_USERAGENT`     |                                                                         | apakah menyembunyikan user agent komentator. Nilai bawaan adalah `false`      |
 | `DISABLE_REGION`        |                                                                         | apakah menyembunyikan wilayah komentator. Nilai bawaan adalah `false`         |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | apakah menonaktifkan notifikasi penulis                                       |
 | `AVATAR_PROXY`          | `''`                                                                    | URL layanan proxy avatar. Biarkan kosong untuk menonaktifkannya               |

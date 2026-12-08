@@ -52,4 +52,4 @@ Waline 在寫入留言時會對既有留言進行偵測，如果偵測到相似�
 
 由於 Waline 擁有伺服器，任何人無法篡改留言資料或瀏覽量。
 
-留言 API 省略原始 UA，並根據已儲存的 UA 傳回瀏覽器和作業系統資訊。將伺服器端的 `DISABLE_USERAGENT` 設為 `true` 可停止寫入 UA，既有的 UA 會保留。將 `DISABLE_REGION` 設為 `true` 可隱藏留言者的地理位置。
+同時，你可以在伺服器設定 `DISABLE_USERAGENT` 和 `DISABLE_REGION` 變數，阻止他人查看使用者留言的 UA 和地理位置。

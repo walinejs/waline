@@ -28,7 +28,7 @@ Lorsque vous utilisez Vercel, vous devez effectuer ces réglages via `Settings` 
 
 | Variables d'environnement | Valeur par défaut                                                       | Description                                                                               |
 | ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`       | `false`                                                                 | La valeur `true` désactive l’enregistrement de l’agent utilisateur pour les commentaires. |
+| `DISABLE_USERAGENT`       |                                                                         | Indique s'il faut masquer le user agent du commentateur. La valeur par défaut est `false` |
 | `DISABLE_REGION`          |                                                                         | Indique s'il faut masquer la région du commentateur. La valeur par défaut est `false`     |
 | `DISABLE_AUTHOR_NOTIFY`   |                                                                         | Indique s'il faut désactiver la notification à l'auteur                                   |
 | `AVATAR_PROXY`            | `''`                                                                    | URL du service de proxy d'avatar. Laisser vide pour le désactiver                         |

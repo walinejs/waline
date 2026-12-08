@@ -331,7 +331,6 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         throw new WalineError('HOOK_REJECTED', 400, undefined, rejected);
       }
 
-      if (config.disableUserAgent) delete data.ua;
       const saved = await models.Comment.add(data);
       let parent: WalineComment | undefined, parentUser: WalineUser | undefined;
       if (data.pid) {
@@ -414,11 +413,6 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
                 .map((key) => [key, input.data[key]]),
             )
       ) as Partial<WalineComment>;
-
-      if (config.disableUserAgent && 'ua' in data) {
-        delete data.ua;
-        if (!Object.keys(data).length) return formatComment(old, ctx);
-      }
 
       let likeDelta: number | undefined;
       if (typeof input.data.like === 'boolean') {

@@ -139,7 +139,6 @@ export interface WalineConfig {
   audit?: boolean;
   avatarProxy?: string;
   disableRegion?: boolean;
-  /** Prevents new writes to the raw User-Agent field on comments. */
   disableUserAgent?: boolean;
   disallowIPList?: string[];
   forbiddenWords?: string[];

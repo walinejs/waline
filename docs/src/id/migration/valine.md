@@ -30,7 +30,7 @@ icon: valine
    - `placeholder`: gunakan `locale.placeholder`
    - `highlight`: gunakan `highlighter`
    - `avatarForce`, `avatar`: gunakan variabel lingkungan `AVATAR_PROXY` di server
-   - `recordIP`: Alamat IP pengguna tidak lagi ditampilkan. Setel `DISABLE_USERAGENT=true` di server untuk berhenti menyimpan user agent komentar.
+   - `recordIP`: tidak lagi menampilkan IP pengguna, dan menyediakan variabel lingkungan `DISABLE_USERAGENT` di server
    - `requiredFields`: diganti namanya menjadi `requiredMeta`
    - `langMode`: diganti namanya menjadi `locales`
    - `emojiCDN`, `emojiMap`: gunakan opsi `emoji` yang lebih powerful

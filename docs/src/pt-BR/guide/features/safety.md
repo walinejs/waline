@@ -52,4 +52,4 @@ Quando a moderação de comentários está ativada, todos os novos comentários 
 
 Como o Waline tem um servidor, ninguém pode adulterar os dados dos comentários ou as visualizações.
 
-A API de comentários omite o agente de usuário original e usa os valores armazenados para retornar informações sobre o navegador e o sistema operacional. Defina `DISABLE_USERAGENT=true` no servidor para parar de armazenar valores de agente de usuário. Os valores já armazenados são preservados. Defina `DISABLE_REGION=true` para ocultar a região de quem comenta.
+Além disso, você pode definir as variáveis `DISABLE_USERAGENT` e `DISABLE_REGION` no servidor para impedir que outras pessoas vejam a UA e a localização geográfica dos comentários dos usuários.

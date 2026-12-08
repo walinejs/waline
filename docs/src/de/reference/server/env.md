@@ -28,7 +28,7 @@ Bei der Verwendung von Vercel sollten Sie die Einstellungen über `Settings` - `
 
 | Umgebungsvariablen      | Standard                                                                | Beschreibung                                                                       |
 | ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `DISABLE_USERAGENT`     | `false`                                                                 | Mit `true` werden keine weiteren User-Agent-Werte für Kommentare mehr gespeichert. |
+| `DISABLE_USERAGENT`     |                                                                         | Ob der User-Agent des Kommentators verborgen werden soll. Standardwert ist `false` |
 | `DISABLE_REGION`        |                                                                         | Ob die Region des Kommentators verborgen werden soll. Standardwert ist `false`     |
 | `DISABLE_AUTHOR_NOTIFY` |                                                                         | Ob Autor-Benachrichtigungen deaktiviert werden sollen                              |
 | `AVATAR_PROXY`          | `''`                                                                    | Avatar-Proxy-Service-URL. Leer lassen, um ihn zu deaktivieren                      |

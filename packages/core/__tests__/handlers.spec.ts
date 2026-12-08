@@ -170,7 +170,7 @@ const setup = (partial: Partial<CreateWalineCoreOptions> = {}) => {
       verify: vi.fn(async (_secret: string, code: string) => code === '123456'),
     },
     captcha: { verify: vi.fn(async () => true) },
-    spam: { check: vi.fn((_comment: Partial<WalineComment>) => Promise.resolve(false)) },
+    spam: { check: vi.fn(async () => false) },
     markdown: { render: vi.fn(async (value: string) => `<p>${value}</p>`) },
     avatar: { stringify: vi.fn(async () => 'https://avatar.test/a') },
     region: { lookup: vi.fn(async (_ip: string, depth: number) => `region-${depth}`) },
@@ -235,12 +235,13 @@ describe('core utilities', () => {
 
   it('covers formatter fallbacks', async () => {
     const env = setup();
+    const userAgent = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
     const source = {
       objectId: 'c',
       comment: 'x',
       url: '/',
       insertedAt: new Date(),
-      ua: 'Mozilla/5.0 (Example OS) Example Browser/1.0',
+      ua: userAgent,
     };
     const runtime: any = {
       models: env.options.models,
@@ -257,14 +258,30 @@ describe('core utilities', () => {
     const format = createCommentFormatter(runtime);
     await expect(format({ ...source, ip: '1' }, context(administrator))).resolves.toMatchObject({
       ip: '1',
+      ua: userAgent,
       addr: 'region-3',
       orig: 'x',
+    });
+    await expect(format(source, context())).resolves.toMatchObject({ ua: userAgent });
+    const plain = createCommentFormatter({
+      ...runtime,
+      config: { disableUserAgent: true, disableRegion: true },
+      services: {},
+    });
+    const disabled = await plain(source, context());
+    expect(disabled).not.toHaveProperty('ua');
+    expect(disabled).not.toHaveProperty('browser');
+    expect(disabled).not.toHaveProperty('os');
+    await expect(plain(source, context(administrator))).resolves.toMatchObject({
+      ua: userAgent,
     });
     const sparseAgent = createCommentFormatter({
       ...runtime,
       services: { userAgent: { parse: () => ({ browser: {}, os: {} }) } },
     });
-    await expect(sparseAgent(source, context())).resolves.toHaveProperty('browser', '');
+    await expect(
+      sparseAgent({ objectId: 'c', comment: 'x', url: '/', insertedAt: new Date() }, context()),
+    ).resolves.toHaveProperty('browser', '');
   });
 
   it('covers default runtime services', async () => {
@@ -486,45 +503,6 @@ describe('verification, oauth and database handlers', () => {
     await expect(
       noModel.database.clear({ table: 'Any' }, context(administrator)),
     ).rejects.toThrow();
-  });
-
-  it('filters UA from database writes to the comment table when disabled', async () => {
-    const { Comment, extra, options } = setup({ config: { disableUserAgent: true } });
-    const tables: Record<string, WalineModel<Record<string, unknown>>> = {
-      comment: Comment,
-      other: extra,
-    };
-    const { database } = createWalineCore({
-      ...options,
-      models: {
-        ...options.models,
-        get: (table) => tables[table.toLowerCase()],
-      },
-    });
-    const admin = context(administrator);
-    const entry = { comment: 'original', url: '/', insertedAt: new Date() };
-    Comment.rows.push({ ...entry, objectId: 'legacy', ua: 'original UA' });
-
-    await database.import({ table: 'Comment', data: { ...entry, ua: 'imported UA' } }, admin);
-    expect(Comment.rows[1]).not.toHaveProperty('ua');
-    await database.update(
-      { table: 'comment', objectId: 'legacy', data: { ua: 'updated UA' } },
-      admin,
-    );
-    expect(Comment.update).not.toHaveBeenCalled();
-    await database.update(
-      { table: 'Comment', objectId: 'legacy', data: { comment: 'edited', ua: 'updated UA' } },
-      admin,
-    );
-    expect(Comment.rows[0]).toMatchObject({ comment: 'edited', ua: 'original UA' });
-
-    await database.import({ table: 'Other', data: { ua: 'imported value' } }, admin);
-    expect(extra.rows[0]).toHaveProperty('ua', 'imported value');
-    await database.update(
-      { table: 'Other', objectId: extra.rows[0].objectId, data: { ua: 'updated value' } },
-      admin,
-    );
-    expect(extra.rows[0]).toHaveProperty('ua', 'updated value');
   });
 });
 
@@ -857,33 +835,6 @@ describe('comment handler', () => {
     ]);
   });
 
-  it.each([false, true])(
-    'returns only derived UA fields with disableUserAgent=%s',
-    async (disableUserAgent) => {
-      const env = setup({ config: { disableUserAgent } });
-      seed(env);
-      const parent = { objectId: 'root', browser: 'Chrome100.1', os: 'TestOS 1' };
-      const admin = context(administrator);
-
-      const lists = await Promise.all(
-        [context(), context(guest), admin].map((viewer) =>
-          env.core.comment.list({ path: '/post' }, viewer),
-        ),
-      );
-      for (const { data } of lists) {
-        const root = data.find(({ objectId }) => objectId === 'root');
-        expect(root).toMatchObject(parent);
-        expect(root).not.toHaveProperty('ua');
-        expect(root).not.toHaveProperty('children.0.browser');
-        expect(root).not.toHaveProperty('children.0.os');
-      }
-
-      const { data } = await env.core.comment.listForAdmin({ keyword: 'root' }, admin);
-      expect(data[0]).toMatchObject(parent);
-      expect(data[0]).not.toHaveProperty('ua');
-    },
-  );
-
   it('normalizes CSV count URLs without changing array or legacy inputs', async () => {
     const { core, Comment } = setup();
     const comment = { comment: 'test', insertedAt: new Date() };
@@ -1009,14 +960,11 @@ describe('comment handler', () => {
         at: 'A',
         captcha: { turnstile: 'secret' },
         ignored: 'value',
-        ua: 'default UA',
       },
       context(administrator, true),
     );
     expect(approved.Comment.rows[0]).not.toHaveProperty('captcha');
     expect(approved.Comment.rows[0]).not.toHaveProperty('ignored');
-    expect(approved.Comment.rows[0]).toHaveProperty('ua', 'default UA');
-    expect(saved).not.toHaveProperty('ua');
     expect(saved.comment).toContain('<p>');
     expect(approved.services.webhook.emit).toHaveBeenCalled();
     expect(approved.services.notification.send).toHaveBeenCalledWith(
@@ -1036,45 +984,6 @@ describe('comment handler', () => {
     await expect(
       rejected.core.comment.create({ comment: 'hello', url: '/' }, context(administrator)),
     ).rejects.toThrow();
-  });
-
-  it('uses UA for spam checks without persisting it when storage is disabled', async () => {
-    const { core, Comment, services } = setup({ config: { disableUserAgent: true } });
-    const ua = 'submitted UA';
-    services.spam.check.mockImplementationOnce((comment) => {
-      expect(comment.ua).toBe(ua);
-      return Promise.resolve(false);
-    });
-
-    const saved = await core.comment.create({ comment: 'test', url: '/', ua }, context());
-
-    expect(services.spam.check).toHaveBeenCalledTimes(1);
-    expect(Comment.rows[0]).not.toHaveProperty('ua');
-    expect(saved).not.toHaveProperty('ua');
-    expect(saved).not.toHaveProperty('browser');
-    expect(saved).not.toHaveProperty('os');
-    expect(services.userAgent.parse).not.toHaveBeenCalled();
-  });
-
-  it('preserves stored UA when an administrator edits a comment with storage disabled', async () => {
-    const env = setup({ config: { disableUserAgent: true } });
-    seed(env);
-    const admin = context(administrator);
-
-    const unchanged = await env.core.comment.update(
-      { objectId: 'root', data: { ua: 'updated UA' } },
-      admin,
-    );
-    expect(env.Comment.update).not.toHaveBeenCalled();
-    expect(unchanged).toMatchObject({ comment: '<p>root</p>', browser: 'Chrome100.1' });
-
-    const updated = await env.core.comment.update(
-      { objectId: 'root', data: { comment: 'edited', ua: 'updated UA' } },
-      admin,
-    );
-    expect(env.Comment.rows[0]).toMatchObject({ comment: 'edited', ua: 'ua' });
-    expect(updated).toMatchObject({ comment: '<p>edited</p>', browser: 'Chrome100.1' });
-    expect(updated).not.toHaveProperty('ua');
   });
 
   it('covers updates, likes and removals', async () => {

@@ -28,7 +28,7 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中進�
 
 | 環境變數名稱            | 預設值                                                                  | 備註                                       |
 | ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| `DISABLE_USERAGENT`     | `false`                                                                 | 設為 `true` 時停止儲存留言的 UA            |
+| `DISABLE_USERAGENT`     | `false`                                                                 | 是否隱藏留言者的 UA，預設為否              |
 | `DISABLE_REGION`        | `false`                                                                 | 是否隱藏留言者的歸屬地                     |
 | `DISABLE_AUTHOR_NOTIFY` | `false`                                                                 | 是否禁止新留言通知                         |
 | `AVATAR_PROXY`          | `''`                                                                    | 頭像的代理位址，留空則不代理               |

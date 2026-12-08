@@ -52,4 +52,4 @@ Khi bật kiểm duyệt bình luận, mọi bình luận mới sẽ bị ẩn m
 
 Vì Waline có phía máy chủ, không ai có thể sửa đổi dữ liệu bình luận hay lượt xem.
 
-API bình luận loại bỏ tác nhân người dùng gốc và dùng giá trị đã lưu để trả về thông tin trình duyệt và hệ điều hành. Đặt `DISABLE_USERAGENT=true` trên máy chủ để ngừng lưu giá trị tác nhân người dùng. Các giá trị đã lưu được giữ lại. Đặt `DISABLE_REGION=true` để ẩn khu vực của người bình luận.
+Đồng thời, bạn có thể đặt biến `DISABLE_USERAGENT` và `DISABLE_REGION` ở phía máy chủ để ngăn người khác xem UA và vị trí địa lý của bình luận.

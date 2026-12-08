@@ -30,7 +30,7 @@ icon: valine
    - `placeholder`: usa `locale.placeholder`
    - `highlight`: usa `highlighter`
    - `avatarForce`, `avatar`: usa la variable de entorno `AVATAR_PROXY` del servidor
-   - `recordIP`: Ya no se muestran las direcciones IP de los usuarios. Configura `DISABLE_USERAGENT=true` en el servidor para dejar de guardar el agente de usuario de los comentarios.
+   - `recordIP`: ya no muestra la IP del usuario y ofrece la variable de entorno `DISABLE_USERAGENT` en el servidor
    - `requiredFields`: se renombra a `requiredMeta`
    - `langMode`: se renombra a `locale`
    - `emojiCDN`, `emojiMap`: usa las opciones `emoji`, mucho más potentes

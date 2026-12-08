@@ -30,7 +30,7 @@ icon: valine
    - `placeholder`: `locale.placeholder`を使用してください
    - `highlight`: `highlighter`を使用してください
    - `avatarForce`、`avatar`: サーバーの`AVATAR_PROXY`環境変数を使用してください
-   - `recordIP`: ユーザーの IP アドレスは表示されなくなりました。サーバー側で `DISABLE_USERAGENT=true` に設定すると、コメントのユーザーエージェントの保存を停止できます。
+   - `recordIP`: ユーザーIPを表示しなくなり、サーバー側で`DISABLE_USERAGENT`環境変数が提供されます
    - `requiredFields`: `requiredMeta`に名前が変更されました
    - `langMode`: `locale`に名前が変更されました
    - `emojiCDN`、`emojiMap`: より強力な`emoji`オプションを使用してください

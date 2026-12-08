@@ -823,10 +823,8 @@ components:
           type: string
         browser:
           type: string
-          description: Browser derived from the stored User-Agent.
         os:
           type: string
-          description: Operating system derived from the stored User-Agent.
         insertedAt:
           type: string
           format: date-time
@@ -839,6 +837,8 @@ components:
           type: string
           enum: [approved, waiting, spam]
         ip:
+          type: string
+        ua:
           type: string
         like:
           type: integer
@@ -939,7 +939,6 @@ components:
           type: string
         ua:
           type: string
-          description: User-Agent to store when DISABLE_USERAGENT is off.
         pid:
           type: string
         rid:
