@@ -1,16 +1,16 @@
-# Waline Issue Q&A
+# Waline Issue and Discussion Triage
 
 This GitHub Actions workflow uses [GitHub Agentic Workflows](https://github.com/github/gh-aw) and your own OpenAI API key. It does not require another server or a GitHub App.
 
+Waline keeps its existing Issue and Discussion forms, including the Q&A template. When enabled, the workflow considers newly opened Issues and newly created Discussions from human accounts, regardless of template or Discussion category. It answers usage questions from docs, checks the source for likely causes of ordinary bugs, and provides non-binding feasibility and cost estimates for feature suggestions. It skips security reports, sensitive information, and posts where it cannot add a useful, supported answer.
+
 ## Preview first
 
-1. In the Waline repository, add a dedicated OpenAI API project key as the `OPENAI_API_KEY` Actions secret. Only set one of `OPENAI_API_KEY` and `CODEX_API_KEY`; the latter takes precedence. Never share the key in an issue or commit. Review the API project's usage and rate limits.
-2. On the default branch, go to **Actions → Waline Issue Q&A → Run workflow** and enter the number of a public issue. Preview is always staged, even after live mode is enabled. Inspect the run summary and outputs; it does not post an issue comment. Try examples with a documented answer, insufficient information, and a bug or security report that should produce no answer. Do not use private advisory material or issues containing real secrets.
-3. To opt in to automatic replies, create the repository label `ai-qa`, then set the Actions repository variable `WALINE_ISSUE_QA` to `live`. Only newly opened issues with that label qualify. The **Usage question / 使用咨询（AI）** form applies it automatically once the label exists. Normal bug reports, feature requests and Discussions keep their existing routes. Remove the variable or disable the workflow to stop new automatic runs; cancel in-flight runs if they must not publish.
+1. Add a dedicated OpenAI API project key as the `OPENAI_API_KEY` repository Actions secret. Set only one of `OPENAI_API_KEY` and `CODEX_API_KEY`; the latter takes precedence. Never share the key in a GitHub thread or commit.
+2. On the default branch, go to **Actions → Waline Issue and Discussion Triage → Run workflow**. Choose `issue` or `discussion`, then enter the public thread number. Hand-run previews and GitHub re-runs of automatic jobs never publish comments, even when live mode is on. Review the Actions summary; try a documented question, an ordinary bug, a feature proposal, and an already answered thread. Do not use private advisory material or issues containing real secrets.
+3. To opt in to new automatic replies, set the Actions repository variable `WALINE_ISSUE_QA` to `live`. No labels or forms need to be added. Verify a new Issue and a new Discussion from a normal contributor account, including a Discussion created via the organization’s Discussions page. Verify each reply appears only in its original thread; re-running either job must not add a comment. Remove the variable or disable the workflow to stop new automatic runs, and cancel any in-flight runs that must not publish.
 
-When enabling, use a test issue from a normal contributor account to verify that the form adds the label and that only one reply is posted. If no supported answer is found, the agent should log a no-op instead. Maintainers should not use the bot as a substitute for private security triage or final issue decisions.
-
-The agent reads only the Waline repository; GitHub writes are handled by the separate comment publisher. The publisher targets the selected issue, not a model-selected issue; preview never publishes. Bash and file editing are disabled for the agent, and replies pass a separate threat detection job. External issue runs are limited per account, with further per-run and daily AI credit limits. These safeguards reduce risk but do not guarantee correct answers.
+The agent reads only the Waline repository, including posts from first-time reporters, and treats them as untrusted input. It does not run shell commands or edit files. A separate publisher may add one comment in the triggering thread per initial run after threat detection. It cannot merge, close, or label anything. Limits apply per account, per run, and per day. Verify advice and estimates before acting on them.
 
 ## Editing
 
