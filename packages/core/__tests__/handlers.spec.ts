@@ -235,6 +235,14 @@ describe('core utilities', () => {
 
   it('covers formatter fallbacks', async () => {
     const env = setup();
+    const userAgent = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
+    const source = {
+      objectId: 'c',
+      comment: 'x',
+      url: '/',
+      insertedAt: new Date(),
+      ua: userAgent,
+    };
     const runtime: any = {
       models: env.options.models,
       config: { avatarProxy: 'https://proxy.test' },
@@ -248,20 +256,12 @@ describe('core utilities', () => {
     const noAvatar = createAvatarFormatter({ ...runtime, config: {}, services: {} });
     await expect(noAvatar(guest)).resolves.toBe('');
     const format = createCommentFormatter(runtime);
-    await expect(
-      format(
-        { objectId: 'c', comment: 'x', url: '/', insertedAt: new Date(), ip: '1', ua: '' },
-        context(administrator),
-      ),
-    ).resolves.toMatchObject({ ip: '1', addr: 'region-3', orig: 'x' });
-    const plain = createCommentFormatter({
-      ...runtime,
-      config: { disableUserAgent: true, disableRegion: true },
-      services: {},
+    await expect(format({ ...source, ip: '1' }, context(administrator))).resolves.toMatchObject({
+      ip: '1',
+      ua: userAgent,
+      addr: 'region-3',
+      orig: 'x',
     });
-    await expect(
-      plain({ objectId: 'c', comment: 'x', url: '/', insertedAt: new Date() }, context()),
-    ).resolves.not.toHaveProperty('browser');
     const sparseAgent = createCommentFormatter({
       ...runtime,
       services: { userAgent: { parse: () => ({ browser: {}, os: {} }) } },
@@ -822,6 +822,45 @@ describe('comment handler', () => {
     ]);
   });
 
+  const derivedUserAgent = { browser: 'Chrome100.1', os: 'TestOS 1' };
+
+  it.each([
+    { disableUserAgent: false, publicUserAgent: derivedUserAgent },
+    { disableUserAgent: true, publicUserAgent: {} },
+  ])(
+    'filters comment UA fields by viewer role with disableUserAgent=$disableUserAgent',
+    async ({ disableUserAgent, publicUserAgent }) => {
+      const { Comment, core } = setup({ config: { disableUserAgent } });
+      const ua = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
+      Comment.rows.push({
+        objectId: 'c',
+        comment: 'x',
+        url: '/post',
+        insertedAt: new Date(),
+        ua,
+        browser: 'Stored browser',
+        os: 'Stored OS',
+      });
+
+      const input = { path: '/post' };
+      const lists = await Promise.all([
+        core.comment.list(input, context()),
+        core.comment.list(input, context(guest)),
+        core.comment.listForAdmin({}, context(administrator)),
+      ]);
+      const userAgentFields = lists.map(({ data: [comment] }) =>
+        Object.fromEntries(
+          Object.entries(comment).filter(([key]) => ['ua', 'browser', 'os'].includes(key)),
+        ),
+      );
+      expect(userAgentFields).toStrictEqual([
+        publicUserAgent,
+        publicUserAgent,
+        { ua, ...derivedUserAgent },
+      ]);
+    },
+  );
+
   it('normalizes CSV count URLs without changing array or legacy inputs', async () => {
     const { core, Comment } = setup();
     const comment = { comment: 'test', insertedAt: new Date() };
@@ -971,6 +1010,17 @@ describe('comment handler', () => {
     await expect(
       rejected.core.comment.create({ comment: 'hello', url: '/' }, context(administrator)),
     ).rejects.toThrow();
+  });
+
+  it('stores the submitted UA when public UA display is disabled', async () => {
+    const { Comment, core } = setup({ config: { disableUserAgent: true } });
+    const ua = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
+    const saved = await core.comment.create({ comment: 'test', url: '/', ua }, context());
+
+    expect(Comment.rows[0]).toHaveProperty('ua', ua);
+    expect(saved).not.toHaveProperty('ua');
+    expect(saved).not.toHaveProperty('browser');
+    expect(saved).not.toHaveProperty('os');
   });
 
   it('covers updates, likes and removals', async () => {

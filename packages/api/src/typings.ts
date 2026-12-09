@@ -114,20 +114,25 @@ export interface BaseWalineResponseComment {
   addr?: string;
 
   /**
-   * User browser
+   * Raw User-Agent, available only to administrators.
    *
-   * Not available with `DISABLE_USERAGENT=true` 用户浏览器
+   * 原始 UA，仅管理员可见。
+   */
+  ua?: string;
+
+  /**
+   * Browser derived from the User-Agent. With `DISABLE_USERAGENT=true`, only administrators receive
+   * this field.
    *
-   * `DISABLE_USERAGENT=true` 时不可用
+   * 从 UA 解析出的浏览器。设置 `DISABLE_USERAGENT=true` 时仅管理员可见。
    */
   browser?: string;
 
   /**
-   * User location
+   * Operating system derived from the User-Agent. With `DISABLE_USERAGENT=true`, only
+   * administrators receive this field.
    *
-   * Not available with `DISABLE_USERAGENT=true` 用户位置
-   *
-   * `DISABLE_USERAGENT=true` 时不可用
+   * 从 UA 解析出的操作系统。设置 `DISABLE_USERAGENT=true` 时仅管理员可见。
    */
   os?: string;
 

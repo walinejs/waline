@@ -12,12 +12,15 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     ctx: WalineContext,
     users: WalineUser[] = [],
   ): Promise<Partial<WalineComment> & Record<string, unknown>> => {
+    const admin = isAdmin(ctx);
     const { ua: uaText, ip, ...rest } = source;
     const result: Partial<WalineComment> & Record<string, unknown> = {
       ...rest,
-      ua: uaText,
       ip,
     };
+
+    if (admin) result.ua = uaText;
+
     const author = users.find((item) => item.objectId === source.user_id);
 
     if (author) {
@@ -28,22 +31,27 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
       result.label = author.label;
     }
 
-    const parsed = services.userAgent?.parse(uaText);
+    if (admin || !config.disableUserAgent) {
+      const parsed = services.userAgent?.parse(uaText);
 
-    if (!config.disableUserAgent && parsed) {
-      result.browser = `${parsed.browser?.name ?? ''}${(parsed.browser?.version ?? '')
-        .split('.')
-        .slice(0, 2)
-        .join('.')}`;
-      result.os = [parsed.os?.name, parsed.os?.version].filter(Boolean).join(' ');
+      if (parsed) {
+        result.browser = `${parsed.browser?.name ?? ''}${(parsed.browser?.version ?? '')
+          .split('.')
+          .slice(0, 2)
+          .join('.')}`;
+        result.os = [parsed.os?.name, parsed.os?.version].filter(Boolean).join(' ');
+      }
+    } else {
+      delete result.browser;
+      delete result.os;
     }
 
     result.avatar = await avatar(author ?? source);
     if (currentUser(ctx)) result.orig = result.comment;
-    if (!isAdmin(ctx)) delete result.mail;
+    if (!admin) delete result.mail;
 
-    if ((isAdmin(ctx) || !config.disableRegion) && ip && services.region) {
-      result.addr = await services.region.lookup(ip, isAdmin(ctx) ? 3 : 1);
+    if ((admin || !config.disableRegion) && ip && services.region) {
+      result.addr = await services.region.lookup(ip, admin ? 3 : 1);
     }
 
     if (services.markdown) {
@@ -56,7 +64,7 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     if (!ctx.state.deprecated) delete result.insertedAt;
     delete result.createdAt;
     delete result.updatedAt;
-    if (!isAdmin(ctx)) delete result.ip;
+    if (!admin) delete result.ip;
 
     return result;
   };

@@ -30,7 +30,7 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中进�
 
 | 环境变量名称            | 默认值                                                                  | 备注                                     |
 | ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| `DISABLE_USERAGENT`     | `false`                                                                 | 是否隐藏评论者的 UA，默认为否            |
+| `DISABLE_USERAGENT`     | `false`                                                                 | `true` 时仅管理员可见浏览器和操作系统    |
 | `DISABLE_REGION`        | `false`                                                                 | 是否隐藏评论者的归属地                   |
 | `DISABLE_AUTHOR_NOTIFY` | `false`                                                                 | 是否禁止新评论通知                       |
 | `AVATAR_PROXY`          | `''`                                                                    | 头像的代理地址，留空则不代理             |

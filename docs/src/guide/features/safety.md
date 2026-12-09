@@ -52,4 +52,4 @@ Waline 在录入评论时会对已有评论进行检测，如果检测到相似�
 
 由于 Waline 拥有服务端，任何人无法篡改评论数据或浏览量。
 
-同时，你可以在服务端设置 `DISABLE_USERAGENT` 和 `DISABLE_REGION` 变量，阻止他人查看用户评论的 UA 和地理位置。
+评论 API 只向管理员返回原始 UA。将服务端的 `DISABLE_USERAGENT` 设为 `true` 后，浏览器和操作系统信息也只向管理员返回。UA 的存储独立于此设置。将 `DISABLE_REGION` 设为 `true` 可向非管理员隐藏评论者的归属地。
