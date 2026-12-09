@@ -12,6 +12,10 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## MongoDB
 
+也可以设置完整的 `MONGO_URI`（支持 `mongodb://` 和 `mongodb+srv://`）。设置后连接参数以 URI 为准；若同时配置 `MONGO_DB`，则以该值选择数据库，否则使用 URI 的数据库名称。仅配置 URI 时需要另设 `JWT_TOKEN`；已有 `MONGO_PASSWORD` 时保留原有 JWT 密钥回退行为。旧的多节点配置仍可使用，无需迁移数据。
+
+`MONGO_OPT_POOL_SIZE` 映射至新版驱动的 `maxPoolSize`。高级驱动参数须符合当前 MongoDB Node.js 驱动规范。
+
 <https://mongodb.com> 官网免费提供了 512M 的 MongoDB 数据库支持。以下是使用 MongoDB 存储需要配置的环境变量。
 
 | 环境变量名称       | 必填 | 默认值    | 备注                             |

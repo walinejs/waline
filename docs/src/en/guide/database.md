@@ -12,6 +12,10 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## MongoDB
 
+You can also set a complete `MONGO_URI` (`mongodb://` or `mongodb+srv://`). The URI takes precedence over legacy connection options. `MONGO_DB`, when set, overrides the selected database; otherwise the driver uses the database in the URI. URI-only setups require a separate `JWT_TOKEN`; existing `MONGO_PASSWORD` fallback behavior is preserved. Legacy multi-host configuration remains supported without data migration.
+
+`MONGO_OPT_POOL_SIZE` maps to the modern driver's `maxPoolSize`. Advanced options must be supported by the current MongoDB Node.js driver.
+
 <https://mongodb.com> official provides 512M MongoDB database support for free. The following are the environment variables that need to be configured to use MongoDB database.
 
 | Environment Variable | Required | Default   | Description                                  |

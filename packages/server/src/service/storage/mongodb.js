@@ -1,7 +1,8 @@
-const { ObjectID: ObjectId } = require('think-mongo/lib/model');
+const { ObjectId } = require('mongodb');
+const { getMongoDatabase } = require('./mongodb-connection.js');
 
 const Base = require('./base.js');
-const { normalizeOrder, toOrderString } = require('./order.js');
+const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 const escapeRegExp = (value) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
@@ -88,7 +89,7 @@ module.exports = class extends Base {
     return filter;
   }
 
-  parseFilter(where) {
+  parseFilter(where = {}) {
     const filter = this.parseWhere(where);
 
     if (!where._complex) {
@@ -114,24 +115,26 @@ module.exports = class extends Base {
     };
   }
 
-  where(instance, where) {
-    return instance.where(this.parseFilter(where));
+  async collection() {
+    const config = think.config('model').mongo;
+    const db = await getMongoDatabase(config);
+    return db.collection((config.prefix || '') + this.tableName);
   }
 
-  async select(where, { desc, field, limit, offset, order } = {}) {
-    const instance = this.mongo(this.tableName);
+  async select(where = {}, { desc, field, limit, offset, order } = {}) {
+    const filter = this.parseFilter(where);
+    const collection = await this.collection();
 
-    this.where(instance, where);
     const normalizedOrder = normalizeOrder(order, desc, (field) =>
       field === 'objectId' ? '_id' : field,
     );
 
     if (isPopularityOrder(normalizedOrder)) {
       const pipeline = [
-        { $match: this.parseFilter(where) },
+        { $match: filter },
         {
           $lookup: {
-            from: instance.tableName,
+            from: collection.collectionName,
             let: { root: { $toString: '$_id' }, url: '$url' },
             pipeline: [
               {
@@ -177,7 +180,7 @@ module.exports = class extends Base {
         pipeline.push({ $project: { [POPULARITY]: 0, [REPLIES]: 0 } });
       }
 
-      const data = await instance.aggregate(pipeline);
+      const data = await collection.aggregate(pipeline).toArray();
 
       return data.map(({ _id, ...cmt }) => ({
         ...withoutPopularity(cmt),
@@ -185,19 +188,22 @@ module.exports = class extends Base {
       }));
     }
 
-    if (normalizedOrder.length > 0) {
-      instance.order(toOrderString(normalizedOrder));
+    const cursor = collection.find(filter);
+    if (normalizedOrder.length) {
+      cursor.sort(
+        Object.fromEntries(
+          normalizedOrder.map(({ field, direction }) => [field, direction === 'desc' ? -1 : 1]),
+        ),
+      );
     }
-
-    if (limit || offset) {
-      instance.limit(offset ?? 0, limit);
-    }
-
+    if (offset) cursor.skip(offset);
+    if (limit) cursor.limit(limit);
     if (field) {
-      instance.field(field);
+      cursor.project(
+        Object.fromEntries(['_id', ...field].map((key) => [key === 'objectId' ? '_id' : key, 1])),
+      );
     }
-
-    const data = await instance.select();
+    const data = await cursor.toArray();
 
     return data.map(({ _id, ...cmt }) => ({
       ...cmt,
@@ -206,61 +212,56 @@ module.exports = class extends Base {
   }
 
   async count(where = {}, { group } = {}) {
-    const instance = this.mongo(this.tableName);
+    const filter = this.parseFilter(where);
+    const collection = await this.collection();
+    if (!group?.length) return collection.countDocuments(filter);
 
-    this.where(instance, where);
-    if (group) {
-      instance.group(group);
-    }
-
-    const data = await instance.count({ raw: group });
-
-    if (!Array.isArray(data)) {
-      return data;
-    }
-
-    return data.map(({ _id, total: count }) =>
+    const groupId =
+      group.length === 1
+        ? `$${group[0]}`
+        : Object.fromEntries(group.map((key) => [key, `$${key}`]));
+    const rows = await collection
+      .aggregate([{ $match: filter }, { $group: { _id: groupId, count: { $sum: 1 } } }])
+      .toArray();
+    return rows.map(({ _id, count }) =>
       group.length === 1 ? { [group[0]]: _id, count } : { ..._id, count },
     );
   }
 
   async add(data) {
-    if (data.objectId) {
-      // oxlint-disable-next-line no-underscore-dangle
-      data._id = data.objectId;
-      delete data.objectId;
-    }
-
-    const instance = this.mongo(this.tableName);
-    const id = await instance.add(data);
-
-    return { ...data, objectId: id.toString() };
+    const { objectId, ...fields } = data;
+    // Keep the legacy explicit-ID import semantics; generated IDs remain BSON ObjectIds.
+    const document = objectId ? { ...fields, _id: objectId } : fields;
+    const collection = await this.collection();
+    const { insertedId } = await collection.insertOne({ ...document });
+    return { ...document, objectId: insertedId.toString() };
   }
 
   async update(data, where) {
-    const instance = this.mongo(this.tableName);
-
-    this.where(instance, where);
-    const list = await instance.select();
-
+    const filter = this.parseFilter(where);
+    const collection = await this.collection();
+    const rows = await collection.find(filter).toArray();
     return Promise.all(
-      list.map(async (item) => {
-        const updateData = typeof data === 'function' ? data(item) : data;
-        const instance = this.mongo(this.tableName);
-
-        this.where(instance, where);
-        await instance.update(updateData);
-
-        return { ...item, ...updateData };
+      rows.map(async (item) => {
+        const {
+          _id,
+          objectId: _objectId,
+          ...changes
+        } = typeof data === 'function' ? data(item) : data;
+        if (Object.keys(changes).length) {
+          // Scope every computed update to its own document, not the entire original filter.
+          const { _id: id } = item;
+          await collection.updateOne({ $and: [filter, { _id: id }] }, { $set: changes });
+        }
+        return { ...item, ...changes };
       }),
     );
   }
 
   async delete(where) {
-    const instance = this.mongo(this.tableName);
-
-    this.where(instance, where);
-
-    return instance.delete();
+    const filter = this.parseFilter(where);
+    const collection = await this.collection();
+    const { deletedCount } = await collection.deleteMany(filter);
+    return deletedCount;
   }
 };

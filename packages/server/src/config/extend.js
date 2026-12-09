@@ -1,11 +1,9 @@
 const model = require('think-model');
-const mongo = require('think-mongo');
 
 const { isNetlify, netlifyFunctionPrefix } = require('./netlify');
 
 module.exports = [
   model(think.app),
-  mongo(think.app),
   {
     context: {
       get serverURL() {

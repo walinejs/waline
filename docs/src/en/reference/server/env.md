@@ -134,6 +134,8 @@ Please pay special attention that some mailboxes use separate SMTP passwords.
 
 ### MongoDB
 
+A complete `MONGO_URI` is also supported; see [Multi-database service support](../../guide/database.md#mongodb).
+
 | Environment Variable | Required | Default   | Description                                  |
 | -------------------- | -------- | --------- | -------------------------------------------- |
 | `MONGO_DB`           | ✅       |           | MongoDB database name                        |

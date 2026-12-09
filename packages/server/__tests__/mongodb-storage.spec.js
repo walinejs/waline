@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
 const thinkHelper = require('think-helper');
 
-// `rows` are raw `$group` results as think-mongo returns them: `_id` is the
+// `rows` are raw MongoDB `$group` results: `_id` is the
 // bare field value when grouping by one field, and an object of field values
 // when grouping by several fields.
 const countGroupedRows = async (group, rows) => {
@@ -19,14 +19,25 @@ const countGroupedRows = async (group, rows) => {
 
     const MongoStorage = require('../src/service/storage/mongodb.js');
     const storage = Object.create(MongoStorage.prototype);
-    const query = {
-      where: () => query,
-      group: () => query,
-      count: async () => rows,
-    };
 
     storage.tableName = 'Comment';
-    storage.mongo = () => query;
+    storage.collection = async () => ({
+      aggregate: (pipeline) => {
+        expect(pipeline).toStrictEqual([
+          { $match: { status: { $nin: ['waiting', 'spam'] } } },
+          {
+            $group: {
+              _id:
+                group.length === 1
+                  ? `$${group[0]}`
+                  : Object.fromEntries(group.map((key) => [key, `$${key}`])),
+              count: { $sum: 1 },
+            },
+          },
+        ]);
+        return { toArray: async () => rows };
+      },
+    });
 
     return await storage.count({ status: ['NOT IN', ['waiting', 'spam']] }, { group });
   } finally {
@@ -40,8 +51,8 @@ describe('mongodb storage', () => {
       countGroupedRows(
         ['url'],
         [
-          { _id: '/first', total: 2 },
-          { _id: '/third', total: 1 },
+          { _id: '/first', count: 2 },
+          { _id: '/third', count: 1 },
         ],
       ),
     ).resolves.toStrictEqual([
@@ -55,8 +66,8 @@ describe('mongodb storage', () => {
       countGroupedRows(
         ['user_id', 'mail'],
         [
-          { _id: { user_id: 'user-1', mail: 'a@example.com' }, total: 3 },
-          { _id: { user_id: null, mail: 'b@example.com' }, total: 1 },
+          { _id: { user_id: 'user-1', mail: 'a@example.com' }, count: 3 },
+          { _id: { user_id: null, mail: 'b@example.com' }, count: 1 },
         ],
       ),
     ).resolves.toStrictEqual([

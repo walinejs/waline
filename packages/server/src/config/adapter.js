@@ -54,6 +54,7 @@ const {
   MONGO_PORT,
   MONGO_REPLICASET,
   MONGO_USER,
+  MONGO_URI,
 } = process.env;
 
 let type = 'common';
@@ -62,7 +63,7 @@ const mongoOpt = {};
 if (MONGO_REPLICASET) mongoOpt.replicaSet = MONGO_REPLICASET;
 if (MONGO_AUTHSOURCE) mongoOpt.authSource = MONGO_AUTHSOURCE;
 
-if (MONGO_DB) {
+if (MONGO_DB || MONGO_URI) {
   type = 'mongo';
   for (const envKeys in process.env) {
     if (envKeys.includes('MONGO_OPT_')) {
@@ -97,12 +98,19 @@ const model = {
   },
 
   mongo: {
-    host: MONGO_HOST
-      ? MONGO_HOST.startsWith('[')
-        ? JSON.parse(MONGO_HOST)
-        : MONGO_HOST
-      : '127.0.0.1',
-    port: MONGO_PORT ? (MONGO_PORT.startsWith('[') ? JSON.parse(MONGO_PORT) : MONGO_PORT) : 27017,
+    uri: MONGO_URI,
+    host:
+      !MONGO_URI && MONGO_HOST
+        ? MONGO_HOST.startsWith('[')
+          ? JSON.parse(MONGO_HOST)
+          : MONGO_HOST
+        : '127.0.0.1',
+    port:
+      !MONGO_URI && MONGO_PORT
+        ? MONGO_PORT.startsWith('[')
+          ? JSON.parse(MONGO_PORT)
+          : MONGO_PORT
+        : 27017,
     user: MONGO_USER,
     password: MONGO_PASSWORD,
     database: MONGO_DB,
