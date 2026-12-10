@@ -58,11 +58,69 @@ describe('native MongoDB connection', () => {
     }
   });
 
+  it('preserves percent-encoded credentials from legacy environment variables', async () => {
+    const uri = buildMongoUri({
+      ...atlasConfig,
+      user: encodeURIComponent(atlasConfig.user),
+      password: encodeURIComponent(atlasConfig.password),
+    });
+    const client = new MongoClient(uri, getClientOptions(uri));
+    try {
+      expect(client.options.credentials.username).toBe(atlasConfig.user);
+      expect(client.options.credentials.password).toBe(atlasConfig.password);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it.each([
+    ['true', {}, true],
+    ['false', {}, false],
+    ['false', { tlsAllowInvalidCertificates: 'false' }, true],
+    ['false', { tlsInsecure: 'false' }, true],
+  ])('supports sslValidate=%s with TLS overrides %j', async (sslValidate, overrides, validates) => {
+    const uri = buildMongoUri({
+      ...atlasConfig,
+      options: {
+        ...atlasConfig.options,
+        sslValidate,
+        keepAlive: 'true',
+        keepAliveInitialDelay: '5000',
+        autoReconnect: 'true',
+        reconnectTries: '5',
+        reconnectInterval: '1000',
+        ...overrides,
+      },
+    });
+    const client = new MongoClient(uri, getClientOptions(uri));
+    try {
+      expect(client.options.tls).toBe(true);
+      expect(client.options.rejectUnauthorized !== false).toBe(validates);
+    } finally {
+      await client.close();
+    }
+  });
+
   it('passes standard or SRV URIs through unchanged, preserving explicit timeouts', () => {
     const uri = 'mongodb+srv://example.invalid/waline?serverSelectionTimeoutMS=12000';
     expect(buildMongoUri({ ...atlasConfig, uri })).toBe(uri);
     expect(getClientOptions(uri)).not.toHaveProperty('serverSelectionTimeoutMS');
     expect(getClientOptions(uri).maxPoolSize).toBe(5);
+  });
+
+  it.each([
+    'mongodb://localhost:27017',
+    'mongodb://localhost:27017,localhost:27018/?replicaSet=rs0',
+    'mongodb+srv://example.invalid/?authSource=admin',
+    'mongodb://localhost:27017/.',
+    'mongodb://localhost:27017/.%2e',
+    'mongodb://localhost:27017/%2E%2E',
+    'mongodb://localhost:27017/old-name/..',
+  ])('requires an explicit database for %s', (uri) => {
+    expect(() => buildMongoUri({ uri })).toThrow(
+      'MONGO_URI must include a database name when MONGO_DB is unset.',
+    );
+    expect(buildMongoUri({ uri, database: 'waline' })).toBe(uri);
   });
 
   it('shares a pending connection and propagates failures before allowing a later retry', async () => {

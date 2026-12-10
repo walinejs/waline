@@ -8,8 +8,39 @@ const defaults = {
   waitQueueTimeoutMS: 5000,
 };
 
+// Unified topology handles reconnects, and the current driver always enables TCP keepalive.
+const obsoleteOptions = new Set([
+  'usenewurlparser',
+  'useunifiedtopology',
+  'autoreconnect',
+  'reconnecttries',
+  'reconnectinterval',
+  'keepalive',
+  'keepaliveinitialdelay',
+]);
+
+const encodeLegacyCredential = (value) => {
+  // The previous driver decoded URI userinfo supplied through the legacy variables.
+  try {
+    return encodeURIComponent(decodeURIComponent(value));
+  } catch {
+    return encodeURIComponent(value);
+  }
+};
+
 const buildMongoUri = (config) => {
-  if (config.uri) return config.uri;
+  if (config.uri) {
+    if (!config.database) {
+      const database = /^mongodb(?:\+srv)?:\/\/[^/?#]+\/(?<name>[^/?#]+)(?:[?#]|$)/u.exec(
+        config.uri,
+      )?.groups.name;
+      // The driver normalizes plain and percent-encoded dot segments to an empty path.
+      if (!database || /^(?:\.|%2e){1,2}$/iu.test(database)) {
+        throw new Error('MONGO_URI must include a database name when MONGO_DB is unset.');
+      }
+    }
+    return config.uri;
+  }
 
   const hosts = Array.isArray(config.host) ? config.host : [config.host || '127.0.0.1'];
   const ports = Array.isArray(config.port) ? config.port : [config.port || 27017];
@@ -24,15 +55,27 @@ const buildMongoUri = (config) => {
     return `${name}:${port}`;
   });
   const auth = config.user
-    ? `${encodeURIComponent(config.user)}:${encodeURIComponent(config.password ?? '')}@`
+    ? `${encodeLegacyCredential(config.user)}:${encodeLegacyCredential(config.password ?? '')}@`
     : '';
   const params = new URLSearchParams();
   const options = Object.entries(config.options || {});
+  const optionNames = new Set(options.map(([key]) => key.toLowerCase()));
   for (const [key, value] of options) {
     const normalized = key.toLowerCase();
-    // These options were removed when the new parser/topology became mandatory.
-    if (['usenewurlparser', 'useunifiedtopology'].includes(normalized)) continue;
-    if (normalized === 'poolsize' && options.some(([k]) => k.toLowerCase() === 'maxpoolsize')) {
+    if (value == null || obsoleteOptions.has(normalized)) continue;
+    if (normalized === 'poolsize' && optionNames.has('maxpoolsize')) continue;
+    if (normalized === 'sslvalidate') {
+      const validate = String(value).toLowerCase();
+      if (validate !== 'true' && validate !== 'false') {
+        throw new Error('MONGO_OPT_SSL_VALIDATE must be true or false.');
+      }
+      if (
+        validate === 'false' &&
+        !optionNames.has('tlsallowinvalidcertificates') &&
+        !optionNames.has('tlsinsecure')
+      ) {
+        params.set('tlsAllowInvalidCertificates', 'true');
+      }
       continue;
     }
     const name = normalized === 'poolsize' ? 'maxPoolSize' : key;

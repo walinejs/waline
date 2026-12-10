@@ -134,13 +134,14 @@ Please pay special attention that some mailboxes use separate SMTP passwords.
 
 ### MongoDB
 
-A complete `MONGO_URI` is also supported; see [Multi-database service support](../../guide/database.md#mongodb).
+The minimum MongoDB server version is **4.4**. For legacy connection options and credentials, see [Multi-database service support](../../guide/database.md#mongodb).
 
 | Environment Variable | Required | Default   | Description                                  |
 | -------------------- | -------- | --------- | -------------------------------------------- |
-| `MONGO_DB`           | ✅       |           | MongoDB database name                        |
-| `MONGO_USER`         | ✅       |           | MongoDB server username                      |
-| `MONGO_PASSWORD`     | ✅       |           | MongoDB server password                      |
+| `MONGO_URI`          |          |           | Complete MongoDB connection string           |
+| `MONGO_DB`           |          |           | Required if the URI path omits the database  |
+| `MONGO_USER`         |          |           | Username for authenticated split settings    |
+| `MONGO_PASSWORD`     |          |           | Password for authenticated split settings    |
 | `MONGO_HOST`         |          | 127.0.0.1 | MongoDB server address, support array format |
 | `MONGO_PORT`         |          | 27017     | MongoDB server port, support array format    |
 | `MONGO_REPLICASET`   |          |           | MongoDB replica set                          |

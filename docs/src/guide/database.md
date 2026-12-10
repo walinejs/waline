@@ -12,28 +12,33 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## MongoDB
 
-也可以设置完整的 `MONGO_URI`（支持 `mongodb://` 和 `mongodb+srv://`）。设置后连接参数以 URI 为准；若同时配置 `MONGO_DB`，则以该值选择数据库，否则使用 URI 的数据库名称。仅配置 URI 时需要另设 `JWT_TOKEN`；已有 `MONGO_PASSWORD` 时保留原有 JWT 密钥回退行为。旧的多节点配置仍可使用，无需迁移数据。
+MongoDB 服务端最低版本为 **4.4**。旧的多节点配置仍可使用，已有数据无需迁移。 [MongoDB 驱动版本要求](https://www.mongodb.com/docs/drivers/node/current/reference/upgrade/#version-7.6-server-release-support-changes)
 
-`MONGO_OPT_POOL_SIZE` 映射至新版驱动的 `maxPoolSize`。高级驱动参数须符合当前 MongoDB Node.js 驱动规范。
+也可以设置完整的 `MONGO_URI`（支持 `mongodb://` 和 `mongodb+srv://`）。设置后连接参数以 URI 为准。若同时配置 `MONGO_DB`，则以该值选择数据库。否则必须在 URI 路径中填写库名。仅配置 URI 时需要另设 `JWT_TOKEN`。已有 `MONGO_PASSWORD` 时保留原有 JWT 密钥回退行为。
+
+通过 `MONGO_USER` 和 `MONGO_PASSWORD` 提供的旧百分号编码凭据可以原样保留。如果凭据本身含有形如 `%40` 的字面字符序列，请使用完整的 `MONGO_URI` 并在 URI 中把该百分号编码为 `%25`。
+
+`MONGO_OPT_POOL_SIZE` 映射到 `maxPoolSize`。旧的 `MONGO_OPT_SSL_VALIDATE` 仍可用。`false` 对应 `tlsAllowInvalidCertificates=true`。同时设置现代 TLS 选项 `MONGO_OPT_TLS_ALLOW_INVALID_CERTIFICATES` 或 `MONGO_OPT_TLS_INSECURE` 时，以现代选项为准。新版驱动自行管理重连和 TCP keepalive，旧的 `AUTO_RECONNECT`、`RECONNECT_TRIES`、`RECONNECT_INTERVAL`、`KEEP_ALIVE` 和 `KEEP_ALIVE_INITIAL_DELAY` 参数可以移除。 [MongoDB 驱动连接选项](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/)
 
 <https://mongodb.com> 官网免费提供了 512M 的 MongoDB 数据库支持。以下是使用 MongoDB 存储需要配置的环境变量。
 
 | 环境变量名称       | 必填 | 默认值    | 备注                             |
 | ------------------ | ---- | --------- | -------------------------------- |
-| `MONGO_DB`         | ✅   |           | MongoDB 数据库名称               |
-| `MONGO_USER`       | ✅   |           | MongoDB 服务的用户名             |
-| `MONGO_PASSWORD`   | ✅   |           | MongoDB 服务的密码               |
+| `MONGO_URI`        |      |           | 完整的 MongoDB 连接字符串        |
+| `MONGO_DB`         |      |           | URI 路径未指定库名时必填         |
+| `MONGO_USER`       |      |           | 分项配置中使用认证时的用户名     |
+| `MONGO_PASSWORD`   |      |           | 分项配置中使用认证时的密码       |
 | `MONGO_HOST`       |      | 127.0.0.1 | MongoDB 服务的地址，支持数组格式 |
 | `MONGO_PORT`       |      | 27017     | MongoDB 服务的端口，支持数组格式 |
 | `MONGO_REPLICASET` |      |           | MongoDB 集群                     |
 | `MONGO_AUTHSOURCE` |      |           | MongoDB 认证源                   |
 | `MONGO_OPT_SSL`    |      | `false`   | 是否使用 SSL 进行连接            |
 
-以下是使用 mongodb.com 官方服务的配置示例，多机需要将 `MONGO_HOST` 和 `MONO_PORT` 配置成 JSON 格式。
+以下是使用 mongodb.com 官方服务的配置示例，多机需要将 `MONGO_HOST` 和 `MONGO_PORT` 配置成 JSON 格式。
 
 ```bash
 MONGO_HOST=["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]
-MONGO_PORT=[27017,27017,27017,27017]
+MONGO_PORT=[27017,27017,27017]
 MONGO_DB=waline
 MONGO_USER=admin
 MONGO_PASSWORD=xxxx
