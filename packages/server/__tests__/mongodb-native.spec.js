@@ -116,11 +116,25 @@ describe('native MongoDB connection', () => {
     'mongodb://localhost:27017/.%2e',
     'mongodb://localhost:27017/%2E%2E',
     'mongodb://localhost:27017/old-name/..',
+    'mongodb://localhost:27017/ ',
+    'mongodb://localhost:27017/\t?authSource=admin',
+    'mongodb://localhost:27017/%2E%2E ',
+    'mongodb://localhost:27017/\u0000',
   ])('requires an explicit database for %s', (uri) => {
     expect(() => buildMongoUri({ uri })).toThrow(
       'MONGO_URI must include a database name when MONGO_DB is unset.',
     );
     expect(buildMongoUri({ uri, database: 'waline' })).toBe(uri);
+  });
+
+  it('allows an explicit database named test', async () => {
+    const uri = buildMongoUri({ uri: 'mongodb://localhost:27017/test' });
+    const client = new MongoClient(uri, getClientOptions(uri));
+    try {
+      expect(client.db().databaseName).toBe('test');
+    } finally {
+      await client.close();
+    }
   });
 
   it('shares a pending connection and propagates failures before allowing a later retry', async () => {

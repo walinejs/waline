@@ -34,8 +34,8 @@ const buildMongoUri = (config) => {
       const database = /^mongodb(?:\+srv)?:\/\/[^/?#]+\/(?<name>[^/?#]+)(?:[?#]|$)/u.exec(
         config.uri,
       )?.groups.name;
-      // The driver normalizes plain and percent-encoded dot segments to an empty path.
-      if (!database || /^(?:\.|%2e){1,2}$/iu.test(database)) {
+      // The driver can strip raw whitespace and normalize dot segments to an empty path.
+      if (!database || /[ \p{Cc}]/u.test(database) || /^(?:\.|%2e){1,2}$/iu.test(database)) {
         throw new Error('MONGO_URI must include a database name when MONGO_DB is unset.');
       }
     }
