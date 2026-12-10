@@ -1,4 +1,5 @@
 import type { WalineLocale } from '../../typings/index.js';
+import arEG from './ar-EG.js';
 import de from './de.js';
 import en from './en.js';
 import es from './es.js';
@@ -23,6 +24,8 @@ export const DEFAULT_LOCALES: Locales = {
   'zh-tw': zhTW,
   en,
   'en-us': en,
+  ar: arEG,
+  'ar-eg': arEG,
   fr,
   'fr-fr': fr,
   id,

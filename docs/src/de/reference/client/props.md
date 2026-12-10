@@ -42,6 +42,8 @@ Optionale Werte:
 - `'zh-TW'`
 - `'en'`
 - `'en-US'`
+- `'ar'`
+- `'ar-EG'`
 - `'de'`
 - `'es'`
 - `'es-MX'`

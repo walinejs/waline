@@ -42,6 +42,8 @@ Waline 的伺服器位址。
 - `'zh-TW'`
 - `'en'`
 - `'en-US'`
+- `'ar'`
+- `'ar-EG'`
 - `'de'`
 - `'es'`
 - `'es-MX'`

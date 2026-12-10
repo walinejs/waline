@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import arEG from '../src/config/i18n/ar-EG.js';
 import de from '../src/config/i18n/de.js';
 import en from '../src/config/i18n/en.js';
 import es from '../src/config/i18n/es.js';
@@ -15,6 +16,7 @@ import zhCN from '../src/config/i18n/zh-CN.js';
 import zhTW from '../src/config/i18n/zh-TW.js';
 
 const locales = {
+  'ar-EG': arEG,
   de,
   en,
   es,

@@ -42,6 +42,8 @@ Waline 서버 주소 URL
 - `'zh-TW'`
 - `'en'`
 - `'en-US'`
+- `'ar'`
+- `'ar-EG'`
 - `'de'`
 - `'es'`
 - `'es-MX'`
