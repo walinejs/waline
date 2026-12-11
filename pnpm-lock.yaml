@@ -231,8 +231,8 @@ importers:
         specifier: 0.1.1
         version: 0.1.1
       '@redocly/cli':
-        specifier: 2.87.0
-        version: 2.87.0
+        specifier: 2.90.0
+        version: 2.90.0
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -3204,9 +3204,9 @@ packages:
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
 
-  '@redocly/cli@2.87.0':
-    resolution: {integrity: sha512-A9JrwT846WC6ONTtkvxzxE1TXJjMqZQrDRcSTA9VOq9IZyt7oi/W5R+fgLc/aD7MdaQAe8V4s6ogBslAxtiSyQ==}
-    engines: {node: '>=22.12.0 || >=20.19.0 <21.0.0', npm: '>=10'}
+  '@redocly/cli@2.90.0':
+    resolution: {integrity: sha512-tBvV44avuJZ2ozM2L0Re2pUvSGwwAEcZ74bLYM7kzYiBXn1ejUFNgI2M94HHt+36PjNptiJgbnBo+UvQIfJ8eA==}
+    engines: {node: '>=22.13.0', npm: '>=10'}
     hasBin: true
 
   '@rematch/core@2.2.0':
@@ -11341,7 +11341,7 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
-  '@redocly/cli@2.87.0': {}
+  '@redocly/cli@2.90.0': {}
 
   '@rematch/core@2.2.0(redux@5.0.1)':
     dependencies:
