@@ -1,3 +1,4 @@
+const arEG = require('./ar-EG.json');
 const en = require('./en.json');
 const id = require('./id.json');
 const it = require('./it.json');
@@ -17,6 +18,8 @@ module.exports = {
   'zh-tw': zhTW,
   en,
   'en-us': en,
+  ar: arEG,
+  'ar-eg': arEG,
   id,
   'id-id': id,
   it,

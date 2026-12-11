@@ -42,6 +42,8 @@ URL-адрес сервера Waline
 - `'zh-TW'`
 - `'en'`
 - `'en-US'`
+- `'ar'`
+- `'ar-EG'`
 - `'de'`
 - `'es'`
 - `'es-MX'`

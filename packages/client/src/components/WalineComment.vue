@@ -42,6 +42,9 @@ const darkmodeStyle = computed(() => getDarkStyle(config.value.dark));
 
 const i18n = computed(() => config.value.locale);
 
+// Arabic is written right to left; other languages keep the host page direction.
+const dir = computed(() => (/^ar(?:-|$)/iu.test(config.value.lang) ? 'rtl' : undefined));
+
 const actionError = ref('');
 
 const handleActionError = (error: unknown): void => {
@@ -306,7 +309,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div data-waline>
+  <div data-waline :dir="dir">
     <div v-if="actionError" class="wl-operation" role="alert">
       <span v-text="actionError" />
     </div>
