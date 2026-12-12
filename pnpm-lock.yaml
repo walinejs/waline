@@ -348,8 +348,8 @@ importers:
         specifier: 2.0.0-rc.33
         version: 2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2))
       vuepress-shared:
-        specifier: 2.0.0-rc.111
-        version: 2.0.0-rc.111(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(typescript@7.0.2)(vuepress@2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2)))
+        specifier: 2.0.0-rc.112
+        version: 2.0.0-rc.112(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(typescript@7.0.2)(vuepress@2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2)))
       vuepress-theme-hope:
         specifier: 2.0.0-rc.111
         version: 2.0.0-rc.111(b90312b4f5b70f0ffd56224ece1110c7)
@@ -9104,6 +9104,12 @@ packages:
     engines: {node: '>= 20.19.0', npm: '>=8', pnpm: '>=7', yarn: '>=2'}
     peerDependencies:
       vuepress: 2.0.0-rc.32
+
+  vuepress-shared@2.0.0-rc.112:
+    resolution: {integrity: sha512-d4xDQCy6sn9rYSf2UWpfjXrgbqa0xti8Z/irZwCWbsdygXqRuMd+PqHeP4QPWXBUVShlHWQzYLP/uSKI7bh0HQ==}
+    engines: {node: '>= 20.19.0', npm: '>=8', pnpm: '>=7', yarn: '>=2'}
+    peerDependencies:
+      vuepress: 2.0.0-rc.33
 
   vuepress-theme-hope@2.0.0-rc.111:
     resolution: {integrity: sha512-EM4W8HYKTNPfxYQJsRqUboTgfnblhykRG6kHuD3u8AePjqcIgVAu0c0M2smFYV3aYqaadprae+BzHlA/ypKx2A==}
@@ -18296,6 +18302,18 @@ snapshots:
       '@vuepress/helper': 2.0.0-rc.139(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(typescript@7.0.2)(vuepress@2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2)))
       '@vueuse/core': 15.0.0(vue@3.5.45(typescript@7.0.2))
       vue: 3.5.45(typescript@7.0.2)
+      vuepress: 2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2))
+    transitivePeerDependencies:
+      - '@vuepress/bundler-rspack'
+      - '@vuepress/bundler-vite'
+      - '@vuepress/bundler-webpack'
+      - typescript
+
+  vuepress-shared@2.0.0-rc.112(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(typescript@7.0.2)(vuepress@2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2))):
+    dependencies:
+      '@vuepress/helper': 2.0.0-rc.144(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(typescript@7.0.2)(vuepress@2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2)))
+      '@vueuse/core': 15.1.0(vue@3.5.47(typescript@7.0.2))
+      vue: 3.5.47(typescript@7.0.2)
       vuepress: 2.0.0-rc.33(@vue/compiler-sfc@3.5.44)(@vuepress/bundler-vite@2.0.0-rc.33(@types/node@26.6.11)(@vue/compiler-sfc@3.5.44)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@8.1.1)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.27.0)(rolldown@1.2.16)(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.0)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.21.0))(vue@3.5.44(typescript@7.0.2))
     transitivePeerDependencies:
       - '@vuepress/bundler-rspack'
