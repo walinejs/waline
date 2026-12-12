@@ -68,10 +68,10 @@
   },
   "devDependencies": {
     "@edge-runtime/vm": "3.2.0",
-    "@types/md5": "^2.3.5",
+    "@types/md5": "2.3.6",
     "esbuild": "0.28.2",
     "nunjucks": "3.2.4",
-    "tsdown": "^0.23.7",
+    "tsdown": "0.23.7",
     "typescript": "catalog:",
     "wrangler": "4.173.1"
   },
