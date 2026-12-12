@@ -13,7 +13,7 @@
     "@vuepress/bundler-vite": "2.0.0-rc.33",
     "@vuepress/helper": "2.0.0-rc.144",
     "@vuepress/plugin-comment": "2.0.0-rc.143",
-    "@vuepress/plugin-docsearch": "2.0.0-rc.143",
+    "@vuepress/plugin-docsearch": "2.0.0-rc.144",
     "@waline/client": "workspace:*",
     "marked": "catalog:",
     "sass-embedded": "catalog:",
