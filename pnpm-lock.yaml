@@ -653,7 +653,7 @@ importers:
         specifier: 3.2.0
         version: 3.2.0
       '@types/md5':
-        specifier: ^2.3.5
+        specifier: 2.3.6
         version: 2.3.6
       esbuild:
         specifier: 0.28.2
@@ -662,7 +662,7 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       tsdown:
-        specifier: ^0.23.7
+        specifier: 0.23.7
         version: 0.23.7(publint@0.3.25)(tsx@4.21.0)(typescript@7.0.2)(unrun@0.3.1)
       typescript:
         specifier: 'catalog:'
