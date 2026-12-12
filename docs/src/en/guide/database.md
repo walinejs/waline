@@ -12,13 +12,22 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## MongoDB
 
+The minimum MongoDB server version is **4.4**. Existing multi-host configurations remain supported without migrating data. [MongoDB driver version requirements](https://www.mongodb.com/docs/drivers/node/current/reference/upgrade/#version-7.6-server-release-support-changes)
+
+You can also set a complete `MONGO_URI` (`mongodb://` or `mongodb+srv://`). The URI takes precedence over legacy connection options. Set `MONGO_DB` to override the database from the URI. If `MONGO_DB` is unset, include a database name in the URI path. URI-only setups require a separate `JWT_TOKEN`. Existing deployments can continue to use `MONGO_PASSWORD` as the JWT key.
+
+Existing percent-encoded values in `MONGO_USER` and `MONGO_PASSWORD` still work. For a credential containing a literal sequence such as `%40`, use `MONGO_URI` and encode the literal percent sign as `%25` in the URI.
+
+`MONGO_OPT_POOL_SIZE` maps to `maxPoolSize`. The legacy `MONGO_OPT_SSL_VALIDATE` option still works. A value of `false` maps to `tlsAllowInvalidCertificates=true`. The modern `MONGO_OPT_TLS_ALLOW_INVALID_CERTIFICATES` and `MONGO_OPT_TLS_INSECURE` options take precedence when set. The driver manages reconnects and TCP keepalive, so you can remove the old `AUTO_RECONNECT`, `RECONNECT_TRIES`, `RECONNECT_INTERVAL`, `KEEP_ALIVE`, and `KEEP_ALIVE_INITIAL_DELAY` options. [MongoDB driver connection options](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/)
+
 <https://mongodb.com> official provides 512M MongoDB database support for free. The following are the environment variables that need to be configured to use MongoDB database.
 
 | Environment Variable | Required | Default   | Description                                  |
 | -------------------- | -------- | --------- | -------------------------------------------- |
-| `MONGO_DB`           | ✅       |           | MongoDB database name                        |
-| `MONGO_USER`         | ✅       |           | MongoDB server username                      |
-| `MONGO_PASSWORD`     | ✅       |           | MongoDB server password                      |
+| `MONGO_URI`          |          |           | Complete MongoDB connection string           |
+| `MONGO_DB`           |          |           | Required if the URI path omits the database  |
+| `MONGO_USER`         |          |           | Username for authenticated split settings    |
+| `MONGO_PASSWORD`     |          |           | Password for authenticated split settings    |
 | `MONGO_HOST`         |          | 127.0.0.1 | MongoDB server address, support array format |
 | `MONGO_PORT`         |          | 27017     | MongoDB server port, support array format    |
 | `MONGO_REPLICASET`   |          |           | MongoDB replica set                          |
@@ -29,7 +38,7 @@ Here is an example configuration for mongodb.com. Please note that you need set 
 
 ```bash
 MONGO_HOST=["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]
-MONGO_PORT=[27017,27017,27017,27017]
+MONGO_PORT=[27017,27017,27017]
 MONGO_DB=waline
 MONGO_USER=admin
 MONGO_PASSWORD=xxxx

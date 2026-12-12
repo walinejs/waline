@@ -4,8 +4,7 @@ import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const mongoRequire = createRequire(require.resolve('think-mongo'));
-const { MongoClient, ObjectID: ObjectId } = mongoRequire('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 const helper = require('think-helper');
 const originalThink = globalThis.think;
 const cleanups = [];
@@ -91,9 +90,7 @@ describe('document-store popularity', () => {
   });
 
   const connect = async () => {
-    const client = await MongoClient.connect(process.env.WALINE_TEST_MONGODB_URL, {
-      useUnifiedTopology: true,
-    });
+    const client = await MongoClient.connect(process.env.WALINE_TEST_MONGODB_URL);
     cleanups.push(() => client.close());
     const db = client.db(`waline_popularity_${Date.now()}`);
     cleanups.push(() => db.dropDatabase());
@@ -109,14 +106,7 @@ describe('document-store popularity', () => {
       await db.collection('Comment').insertMany(rows(id));
       const Storage = require('../src/service/storage/mongodb.js');
       const storage = new Storage('Comment');
-      storage.mongo = () => {
-        const instance = {
-          tableName: 'Comment',
-          where: () => instance,
-          aggregate: (pipeline) => db.collection('Comment').aggregate(pipeline).toArray(),
-        };
-        return instance;
-      };
+      storage.collection = async () => db.collection('Comment');
       const page = await storage.select(filter, { order, limit: 2 });
 
       expect(page.map((row) => row.objectId)).toStrictEqual([String(id(3)), String(id(2))]);
