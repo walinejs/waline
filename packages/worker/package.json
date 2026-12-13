@@ -60,7 +60,7 @@
     "@mdit/plugin-sup": "1.2.1",
     "@waline/core": "workspace:*",
     "bcryptjs": "^3.0.3",
-    "hono": "^4.9.9",
+    "hono": "^5.0.0",
     "markdown-it": "^15.0.3",
     "md5": "2.3.0",
     "prismjs": "^1.30.0",
