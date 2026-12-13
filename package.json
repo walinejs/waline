@@ -51,7 +51,7 @@
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
     "picocolors": "1.1.1",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "publint": "0.3.25",
     "rimraf": "6.1.4",
     "stylelint": "18.2.0",
