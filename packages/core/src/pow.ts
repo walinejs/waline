@@ -22,6 +22,18 @@ const encode = (bytes: Uint8Array): string =>
     .replaceAll('/', '_')
     .replace(/[=]+$/u, '');
 
+// Sample enough bits to cover the range, retrying values outside it.
+const randomAnswer = (max: number): number => {
+  const mask = 2 ** Math.ceil(Math.log2(max)) - 1;
+  const sample = new Uint16Array(1);
+  let answer: number;
+  do {
+    // oxlint-disable-next-line no-bitwise -- Keep only the uniformly distributed low bits.
+    answer = crypto.getRandomValues(sample)[0] & mask;
+  } while (answer >= max);
+  return answer;
+};
+
 const message = (salt: string, answer: number, expires: number): Uint8Array<ArrayBuffer> =>
   encoder.encode(`v1:${salt}:${answer}:${expires}`);
 
@@ -56,7 +68,7 @@ export const createPow = ({
   return {
     async issue() {
       const salt = encode(crypto.getRandomValues(new Uint8Array(16)));
-      const answer = Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * max);
+      const answer = randomAnswer(max);
       const expires = now() + ttl;
       const digest = await crypto.subtle.digest('SHA-256', encoder.encode(`${salt}:${answer}`));
       const signature = await crypto.subtle.sign(

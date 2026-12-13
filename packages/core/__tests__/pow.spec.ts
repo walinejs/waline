@@ -18,6 +18,18 @@ describe('comment proof of work', () => {
     expect(() => createPow({ ...settings, POW_TTL: '0' })).toThrow('POW_TTL');
   });
 
+  it('redraws out-of-range answers for non-power-of-two limits', async () => {
+    const random = vi
+      .spyOn(crypto, 'getRandomValues')
+      .mockReturnValueOnce(new Uint8Array(16))
+      .mockReturnValueOnce(new Uint16Array([3]))
+      .mockReturnValueOnce(new Uint16Array([2]));
+    const service = createPow({ ...settings, POW_MAX: '3' });
+    const data = await service?.issue();
+    expect(random).toHaveBeenCalledTimes(3);
+    await expect(service?.consume({ ...data, answer: 2 })).resolves.toBe(true);
+  });
+
   it('accepts a solution from the official client only once across requests', async () => {
     const data = await createPow(settings)?.issue();
     const transport = vi
