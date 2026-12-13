@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
-import { createWalineCore, WalineError } from '@waline/core';
+import { createPow, createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
   OAuthServiceInfo,
@@ -18,7 +18,7 @@ import { createD1Models } from './d1.js';
 import { dashboard } from './dashboard.js';
 import { demo } from './demo.js';
 import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
-import { body } from './request.js';
+import { body, queries } from './request.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
 import { matchesSecureDomain } from './secure-domains.js';
@@ -42,18 +42,6 @@ const resolve = async <T, B extends object>(
   typeof value === 'function'
     ? (value as (context: WorkerResolverContext<B>) => T | Promise<T>)(context)
     : value;
-
-const queries = (context: Context): Record<string, string | string[]> => {
-  const output: Record<string, string | string[]> = {};
-
-  for (const [key, values] of Object.entries(context.req.queries())) {
-    if (!values) continue;
-
-    output[key] = values.length === 1 ? (values[0] ?? '') : values;
-  }
-
-  return output;
-};
 
 const requestId = (context: Context): string | undefined =>
   context.req.query('id') || context.req.param('id');
@@ -175,7 +163,9 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     }
     models = coreOptions.models;
     services = coreOptions.services ?? {};
-    const core = createWalineCore(coreOptions);
+    const pow = createPow(bindings);
+    if (pow) services = { ...services, pow };
+    const core = createWalineCore({ ...coreOptions, services });
     const authorization = context.req.header('authorization');
     const stateToken = queries(context).state;
     const token =
@@ -228,6 +218,14 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     );
   });
   app.get('/ui', (context) => context.redirect('/ui/'));
+
+  app.get(
+    '/api/pow',
+    run(({ core }, request) => {
+      request.header('Cache-Control', 'no-store');
+      return core.comment.issuePow();
+    }),
+  );
 
   const addRoutes = (prefix: string, deprecated: boolean): void => {
     const wrap =

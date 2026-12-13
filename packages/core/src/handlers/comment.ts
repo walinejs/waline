@@ -24,6 +24,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
   const formatComment = createCommentFormatter(runtime);
 
   return {
+    async issuePow() {
+      if (!services.pow) return forbidden();
+      return services.pow.issue();
+    },
+
     async list(
       input: {
         path: string;
@@ -248,6 +253,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         comment: string;
         url: string;
         at?: string;
+        pow?: unknown;
         captcha?: unknown;
       },
       ctx: WalineContext,
@@ -264,6 +270,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const current = currentUser(ctx);
 
       if (!current && config.forceLogin) unauthorized();
+      if (!current && services.pow && !(await services.pow.consume(input.pow))) forbidden();
       if (!current && services.captcha && !(await services.captcha.verify(input.captcha, ctx))) {
         forbidden();
       }

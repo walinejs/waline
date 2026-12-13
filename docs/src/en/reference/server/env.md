@@ -81,6 +81,13 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 | `RECAPTCHA_V3_SECRET` |                | reCAPTCHA V3 secret for server.                                                                                          |
 | `TURNSTILE_KEY`       |                | Turnstile key,should set along with client                                                                               |
 | `TURNSTILE_SECRET`    |                | Turnstile secret for server                                                                                              |
+| `POW_SECRET`          |                | Server-only signing secret for anonymous comment proof of work. Leave unset to disable.                                  |
+| `POW_MAX`             | `256`          | Number of candidate answers (1–4096).                                                                                    |
+| `POW_TTL`             | `120`          | Challenge lifetime in seconds (1–86400).                                                                                 |
+
+Generate a random secret (for example, with `openssl rand -hex 32`) and use the same value on all instances. Set `pow: true` on every client when enabling `POW_SECRET`. If a CAPTCHA is also configured, both checks must pass.
+
+Replay protection is local to each process or Worker isolate. A proof may be reused on another instance or after a restart until it expires. Keep rate limiting enabled.
 
 ::: tip Recaptcha and Turnstile
 

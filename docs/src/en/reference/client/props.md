@@ -316,6 +316,13 @@ reCAPTCHA V3 is a captcha service provided by Google. You can add reCAPTCHA V3 s
 
 Turnstile is a captcha service provided by Cloudflare. You can add turnstile site key with `turnstileKey` to enable it. Notice you should also set environment variable `TURNSTILE_SECRET` for server.
 
+## pow
+
+- Type: `boolean`
+- Default: `false`
+
+Set `pow: true` when the server has `POW_SECRET` configured. On HTTPS or localhost, the browser uses Web Crypto to solve a fresh challenge before posting an anonymous comment or reply. Signed-in users and edits skip this step. Never include the secret in client code.
+
 ## reaction
 
 - Type: `boolean | string[]`

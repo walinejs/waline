@@ -50,6 +50,9 @@ export interface WalineCommentData {
 
   /** Turnstile Token */
   turnstile?: string;
+
+  /** Proof of work for anonymous comments */
+  pow?: { salt: string; answer: number; expires: number; signature: string };
 }
 
 export interface BaseWalineResponseComment {

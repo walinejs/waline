@@ -2,7 +2,7 @@
 //
 import { useDebounceFn, useEventListener, watchImmediate } from '@vueuse/core';
 import type { WalineComment, WalineCommentData, UserInfo } from '@waline/api';
-import { addComment, login, updateComment } from '@waline/api';
+import { addComment, login, solvePow, updateComment } from '@waline/api';
 import autosize from 'autosize';
 import type { DeepReadonly, CSSProperties } from 'vue';
 import {
@@ -68,9 +68,11 @@ const config = inject(configKey)!;
 
 const editor = useEditor(props.edit);
 let unmounted = false;
+let powController: AbortController | undefined;
 
 onUnmounted(() => {
   unmounted = true;
+  powController?.abort();
 });
 const userMeta = useUserMeta();
 const userInfo = useUserInfo();
@@ -225,8 +227,17 @@ const submitComment = async (): Promise<void> => {
     : { type: replyId != null && rootId != null ? 'reply' : 'post' };
   const submittedDraft = editor.value;
 
-  const { serverURL, lang, login, wordLimit, requiredMeta, recaptchaV3Key, turnstileKey, path } =
-    config.value;
+  const {
+    serverURL,
+    lang,
+    login,
+    wordLimit,
+    requiredMeta,
+    recaptchaV3Key,
+    turnstileKey,
+    pow,
+    path,
+  } = config.value;
 
   const comment: WalineCommentData = {
     comment: content.value,
@@ -316,6 +327,13 @@ const submitComment = async (): Promise<void> => {
       comment.turnstile = await useTurnstile(turnstileKey).execute('social');
     }
 
+    if (pow && operation.type !== 'edit' && !userInfo.value.token) {
+      if (unmounted) return;
+      powController = new AbortController();
+      comment.pow = await solvePow(serverURL, powController.signal);
+      if (unmounted) return;
+    }
+
     const options = {
       serverURL,
       lang,
@@ -358,7 +376,7 @@ const submitComment = async (): Promise<void> => {
   } catch (err: unknown) {
     isSubmitting.value = false;
 
-    alert((err as TypeError).message);
+    if (!unmounted) alert((err as TypeError).message);
   }
 };
 

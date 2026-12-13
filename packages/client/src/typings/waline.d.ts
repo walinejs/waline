@@ -209,6 +209,9 @@ export interface WalineProps {
    */
   turnstileKey?: string;
 
+  /** Enable proof of work for anonymous comments. Requires POW_SECRET on the server. */
+  pow?: boolean;
+
   /**
    * 文章反应
    *

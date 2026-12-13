@@ -38,6 +38,9 @@ export interface WalineWorkerBindings {
   SERVER_URL?: string;
   OAUTH_URL?: string;
   WALINE_ADMIN_MODULE_ASSET_URL?: string;
+  POW_SECRET?: string;
+  POW_MAX?: string;
+  POW_TTL?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_KEY?: string;
   RECAPTCHA_V3_SECRET?: string;

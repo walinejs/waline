@@ -1022,6 +1022,20 @@ describe('comment handler', () => {
     );
   });
 
+  it('keeps CAPTCHA checks alongside PoW and skips both for signed-in users', async () => {
+    const { options, services, Comment } = setup();
+    const pow = { issue: vi.fn(), consume: vi.fn().mockResolvedValue(true) };
+    const core = createWalineCore({ ...options, services: { ...services, pow } });
+    const input = { url: '/', comment: 'Hello', pow: { answer: 1 } };
+    services.captcha.verify.mockResolvedValueOnce(false);
+    await expect(core.comment.create(input, context())).rejects.toThrow('FORBIDDEN');
+    expect(Comment.rows).toHaveLength(0);
+    await core.comment.create(input, context(guest));
+    expect(pow.consume).toHaveBeenCalledExactlyOnceWith(input.pow);
+    expect(services.captcha.verify).toHaveBeenCalledTimes(1);
+    expect(Comment.rows[0]).not.toHaveProperty('pow');
+  });
+
   it('covers comment creation filters and effects', async () => {
     const env = setup();
     env.Users.rows.push({ ...guest }, { ...administrator });

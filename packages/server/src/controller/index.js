@@ -29,6 +29,7 @@ module.exports = class extends think.Controller {
           lang: params.get('lng') || undefined,
           serverURL: location.protocol + '//' + location.host + location.pathname.replace(/\\/+$/, ''),
           recaptchaV3Key: '${process.env.RECAPTCHA_V3_KEY || ''}',
+          pow: ${Boolean(process.env.POW_SECRET?.trim())},
           turnstileKey: '${process.env.TURNSTILE_KEY || ''}',
         });
       </script>

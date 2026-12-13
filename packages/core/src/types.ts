@@ -1,3 +1,5 @@
+import type { PowService } from './pow.js';
+
 export type Scalar = string | number | boolean | Date | null | undefined;
 export type Operator = 'IN' | 'NOT IN' | '>' | '>=' | '<' | '<=' | '!=' | 'LIKE';
 export type Condition<T = Scalar> = T | readonly [Operator, T | readonly T[]];
@@ -164,6 +166,7 @@ export interface WalineServices {
     create(email?: string): Promise<{ secret: string; otpauth_url: string }>;
     verify(secret: string, code: string): Promise<boolean>;
   };
+  pow?: PowService;
   captcha?: { verify(input: unknown, ctx: WalineContext): Promise<boolean> };
   spam?: { check(comment: Partial<WalineComment>, ctx: WalineContext): Promise<boolean> };
   markdown?: { render(value: string): Promise<string> | string };

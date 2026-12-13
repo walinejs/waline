@@ -30,6 +30,38 @@ tags:
     description: OAuth provider callback.
 
 paths:
+  /api/pow:
+    get:
+      operationId: getPowChallenge
+      tags: [Comment]
+      summary: Get a proof-of-work challenge for an anonymous comment
+      description: |
+        Find an integer answer from 0 through max - 1 such that the unpadded
+        base64url SHA-256 digest of the UTF-8 string `salt:answer` equals challenge.
+        Submit salt, answer, expires and signature in the comment's pow field.
+      security: []
+      responses:
+        '200':
+          description: A fresh challenge. Do not cache this response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errno, data]
+                properties:
+                  errno: { type: integer, const: 0 }
+                  data:
+                    type: object
+                    required: [salt, challenge, max, expires, signature]
+                    properties:
+                      salt: { type: string }
+                      challenge: { type: string }
+                      max: { type: integer, minimum: 1, maximum: 4096 }
+                      expires: { type: integer, description: Unix time in seconds }
+                      signature: { type: string }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/comment:
     get:
       operationId: getComments
@@ -952,6 +984,15 @@ components:
           type: string
         turnstile:
           type: string
+        pow:
+          type: object
+          description: Required for anonymous comments when POW_SECRET is configured.
+          required: [salt, answer, expires, signature]
+          properties:
+            salt: { type: string }
+            answer: { type: integer, minimum: 0, maximum: 4095 }
+            expires: { type: integer }
+            signature: { type: string }
     CommentUpdate:
       type: object
       properties:

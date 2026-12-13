@@ -68,6 +68,13 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中进�
 | `RECAPTCHA_V3_SECRET` |                | reCAPTCHA V3 secret，服务端使用，不可泄漏                                                    |
 | `TURNSTILE_KEY`       |                | Turnstile key，须与客户端同时配置                                                            |
 | `TURNSTILE_SECRET`    |                | Turnstile secret，服务端使用，不可泄漏                                                       |
+| `POW_SECRET`          |                | 匿名评论工作量证明的签名密钥，仅供服务端使用。留空时关闭。                                   |
+| `POW_MAX`             | `256`          | 候选答案数量（1–4096）。                                                                     |
+| `POW_TTL`             | `120`          | 挑战有效期，单位为秒（1–86400）。                                                            |
+
+可用 `openssl rand -hex 32` 生成随机密钥，所有实例使用相同的值。启用 `POW_SECRET` 时请同步为所有客户端配置 `pow: true`。如果还配置了验证码，匿名评论需要同时通过两项验证。
+
+已使用的证明仅记录在当前进程或 Worker 隔离实例中。有效期内，同一证明可能在其他实例或重启后被重复使用。建议保留频率限制。
 
 ::: tip Recaptcha 和 Turnstile
 

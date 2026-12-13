@@ -80,6 +80,30 @@ describe('createWalineWorker', () => {
     await expect(token?.verify(expired)).rejects.toThrow('Invalid token claims');
   });
 
+  it('requires a fresh proof for anonymous comments when POW_SECRET is set', async () => {
+    const app = createWalineWorker({ models: models() });
+    const env = { POW_SECRET: 'test-secret', POW_MAX: '1', AKISMET_KEY: 'false' };
+    const post = (pow?: unknown) =>
+      app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ nick: 'Guest', url: '/pow', comment: 'Hello', pow }),
+        },
+        env,
+      );
+
+    expect((await app.request('/api/pow')).status).toBe(403);
+    expect((await post()).status).toBe(403);
+    const response = await app.request('/api/pow', {}, env);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const { data } = (await response.json()) as { data: Record<string, unknown> };
+    const proof = { ...data, answer: 0 };
+    expect(await (await post(proof)).json()).toMatchObject({ errno: 0 });
+    expect((await post(proof)).status).toBe(403);
+  });
+
   it('requires configured captcha approval for registration and login', async () => {
     const verify = vi
       .fn<(input: unknown, context: object) => Promise<boolean>>()

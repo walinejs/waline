@@ -314,6 +314,13 @@ reCAPTCHA V3 是 Google 提供的验证码服务，配置 reCAPTCHA V3 网站密
 
 Turnstile 是 Cloudflare 提供的验证码服务，配置 turnstileKey 网站密钥即可开启该功能。服务端需要同步配置 `TURNSTILE_SECRET` 环境变量。
 
+## pow
+
+- 类型: `boolean`
+- 默认值: `false`
+
+服务端设置 `POW_SECRET` 后，请在客户端配置 `pow: true`。浏览器会在每次匿名发布评论或回复前使用 Web Crypto 求解新的工作量证明，需要 HTTPS 或 localhost。已登录用户和编辑评论时无需计算。请勿将密钥写入客户端代码。
+
 ## reaction
 
 - 类型: `boolean | string[]`
