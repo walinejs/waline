@@ -1,11 +1,11 @@
 /* oxlint-disable vitest/no-hooks, vitest/no-conditional-in-test -- Adapter fixtures implement conditional projections; teardown restores SDK state after failures. */
 import { createRequire } from 'node:module';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const mongoRequire = createRequire(require.resolve('think-mongo'));
-const { MongoClient, ObjectID: ObjectId } = mongoRequire('mongodb');
+const Mongo = require('think-mongo/lib/model');
+const { ObjectID: ObjectId } = Mongo;
 const helper = require('think-helper');
 const originalThink = globalThis.think;
 const cleanups = [];
@@ -91,32 +91,29 @@ describe('document-store popularity', () => {
   });
 
   const connect = async () => {
-    const client = await MongoClient.connect(process.env.WALINE_TEST_MONGODB_URL, {
-      useUnifiedTopology: true,
-    });
-    cleanups.push(() => client.close());
-    const db = client.db(`waline_popularity_${Date.now()}`);
+    const database = `waline_popularity_${Date.now()}`;
+    const config = { uri: process.env.WALINE_TEST_MONGODB_URL, database };
+    const mongo = (table) => new Mongo(table, config);
+    const { socket } = mongo('Comment').db();
+    cleanups.push(() => socket.close());
+    const db = await socket.autoRelease((connection) => connection);
+
+    expect(db.databaseName).toBe(database);
+
     cleanups.push(() => db.dropDatabase());
     globalThis.think = { ...helper, Service: Object };
-    return db;
+    return { db, mongo };
   };
 
   it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
     'executes the MongoDB join before pagination',
     async () => {
-      const db = await connect();
+      const { db, mongo } = await connect();
       const id = (n) => new ObjectId(n.toString(16).padStart(24, '0'));
       await db.collection('Comment').insertMany(rows(id));
       const Storage = require('../src/service/storage/mongodb.js');
       const storage = new Storage('Comment');
-      storage.mongo = () => {
-        const instance = {
-          tableName: 'Comment',
-          where: () => instance,
-          aggregate: (pipeline) => db.collection('Comment').aggregate(pipeline).toArray(),
-        };
-        return instance;
-      };
+      storage.mongo = mongo;
       const page = await storage.select(filter, { order, limit: 2 });
 
       expect(page.map((row) => row.objectId)).toStrictEqual([String(id(3)), String(id(2))]);
@@ -131,10 +128,14 @@ describe('document-store popularity', () => {
   it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
     'executes the CloudBase SDK pipeline against MongoDB',
     async () => {
-      const db = await connect();
+      const { db } = await connect();
       await db.collection('Comment').insertMany(rows());
+      // Both the SDK and the storage module initialize their own command builders.
+      const env = 'waline-popularity-test';
+      vi.stubEnv('TCB_ENV', env);
+      cleanups.push(() => vi.unstubAllEnvs());
       const sdk = require('@cloudbase/node-sdk');
-      const sdkDb = sdk.init({ env: 'waline-popularity-test' }).database();
+      const sdkDb = sdk.init({ env }).database();
       const collection = sdkDb.collection('Comment');
       const prototype = Object.getPrototypeOf(collection.aggregate());
       const originalEnd = prototype.end;

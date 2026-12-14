@@ -20,12 +20,12 @@ Waline supports multiple storage services. Configure **one** of the following st
 | MySQL                  | `MYSQL_DB`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_HOST`, `MYSQL_PORT`           |
 | SQLite                 | `SQLITE_PATH`                                                                    |
 | TiDB                   | `TIDB_DB`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_HOST`, `TIDB_PORT`                |
-| MongoDB                | `MONGO_DB`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_HOST`, `MONGO_PORT`           |
+| MongoDB 4.4 or later   | `MONGO_URI` with a database name, or `MONGO_DB` with connection settings         |
 | CloudBase              | `TCB_ENV` (and optionally `TCB_ID`, `TCB_KEY`, `TENCENTCLOUD_SECRETKEY`)         |
 | GitHub                 | `GITHUB_TOKEN`, `GITHUB_REPO`, and optionally `GITHUB_PATH`                      |
 | LeanCloud (deprecated) | `LEAN_ID`, `LEAN_KEY`, `LEAN_MASTER_KEY`                                         |
 
-You also need to set `JWT_TOKEN` to a random string for signing login tokens. It is required for SQLite deployments, and strongly recommended for every deployment.
+Set `JWT_TOKEN` to a random string for signing login tokens. It is required for SQLite and for MongoDB without `MONGO_PASSWORD`, even when the URI contains a password. We recommend setting it for all deployments.
 
 The full environment variable reference is available at <https://waline.js.org/reference/server/env.html>. For a step-by-step setup guide, see <https://waline.js.org/guide/get-started/>.
 

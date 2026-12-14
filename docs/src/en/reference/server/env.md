@@ -134,11 +134,15 @@ Please pay special attention that some mailboxes use separate SMTP passwords.
 
 ### MongoDB
 
+MongoDB 4.4 or later is required. `MONGO_URI` takes precedence over individual connection settings. See the [MongoDB examples](../../guide/database.md#mongodb).
+
 | Environment Variable | Required | Default   | Description                                  |
 | -------------------- | -------- | --------- | -------------------------------------------- |
-| `MONGO_DB`           | ✅       |           | MongoDB database name                        |
-| `MONGO_USER`         | ✅       |           | MongoDB server username                      |
-| `MONGO_PASSWORD`     | ✅       |           | MongoDB server password                      |
+| `MONGO_URI`          |          |           | Complete MongoDB connection string           |
+| `MONGO_DB`           |          |           | Overrides or supplies the database name      |
+| `JWT_TOKEN`          |          |           | Required if `MONGO_PASSWORD` is unset        |
+| `MONGO_USER`         |          |           | Username for connections without a URI       |
+| `MONGO_PASSWORD`     |          |           | Password for connections without a URI       |
 | `MONGO_HOST`         |          | 127.0.0.1 | MongoDB server address, support array format |
 | `MONGO_PORT`         |          | 27017     | MongoDB server port, support array format    |
 | `MONGO_REPLICASET`   |          |           | MongoDB replica set                          |
