@@ -58,4 +58,5 @@ export default generateLocale([
   'Iscriviti ai commenti di questo sito',
   'Iscriviti alle risposte dei tuoi commenti',
   'Sei sicuro di voler eliminare questo commento?',
+  'La sessione è scaduta. Accedi di nuovo prima di inviare il commento.',
 ]);

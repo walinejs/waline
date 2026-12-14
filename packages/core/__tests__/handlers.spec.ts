@@ -1032,6 +1032,7 @@ describe('comment handler', () => {
       logger: { ...options.logger, error: logError },
     });
     const input = { url: '/', comment: 'Hello' };
+
     await expect(core.comment.create(input, context())).rejects.toThrow('FORBIDDEN');
     await expect(core.comment.create({ ...input, pow: null }, context())).rejects.toThrow(
       'FORBIDDEN',
@@ -1054,9 +1055,12 @@ describe('comment handler', () => {
     const core = createWalineCore({ ...options, services: { ...services, pow } });
     const input = { url: '/', comment: 'Hello', pow: { answer: 1 } };
     services.captcha.verify.mockResolvedValueOnce(false);
+
     await expect(core.comment.create(input, context())).rejects.toThrow('FORBIDDEN');
     expect(Comment.rows).toHaveLength(0);
+
     await core.comment.create(input, context(guest));
+
     expect(pow.consume).toHaveBeenCalledExactlyOnceWith(input.pow);
     expect(services.captcha.verify).toHaveBeenCalledTimes(1);
     expect(Comment.rows[0]).not.toHaveProperty('pow');

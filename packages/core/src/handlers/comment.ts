@@ -270,6 +270,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const current = currentUser(ctx);
 
       if (!current && config.forceLogin) unauthorized();
+      // A signed-in client skips PoW. Ask it to sign in again if its session has expired.
+      if (!current && services.pow && ctx.headers.authorization?.startsWith('Bearer ')) {
+        unauthorized();
+      }
       const proof = input.pow;
       if (!current && services.pow && !(await services.pow.consume(proof))) {
         logger.error(proof === undefined ? 'Missing PoW' : 'Invalid or expired PoW');

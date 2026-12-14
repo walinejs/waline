@@ -55,4 +55,5 @@ export default generateLocale([
   'Berlangganan komentar di situs ini',
   'Berlangganan balasan komentar Anda',
   'Apakah Anda yakin ingin menghapus komentar ini?',
+  'Sesi Anda telah berakhir. Silakan masuk kembali sebelum mengirim komentar.',
 ]);

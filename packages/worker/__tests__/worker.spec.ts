@@ -83,23 +83,31 @@ describe('createWalineWorker', () => {
   it('requires a fresh proof for anonymous comments when POW_SECRET is set', async () => {
     const app = createWalineWorker({ models: models() });
     const env = { POW_SECRET: 'test-secret', POW_MAX: '1', AKISMET_KEY: 'false' };
-    const post = (pow?: unknown) =>
+    const post = (pow?: unknown, headers?: Record<string, string>) =>
       app.request(
         '/api/comment',
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...headers },
           body: JSON.stringify({ nick: 'Guest', url: '/pow', comment: 'Hello', pow }),
         },
         env,
       );
 
+    const expired = await post(undefined, { authorization: 'Bearer expired' });
+
+    expect(expired.status).toBe(401);
+    await expect(expired.json()).resolves.toMatchObject({ errno: 401 });
     expect((await app.request('/api/pow')).status).toBe(403);
     expect((await post()).status).toBe(403);
+
     const response = await app.request('/api/pow', {}, env);
+
     expect(response.headers.get('cache-control')).toBe('no-store');
+
     const { data } = (await response.json()) as { data: Record<string, unknown> };
     const proof = { ...data, answer: 0 };
+
     expect(await (await post(proof)).json()).toMatchObject({ errno: 0 });
     expect((await post(proof)).status).toBe(403);
   });

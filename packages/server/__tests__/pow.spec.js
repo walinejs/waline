@@ -34,15 +34,22 @@ describe('comment HTTP routes', () => {
         server.listen(0, '127.0.0.1', resolve);
       });
       const serverURL = `http://127.0.0.1:${server.address().port}`;
-      const post = (pow) =>
+      const post = (pow, headers) =>
         fetch(`${serverURL}/api/comment`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', ...headers },
           body: JSON.stringify({ comment: 'Hello', url: '/', pow }),
         });
+
+      const expired = await post(undefined, { authorization: 'Bearer expired' });
+
+      expect(expired.status).toBe(401);
+      await expect(expired.json()).resolves.toMatchObject({ errno: 401 });
       expect((await post()).status).toBe(403);
       expect(select).not.toHaveBeenCalled();
+
       const proof = await solvePow(serverURL);
+
       // A valid proof reaches duplicate detection. A replay must stop before it.
       expect((await post(proof)).status).toBe(200);
       expect((await post(proof)).status).toBe(403);

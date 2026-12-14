@@ -85,6 +85,8 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 | `POW_MAX`             | `256`          | Number of candidate answers (1–4096).                                                                                    |
 | `POW_TTL`             | `120`          | Challenge lifetime in seconds (1–86400).                                                                                 |
 
+Blank values for `POW_MAX` and `POW_TTL` use the defaults. Expiration times round up to the next whole second, so a challenge may last up to 999 milliseconds longer than configured.
+
 Generate a random secret (for example, with `openssl rand -hex 32`) and use the same value on all instances. Set `pow: true` on every client when enabling `POW_SECRET`. If a CAPTCHA is also configured, both checks must pass.
 
 Replay protection is local to each process or Worker isolate. A proof may be reused on another instance or after a restart until it expires. Keep rate limiting enabled.

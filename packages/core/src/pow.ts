@@ -15,7 +15,7 @@ export interface PowService {
 const used = new Map<string, number>();
 const capacity = 10_000;
 const encoder = new TextEncoder();
-const now = (): number => Math.floor(Date.now() / 1000);
+const now = (): number => Date.now() / 1000;
 const encode = (bytes: Uint8Array): string =>
   btoa(String.fromCodePoint(...bytes))
     .replaceAll('+', '-')
@@ -47,8 +47,8 @@ export const createPow = ({
   POW_TTL?: string;
 }): PowService | undefined => {
   if (!POW_SECRET?.trim()) return undefined;
-  const max = Number(POW_MAX ?? 256);
-  const ttl = Number(POW_TTL ?? 120);
+  const max = POW_MAX?.trim() ? Number(POW_MAX) : 256;
+  const ttl = POW_TTL?.trim() ? Number(POW_TTL) : 120;
   if (!Number.isInteger(max) || max < 1 || max > 4096) {
     throw new Error('POW_MAX must be an integer from 1 to 4096');
   }
@@ -56,6 +56,8 @@ export const createPow = ({
     throw new Error('POW_TTL must be an integer from 1 to 86400');
   }
 
+  // Round the deadline up to a whole Unix second to preserve the full TTL.
+  const deadline = (): number => Math.ceil(now()) + ttl;
   const key = (): Promise<CryptoKey> =>
     crypto.subtle.importKey(
       'raw',
@@ -69,7 +71,7 @@ export const createPow = ({
     async issue() {
       const salt = encode(crypto.getRandomValues(new Uint8Array(16)));
       const answer = randomAnswer(max);
-      const expires = now() + ttl;
+      const expires = deadline();
       const digest = await crypto.subtle.digest('SHA-256', encoder.encode(`${salt}:${answer}`));
       const signature = await crypto.subtle.sign(
         'HMAC',
@@ -96,7 +98,7 @@ export const createPow = ({
         answer >= max ||
         typeof expires !== 'number' ||
         !Number.isSafeInteger(expires) ||
-        expires > now() + ttl ||
+        expires > deadline() ||
         typeof signature !== 'string' ||
         !/^[\w-]{43}$/u.test(signature)
       ) {

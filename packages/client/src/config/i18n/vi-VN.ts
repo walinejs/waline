@@ -55,4 +55,5 @@ export default generateLocale([
   'Đăng ký nhận xét của trang web này',
   'Đăng ký nhận xét của bạn',
   'Bạn có chắc chắn muốn xóa bình luận này không?',
+  'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại trước khi gửi bình luận.',
 ]);

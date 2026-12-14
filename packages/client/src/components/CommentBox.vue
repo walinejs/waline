@@ -217,6 +217,11 @@ const syncUserMeta = ({ link, mail, nick }: Partial<WalineCommentData>): void =>
   };
 };
 
+const onLogout = (): void => {
+  userInfo.value = {};
+  emit('log');
+};
+
 // oxlint-disable-next-line complexity, max-statements
 const submitComment = async (): Promise<void> => {
   if (isSubmitting.value) return;
@@ -226,6 +231,7 @@ const submitComment = async (): Promise<void> => {
     ? { type: 'edit', objectId: edit.objectId }
     : { type: replyId != null && rootId != null ? 'reply' : 'post' };
   const submittedDraft = editor.value;
+  const { token } = userInfo.value;
 
   const {
     serverURL,
@@ -250,7 +256,7 @@ const submitComment = async (): Promise<void> => {
 
   if (operation.type !== 'edit') {
     // https://github.com/walinejs/waline/issues/2163
-    if (userInfo.value.token) {
+    if (token) {
       // login user
       comment.nick = userInfo.value.display_name;
       comment.mail = userInfo.value.email;
@@ -327,17 +333,18 @@ const submitComment = async (): Promise<void> => {
       comment.turnstile = await useTurnstile(turnstileKey).execute('social');
     }
 
-    if (pow && operation.type !== 'edit' && !userInfo.value.token) {
+    if (pow && operation.type !== 'edit' && !token) {
       if (unmounted) return;
       powController = new AbortController();
       comment.pow = await solvePow(serverURL, powController.signal);
+      powController = undefined;
       if (unmounted) return;
     }
 
     const options = {
       serverURL,
       lang,
-      token: userInfo.value.token,
+      token,
       comment,
     };
 
@@ -349,6 +356,13 @@ const submitComment = async (): Promise<void> => {
       : addComment(options));
 
     isSubmitting.value = false;
+
+    if (response.errno === 401 && token && token === userInfo.value.token) {
+      onLogout();
+      alert(locale.value.sessionExpired ?? locale.value.login);
+
+      return;
+    }
 
     if (response.errmsg) {
       alert(response.errmsg);
@@ -376,7 +390,11 @@ const submitComment = async (): Promise<void> => {
   } catch (err: unknown) {
     isSubmitting.value = false;
 
-    if (!unmounted) alert((err as TypeError).message);
+    if (powController?.signal.aborted && err instanceof Error && err.name === 'AbortError') {
+      return;
+    }
+
+    alert(err instanceof Error ? err.message : String(err));
   }
 };
 
@@ -404,11 +422,6 @@ const onLogin = (event: Event): void => {
     syncUserMeta({ nick: data.display_name, mail: data.email, link: data.url });
     emit('log');
   });
-};
-
-const onLogout = (): void => {
-  userInfo.value = {};
-  emit('log');
 };
 
 const onProfile = (event: Event): void => {
