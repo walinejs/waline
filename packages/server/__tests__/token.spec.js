@@ -147,6 +147,7 @@ describe('token API', () => {
   describe('GET /api/token', () => {
     it('should return empty user info when not authenticated', async () => {
       const body = await apiRequest('GET', '/api/token');
+
       expect(body.errno).toBe(0);
       expect(body.data).toStrictEqual({});
     });
@@ -167,10 +168,12 @@ describe('token API', () => {
       };
 
       const admin = await getAs('administrator');
+
       expect(admin.data.type).toBe('administrator');
       expect(admin.data.storage).toBe('sqlite');
 
       const guest = await getAs('guest');
+
       expect(guest.data.type).toBe('guest');
       expect(guest.data).not.toHaveProperty('storage');
     });
@@ -208,6 +211,7 @@ describe('token API', () => {
   describe('POST /api/token', () => {
     it('should return a validation error when email is missing', async () => {
       const body = await apiRequest('POST', '/api/token', { password: 'password123' });
+
       expect(body.errno).toBe(1001);
     });
 
@@ -216,11 +220,13 @@ describe('token API', () => {
         email: 'not-an-email',
         password: 'password123',
       });
+
       expect(body.errno).toBe(1001);
     });
 
     it('should return a validation error when password is missing', async () => {
       const body = await apiRequest('POST', '/api/token', { email: 'test@example.com' });
+
       expect(body.errno).toBe(1001);
     });
 
@@ -229,6 +235,7 @@ describe('token API', () => {
         email: 'nonexistent@example.com',
         password: 'password123',
       });
+
       expect(body.errno).not.toBe(0);
     });
   });

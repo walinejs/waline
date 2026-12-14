@@ -30,7 +30,9 @@ describe('vercel edge example', () => {
 
       await expect(response.json()).resolves.toStrictEqual({ errno: 0, data: [{ time: 0 }] });
       expect(fetchD1).toHaveBeenCalledTimes(1);
+
       const [[endpoint, init]] = fetchD1.mock.calls;
+
       expect(endpoint).toStrictEqual(
         new URL(
           'https://api.cloudflare.com/client/v4/accounts/example-account/d1/database/example-database/query',
@@ -80,7 +82,9 @@ describe('vercel edge example', () => {
           body: JSON.stringify({ ...credentials, display_name: 'Guest' }),
         }),
       );
+
       await expect(registration.json()).resolves.toMatchObject({ errno: 0 });
+
       const login = await handler(
         new Request(route('api/token'), {
           method: 'POST',
@@ -97,11 +101,14 @@ describe('vercel edge example', () => {
           body: JSON.stringify({ url: '/edge', comment: '**Edge demo**', nick: 'Guest' }),
         }),
       );
+
       await expect(created.json()).resolves.toMatchObject({
         errno: 0,
         data: { objectId: '1', comment: '<p><strong>Edge demo</strong></p>\n' },
       });
+
       const listed = await handler(new Request(`${requestUrl}&path=/edge&sortBy=like_desc`));
+
       await expect(listed.json()).resolves.toMatchObject({
         errno: 0,
         data: { count: 1, data: [{ objectId: '1', nick: 'Guest' }] },
@@ -115,17 +122,22 @@ describe('vercel edge example', () => {
           body: JSON.stringify({ comment: '**Edited**', link: null }),
         }),
       );
+
       expect(edited.headers.get('deprecation')).toBe('true');
       await expect(edited.json()).resolves.toMatchObject({
         errno: 0,
         data: { objectId: '1', link: null, comment: '<p><strong>Edited</strong></p>\n' },
       });
+
       const raw = await handler(new Request(`${legacyUrl}&path=/edge`));
+
       await expect(raw.json()).resolves.toMatchObject({
         count: 1,
         data: [{ objectId: '1', comment: '<p><strong>Edited</strong></p>\n' }],
       });
+
       const invalid = await handler(new Request(requestUrl));
+
       expect(invalid.status).toBe(200);
       await expect(invalid.json()).resolves.toMatchObject({ errno: 1001 });
     } finally {

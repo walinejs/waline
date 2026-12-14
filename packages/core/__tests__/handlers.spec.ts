@@ -249,23 +249,30 @@ describe('core utilities', () => {
       services: env.services,
     };
     const avatar = createAvatarFormatter(runtime);
+
     await expect(avatar({ ...guest, avatar: 'https://proxy.test/a' })).resolves.toBe(
       'https://proxy.test/a',
     );
     await expect(avatar({ ...guest, avatar: undefined })).resolves.toContain('https://proxy.test');
+
     const noAvatar = createAvatarFormatter({ ...runtime, config: {}, services: {} });
+
     await expect(noAvatar(guest)).resolves.toBe('');
+
     const format = createCommentFormatter(runtime);
+
     await expect(format({ ...source, ip: '1' }, context(administrator))).resolves.toMatchObject({
       ip: '1',
       ua: userAgent,
       addr: 'region-3',
       orig: 'x',
     });
+
     const sparseAgent = createCommentFormatter({
       ...runtime,
       services: { userAgent: { parse: () => ({ browser: {}, os: {} }) } },
     });
+
     await expect(
       sparseAgent({ objectId: 'c', comment: 'x', url: '/', insertedAt: new Date() }, context()),
     ).resolves.toHaveProperty('browser', '');
@@ -283,6 +290,7 @@ describe('core utilities', () => {
 describe('counter handler', () => {
   it('covers reads, creation, increments and decrements', async () => {
     const { core } = setup();
+
     await expect(core.counter.get({}, context())).resolves.toBe(0);
     await expect(
       core.counter.get({ path: ['/a'], type: ['time', 'like'] }, context()),
@@ -308,16 +316,22 @@ describe('counter handler', () => {
     await expect(
       core.counter.update({ path: '/a', action: 'desc' }, context(undefined, true)),
     ).resolves.toBe(1);
+
     const env = setup();
     env.Counter.rows.push({ objectId: 'zero', url: '/zero', time: 0 });
+
     await expect(
       env.core.counter.update({ path: '/zero', action: 'desc' }, context()),
     ).resolves.toStrictEqual([{ time: 0 }]);
+
     env.Counter.update.mockResolvedValueOnce([]);
+
     await expect(
       env.core.counter.update({ path: '/zero', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 0 }]);
+
     env.Counter.rows.push({ objectId: 'unset', url: '/unset' });
+
     await expect(
       env.core.counter.update({ path: '/unset', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 1 }]);
@@ -333,12 +347,15 @@ describe('auth handler', () => {
     const { core, Users, services } = setup();
     Users.rows.push({ ...guest, avatar: '' }, { ...administrator, '2fa': 'x'.repeat(32) });
     const account = Users.rows[0];
+
     await expect(core.auth.resolveSession({}, context())).resolves.toBeUndefined();
     await expect(core.auth.resolveSession({ token: 'bad' }, context())).resolves.toBeUndefined();
     await expect(
       core.auth.resolveSession({ token: 'token:none' }, context()),
     ).resolves.toBeUndefined();
+
     const session = await core.auth.resolveSession({ token: 'token:u1' }, context());
+
     expect(session).toMatchObject({ id: 'u1', token: 'token:u1' });
     expect(session).not.toHaveProperty('password');
     await expect(
@@ -348,17 +365,23 @@ describe('auth handler', () => {
       core.auth.login({ email: guest.email, password: 'hash' }, context()),
     ).resolves.toMatchObject({ token: 'token:u1' });
     await expect(core.auth.login({ email: 'none', password: 'x' }, context())).rejects.toThrow();
+
     account.type = 'banned';
+
     await expect(
       core.auth.login({ email: guest.email, password: 'hash' }, context()),
     ).rejects.toThrow();
+
     account.type = 'verify:1:2';
+
     await expect(
       core.auth.login({ email: guest.email, password: 'hash' }, context()),
     ).rejects.toThrow();
+
     account.type = 'guest';
     account.password = 'hash:pw';
     account['2fa'] = 'secret';
+
     await expect(
       core.auth.login({ email: guest.email, password: 'pw', code: 'bad' }, context()),
     ).rejects.toThrow();
@@ -382,11 +405,15 @@ describe('auth handler', () => {
     await expect(
       core.auth.enableTwoFactor({ secret: 's', code: 'bad' }, context(guest)),
     ).rejects.toThrow();
+
     await core.auth.enableTwoFactor({ secret: 's', code: '123456' }, context(guest));
+
     expect(account['2fa']).toBe('s');
     await expect(core.auth.requestPasswordReset({ email: 'none' }, context())).rejects.toThrow();
+
     await core.auth.requestPasswordReset({ email: guest.email }, context());
     await core.auth.requestPasswordReset({ email: guest.email }, { headers: {}, state: {} });
+
     expect(services.notification.passwordReset).toHaveBeenCalled();
   });
 });
@@ -394,40 +421,53 @@ describe('auth handler', () => {
 describe('verification, oauth and database handlers', () => {
   it('covers verification outcomes', async () => {
     const { core, Users } = setup();
+
     await expect(
       core.verification.verifyEmail({ email: 'none', token: '1' }, context()),
     ).rejects.toThrow();
+
     Users.rows.push({ ...guest, type: 'guest' });
     const account = Users.rows[0];
+
     await expect(
       core.verification.verifyEmail({ email: guest.email, token: '1' }, context()),
     ).rejects.toThrow();
+
     account.type = 'verify:1234:9999999999999';
+
     await expect(
       core.verification.verifyEmail({ email: guest.email, token: 'bad' }, context()),
     ).rejects.toThrow();
+
     await core.verification.verifyEmail({ email: guest.email, token: '1234' }, context());
+
     expect(account.type).toBe('guest');
   });
 
   it('covers oauth linking, login and account creation', async () => {
     const env = setup();
     env.services.oauth.authorize.mockResolvedValueOnce({} as any);
+
     await expect(
       env.core.oauth.authorize({ code: 'c', type: 'github' }, context()),
     ).rejects.toThrow();
+
     env.Users.rows.push({ ...guest, github: 'social' });
+
     await expect(
       env.core.oauth.authorize({ code: 'c', type: 'github' }, context()),
     ).resolves.toMatchObject({ token: 'token:u1' });
+
     env.services.oauth.authorize.mockResolvedValueOnce({
       id: 'new-social',
       email: 'x@example.com',
       avatar: 'new-avatar',
     });
+
     await expect(
       env.core.oauth.authorize({ code: 'c', type: 'github' }, context(guest)),
     ).resolves.toMatchObject({ user: { github: 'new-social' } });
+
     env.services.oauth.authorize.mockResolvedValueOnce({
       id: 'third-social',
       email: 'x@example.com',
@@ -438,9 +478,11 @@ describe('verification, oauth and database handlers', () => {
       context({ ...guest, avatar: 'existing' }),
     );
     env.services.oauth.authorize.mockResolvedValueOnce({ id: 'another', email: 'new@example.com' });
+
     await expect(
       env.core.oauth.authorize({ code: 'c', type: 'gitlab' }, context()),
     ).resolves.toHaveProperty('token');
+
     const noPasswordEnv = setup();
     const noPassword = createWalineCore({
       ...noPasswordEnv.options,
@@ -450,9 +492,11 @@ describe('verification, oauth and database handlers', () => {
       id: 'np',
       email: 'np@example.com',
     });
+
     await expect(
       noPassword.oauth.authorize({ code: 'c', type: 'gitlab' }, context()),
     ).resolves.toHaveProperty('token');
+
     const withUsers = setup();
     withUsers.Users.rows.push({ ...administrator });
     withUsers.services.oauth.authorize.mockResolvedValueOnce({
@@ -460,21 +504,26 @@ describe('verification, oauth and database handlers', () => {
       email: 'guest-social@example.com',
     });
     const created = await withUsers.core.oauth.authorize({ code: 'c', type: 'gitlab' }, context());
+
     expect(created.user.type).toBe('guest');
   });
 
   it('covers database operations and capability errors', async () => {
     const { core, extra, options } = setup();
+
     await expect(core.database.export({}, context())).rejects.toThrow();
     await expect(core.database.export({}, context(administrator))).resolves.toMatchObject({
       type: 'waline',
       version: 1,
     });
+
     await core.database.import(
       { table: 'Any', data: { objectId: 'drop', value: 1 } },
       context(administrator),
     );
+
     expect(extra.rows[0]).not.toHaveProperty('objectId', 'drop');
+
     await core.database.update(
       {
         table: 'Any',
@@ -483,10 +532,15 @@ describe('verification, oauth and database handlers', () => {
       },
       context(administrator),
     );
+
     expect(extra.rows[0].value).toBe(2);
+
     await core.database.clear({ table: 'Any' }, context(administrator));
+
     expect(extra.rows).toHaveLength(0);
+
     const noModel = createWalineCore({ ...options, models: { ...options.models, get: undefined } });
+
     await expect(
       noModel.database.clear({ table: 'Any' }, context(administrator)),
     ).rejects.toThrow();
@@ -526,17 +580,22 @@ describe('user handler', () => {
         insertedAt: new Date(),
       },
     );
+
     await expect(core.user.list({ pageSize: 10 }, context())).resolves.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ count: 2, level: 1 }),
         expect.objectContaining({ nick: 'Anon' }),
       ]),
     );
+
     const noComment = setup();
     noComment.Comment.count.mockResolvedValueOnce([{ count: 1, mail: 'missing@example.com' }]);
+
     await expect(noComment.core.user.list({}, context())).resolves.toStrictEqual([]);
+
     const noLevels = setup({ config: {} });
     noLevels.Comment.count.mockResolvedValueOnce([{ count: 1 }]);
+
     await expect(noLevels.core.user.list({}, context())).resolves.toStrictEqual([{ count: 1 }]);
     await expect(
       core.user.list({ page: 1, pageSize: 10 }, context(administrator)),
@@ -570,6 +629,7 @@ describe('user handler', () => {
         context(),
       );
       const saved = env.Users.rows.find((row) => row.email === guest.email)!;
+
       expect(saved).toMatchObject({
         display_name: 'Allowed',
         url: 'https://example.com',
@@ -577,10 +637,12 @@ describe('user handler', () => {
       });
       expect(saved.objectId).not.toBe('injected');
       expect(saved.type).not.toBe('administrator');
+
       for (const key of ['github', 'google', 'custom_provider', '2fa']) {
         expect(saved[key]).toBeUndefined();
       }
       const result = await env.core.oauth.authorize({ code: 'c', type: 'github' }, context());
+
       expect(result.user.objectId).not.toBe(saved.objectId);
     },
   );
@@ -604,11 +666,16 @@ describe('user handler', () => {
       { data: { display_name: 'Updated', github: 'social', google: 'target' } },
       context(guest),
     );
+
     expect(env.Users.rows[0]).toMatchObject({ display_name: 'Updated', github: 'original' });
     expect(env.Users.rows[0].google).toBeUndefined();
+
     await env.core.user.update({ data: { github: '' } }, context(guest));
+
     expect(env.Users.rows[0].github).toBe('');
+
     const result = await env.core.oauth.authorize({ code: 'c', type: 'github' }, context(guest));
+
     expect(result.user.github).toBe('social');
   });
 
@@ -616,20 +683,26 @@ describe('user handler', () => {
     const env = setup({ config: { normalUserType: 'verify:1234:9999999999999' } });
     env.Users.rows.push({ ...guest, type: 'guest', password: 'hash' });
     const account = env.Users.rows[0];
+
     await expect(
       env.core.user.register({ email: guest.email, password: 'pw' }, context()),
     ).rejects.toThrow();
+
     const result = await env.core.user.register(
       { email: 'new@example.com', password: 'pw' },
       context(),
     );
+
     expect(result).toStrictEqual({ verify: true });
     expect(env.services.notification.verification).toHaveBeenCalled();
+
     const fresh = setup();
+
     await expect(
       fresh.core.user.register({ email: 'first@example.com', password: 'pw' }, context()),
     ).resolves.toStrictEqual({ verify: false });
     expect(fresh.Users.rows[0].type).toBe('administrator');
+
     const updateVerify = setup({ config: { normalUserType: 'guest' } });
     updateVerify.Users.rows.push({ ...guest, type: 'verify:1:2' });
     await updateVerify.core.user.register({ email: guest.email, password: 'pw' }, context());
@@ -639,6 +712,7 @@ describe('user handler', () => {
       { email: 'default@example.com', password: 'pw' },
       context(),
     );
+
     expect(defaultGuest.Users.rows.at(-1)?.type).toBe('guest');
 
     await expect(
@@ -647,11 +721,14 @@ describe('user handler', () => {
         context(guest),
       ),
     ).rejects.toThrow();
+
     env.Users.rows.push({ ...administrator });
+
     await expect(
       env.core.user.update({ data: { email: administrator.email } }, context(guest)),
     ).rejects.toThrow();
     await expect(env.core.user.update({ data: {} }, context(guest))).resolves.toBeUndefined();
+
     const noSocialContext = { ...context(account), state: { userInfo: account } };
     await env.core.user.update(
       { data: { display_name: 'No social', type: 1 as any } },
@@ -662,11 +739,14 @@ describe('user handler', () => {
       context(guest),
     );
     await env.core.user.update({ data: { email: 'unique@example.com' } }, context(account));
+
     expect(account.display_name).toBe('Updated');
+
     await env.core.user.update(
       { objectId: guest.objectId, data: { type: 'banned' } },
       context(administrator),
     );
+
     expect(account.type).toBe('banned');
 
     await expect(
@@ -675,9 +755,11 @@ describe('user handler', () => {
     await expect(
       env.core.user.remove({ objectId: 'none' }, context(administrator)),
     ).rejects.toThrow();
+
     const verifyUser = env.Users.rows.find((item) => item.email === 'new@example.com')!;
     await env.core.user.remove({ objectId: verifyUser.objectId }, context(administrator));
     await env.core.user.remove({ objectId: guest.objectId }, context(administrator));
+
     expect(account.type).toBe('banned');
   });
 });
@@ -728,6 +810,7 @@ describe('comment handler', () => {
   it('covers lists, recent comments, counts and formatting', async () => {
     const env = setup({ config: { avatarProxy: 'https://proxy.test', levels: [0, 2] } });
     seed(env);
+
     await expect(env.core.comment.list({ path: '/post' }, context())).resolves.toMatchObject({
       count: 2,
       data: [
@@ -753,14 +836,17 @@ describe('comment handler', () => {
     await expect(env.core.comment.list({ path: '/empty' }, context())).resolves.toMatchObject({
       data: [],
     });
+
     const orphan = setup();
     orphan.Comment.rows.push(
       { objectId: 'r', comment: 'r', url: '/o', insertedAt: new Date() },
       { objectId: 'o', comment: 'o', url: '/o', rid: 'r', pid: 'missing', insertedAt: new Date() },
     );
+
     await expect(orphan.core.comment.list({ path: '/o' }, context())).resolves.toHaveProperty(
       'data',
     );
+
     const onlyId = setup();
     onlyId.Users.rows.push({ ...guest });
     onlyId.Comment.rows.push({
@@ -771,10 +857,12 @@ describe('comment handler', () => {
       status: 'approved',
       insertedAt: new Date(),
     });
+
     await expect(onlyId.core.comment.list({ path: '/id' }, context())).resolves.toHaveProperty(
       'data.0.level',
       0,
     );
+
     const onlyMail = setup();
     onlyMail.Comment.rows.push({
       objectId: 'mail-only',
@@ -784,6 +872,7 @@ describe('comment handler', () => {
       status: 'approved',
       insertedAt: new Date(),
     });
+
     await expect(onlyMail.core.comment.list({ path: '/mail' }, context())).resolves.toHaveProperty(
       'data.0.level',
       0,
@@ -853,6 +942,7 @@ describe('comment handler', () => {
           Object.entries(comment).filter(([key]) => ['ua', 'browser', 'os'].includes(key)),
         ),
       );
+
       expect(userAgentFields).toStrictEqual([
         publicUserAgent,
         publicUserAgent,
@@ -918,6 +1008,7 @@ describe('comment handler', () => {
     expect(Comment.select).toHaveBeenCalledWith({ objectId: parentId });
 
     const { data } = await core.comment.list({ path: '/post' }, context());
+
     expect(data).toMatchObject([{ objectId: rootId }]);
     expect(data[0].children).toEqual(
       expect.arrayContaining([
@@ -934,14 +1025,21 @@ describe('comment handler', () => {
   it('covers comment creation filters and effects', async () => {
     const env = setup();
     env.Users.rows.push({ ...guest }, { ...administrator });
+
     await expect(env.core.comment.create({ comment: '', url: '/' }, context())).rejects.toThrow();
+
     const forced = setup({ config: { forceLogin: true } });
+
     await expect(
       forced.core.comment.create({ comment: 'x', url: '/' }, context()),
     ).rejects.toThrow();
+
     env.services.captcha.verify.mockResolvedValueOnce(false);
+
     await expect(env.core.comment.create({ comment: 'x', url: '/' }, context())).rejects.toThrow();
+
     const denied = setup({ config: { disallowIPList: ['127.0.0.1'] } });
+
     await expect(
       denied.core.comment.create({ comment: 'x', url: '/' }, context()),
     ).rejects.toThrow();
@@ -953,9 +1051,11 @@ describe('comment handler', () => {
       insertedAt: new Date(),
       ip: 'other',
     });
+
     await expect(
       env.core.comment.create({ comment: 'same', url: '/' }, context()),
     ).rejects.toThrow();
+
     env.Comment.rows.length = 0;
     env.Comment.rows.push({
       objectId: 'recent',
@@ -964,17 +1064,22 @@ describe('comment handler', () => {
       insertedAt: new Date('2026-01-01T00:00:00Z'),
       ip: '127.0.0.1',
     });
+
     await expect(
       env.core.comment.create({ comment: 'new', url: '/' }, context()),
     ).rejects.toThrow();
+
     env.Comment.rows.length = 0;
 
     env.services.spam.check.mockResolvedValueOnce(true);
     await env.core.comment.create({ comment: 'spam', url: '/' }, context());
+
     expect(env.Comment.rows[0].status).toBe('spam');
     expect(env.services.notification.send).not.toHaveBeenCalled();
+
     const words = setup({ config: { forbiddenWords: ['bad'] } });
     await words.core.comment.create({ comment: 'bad content', url: '/' }, context());
+
     expect(words.Comment.rows[0].status).toBe('spam');
 
     const approved = setup({ hooks: { preSave: [hookMock()], postSave: hookMock() } });
@@ -989,6 +1094,7 @@ describe('comment handler', () => {
       },
       context(administrator, true),
     );
+
     expect(approved.Comment.rows[0]).not.toHaveProperty('captcha');
     expect(approved.Comment.rows[0]).not.toHaveProperty('ignored');
     expect(saved.comment).toContain('<p>');
@@ -997,6 +1103,7 @@ describe('comment handler', () => {
       expect.objectContaining({ type: 'administrator' }),
       undefined,
     );
+
     const noIp = context();
     noIp.ip = undefined;
     await approved.core.comment.create(
@@ -1005,8 +1112,11 @@ describe('comment handler', () => {
     );
     const audited = setup({ config: { audit: true } });
     await audited.core.comment.create({ comment: 'audit', url: '/' }, context());
+
     expect(audited.Comment.rows[0].status).toBe('waiting');
+
     const rejected = setup({ hooks: { preSave: hookMock('no') } });
+
     await expect(
       rejected.core.comment.create({ comment: 'hello', url: '/' }, context(administrator)),
     ).rejects.toThrow();
@@ -1033,6 +1143,7 @@ describe('comment handler', () => {
       },
     });
     seed(env);
+
     await expect(
       env.core.comment.update({ objectId: 'none', data: { comment: 'x' } }, context(guest)),
     ).resolves.toBeUndefined();
@@ -1045,12 +1156,17 @@ describe('comment handler', () => {
     await expect(
       env.core.comment.update({ objectId: 'root', data: { comment: 'x' } }, context()),
     ).rejects.toThrow();
+
     const rootComment = env.Comment.rows[0].comment;
     await env.core.comment.update({ objectId: 'root', data: { like: true } }, context());
+
     expect(env.Comment.rows[0].like).toBe(3);
     expect(env.Comment.rows[0].comment).toBe(rootComment);
+
     await env.core.comment.update({ objectId: 'root', data: { like: false } }, context(guest));
+
     expect(env.Comment.rows[0].like).toBe(2);
+
     const waiting = env.Comment.rows.find(({ objectId }) => objectId === 'waiting')!;
     waiting.pid = 'root';
     env.Comment.update.mockResolvedValueOnce([{ ...waiting, status: 'approved' }]);
@@ -1058,18 +1174,22 @@ describe('comment handler', () => {
       { objectId: 'waiting', data: { status: 'approved' } },
       context(administrator),
     );
+
     expect(env.services.notification.send).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ objectId: 'root' }),
       true,
     );
+
     env.Comment.update.mockResolvedValueOnce([]);
+
     await expect(
       env.core.comment.update(
         { objectId: 'child', data: { comment: 'x' } },
         context(administrator),
       ),
     ).resolves.toBeUndefined();
+
     const noParent = setup();
     noParent.Comment.rows.push({
       objectId: 'w',
@@ -1094,6 +1214,7 @@ describe('comment handler', () => {
       insertedAt: new Date(),
       user_id: guest.objectId,
     });
+
     await expect(
       rejectUpdate.core.comment.update({ objectId: 'c', data: { comment: 'y' } }, context(guest)),
     ).rejects.toThrow();
@@ -1101,8 +1222,11 @@ describe('comment handler', () => {
     await expect(
       env.core.comment.remove({ objectId: 'root' }, context({ ...guest, objectId: 'other' })),
     ).rejects.toThrow();
+
     await env.core.comment.remove({ objectId: 'root' }, context(guest));
+
     expect(env.Comment.rows.some(({ objectId }) => objectId === 'root')).toBe(false);
+
     const rejectDelete = setup({ hooks: { preDelete: hookMock('no') } });
     rejectDelete.Comment.rows.push({
       objectId: 'c',
@@ -1111,9 +1235,11 @@ describe('comment handler', () => {
       insertedAt: new Date(),
       user_id: guest.objectId,
     });
+
     await expect(
       rejectDelete.core.comment.remove({ objectId: 'c' }, context(guest)),
     ).rejects.toThrow();
+
     env.Comment.rows.push({
       objectId: 'admin-delete',
       comment: 'x',
@@ -1129,6 +1255,7 @@ describe('oauth input boundaries', () => {
     'rejects provider %s before authorization',
     async (type) => {
       const env = setup();
+
       await expect(env.core.oauth.authorize({ type, code: 'c' }, context())).rejects.toThrow(
         'OAUTH_FAILED',
       );
@@ -1145,6 +1272,7 @@ describe('oauth input boundaries', () => {
   ])('rejects malformed provider profiles', async (profile) => {
     const env = setup();
     env.services.oauth.authorize.mockResolvedValueOnce(profile as any);
+
     await expect(
       env.core.oauth.authorize({ type: 'github', code: 'c' }, context()),
     ).rejects.toThrow('OAUTH_FAILED');
@@ -1158,6 +1286,7 @@ describe('untrusted query values', () => {
     'rejects array-valued %s before storage',
     async (field) => {
       const env = setup();
+
       await expect(
         env.core.comment.create(
           { comment: 'hello', url: '/post', [field]: ['exp', '1'] },
@@ -1171,6 +1300,7 @@ describe('untrusted query values', () => {
 
   it('rejects query operators in edits and two-factor lookups', async () => {
     const env = setup();
+
     await expect(
       env.core.comment.update(
         { objectId: 'one', data: { comment: ['exp', '1'] as any } },
@@ -1205,6 +1335,7 @@ describe('hidden comment likes', () => {
         user_id: guest.objectId,
         like: 0,
       });
+
       await expect(
         env.core.comment.update({ objectId: 'hidden', data: { like: true } }, context()),
       ).rejects.toThrow('FORBIDDEN');
@@ -1239,6 +1370,7 @@ describe('public comment like compatibility', () => {
       status,
       like: 0,
     });
+
     await expect(
       env.core.comment.update({ objectId: 'public', data: { like: true } }, context()),
     ).resolves.toBeDefined();
@@ -1252,6 +1384,7 @@ describe('registration account state', () => {
     async (type) => {
       const env = setup();
       env.Users.rows.push({ ...guest, type, password: 'original' });
+
       await expect(
         env.core.user.register({ email: guest.email, password: 'replacement' }, context()),
       ).rejects.toThrow('USER_EXIST');
@@ -1273,6 +1406,7 @@ describe('password reset origin', () => {
       },
     );
     const url = new URL(env.services.notification.passwordReset.mock.calls[0][1]);
+
     expect(url.origin).toBe('https://example.com');
     expect(url.pathname).toBe('/ui/profile');
   });
@@ -1282,6 +1416,7 @@ describe('password reset origin', () => {
     async (serverUrl) => {
       const env = setup({ config: { serverUrl } });
       env.Users.rows.push({ ...guest });
+
       await expect(
         env.core.auth.requestPasswordReset({ email: guest.email }, context()),
       ).rejects.toThrow('SERVER_URL_REQUIRED');

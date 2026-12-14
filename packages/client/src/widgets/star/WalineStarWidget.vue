@@ -14,9 +14,7 @@ const props = defineProps<{
   path: string;
 }>();
 
-const emit = defineEmits<{
-  (event: 'rate', score: number): void;
-}>();
+const emit = defineEmits<(event: 'rate', score: number) => void>();
 
 const ratingArea = ref<HTMLElement | null>(null);
 const starStorage = useStarStorage();

@@ -5,19 +5,27 @@ const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 const { TCB_ENV, TCB_ID, TCB_KEY } = process.env;
-const app = cloudbase.init({
-  env: TCB_ENV,
-  secretId: TCB_ID,
-  secretKey: TCB_KEY,
-});
 
-const db = app.database();
-const _ = db.command;
-const $ = db.command.aggregate;
+let db, dbError;
+
+try {
+  // `@cloudbase/node-sdk` v4 requires an environment id, while this module is loaded
+  // whenever the server starts, even when CloudBase storage is not in use.
+  db = cloudbase.init({ env: TCB_ENV, secretId: TCB_ID, secretKey: TCB_KEY }).database();
+} catch (err) {
+  dbError = err;
+}
+
+const _ = db?.command;
+const $ = db?.command.aggregate;
 const collections = {};
 
 module.exports = class extends Base {
   async collection(tableName) {
+    if (!db) {
+      throw dbError ?? new Error('CloudBase storage requires the TCB_ENV environment variable');
+    }
+
     if (collections[tableName]) {
       return db.collection(tableName);
     }

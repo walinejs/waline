@@ -39,7 +39,9 @@ describe('recent comments', () => {
     expect(root.querySelector('b')).toBeNull();
     expect(root.querySelector('strong')?.textContent).toBe('Hello');
     expect(root.querySelector('li')?.className).toBe('wl-recent-item');
+
     result.destroy();
+
     expect(root.childNodes).toHaveLength(0);
   });
 

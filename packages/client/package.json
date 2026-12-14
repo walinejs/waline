@@ -65,7 +65,7 @@
     "style:meta": "sass ./src/styles/meta.scss ./dist/waline-meta.css --style=compressed"
   },
   "dependencies": {
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "@waline/api": "workspace:*",
     "@webc.site/math": "^0.1.41",
     "autosize": "^6.0.1",
@@ -79,7 +79,7 @@
     "@babel/preset-env": "8.1.5",
     "@giphy/js-types": "5.1.0",
     "@types/autosize": "4.0.3",
-    "@vitejs/plugin-vue": "6.0.11",
+    "@vitejs/plugin-vue": "6.1.0",
     "sass-embedded": "catalog:"
   },
   "browserslist": {

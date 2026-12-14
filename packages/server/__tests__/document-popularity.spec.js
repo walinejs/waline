@@ -120,8 +120,10 @@ describe('document-store popularity', () => {
       const page = await storage.select(filter, { order, limit: 2 });
 
       expect(page.map((row) => row.objectId)).toStrictEqual([String(id(3)), String(id(2))]);
+
       await db.collection('Comment').updateOne({ _id: id(21) }, { $set: { status: 'waiting' } });
       const next = await storage.select(filter, { order, offset: 1, limit: 1, field: ['like'] });
+
       expect(next).toStrictEqual([{ objectId: String(id(1)), like: 10 }]);
     },
   );
@@ -155,8 +157,10 @@ describe('document-store popularity', () => {
 
       expect(page.map((row) => row.objectId)).toStrictEqual(['3', '2']);
       expect(page[1]).not.toHaveProperty('__waline_replies');
+
       await db.collection('Comment').deleteOne({ _id: '21' });
       const next = await storage.select(filter, { order, offset: 1, limit: 1, field: ['like'] });
+
       expect(next).toStrictEqual([{ objectId: '1', like: 10 }]);
     },
   );

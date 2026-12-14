@@ -127,6 +127,7 @@ const cases: { name: string; call: (core: WalineCore) => Promise<unknown> }[] = 
 describe('core validation without ThinkJS logic', () => {
   it.each(cases)('rejects invalid $name before storage', async ({ call }) => {
     const { core, model, services } = setup();
+
     await expect(call(core)).rejects.toMatchObject({ code: 'VALIDATION_ERROR', status: 400 });
     expect(model.select).not.toHaveBeenCalled();
     expect(model.add).not.toHaveBeenCalled();
@@ -155,6 +156,7 @@ describe('core validation without ThinkJS logic', () => {
       })),
     )('rejects invalid input %# before storage', async ({ value }) => {
       const { core, model } = setup();
+
       await expect(
         core.comment.create({ comment: 'reply', url: '/', [field]: value }, anonymous),
       ).rejects.toMatchObject({ code: 'VALIDATION_ERROR', status: 400, details: { field } });
@@ -165,12 +167,14 @@ describe('core validation without ThinkJS logic', () => {
 
   it('rejects non-scalar verified token subjects without querying users', async () => {
     const { core, model } = setup();
+
     await expect(core.auth.resolveSession({ token: 'signed' }, anonymous)).resolves.toBeUndefined();
     expect(model.select).not.toHaveBeenCalled();
   });
 
   it('preserves comma-separated paths, custom counters and defaults', async () => {
     const { core, model } = setup();
+
     await expect(core.counter.get({ path: '/a,/b' }, anonymous)).resolves.toStrictEqual([
       { time: 0 },
       { time: 0 },
@@ -202,6 +206,7 @@ describe('core validation without ThinkJS logic', () => {
 describe('core permissions without ThinkJS logic', () => {
   it.each(['export', 'clear'] as const)('rejects anonymous database %s', async (action) => {
     const { core, model } = setup();
+
     await expect(core.database[action]({ table: 'Users' }, anonymous)).rejects.toMatchObject({
       status: 401,
     });
@@ -215,6 +220,7 @@ describe('core permissions without ThinkJS logic', () => {
       headers: {},
       state: { userInfo: { objectId: 'guest', email: 'guest@example.com', type: 'guest' } },
     };
+
     await expect(
       core.user.update({ objectId: 'other', data: { display_name: 'Changed' } }, guest),
     ).rejects.toMatchObject({ status: 403 });
@@ -248,6 +254,7 @@ describe('numeric storage user IDs', () => {
       },
       ctx,
     );
+
     expect(model.update).toHaveBeenCalledWith(
       {
         display_name: 'Updated',

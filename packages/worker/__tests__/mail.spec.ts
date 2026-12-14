@@ -15,9 +15,12 @@ describe('edge comment notifications', () => {
         TG_BOT_TOKEN: '42:test-token',
         TG_CHAT_ID: '123',
       });
+
       expect(service?.verification).toBeUndefined();
+
       await service?.send(comment);
       await service?.send(comment, undefined, true);
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         discord,
         'https://api.telegram.org/bot42:test-token/sendMessage',
@@ -40,6 +43,7 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-only-mail-secret',
         SENDER_EMAIL: 'waline@example.test',
       })?.send(comment);
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         discord,
         'https://api.resend.com/emails',
@@ -62,6 +66,7 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-only-mail-secret',
         SENDER_EMAIL: 'waline@example.test',
       })?.send({ ...comment, comment: '<em>hi</em>' });
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://www.pushplus.plus/send',
         'https://api.resend.com/emails',
@@ -87,6 +92,7 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-mail-key',
         SENDER_EMAIL: 'waline@example.test',
       })?.send(comment);
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([webhook]);
       expect(transport.mock.calls[0]?.[1]?.body).toContain('"timestamp":"1700000000"');
       expect(transport.mock.calls[0]?.[1]?.body).toContain(
@@ -107,6 +113,7 @@ describe('edge comment notifications', () => {
         SC_KEY: 'SCT-test',
         SITE_URL: 'https://waline.example.test/',
       })?.send({ ...comment, url: '/post', objectId: '42' });
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://sctapi.ftqq.com/SCT-test.send',
       ]);
@@ -177,6 +184,7 @@ describe('edge comment notifications', () => {
     } catch (err) {
       caught = err;
     }
+
     expect(caught).toBeInstanceOf(Error);
     expect((caught as Error).message).not.toContain(invalidKey);
 
@@ -213,6 +221,7 @@ describe('edge comment notifications', () => {
         QMSG_HOST: 'https://qq.example.test/',
         QQ_ID: '12345',
       })?.send(comment);
+
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://qmsg.zendee.cn/v3/send/test-key',
         'https://qq.example.test/send/test-key',
@@ -262,6 +271,7 @@ describe('edge comment notifications', () => {
         MAIL_SUBJECT_ADMIN: 'New comment by {{self.nick}}',
         MAIL_TEMPLATE_ADMIN: '<p>{{self.comment | safe}}</p>',
       })?.send({ ...comment, rawComment: '<em>Hello</em>' });
+
       expect(transport.mock.calls[0]?.[1]?.body).toContain('"subject":"New comment by Guest"');
       expect(transport.mock.calls[0]?.[1]?.body).toContain('<p>&lt;em&gt;Hello&lt;/em&gt;</p>');
     } finally {
@@ -293,6 +303,7 @@ describe('edge comment notifications', () => {
         { DISCORD_WEBHOOK: discord, DISCORD_TEMPLATE: template },
         render,
       )?.send(comment);
+
       expect(render).toHaveBeenCalledWith(
         template,
         expect.objectContaining({ self: expect.objectContaining({ nick: 'Guest' }) }),

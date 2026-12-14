@@ -61,9 +61,7 @@ const props = defineProps<{
   onSubmitResult: CommentSubmitHandler;
 }>();
 
-const emit = defineEmits<{
-  (event: 'log' | 'cancelEdit' | 'cancelReply'): void;
-}>();
+const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>();
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
@@ -494,10 +492,14 @@ watchImmediate([config, wordNumber], ([config, wordNumber]) => {
 
   if (limit) {
     if (wordNumber < limit[0] && limit[0] !== 0) {
-      [wordLimit.value] = limit;
+      const [lowerLimit] = limit;
+
+      wordLimit.value = lowerLimit;
       isWordNumberLegal.value = false;
     } else {
-      [, wordLimit.value] = limit;
+      const [, upperLimit] = limit;
+
+      wordLimit.value = upperLimit;
       isWordNumberLegal.value = wordNumber <= limit[1];
     }
   } else {
