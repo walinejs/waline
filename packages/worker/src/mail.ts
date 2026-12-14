@@ -215,6 +215,9 @@ const renderMailTemplate = (
 const commentContent = (comment: Parameters<Notification['send']>[0]): string =>
   typeof comment.rawComment === 'string' ? comment.rawComment : (comment.comment ?? '');
 
+const isAuthorNotificationDisabled = (value?: string): boolean =>
+  typeof value === 'string' && !['', '0', 'false'].includes(value.toLowerCase());
+
 interface CommentNotification {
   comment: Parameters<Notification['send']>[0];
   parent: Parameters<Notification['send']>[1];
@@ -419,7 +422,7 @@ export const createMailService = (
       : undefined,
     async send(comment, parent, approved): Promise<void> {
       const deliveries: Promise<void>[] = [];
-      const disabled = Boolean(bindings.DISABLE_AUTHOR_NOTIFY);
+      const disabled = isAuthorNotificationDisabled(bindings.DISABLE_AUTHOR_NOTIFY);
       const email = comment.mail?.toLowerCase();
       const parentEmail = parent?.mail?.toLowerCase();
       const selfReply =

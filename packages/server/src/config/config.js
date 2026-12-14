@@ -19,6 +19,7 @@ const {
   SECURE_DOMAINS,
   DISABLE_USERAGENT,
   DISABLE_REGION,
+  DISABLE_AUTHOR_NOTIFY,
   AVATAR_PROXY,
   GITHUB_TOKEN,
   OAUTH_URL,
@@ -120,6 +121,7 @@ module.exports = {
   secureDomains: SECURE_DOMAINS ? SECURE_DOMAINS.split(/\s*,\s*/u) : null,
   disableUserAgent: DISABLE_USERAGENT && !isFalse(DISABLE_USERAGENT),
   disableRegion: DISABLE_REGION && !isFalse(DISABLE_REGION),
+  disableAuthorNotify: DISABLE_AUTHOR_NOTIFY && !isFalse(DISABLE_AUTHOR_NOTIFY),
   levels: !LEVELS || isFalse(LEVELS) ? false : LEVELS.split(/\s*,\s*/u).map(Number),
   likeIncMax: Number(LIKE_INC_MAX || 1),
 
