@@ -1,6 +1,6 @@
 {
   "name": "@waline/admin",
-  "version": "0.36.2",
+  "version": "0.37.0",
   "description": "management system for waline",
   "keywords": [
     "comment",
