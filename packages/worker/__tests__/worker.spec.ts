@@ -135,6 +135,7 @@ describe('createWalineWorker', () => {
         },
         { TURNSTILE_SECRET: '', RECAPTCHA_V3_SECRET: 'recaptcha-secret', AKISMET_KEY: 'false' },
       );
+
       expect(await response.json()).toMatchObject({ errno: 0 });
       expect(transport).toHaveBeenCalledWith(
         'https://recaptcha.net/recaptcha/api/siteverify',
@@ -164,8 +165,11 @@ describe('createWalineWorker', () => {
       },
       env,
     );
+
     expect(await created.json()).toMatchObject({ errno: 0, data: { status: 'spam' } });
+
     const listed = await app.request('/api/comment?path=/moderation', {}, env);
+
     expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
   });
 
@@ -185,6 +189,7 @@ describe('createWalineWorker', () => {
   it('serves dashboard and version headers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [] });
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
+
     expect(response.status).toBe(200);
     expect(response.headers.get('x-waline-version')).toBe('0.1.0');
     expect(await response.text()).toContain('Waline Management System');
@@ -197,6 +202,7 @@ describe('createWalineWorker', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ comment: '**Hello** <b>raw</b>', nick: 'Guest', url: '/' }),
     });
+
     expect(created.status).toBe(200);
     expect(await created.json()).toMatchObject({
       errno: 0,
@@ -204,6 +210,7 @@ describe('createWalineWorker', () => {
     });
 
     const listed = await app.request('/api/comment?path=/');
+
     expect(await listed.json()).toMatchObject({
       errno: 0,
       data: { count: 1, data: [{ nick: 'Guest' }] },
@@ -213,6 +220,7 @@ describe('createWalineWorker', () => {
   it('keeps deprecated raw response shapes', async () => {
     const app = createWalineWorker({ models: models() });
     const response = await app.request('/article?path=/&type=time');
+
     expect(response.headers.get('deprecation')).toBe('true');
     expect(await response.json()).toEqual(0);
   });
@@ -224,6 +232,7 @@ describe('createWalineWorker', () => {
       { headers: { origin: 'https://evil.example' } },
       { SECURE_DOMAINS: 'safe.example' },
     );
+
     expect(response.status).toBe(403);
   });
 
@@ -244,17 +253,23 @@ describe('createWalineWorker', () => {
   it('validates oauth destinations and accepts configured providers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [{ name: 'github' }] });
     const allowed = await app.request('/api/oauth?type=github&redirect=%2Fui%2Fprofile');
+
     expect(allowed.status).toBe(302);
+
     const target = new URL(allowed.headers.get('location') ?? '');
     const callback = new URL(target.searchParams.get('redirect') ?? '');
+
     expect(callback.pathname).toBe('/api/oauth');
     expect(callback.searchParams.get('redirect')).toBe('/ui/profile');
 
     const unknown = await app.request('/api/oauth?type=unknown');
+
     expect(unknown.status).toBe(400);
+
     const untrusted = await app.request(
       '/api/oauth?type=github&redirect=https://untrusted.example/',
     );
+
     expect(untrusted.status).toBe(400);
   });
 
@@ -274,12 +289,16 @@ describe('createWalineWorker', () => {
     const callback = '/api/oauth?type=github&code=test-code&redirect=%2Fui%2Fprofile';
     try {
       const rejected = await app.request(callback, {}, env);
+
       expect(rejected.status).toBe(502);
       expect(await storage.Users.count()).toBe(0);
 
       const accepted = await app.request(callback, {}, env);
+
       expect(accepted.status).toBe(302);
+
       const redirect = new URL(accepted.headers.get('location') ?? '');
+
       expect(redirect.pathname).toBe('/ui/profile');
       expect(redirect.searchParams.get('token')).toBeTruthy();
       expect(await storage.Users.select({ email: profile.email })).toMatchObject([
@@ -325,15 +344,20 @@ describe('createWalineWorker', () => {
       await request('/api/user', 'POST', admin);
       const user = { email: 'guest@example.test', password: 'DemoGuestPassword' };
       const registration = await request('/api/user', 'POST', user);
+
       expect(await registration.json()).toMatchObject({ errno: 0, data: { verify: true } });
       expect(mail(0).to).toStrictEqual([user.email]);
 
       const verification = new URL(mail(0).text.split(' ').at(-1) ?? '');
+
       expect(verification.searchParams.get('token')).toMatch(/^[0-9a-f]{32}$/u);
+
       const verified = await app.request(verification.href, {}, env);
+
       expect(verified.status).toBe(302);
 
       const reset = await request('/api/user/password', 'PUT', { email: user.email });
+
       expect(await reset.json()).toMatchObject({ errno: 0 });
       expect(mail(1)).toMatchObject({
         to: [user.email],
@@ -345,6 +369,7 @@ describe('createWalineWorker', () => {
         comment: 'Demo notification',
         nick: 'Guest',
       });
+
       expect(await comment.json()).toMatchObject({ errno: 0 });
       expect(mail(2)).toStrictEqual({
         from: env.SENDER_EMAIL,
@@ -374,6 +399,7 @@ describe('createWalineWorker', () => {
       },
       { JWT_TOKEN: 'test-only-jwt-secret' },
     );
+
     expect(await response.json()).toMatchObject({ errno: 1001, errmsg: 'LOGIN_FAILED' });
   });
 
@@ -399,7 +425,9 @@ describe('createWalineWorker', () => {
     );
 
     expect(response.status).toBe(200);
+
     const [updated] = await storage.Users.select({ email: 'legacy@example.test' });
+
     expect(updated.password).toMatch(/^\$2[aby]\$10\$/u);
   });
 
@@ -426,6 +454,7 @@ describe('createWalineWorker', () => {
       },
       { JWT_TOKEN: 'unit-test-secret' },
     );
+
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ errno: 0, data: { email: 'admin@example.com' } });
   });
@@ -498,6 +527,7 @@ describe('createD1Models', () => {
       exec: async () => undefined,
     };
     const storage = createD1Models(database);
+
     await expect(
       storage.Counter.select(
         { url: ['IN', ['/a']] },
@@ -541,10 +571,13 @@ describe('createD1Models', () => {
     try {
       const created = await app.request(callback, {}, env);
       const repeated = await app.request(callback, {}, env);
+
       expect(created.status).toBe(302);
       expect(repeated.status).toBe(302);
       expect(await storage.Users.count()).toBe(1);
+
       const [account] = await storage.Users.select({ email: profile.email });
+
       expect(account).toMatchObject({ github: profile.id, type: 'administrator' });
 
       const location = new URL(repeated.headers.get('location') ?? '');
@@ -554,6 +587,7 @@ describe('createD1Models', () => {
         { headers: { authorization: `Bearer ${token}` } },
         env,
       );
+
       expect(await session.json()).toMatchObject({ errno: 0, data: { email: profile.email } });
     } finally {
       sqlite.close();
@@ -564,10 +598,13 @@ describe('createD1Models', () => {
     const { database, sqlite } = sqliteD1();
     const storage = createD1Models(database);
     const created = await storage.Counter.add({ url: '/sqlite', time: 1 });
+
     expect(created.objectId).toBe('1');
+
     await storage.Counter.update((current) => ({ time: Number(current.time) + 1 }), {
       objectId: created.objectId,
     });
+
     await expect(storage.Counter.select({ url: '/sqlite' })).resolves.toMatchObject([
       { objectId: '1', time: 2, url: '/sqlite' },
     ]);
@@ -603,10 +640,12 @@ describe('createD1Models', () => {
 
     const app = createWalineWorker({ models: storage });
     const ranked = await app.request('/api/comment?path=/rank&sortBy=like_desc&pageSize=1');
+
     expect(await ranked.json()).toMatchObject({
       errno: 0,
       data: { data: [{ objectId: second.objectId, like: 0 }] },
     });
+
     await storage.Comment.update({ mail: 'parent@example.com' }, { objectId: second.objectId });
     const feed = await app.request(
       '/api/comment/rss?email=parent@example.com&count=1',
@@ -620,6 +659,7 @@ describe('createD1Models', () => {
     expect(xml).toContain('https://example.com/rank#');
     expect(xml).toContain('Reply');
     expect(xml).not.toContain('>Second<');
+
     sqlite.close();
   });
 });

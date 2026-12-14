@@ -12,11 +12,11 @@ allowBuilds:
   workerd: false
 
 catalog:
-  marked: ^18.1.2
-  sass-embedded: 1.108.2
+  marked: ^18.4.1
+  sass-embedded: 1.109.0
   typescript: ^7.0.2
-  vue: ^3.5.44
-  vite: 8.4.0
+  vue: ^3.5.47
+  vite: 8.4.2
 
 virtualStoreType: global
 
@@ -72,3 +72,6 @@ trustPolicy: no-downgrade
 
 trustPolicyIgnoreAfter: 720
 trustPolicyExcludePrune: true
+permissions:
+  tsdown:
+    skills: true

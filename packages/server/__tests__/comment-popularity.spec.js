@@ -79,7 +79,9 @@ describe('comment popularity in SQLite', () => {
       like: 0,
       children: [{ objectId: 20 }, { objectId: 21 }],
     });
+
     const byTime = await core.comment.list({ path: '/post', sortBy: 'insertedAt_desc' }, ctx);
+
     expect(byTime.data.map((row) => row.objectId)).toStrictEqual([4, 5, 3, 2, 1]);
   });
 
@@ -119,16 +121,25 @@ describe('comment popularity in SQLite', () => {
   it('reflects likes, moderation, deletion and imported replies without a backfill', async () => {
     const { storage, db } = setup();
     const ids = async () => (await storage.select(where, { order })).map((row) => row.objectId);
+
     await expect(ids()).resolves.toStrictEqual([4, 2, 3, 1, 5]);
+
     db.exec("UPDATE waline_Comment SET status = 'waiting' WHERE id = 21");
+
     await expect(ids()).resolves.toStrictEqual([4, 3, 1, 2, 5]);
+
     db.exec('UPDATE waline_Comment SET like = 20 WHERE id = 1');
+
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 2, 5]);
+
     db.exec('DELETE FROM waline_Comment WHERE id = 20');
+
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 5, 2]);
+
     db.exec(
       "INSERT INTO waline_Comment VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
     );
+
     await expect(ids()).resolves.toStrictEqual([4, 2, 1, 3, 5]);
   });
 });
@@ -166,6 +177,7 @@ describe('comment popularity in PostgreSQL', () => {
         };
         const first = await storage.select(where, { order, limit: 1 });
         const second = await storage.select(where, { order, offset: 1, limit: 1 });
+
         expect(first.map((row) => row.objectId)).toStrictEqual([3]);
         expect(second.map((row) => row.objectId)).toStrictEqual([2]);
       } finally {

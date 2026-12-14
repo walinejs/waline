@@ -39,6 +39,9 @@ export default {
   filter: (name) => {
     if (name === 'think-model-postgresql') return false;
 
+    // 6.1.1 relies on Vite's `this.environment` injection, which tsdown (rolldown) does not provide
+    if (name === '@vitejs/plugin-vue') return false;
+
     return true;
   },
   target: (name) => {

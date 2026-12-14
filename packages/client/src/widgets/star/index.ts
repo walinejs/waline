@@ -17,7 +17,7 @@ export interface WalineStarOptions {
   /**
    * Callback invoked after the user submits a rating.
    *
-   * @param score The score selected by the user.
+   * @param score - The score selected by the user.
    */
   onRate?: (score: number) => void;
 }

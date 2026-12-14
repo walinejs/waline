@@ -14,6 +14,7 @@ describe('edge Markdown', () => {
 
   it('highlights JavaScript fences and supports disabling the highlighter', () => {
     const code = '```js\nconst value = 42;\n```';
+
     expect(createMarkdownService({}).render(code)).toContain('<span class="token keyword">const');
     expect(createMarkdownService({ MARKDOWN_HIGHLIGHT: 'false' }).render(code)).not.toContain(
       'token keyword',
@@ -26,6 +27,7 @@ describe('edge Markdown', () => {
       MARKDOWN_MATHJAX: JSON.stringify({ tex: { macros: { demo: String.raw`\mathbb{R}` } } }),
     });
     const result = await markdown.render(String.raw`$\demo$`);
+
     expect(result).toContain('<svg');
     expect(result).not.toContain('merror');
   });

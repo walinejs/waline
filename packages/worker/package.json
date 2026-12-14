@@ -60,18 +60,18 @@
     "@mdit/plugin-sup": "1.2.1",
     "@waline/core": "workspace:*",
     "bcryptjs": "^3.0.3",
-    "hono": "^4.9.9",
+    "hono": "^5.0.2",
     "markdown-it": "^15.0.3",
     "md5": "2.3.0",
     "prismjs": "^1.30.0",
-    "ua-parser-js": "^2.0.10"
+    "ua-parser-js": "^2.0.11"
   },
   "devDependencies": {
-    "@edge-runtime/vm": "3.2.0",
-    "@types/md5": "^2.3.5",
+    "@edge-runtime/vm": "5.0.0",
+    "@types/md5": "^2.3.6",
     "esbuild": "0.28.2",
     "nunjucks": "3.2.4",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.10",
     "typescript": "catalog:",
     "wrangler": "4.173.1"
   },
