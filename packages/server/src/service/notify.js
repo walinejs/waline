@@ -528,8 +528,14 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async run(comment, parent, disableAuthorNotify = false) {
-    const { AUTHOR_EMAIL, DISABLE_AUTHOR_NOTIFY } = process.env;
-    const { mailSubject, mailTemplate, mailSubjectAdmin, mailTemplateAdmin } = think.config();
+    const { AUTHOR_EMAIL } = process.env;
+    const {
+      mailSubject,
+      mailTemplate,
+      mailSubjectAdmin,
+      mailTemplateAdmin,
+      disableAuthorNotify: disableAuthorNotifyEnv,
+    } = think.config();
     const mailList = [];
     const isAdminComment = comment.type === 'administrator';
     const isReplyAdmin = parent?.type === 'administrator';
@@ -542,7 +548,7 @@ module.exports = class NotifyService extends think.Service {
     const title = mailSubjectAdmin || 'MAIL_SUBJECT_ADMIN';
     const content = mailTemplateAdmin || 'MAIL_TEMPLATE_ADMIN';
 
-    if (!DISABLE_AUTHOR_NOTIFY && !isAdminComment && !disableAuthorNotify) {
+    if (!disableAuthorNotifyEnv && !isAdminComment && !disableAuthorNotify) {
       const wechat = await this.wechat({ title, content }, comment, parent);
       const qywxAmWechat = await this.qywxAmWechat({ title, content }, comment, parent);
       const qq = await this.qq(comment, parent);

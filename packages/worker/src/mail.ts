@@ -419,7 +419,10 @@ export const createMailService = (
       : undefined,
     async send(comment, parent, approved): Promise<void> {
       const deliveries: Promise<void>[] = [];
-      const disabled = Boolean(bindings.DISABLE_AUTHOR_NOTIFY);
+      const disableAuthorNotify = bindings.DISABLE_AUTHOR_NOTIFY;
+      const disabled =
+        typeof disableAuthorNotify === 'string' &&
+        !['', '0', 'false'].includes(disableAuthorNotify.toLowerCase());
       const email = comment.mail?.toLowerCase();
       const parentEmail = parent?.mail?.toLowerCase();
       const selfReply =
