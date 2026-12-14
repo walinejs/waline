@@ -270,7 +270,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const current = currentUser(ctx);
 
       if (!current && config.forceLogin) unauthorized();
-      if (!current && services.pow && !(await services.pow.consume(input.pow))) forbidden();
+      const proof = input.pow;
+      if (!current && services.pow && !(await services.pow.consume(proof))) {
+        logger.error(proof === undefined ? 'Missing PoW' : 'Invalid or expired PoW');
+        forbidden();
+      }
       if (!current && services.captcha && !(await services.captcha.verify(input.captcha, ctx))) {
         forbidden();
       }
