@@ -28,6 +28,27 @@ describe('edge comment notifications', () => {
     }
   });
 
+  it.each([
+    ['', 1],
+    ['0', 1],
+    ['false', 1],
+    ['FALSE', 1],
+    ['1', 0],
+    ['true', 0],
+  ])('respects DISABLE_AUTHOR_NOTIFY=%s for author notifications', async (value, count) => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+    try {
+      await createMailService({
+        DISCORD_WEBHOOK: discord,
+        DISABLE_AUTHOR_NOTIFY: value,
+      })?.send(comment);
+
+      expect(transport).toHaveBeenCalledTimes(count);
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it('falls back to author email when a configured channel rejects delivery', async () => {
     const transport = vi
       .spyOn(globalThis, 'fetch')
