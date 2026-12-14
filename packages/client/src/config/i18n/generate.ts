@@ -55,6 +55,7 @@ const localeKeys = [
   'subSiteComment',
   'subscribeToReplies',
   'deleteConfirm',
+  'sessionExpired',
 ];
 
 export const generateLocale = (locale: string[]): WalineLocale =>

@@ -57,4 +57,5 @@ export default generateLocale([
   'S’abonner aux commentaires de ce site',
   'S’abonner aux réponses de vos commentaires',
   'Voulez-vous vraiment supprimer ce commentaire ?',
+  'Votre session a expiré. Veuillez vous reconnecter avant d’envoyer votre commentaire.',
 ]);

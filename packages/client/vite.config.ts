@@ -8,7 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   // config options
-  root: path.resolve(__dirname, 'template'),
+  root: path.resolve(import.meta.dirname, 'template'),
   define: {
     VERSION: JSON.stringify(pkg.version),
   },
@@ -22,7 +22,7 @@ export default defineConfig({
       },
     }),
   ],
-  envDir: path.resolve(__dirname),
+  envDir: import.meta.dirname,
   envPrefix: ['VITE_', 'SERVERURL'],
   server: {
     proxy: {

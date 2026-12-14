@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import type { App } from 'vue';
+import { computed, createApp, nextTick } from 'vue';
+
+import CommentBox from '../src/components/CommentBox.vue';
+import { useUserInfo as getUserInfoRef } from '../src/composables/userInfo.js';
+import { configKey, getLocale } from '../src/config/index.js';
+import { getConfig } from '../src/utils/config.js';
+
+const user = {
+  objectId: 'owner',
+  token: 'previous',
+  type: 'guest',
+  display_name: 'Reader',
+  email: 'reader@example.org',
+  url: '',
+  avatar: '',
+} as const;
+
+const transport = vi.fn<typeof fetch>();
+const notify = vi.fn<typeof window.alert>();
+const root = document.createElement('div');
+
+const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous'): App => {
+  const userInfo = getUserInfoRef();
+  userInfo.value = mode === 'anonymous' ? {} : user;
+  vi.stubGlobal('fetch', transport);
+  vi.stubGlobal('alert', notify);
+
+  const app = createApp(CommentBox, {
+    edit: mode === 'edit' ? { objectId: 'A', orig: 'Original' } : null,
+    onSubmitResult: vi.fn<() => void>(),
+  });
+  const config = getConfig({
+    serverURL: 'https://comments.example.org',
+    path: '/',
+    lang: 'en',
+    emoji: [],
+    pow: mode !== 'edit',
+  });
+  app.provide(
+    configKey,
+    computed(() => config),
+  );
+  app.mount(root);
+  onTestFinished(() => {
+    if (root.childElementCount) app.unmount();
+    vi.unstubAllGlobals();
+    vi.resetAllMocks();
+    userInfo.value = {};
+    localStorage.clear();
+  });
+
+  return app;
+};
+
+const submit = async (): Promise<void> => {
+  const editor = root.querySelector('textarea')!;
+  editor.value = 'Unsaved draft';
+  editor.dispatchEvent(new Event('input'));
+  await nextTick();
+  root.querySelector<HTMLButtonElement>('.wl-btn.primary')!.click();
+  await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+};
+
+describe('comment submission', () => {
+  it('reports a failed edit after unmounting even with PoW disabled', async () => {
+    const app = mountEditor('edit');
+    const pending = Promise.withResolvers<Response>();
+    transport.mockReturnValueOnce(pending.promise);
+    await submit();
+    app.unmount();
+    pending.resolve(Response.json({ errno: 1001, errmsg: 'Save failed' }));
+
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(expect.stringContaining('Save failed')),
+    );
+  });
+
+  it('ignores cancellation of a pending PoW request on unmount', async () => {
+    const app = mountEditor('anonymous');
+    const pending = Promise.withResolvers<Response>();
+    transport.mockReturnValueOnce(pending.promise);
+    await submit();
+    const signal = transport.mock.calls[0][1]?.signal;
+    app.unmount();
+    pending.reject(signal?.reason);
+
+    await expect(pending.promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(signal?.aborted).toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the draft and prompts for login without retrying anonymously', async () => {
+    mountEditor('signed-in');
+    transport.mockResolvedValueOnce(
+      Response.json({ errno: 401, errmsg: 'Unauthorized' }, { status: 401 }),
+    );
+    await submit();
+
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith(getLocale('en').sessionExpired));
+
+    expect(getUserInfoRef().value.token).toBeUndefined();
+    expect(root.querySelector('textarea')?.value).toBe('Unsaved draft');
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the current session on a forbidden response', async () => {
+    mountEditor('signed-in');
+    transport.mockResolvedValueOnce(
+      Response.json({ errno: 403, errmsg: 'Forbidden' }, { status: 403 }),
+    );
+    await submit();
+
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('Forbidden'));
+
+    expect(getUserInfoRef().value.token).toBe(user.token);
+  });
+
+  it('does not log out a new session when an earlier request returns 401', async () => {
+    mountEditor('signed-in');
+    const pending = Promise.withResolvers<Response>();
+    transport.mockReturnValueOnce(pending.promise);
+    await submit();
+    const userInfo = getUserInfoRef();
+    userInfo.value = { ...user, token: 'current' };
+    pending.resolve(Response.json({ errno: 401, errmsg: 'Unauthorized' }, { status: 401 }));
+
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith('Unauthorized'));
+
+    expect(userInfo.value.token).toBe('current');
+  });
+});

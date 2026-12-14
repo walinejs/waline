@@ -24,6 +24,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
   const formatComment = createCommentFormatter(runtime);
 
   return {
+    async issuePow() {
+      if (!services.pow) return forbidden();
+      return services.pow.issue();
+    },
+
     async list(
       input: {
         path: string;
@@ -248,6 +253,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         comment: string;
         url: string;
         at?: string;
+        pow?: unknown;
         captcha?: unknown;
       },
       ctx: WalineContext,
@@ -264,6 +270,15 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const current = currentUser(ctx);
 
       if (!current && config.forceLogin) unauthorized();
+      // A signed-in client skips PoW. Ask it to sign in again if its session has expired.
+      if (!current && services.pow && ctx.headers.authorization?.startsWith('Bearer ')) {
+        unauthorized();
+      }
+      const proof = input.pow;
+      if (!current && services.pow && !(await services.pow.consume(proof))) {
+        logger.error(proof === undefined ? 'Missing PoW' : 'Invalid or expired PoW');
+        forbidden();
+      }
       if (!current && services.captcha && !(await services.captcha.verify(input.captcha, ctx))) {
         forbidden();
       }

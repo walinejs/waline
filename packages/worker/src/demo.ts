@@ -1,8 +1,13 @@
 import type { WalineWorkerBindings } from './types.js';
 
-export const demo = ({ RECAPTCHA_V3_KEY, TURNSTILE_KEY }: WalineWorkerBindings): string => {
+export const demo = ({
+  POW_SECRET,
+  RECAPTCHA_V3_KEY,
+  TURNSTILE_KEY,
+}: WalineWorkerBindings): string => {
   const captcha = JSON.stringify({
     recaptchaV3Key: RECAPTCHA_V3_KEY,
+    pow: Boolean(POW_SECRET?.trim()),
     turnstileKey: TURNSTILE_KEY,
   }).replaceAll('<', String.raw`\u003c`);
 

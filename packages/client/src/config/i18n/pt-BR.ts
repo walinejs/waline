@@ -55,4 +55,5 @@ export default generateLocale([
   'Assinar os comentários deste site',
   'Assinar as respostas dos seus comentários',
   'Tem certeza de que deseja excluir este comentário?',
+  'Sua sessão expirou. Entre novamente antes de enviar o comentário.',
 ]);

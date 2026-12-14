@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const speakeasy = require('speakeasy');
 const parser = require('ua-parser-js');
 
-const { createWalineCore } = require('@waline/core');
+const { createPow, createWalineCore } = require('@waline/core');
 const { getMarkdownParser } = require('./markdown/index.js');
 
 module.exports = class extends think.Service {
@@ -75,6 +75,7 @@ module.exports = class extends think.Service {
         },
         region: { lookup: (ip, depth) => think.ip2region(ip, { depth }) },
         userAgent: { parse: (value) => parser(value) },
+        pow: createPow(process.env),
         captcha: {
           verify: async (input, ctx) => {
             const secret = process.env.TURNSTILE_SECRET || process.env.RECAPTCHA_V3_SECRET;

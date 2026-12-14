@@ -57,4 +57,5 @@ export default generateLocale([
   'Abonnieren Sie die Kommentare auf dieser Seite',
   'Abonnieren Sie die Antworten auf Ihre Kommentare',
   'Möchten Sie diesen Kommentar wirklich löschen?',
+  'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich vor dem Absenden erneut an.',
 ]);

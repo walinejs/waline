@@ -1022,6 +1022,51 @@ describe('comment handler', () => {
     );
   });
 
+  it('logs missing and invalid PoW separately without logging proof data', async () => {
+    const { options, services, Comment } = setup();
+    const logError = vi.fn();
+    const pow = { issue: vi.fn(), consume: vi.fn().mockResolvedValue(false) };
+    const core = createWalineCore({
+      ...options,
+      services: { ...services, pow },
+      logger: { ...options.logger, error: logError },
+    });
+    const input = { url: '/', comment: 'Hello' };
+
+    await expect(core.comment.create(input, context())).rejects.toThrow('FORBIDDEN');
+    await expect(core.comment.create({ ...input, pow: null }, context())).rejects.toThrow(
+      'FORBIDDEN',
+    );
+    await expect(core.comment.create({ ...input, pow: { answer: 1 } }, context())).rejects.toThrow(
+      'FORBIDDEN',
+    );
+    expect(logError.mock.calls).toEqual([
+      ['Missing PoW'],
+      ['Invalid or expired PoW'],
+      ['Invalid or expired PoW'],
+    ]);
+    expect(services.captcha.verify).not.toHaveBeenCalled();
+    expect(Comment.rows).toHaveLength(0);
+  });
+
+  it('keeps CAPTCHA checks alongside PoW and skips both for signed-in users', async () => {
+    const { options, services, Comment } = setup();
+    const pow = { issue: vi.fn(), consume: vi.fn().mockResolvedValue(true) };
+    const core = createWalineCore({ ...options, services: { ...services, pow } });
+    const input = { url: '/', comment: 'Hello', pow: { answer: 1 } };
+    services.captcha.verify.mockResolvedValueOnce(false);
+
+    await expect(core.comment.create(input, context())).rejects.toThrow('FORBIDDEN');
+    expect(Comment.rows).toHaveLength(0);
+
+    await core.comment.create(input, context(guest));
+
+    expect(pow.consume).toHaveBeenCalledExactlyOnceWith(input.pow);
+    expect(services.captcha.verify).toHaveBeenCalledTimes(1);
+    expect(Comment.rows[0]).not.toHaveProperty('pow');
+    expect(options.logger?.error).not.toHaveBeenCalled();
+  });
+
   it('covers comment creation filters and effects', async () => {
     const env = setup();
     env.Users.rows.push({ ...guest }, { ...administrator });

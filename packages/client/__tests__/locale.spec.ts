@@ -36,4 +36,8 @@ describe('locale strings', () => {
   it.each(Object.entries(locales))('%s provides a delete confirmation', (_name, locale) => {
     expect(locale.deleteConfirm?.trim()).toBeTruthy();
   });
+
+  it.each(Object.entries(locales))('%s provides a session expiry message', (_name, locale) => {
+    expect(locale.sessionExpired?.trim()).toBeTruthy();
+  });
 });
