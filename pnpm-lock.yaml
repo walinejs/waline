@@ -585,8 +585,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(supports-color@8.1.1)
       think-mongo:
-        specifier: git+https://github.com/thinkjs/thinkjs.git#c29e30a618f453ccb6786e8f9102fb36b6ead907::path:packages/think-mongo
-        version: https://codeload.github.com/thinkjs/thinkjs/tar.gz/c29e30a618f453ccb6786e8f9102fb36b6ead907#path:packages/think-mongo
+        specifier: git+https://github.com/thinkjs/thinkjs.git#f3b809a6e1dff3f4b12eb1323675adab29bf8b38::path:packages/think-mongo
+        version: https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo
       think-router-rest:
         specifier: ^1.0.5
         version: 1.0.5(supports-color@8.1.1)
@@ -7885,8 +7885,8 @@ packages:
   think-model@1.5.4:
     resolution: {integrity: sha512-oZJGL0c/WHKnQEU+h3f7HfgDwTEc/AvgkY80qV4tvRTAZFjxPPz/uPBqEvyUEj8+ZtHzsBCa2RoVazPR8EoP0A==}
 
-  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/c29e30a618f453ccb6786e8f9102fb36b6ead907#path:packages/think-mongo:
-    resolution: {gitHosted: true, integrity: sha512-smqebHHsTKWXJJ7d7iM/HYf6GYGM54FTRdZupe+5x45ls9xPX2fNyzkLaPB7xBa9LA1D5IZwFMKI5u1lX+dQbg==, path: packages/think-mongo, tarball: https://codeload.github.com/thinkjs/thinkjs/tar.gz/c29e30a618f453ccb6786e8f9102fb36b6ead907}
+  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo:
+    resolution: {gitHosted: true, integrity: sha512-JPFSSwMof2GWLEKFpn+ygJMk9Kl697tz6eqA+bITEbmyItu2GXvKqDakL1zJyMckxsjGrCoQPY8Ht+7tQwiaAw==, path: packages/think-mongo, tarball: https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38}
     version: 3.0.0
     engines: {node: '>=20.19.0'}
 
@@ -16350,7 +16350,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/c29e30a618f453ccb6786e8f9102fb36b6ead907#path:packages/think-mongo:
+  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo:
     dependencies:
       mongodb: 7.10.0
       mongodb-connection-string-url: 7.0.3

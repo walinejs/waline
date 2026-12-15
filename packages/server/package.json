@@ -55,7 +55,7 @@
     "think-model-mysql2": "^2.0.0",
     "think-model-postgresql": "^1.1.10",
     "think-model-sqlite": "^3.0.1",
-    "think-mongo": "git+https://github.com/thinkjs/thinkjs.git#c29e30a618f453ccb6786e8f9102fb36b6ead907::path:packages/think-mongo",
+    "think-mongo": "git+https://github.com/thinkjs/thinkjs.git#f3b809a6e1dff3f4b12eb1323675adab29bf8b38::path:packages/think-mongo",
     "think-router-rest": "^1.0.5",
     "thinkjs": "4.0.0",
     "ua-parser-js": "^2.0.11"
