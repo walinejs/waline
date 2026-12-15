@@ -12,24 +12,35 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## MongoDB
 
-<https://mongodb.com> 官网免费提供了 512M 的 MongoDB 数据库支持。以下是使用 MongoDB 存储需要配置的环境变量。
+Waline 需要 MongoDB 4.4 或更高版本。可以沿用已有分项配置，也可以使用完整的 `mongodb://` 或 `mongodb+srv://` 连接字符串。
+
+```bash
+MONGO_URI='mongodb+srv://user:password@cluster.example.org/waline?authSource=admin'
+JWT_TOKEN='请替换为随机字符串'
+```
+
+设置 `MONGO_URI` 后，连接参数以 URI 为准。`MONGO_DB` 可以覆盖 URI 中的数据库名，URI 省略库名时必须设置。上例中，Waline 将数据存入 `waline`，使用 `admin` 进行认证。
+
+请将 `JWT_TOKEN` 设为随机字符串，用于签发登录令牌。已有部署可继续使用 `MONGO_PASSWORD` 作为默认签名密钥。使用 `MONGO_URI` 时，即使 URI 中已有密码，也必须单独设置这两个变量中的一个。
 
 | 环境变量名称       | 必填 | 默认值    | 备注                             |
 | ------------------ | ---- | --------- | -------------------------------- |
-| `MONGO_DB`         | ✅   |           | MongoDB 数据库名称               |
-| `MONGO_USER`       | ✅   |           | MongoDB 服务的用户名             |
-| `MONGO_PASSWORD`   | ✅   |           | MongoDB 服务的密码               |
+| `MONGO_URI`        |      |           | 完整的 MongoDB 连接字符串        |
+| `MONGO_DB`         |      |           | 覆盖 URI 中的库名，未指定时必填  |
+| `JWT_TOKEN`        |      |           | 未设置 `MONGO_PASSWORD` 时必填   |
+| `MONGO_USER`       |      |           | 使用分项配置时的用户名           |
+| `MONGO_PASSWORD`   |      |           | 使用分项配置时的密码             |
 | `MONGO_HOST`       |      | 127.0.0.1 | MongoDB 服务的地址，支持数组格式 |
 | `MONGO_PORT`       |      | 27017     | MongoDB 服务的端口，支持数组格式 |
 | `MONGO_REPLICASET` |      |           | MongoDB 集群                     |
 | `MONGO_AUTHSOURCE` |      |           | MongoDB 认证源                   |
 | `MONGO_OPT_SSL`    |      | `false`   | 是否使用 SSL 进行连接            |
 
-以下是使用 mongodb.com 官方服务的配置示例，多机需要将 `MONGO_HOST` 和 `MONO_PORT` 配置成 JSON 格式。
+使用分项配置连接多个节点时，请将 `MONGO_HOST` 和 `MONGO_PORT` 设为 JSON 数组。
 
 ```bash
-MONGO_HOST=["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]
-MONGO_PORT=[27017,27017,27017,27017]
+MONGO_HOST='["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]'
+MONGO_PORT='[27017,27017,27017]'
 MONGO_DB=waline
 MONGO_USER=admin
 MONGO_PASSWORD=xxxx

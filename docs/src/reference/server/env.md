@@ -140,11 +140,15 @@ SMTP 的用户名通常均支持用户的完整邮箱，而密码大多同邮箱
 
 ### MongoDB
 
+需要 MongoDB 4.4 或更高版本。设置 `MONGO_URI` 后，连接参数以 URI 为准。详见 [MongoDB 配置示例](../../guide/database.md#mongodb)。
+
 | 环境变量名称       | 必填 | 默认值    | 备注                             |
 | ------------------ | ---- | --------- | -------------------------------- |
-| `MONGO_DB`         | ✅   |           | MongoDB 数据库名称               |
-| `MONGO_USER`       | ✅   |           | MongoDB 服务的用户名             |
-| `MONGO_PASSWORD`   | ✅   |           | MongoDB 服务的密码               |
+| `MONGO_URI`        |      |           | 完整的 MongoDB 连接字符串        |
+| `MONGO_DB`         |      |           | 覆盖 URI 中的库名，未指定时必填  |
+| `JWT_TOKEN`        |      |           | 未设置 `MONGO_PASSWORD` 时必填   |
+| `MONGO_USER`       |      |           | 使用分项配置时的用户名           |
+| `MONGO_PASSWORD`   |      |           | 使用分项配置时的密码             |
 | `MONGO_HOST`       |      | 127.0.0.1 | MongoDB 服务的地址，支持数组格式 |
 | `MONGO_PORT`       |      | 27017     | MongoDB 服务的端口，支持数组格式 |
 | `MONGO_REPLICASET` |      |           | MongoDB 集群                     |

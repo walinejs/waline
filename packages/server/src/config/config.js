@@ -12,6 +12,7 @@ const {
   POSTGRES_PASSWORD,
   MONGO_DB,
   MONGO_PASSWORD,
+  MONGO_URI,
   FORBIDDEN_WORDS,
   TCB_ENV,
   TENCENTCLOUD_SECRETKEY,
@@ -56,9 +57,12 @@ let jwtKey = JWT_TOKEN;
 if (LEAN_KEY) {
   storage = 'leancloud';
   jwtKey ||= LEAN_KEY;
-} else if (MONGO_DB) {
+} else if (MONGO_DB || MONGO_URI) {
   storage = 'mongodb';
   jwtKey ||= MONGO_PASSWORD;
+  if (MONGO_URI && !jwtKey) {
+    throw new Error('JWT_TOKEN is required when using MONGO_URI without MONGO_PASSWORD.');
+  }
 } else if (PG_DB || POSTGRES_DATABASE) {
   storage = 'postgresql';
   jwtKey ||= PG_PASSWORD || POSTGRES_PASSWORD;

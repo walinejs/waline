@@ -53,27 +53,49 @@ const {
   MONGO_PASSWORD,
   MONGO_PORT,
   MONGO_REPLICASET,
+  MONGO_URI,
   MONGO_USER,
 } = process.env;
 
-let type = 'common';
-const mongoOpt = {};
-
-if (MONGO_REPLICASET) mongoOpt.replicaSet = MONGO_REPLICASET;
-if (MONGO_AUTHSOURCE) mongoOpt.authSource = MONGO_AUTHSOURCE;
-
-if (MONGO_DB) {
-  type = 'mongo';
-  for (const envKeys in process.env) {
-    if (envKeys.includes('MONGO_OPT_')) {
-      const key = envKeys
-        .slice(10)
-        .toLocaleLowerCase()
-        .replaceAll(/_(?<char>[a-z])/gu, (_, b) => b.toUpperCase());
-
-      mongoOpt[key] = process.env[envKeys];
-    }
+const getMongoConfig = () => {
+  if (MONGO_URI) {
+    return { uri: MONGO_URI, database: MONGO_DB };
   }
+
+  const options = {};
+
+  if (MONGO_REPLICASET) options.replicaSet = MONGO_REPLICASET;
+  if (MONGO_AUTHSOURCE) options.authSource = MONGO_AUTHSOURCE;
+
+  for (const envKey in process.env) {
+    if (!envKey.startsWith('MONGO_OPT_')) continue;
+
+    const key = envKey
+      .slice(10)
+      .toLowerCase()
+      .replaceAll(/_(?<char>[a-z])/gu, (_, char) => char.toUpperCase());
+
+    options[key] = process.env[envKey];
+  }
+
+  return {
+    host: MONGO_HOST
+      ? MONGO_HOST.startsWith('[')
+        ? JSON.parse(MONGO_HOST)
+        : MONGO_HOST
+      : '127.0.0.1',
+    port: MONGO_PORT ? (MONGO_PORT.startsWith('[') ? JSON.parse(MONGO_PORT) : MONGO_PORT) : 27017,
+    user: MONGO_USER,
+    password: MONGO_PASSWORD,
+    database: MONGO_DB,
+    options,
+  };
+};
+
+let type = 'common';
+
+if (MONGO_DB || MONGO_URI) {
+  type = 'mongo';
 } else if (PG_DB || POSTGRES_DATABASE) {
   type = 'postgresql';
 } else if (SQLITE_PATH) {
@@ -87,7 +109,7 @@ if (MONGO_DB) {
 const model = {
   type,
   common: {
-    // The PostgreSQL and MongoDB adapters log the full connection string,
+    // The PostgreSQL adapter logs the full connection string,
     // password included, on first connect unless this is turned off.
     logConnect: false,
     logSql: true,
@@ -96,18 +118,7 @@ const model = {
     },
   },
 
-  mongo: {
-    host: MONGO_HOST
-      ? MONGO_HOST.startsWith('[')
-        ? JSON.parse(MONGO_HOST)
-        : MONGO_HOST
-      : '127.0.0.1',
-    port: MONGO_PORT ? (MONGO_PORT.startsWith('[') ? JSON.parse(MONGO_PORT) : MONGO_PORT) : 27017,
-    user: MONGO_USER,
-    password: MONGO_PASSWORD,
-    database: MONGO_DB,
-    options: mongoOpt,
-  },
+  mongo: getMongoConfig(),
 
   postgresql: {
     handle: Postgresql,

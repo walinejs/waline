@@ -12,24 +12,35 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## MongoDB
 
-<https://mongodb.com> official provides 512M MongoDB database support for free. The following are the environment variables that need to be configured to use MongoDB database.
+Waline requires MongoDB 4.4 or later. You can keep your existing connection settings or provide a complete `mongodb://` or `mongodb+srv://` URI.
+
+```bash
+MONGO_URI='mongodb+srv://user:password@cluster.example.org/waline?authSource=admin'
+JWT_TOKEN='replace-with-a-random-string'
+```
+
+With `MONGO_URI`, Waline takes all connection settings from the URI. `MONGO_DB` overrides the database name in the URI and is required if the URI omits it. In the example above, Waline stores data in `waline` and authenticates against `admin`.
+
+Set `JWT_TOKEN` to a random string for signing login tokens. Existing deployments can keep using `MONGO_PASSWORD` as the fallback signing key. When using `MONGO_URI`, Waline requires one of these two variables even if the URI contains a password.
 
 | Environment Variable | Required | Default   | Description                                  |
 | -------------------- | -------- | --------- | -------------------------------------------- |
-| `MONGO_DB`           | ✅       |           | MongoDB database name                        |
-| `MONGO_USER`         | ✅       |           | MongoDB server username                      |
-| `MONGO_PASSWORD`     | ✅       |           | MongoDB server password                      |
+| `MONGO_URI`          |          |           | Complete MongoDB connection string           |
+| `MONGO_DB`           |          |           | Overrides or supplies the database name      |
+| `JWT_TOKEN`          |          |           | Required if `MONGO_PASSWORD` is unset        |
+| `MONGO_USER`         |          |           | Username for connections without a URI       |
+| `MONGO_PASSWORD`     |          |           | Password for connections without a URI       |
 | `MONGO_HOST`         |          | 127.0.0.1 | MongoDB server address, support array format |
 | `MONGO_PORT`         |          | 27017     | MongoDB server port, support array format    |
 | `MONGO_REPLICASET`   |          |           | MongoDB replica set                          |
 | `MONGO_AUTHSOURCE`   |          |           | MongoDB auth source                          |
 | `MONGO_OPT_SSL`      |          | `false`   | use SSL connection                           |
 
-Here is an example configuration for mongodb.com. Please note that you need set as JSON style for `MONGO_HOST` and `MONGO_PORT` when you has multiple hosts.
+To specify multiple hosts without a URI, use JSON arrays for `MONGO_HOST` and `MONGO_PORT`.
 
 ```bash
-MONGO_HOST=["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]
-MONGO_PORT=[27017,27017,27017,27017]
+MONGO_HOST='["cluster0-shard-00-00.p4edw.mongodb.net","cluster0-shard-00-01.p4edw.mongodb.net","cluster0-shard-00-02.p4edw.mongodb.net"]'
+MONGO_PORT='[27017,27017,27017]'
 MONGO_DB=waline
 MONGO_USER=admin
 MONGO_PASSWORD=xxxx
