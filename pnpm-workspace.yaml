@@ -42,6 +42,7 @@ minimumReleaseAgeExclude:
   - 'vue'
   - 'vuepress'
   - 'vuepress-*'
+  - think-mongo@3.0.0
 
 minimumReleaseAgeExcludePrune: true
 

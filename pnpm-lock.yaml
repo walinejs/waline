@@ -585,8 +585,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(supports-color@8.1.1)
       think-mongo:
-        specifier: git+https://github.com/thinkjs/thinkjs.git#f3b809a6e1dff3f4b12eb1323675adab29bf8b38::path:packages/think-mongo
-        version: https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo
+        specifier: ^3.0.0
+        version: 3.0.0
       think-router-rest:
         specifier: ^1.0.5
         version: 1.0.5(supports-color@8.1.1)
@@ -7885,9 +7885,8 @@ packages:
   think-model@1.5.4:
     resolution: {integrity: sha512-oZJGL0c/WHKnQEU+h3f7HfgDwTEc/AvgkY80qV4tvRTAZFjxPPz/uPBqEvyUEj8+ZtHzsBCa2RoVazPR8EoP0A==}
 
-  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo:
-    resolution: {gitHosted: true, integrity: sha512-JPFSSwMof2GWLEKFpn+ygJMk9Kl697tz6eqA+bITEbmyItu2GXvKqDakL1zJyMckxsjGrCoQPY8Ht+7tQwiaAw==, path: packages/think-mongo, tarball: https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38}
-    version: 3.0.0
+  think-mongo@3.0.0:
+    resolution: {integrity: sha512-eBgyovNx9MSNO7INm6C7nGccpu7n09fzw1pNvx6zDMgJahaqcN3yfg1ko1qL07CxgMfTNJatVwWoTQFJ8p7m2w==}
     engines: {node: '>=20.19.0'}
 
   think-mysql2@2.0.0:
@@ -16350,7 +16349,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  think-mongo@https://codeload.github.com/thinkjs/thinkjs/tar.gz/f3b809a6e1dff3f4b12eb1323675adab29bf8b38#path:packages/think-mongo:
+  think-mongo@3.0.0:
     dependencies:
       mongodb: 7.10.0
       mongodb-connection-string-url: 7.0.3
