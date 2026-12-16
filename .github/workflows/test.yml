@@ -33,6 +33,9 @@ jobs:
       - name: Package Build Test
         run: pnpm run build
 
+      - name: Core package installation
+        run: bash scripts/check-core-package.sh "$RUNNER_TEMP/waline-core"
+
       - name: Vercel Edge Demo Test
         if: matrix.node-version == 22 || matrix.node-version == 26
         run: |
