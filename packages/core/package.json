@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Framework-agnostic server core for Waline",
   "license": "MIT",
+  "repository": {
+    "url": "git+https://github.com/walinejs/waline.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist"
   ],
@@ -24,6 +28,9 @@
     },
     "./package.json": "./package.json"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsdown",
     "clean": "rimraf dist",
@@ -32,5 +39,8 @@
   "devDependencies": {
     "tsdown": "0.23.10",
     "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

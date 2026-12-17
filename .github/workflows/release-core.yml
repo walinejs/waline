@@ -1,0 +1,34 @@
+name: 'publish @waline/core'
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-waline-core
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@^26.13.0
+          require-lockfile: true
+      - name: Build and verify the Core package
+        run: |
+          pnpm --filter @waline/core build
+          bash scripts/check-core-package.sh "$RUNNER_TEMP/waline-core"
+      - name: Publish the verified package
+        working-directory: ${{ runner.temp }}/waline-core
+        run: npm publish ./waline-core-*.tgz --access public --provenance --ignore-scripts --registry https://registry.npmjs.org
