@@ -19,6 +19,7 @@ jobs:
   npm:
     runs-on: ubuntu-latest
     outputs:
+      published: ${{ steps.publish.outcome }}
       old-version: ${{ steps.get-version.outputs.old-version }}
       version: ${{ steps.get-version.outputs.version }}
     steps:
@@ -44,8 +45,52 @@ jobs:
           echo "old-version=$REMOTE_VERSION" >> $GITHUB_OUTPUT
 
       - name: Publish
+        id: publish
         if: steps.get-version.outputs.old-version != steps.get-version.outputs.version
         run: node scripts/publish-server.js
+
+  github-release:
+    needs: npm
+    # Keep the publication result on the npm job so a failed release job can be retried independently.
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.published == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: server-github-release-${{ needs.npm.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.npm.outputs.version }}
+        shell: bash
+        run: |
+          tag="@waline/vercel@$VERSION"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            tagged_commit=$(git rev-parse "refs/tags/$tag^{commit}")
+            if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing tag $tag points to $tagged_commit, not $GITHUB_SHA"
+              exit 1
+            fi
+          fi
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+
+          previous=$(git tag --merged "$GITHUB_SHA" --list '@waline/vercel@*' --sort=-version:refname |
+            grep -Fxv "$tag" | sed -n '1p') || true
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes)
+          if [[ -n "$previous" ]]; then
+            args+=(--notes-start-tag "$previous")
+          fi
+          gh release create "$tag" "${args[@]}"
 
   docker:
     needs: npm
