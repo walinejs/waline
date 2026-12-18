@@ -54,7 +54,7 @@ jobs:
             tag="$package@$version"
             git merge-base --is-ancestor "$sha" origin/main
             git show "$sha:packages/$directory/package.json" | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8")); if(p.name!==process.argv[1]||p.version!==process.argv[2])process.exit(1)' "$package" "$version"
-            [ "$(npm view "$tag" version --registry=https://registry.npmjs.org)" = "$version" ]
+            [ "$(cd "$RUNNER_TEMP" && npm view "$tag" version --registry=https://registry.npmjs.org)" = "$version" ]
             if git show-ref --verify --quiet "refs/tags/$tag"; then
               [ "$(git rev-parse "refs/tags/$tag^{commit}")" = "$sha" ]
             fi
