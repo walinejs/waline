@@ -10,6 +10,7 @@ on:
       - packages/core/**
       - packages/server/**
       - scripts/publish-server.js
+      - scripts/release-server-github.sh
 
 permissions:
   contents: read
@@ -69,28 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.npm.outputs.version }}
         shell: bash
-        run: |
-          tag="@waline/vercel@$VERSION"
-          if git show-ref --verify --quiet "refs/tags/$tag"; then
-            tagged_commit=$(git rev-parse "refs/tags/$tag^{commit}")
-            if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
-              echo "::error::Existing tag $tag points to $tagged_commit, not $GITHUB_SHA"
-              exit 1
-            fi
-          fi
-
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists"
-            exit 0
-          fi
-
-          previous=$(git tag --merged "$GITHUB_SHA" --list '@waline/vercel@*' --sort=-version:refname |
-            grep -Fxv "$tag" | sed -n '1p') || true
-          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes)
-          if [[ -n "$previous" ]]; then
-            args+=(--notes-start-tag "$previous")
-          fi
-          gh release create "$tag" "${args[@]}"
+        run: bash scripts/release-server-github.sh "$VERSION" "$GITHUB_SHA"
 
   docker:
     needs: npm
