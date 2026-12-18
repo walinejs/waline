@@ -31,7 +31,10 @@ if [[ "$mode" == --backfill ]]; then
       throw new Error("Package manifest does not match the requested version");
     }
   ' "$package" "$VERSION"
-  published=$(npm view "$package@$VERSION" version --registry https://registry.npmjs.org)
+  # npm 11 enforces the repository's pnpm-only devEngines from inside the checkout.
+  registry_dir=$(mktemp -d)
+  trap 'rm -rf -- "$registry_dir"' EXIT
+  published=$(cd "$registry_dir" && npm view "$package@$VERSION" version --registry https://registry.npmjs.org)
   [[ "$published" == "$VERSION" ]] || { echo "Exact npm version not found" >&2; exit 1; }
 fi
 
