@@ -1,89 +1,80 @@
-name: 'publish @waline/vercel'
+name: Backfill historical GitHub Releases
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/release-server.yml
-      - packages/core/**
-      - packages/server/**
-      - scripts/publish-server.js
 
 permissions:
-  contents: read
-  id-token: write
+  contents: write
+
+concurrency:
+  group: waline-backfill-4154
 
 jobs:
-  npm:
-    runs-on: ubuntu-latest
-    outputs:
-      old-version: ${{ steps.get-version.outputs.old-version }}
-      version: ${{ steps.get-version.outputs.version }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/setup@v3
-        with:
-          runtime: node@^26.13.0
-          require-lockfile: true
-
-      - name: Get version
-        id: get-version
-        shell: bash
-        run: |
-          LOCAL_VERSION=$(node -p "require('./packages/server/package.json').version")
-          REMOTE_VERSION=$(pnpm view @waline/vercel version 2>/dev/null || echo "none")
-
-          echo "version=$LOCAL_VERSION" >> $GITHUB_OUTPUT
-          echo "old-version=$REMOTE_VERSION" >> $GITHUB_OUTPUT
-
-      - name: Publish
-        if: steps.get-version.outputs.old-version != steps.get-version.outputs.version
-        run: node scripts/publish-server.js
-
-  docker:
-    needs: npm
-    if: ${{ needs.npm.outputs.old-version != needs.npm.outputs.version || github.event_name == 'workflow_dispatch' }}
+  backfill:
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/codex/backfill-package-releases-4154'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push alpine
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./packages/server/Dockerfile.alpine
-          platforms: linux/amd64,linux/arm64/v8
-          push: true
-          tags: |
-            lizheming/waline:alpine
-            lizheming/waline:${{ needs.npm.outputs.version }}-alpine
-
-      - name: Build and push debian
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./packages/server/Dockerfile
-          platforms: linux/amd64,linux/arm64/v8
-          push: true
-          tags: |
-            lizheming/waline:latest
-            lizheming/waline:${{ needs.npm.outputs.version }}
+      - name: Verify published npm versions and create GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/waline-release-plan" <<'PLAN'
+          client 3.16.1 ce900fb655bcba8b734b954dc1bdeebc071d4cbe
+          vercel 1.43.5 640036457b2f9335a0ec662e2de98fba633a4059
+          admin 0.36.1 29fcf550094d2529da34c405d9bebe4d240c91ae
+          client 3.16.2 eb28bc40bf91d5a488d680fc842fc0dd78c0a677
+          vercel 1.43.6 2a1d51a7ab3d2371c85b0faf050464265fec5e53
+          vercel 1.43.7 d2f1dd54565f7739fc6210721e7c06a639d232d4
+          vercel 1.43.8 b774035b4d72a1c65082e1cc211c421462097322
+          vercel 1.43.9 fe7842184af014d60c5a436bd470ec59c8e3540f
+          api 1.1.3 088be870f3fb58d81ddf2cb85337a7807f057d77
+          admin 0.36.2 c262279f8d5b342d7f0102b19104344bbc88c256
+          client 3.16.3 de428ed040b8dd6bfc8c40d38c5fbe8bd708ce86
+          worker 0.1.0 20becf865568416b08ce78488bf0c13b901863f7
+          api 1.2.0 bc520a4951e0b80497e59ad6e833d9d811759dae
+          admin 0.37.0 f8b0ab1c0efef00fd1cad052921153402e340bc8
+          client 3.17.0 d3da43aaa843d6ba2765dd6f23b00e56675b20ef
+          vercel 1.44.0 53cd577c9e3ba7263880e690c6e2f5f88aae06f1
+          worker 0.2.0 12609ae6f99c2378d298d19834ce0cfa3bc5beb2
+          vercel 1.44.1 21063173b29638a11bf016e4eb0c5ea8d0aa440e
+          core 0.1.0 e12190637dcbb963ed4ec3110865f6c448f85701
+          PLAN
+          plan="$RUNNER_TEMP/waline-release-plan"
+          repo=walinejs/waline
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          while read -r component version sha; do
+            directory="$component"
+            if [ "$component" = vercel ]; then directory=server; fi
+            package="@waline/$component"
+            tag="$package@$version"
+            git merge-base --is-ancestor "$sha" origin/main
+            git show "$sha:packages/$directory/package.json" | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8")); if(p.name!==process.argv[1]||p.version!==process.argv[2])process.exit(1)' "$package" "$version"
+            [ "$(npm view "$tag" version --registry=https://registry.npmjs.org)" = "$version" ]
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              [ "$(git rev-parse "refs/tags/$tag^{commit}")" = "$sha" ]
+            fi
+            printf 'Verified %s at %s\n' "$tag" "$sha"
+          done < "$plan"
+          while read -r component version sha; do
+            package="@waline/$component"
+            tag="$package@$version"
+            if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+              echo "Already released: $tag"
+              continue
+            fi
+            latest=false
+            if [ "$tag" = '@waline/vercel@1.44.1' ]; then latest=true; fi
+            previous=$(git tag --merged "$sha" --list "$package@*" --sort=-version:refname | grep -Fxv "$tag" | sed -n '1p') || true
+            notes=$(printf 'Historical GitHub Release for the npm version already published.\n\n- [npm package](https://www.npmjs.com/package/%s/v/%s)\n- [Source commit](https://github.com/%s/commit/%s)' "$package" "$version" "$repo" "$sha")
+            if [ -n "$previous" ]; then
+              notes=$(printf '%s\n- [Changes since %s](https://github.com/%s/compare/%s...%s)' "$notes" "$previous" "$repo" "$previous" "$sha")
+            fi
+            gh release create "$tag" -R "$repo" --target "$sha" --title "$tag" --notes "$notes" --latest="$latest"
+            git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+            [ "$(git rev-parse "refs/tags/$tag^{commit}")" = "$sha" ]
+          done < "$plan"
