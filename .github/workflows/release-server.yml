@@ -19,6 +19,7 @@ jobs:
   npm:
     runs-on: ubuntu-latest
     outputs:
+      published: ${{ steps.publish.outcome }}
       old-version: ${{ steps.get-version.outputs.old-version }}
       version: ${{ steps.get-version.outputs.version }}
     steps:
@@ -44,8 +45,19 @@ jobs:
           echo "old-version=$REMOTE_VERSION" >> $GITHUB_OUTPUT
 
       - name: Publish
+        id: publish
         if: steps.get-version.outputs.old-version != steps.get-version.outputs.version
         run: node scripts/publish-server.js
+
+  github-release:
+    needs: npm
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.published == 'success'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-package-release.yml
+    with:
+      package: '@waline/vercel'
+      version: ${{ needs.npm.outputs.version }}
 
   docker:
     needs: npm

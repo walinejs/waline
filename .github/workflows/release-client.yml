@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   publish:
+    outputs:
+      released-version: ${{ steps.release-version.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,4 +39,28 @@ jobs:
         run: node scripts/workspace-publish.js @waline/client
 
       - name: Publish
-        run: pnpm publish -r --filter @waline/client --no-git-checks
+        run: pnpm publish -r --filter @waline/client --no-git-checks --report-summary
+
+      - name: Read published version
+        id: release-version
+        shell: bash
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_OUTPUT"
+          import fs from 'node:fs';
+          const summary = 'pnpm-publish-summary.json';
+          if (fs.existsSync(summary)) {
+            const published = JSON.parse(fs.readFileSync(summary, 'utf8')).publishedPackages;
+            const target = published.find(({ name }) => name === '@waline/client');
+            if (target) console.log('version=' + target.version);
+          }
+          JS
+
+  github-release:
+    needs: publish
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.publish.outputs.released-version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-package-release.yml
+    with:
+      package: '@waline/client'
+      version: ${{ needs.publish.outputs.released-version }}

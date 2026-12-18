@@ -1,0 +1,33 @@
+name: Create package GitHub Release
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+
+jobs:
+  release:
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: package-github-release-${{ inputs.package }}-${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+        shell: bash
+        run: bash scripts/release-package-github.sh "$PACKAGE" "$VERSION" "$GITHUB_SHA"
