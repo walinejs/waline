@@ -10,7 +10,6 @@ on:
       - packages/core/**
       - packages/server/**
       - scripts/publish-server.js
-      - scripts/release-server-github.sh
 
 permissions:
   contents: read
@@ -52,25 +51,13 @@ jobs:
 
   github-release:
     needs: npm
-    # Keep the publication result on the npm job so a failed release job can be retried independently.
     if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.published == 'success'
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency:
-      group: server-github-release-${{ needs.npm.outputs.version }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.npm.outputs.version }}
-        shell: bash
-        run: bash scripts/release-server-github.sh "$VERSION" "$GITHUB_SHA"
+    uses: ./.github/workflows/github-package-release.yml
+    with:
+      package: '@waline/vercel'
+      version: ${{ needs.npm.outputs.version }}
 
   docker:
     needs: npm

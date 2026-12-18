@@ -12,6 +12,8 @@ concurrency:
 
 jobs:
   npm:
+    outputs:
+      released-version: ${{ steps.release-version.outputs.version }}
     if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -32,3 +34,17 @@ jobs:
       - name: Publish the verified package
         working-directory: ${{ runner.temp }}/waline-core
         run: npm publish ./waline-core-*.tgz --access public --provenance --ignore-scripts --registry https://registry.npmjs.org
+      - name: Read published version
+        id: release-version
+        shell: bash
+        run: echo "version=$(node -p "require('./packages/core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+  github-release:
+    needs: npm
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.released-version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-package-release.yml
+    with:
+      package: '@waline/core'
+      version: ${{ needs.npm.outputs.released-version }}
