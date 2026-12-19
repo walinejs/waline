@@ -522,8 +522,8 @@ importers:
         specifier: 3.5.1
         version: 3.5.1
       fast-csv:
-        specifier: ^5.0.8
-        version: 5.0.8
+        specifier: ^6.0.0
+        version: 6.2.3
       form-data:
         specifier: ^4.0.7
         version: 4.0.7
@@ -1771,11 +1771,11 @@ packages:
   '@fancyapps/ui@6.1.15':
     resolution: {integrity: sha512-J1w/ZLhkXzMSHZ7Bg1iX7GFA/YkH/Ka+r2HIX4pchwu6PNalfyzzgxghhP92CWlbH4ssV8qYPJ/KQcdRW5TVVw==}
 
-  '@fast-csv/format@5.0.8':
-    resolution: {integrity: sha512-ipZW+PF3T/28gpHMkgy1j24aQO3ZHCai5LzxotrECw7csd0+6GAA24q7zS6fqeQMzHsCNDyzAE1AdXodqn5Gzw==}
+  '@fast-csv/format@6.2.3':
+    resolution: {integrity: sha512-U4FB4wxu7EqlVmDSVcJy9MtPfbw1THk3JWLsCo+VBDuLwqemGakl4Tmvdn59FES10GxZYKhgUgRWjvSN8Xr8Kw==}
 
-  '@fast-csv/parse@5.0.8':
-    resolution: {integrity: sha512-i2R1TWa2tgRn9YEsNplzdCv0z8J1O85nUIqPdAQtQOheZ+Pw/3AhekI27Yp095r7qSJK0l8KwphK8WzB3aCtog==}
+  '@fast-csv/parse@6.2.3':
+    resolution: {integrity: sha512-jeBJSyoTcEL7as3ztLzc5B5YHKEGlCUnjAiup3uXIitrEwm/5H2yGg1539SIYU5HGmQXm+CMW71/uVUzGMPVEg==}
 
   '@fastify/busboy@2.1.1':
     resolution: {integrity: sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA==}
@@ -5369,9 +5369,9 @@ packages:
   extsprintf@1.3.0:
     resolution: {integrity: sha512-11Ndz7Nv+mvAC1j0ktTa7fAb0vLyGGX+rMHNBYQviQDGU0Hw7lhctJANqbPhu9nV9/izT/IntTgZ7Im/9LJs9g==}
 
-  fast-csv@5.0.8:
-    resolution: {integrity: sha512-t4rZ2aIpthLq8gnwY9N28CdWZcH0KUDBNL2R5BcdDUdks0uCD8dSHT3IMQq1LAwucASGfQ36TR3P5AZ7AWsCDQ==}
-    engines: {node: '>=20.0.0'}
+  fast-csv@6.2.3:
+    resolution: {integrity: sha512-UC2Fgp/UhmM/S/4AjEwSWEGHDN6sQ48EIfPK4YBp9Jb/zFn+UMPpw+rVWME3BojISLAGyyyfuzu1Wsts/D0f2A==}
+    engines: {node: ^22.0.0 || ^24.0.0 || ^26.0.0}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -9860,9 +9860,9 @@ snapshots:
 
   '@fancyapps/ui@6.1.15': {}
 
-  '@fast-csv/format@5.0.8': {}
+  '@fast-csv/format@6.2.3': {}
 
-  '@fast-csv/parse@5.0.8': {}
+  '@fast-csv/parse@6.2.3': {}
 
   '@fastify/busboy@2.1.1':
     optional: true
@@ -13504,10 +13504,10 @@ snapshots:
 
   extsprintf@1.3.0: {}
 
-  fast-csv@5.0.8:
+  fast-csv@6.2.3:
     dependencies:
-      '@fast-csv/format': 5.0.8
-      '@fast-csv/parse': 5.0.8
+      '@fast-csv/format': 6.2.3
+      '@fast-csv/parse': 6.2.3
 
   fast-deep-equal@3.1.3: {}
 
