@@ -5,6 +5,7 @@ import type { WalineModel, WalineModels, Where } from '@waline/core';
 /* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
 import { describe, expect, it, vi } from 'vitest';
 
+import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models, createWalineWorker } from '../src/index.js';
 import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
 import { createDefaultServices } from '../src/services.js';
@@ -223,7 +224,7 @@ describe('createWalineWorker', () => {
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('x-waline-version')).toBe('0.1.0');
+    expect(response.headers.get('x-waline-version')).toBe(packageJson.version);
     expect(await response.text()).toContain('Waline Management System');
   });
 
