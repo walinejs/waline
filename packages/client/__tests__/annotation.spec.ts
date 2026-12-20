@@ -138,13 +138,17 @@ const click = async (selector: string): Promise<void> => {
   await nextTick();
 };
 
-const select = async (selector = 'strong'): Promise<void> => {
+const highlight = (selector: string): void => {
   const range = document.createRange();
   range.selectNodeContents(document.querySelector(`article ${selector}`)!);
   const selection = document.getSelection()!;
   selection.removeAllRanges();
   selection.addRange(range);
   document.dispatchEvent(new Event('selectionchange'));
+};
+
+const select = async (selector = 'strong'): Promise<void> => {
+  highlight(selector);
   await click('.wl-annotate');
 };
 
@@ -268,6 +272,103 @@ describe('annotation integration', () => {
     expect(el.querySelector('.wl-reply-wrapper textarea')).toBe(pageReply);
     expect(pageReply.value).toBe('Page reply');
     expect(document.querySelector(`${panel} textarea`)).toHaveProperty('value', 'New topic');
+  });
+
+  it('switches an open discussion only when the reader chooses to comment', async () => {
+    const { el } = mount('visible');
+    await click(marker);
+    await click(`${panel} .wl-reply`);
+    await typeText(el.querySelector('textarea')!, 'Page draft');
+    highlight('span');
+    await nextTick();
+
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('瓦片');
+    expect(document.querySelector(`${panel} .wl-reply-wrapper`)).toBeTruthy();
+
+    await click('.wl-annotate');
+
+    expect(document.querySelectorAll(panel)).toHaveLength(1);
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('雨落在');
+    expect(document.querySelector(`${panel} .wl-card-item`)).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector(`${panel} textarea`));
+    expect(el.querySelector('textarea')?.value).toBe('Page draft');
+
+    post.mockResolvedValueOnce(
+      ok({
+        ...thread,
+        objectId: '43',
+        comment: 'Another passage',
+        anchor: {
+          version: 1,
+          quote: { exact: '雨落在', prefix: '', suffix: '瓦片上。' },
+          position: { start: 0, end: 3 },
+        },
+      }),
+    );
+    await submit('Another passage');
+
+    expect(post.mock.calls[0][0].anchor).toMatchObject({ quote: { exact: '雨落在' } });
+  });
+
+  it('loads all discussions for a newly selected passage with existing highlights', async () => {
+    const other = {
+      version: 1,
+      quote: { exact: '雨落在', prefix: '', suffix: '瓦片上。' },
+      position: { start: 0, end: 3 },
+    } as const;
+    mount('visible', [
+      { objectId: '42', anchor, replyCount: 0 },
+      { objectId: '43', anchor: other, replyCount: 0 },
+      { objectId: '44', anchor: other, replyCount: 0 },
+    ]);
+    fetchByIds.mockResolvedValueOnce(
+      page([
+        { ...thread, objectId: '43', anchor: other, comment: 'Rain' },
+        { ...thread, objectId: '44', anchor: other, comment: 'Clouds' },
+      ]),
+    );
+    await click(marker);
+    await select('span');
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(2),
+    );
+
+    expect(fetchByIds.mock.calls[0][0].get('ids')).toBe('43,44');
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('雨落在');
+    expect(document.querySelector(`${panel} .wl-card .wl-content`)?.textContent).toBe('Rain');
+    expect(document.activeElement).toBe(document.querySelector(`${panel} textarea`));
+  });
+
+  it('keeps the same passage draft but never carries it into another selection', async () => {
+    mount('visible');
+    await click(marker);
+    await vi.waitFor(() => expect(document.querySelector(`${panel} textarea`)).toBeTruthy());
+    await typeText(document.querySelector<HTMLTextAreaElement>(`${panel} textarea`)!, 'Roof draft');
+    await select();
+
+    expect(document.querySelector(`${panel} textarea`)).toHaveProperty('value', 'Roof draft');
+
+    await select('span');
+
+    expect(document.querySelector(`${panel} textarea`)).toHaveProperty('value', '');
+
+    await typeText(document.querySelector<HTMLTextAreaElement>(`${panel} textarea`)!, 'Rain draft');
+    await select('span');
+
+    expect(document.querySelector(`${panel} textarea`)).toHaveProperty('value', 'Rain draft');
+  });
+
+  it('ignores late results when switching away from a loading discussion', async () => {
+    mount('older');
+    const pending = Promise.withResolvers<Response>();
+    fetchByIds.mockReturnValueOnce(pending.promise);
+    await click(marker);
+    await select('span');
+    pending.resolve(page([thread]));
+    await vi.waitFor(() => expect(document.querySelector(`${panel} textarea`)).toBeTruthy());
+
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('雨落在');
+    expect(document.querySelector(`${panel} .wl-card-item`)).toBeNull();
   });
 
   it('preserves a legacy marker through editing without exposing it in either editor', async () => {

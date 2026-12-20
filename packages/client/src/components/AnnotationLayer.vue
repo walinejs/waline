@@ -48,6 +48,7 @@ const pending = shallowRef<WalineCommentAnchor | null>(null);
 const selection = shallowRef<{ anchor: WalineCommentAnchor; left: number; top: number } | null>(
   null,
 );
+const draftKey = ref(0);
 const active = ref('');
 const matches = shallowRef<string[][]>([]);
 const relocating = ref(false);
@@ -225,7 +226,7 @@ const activate = async (ids: string[], scroll = false): Promise<void> => {
     await nextTick();
     if (!controller.signal.aborted) {
       layout();
-      panel.value?.focus({ preventScroll: true });
+      if (!selection.value) panel.value?.focus({ preventScroll: true });
     }
   } catch (err) {
     if (!controller.signal.aborted) {
@@ -242,8 +243,38 @@ const fromHash = (): void => {
   if (id) void activate([id], true);
 };
 
+const compose = async (chosen: NonNullable<typeof selection.value>): Promise<void> => {
+  const group = dom?.groupFor(chosen.anchor) ?? [];
+  const existing = group.find((id) => id !== 'draft');
+  initialTop = chosen.top;
+
+  if (group.includes(active.value) && thread.value && !busy.value) {
+    // Return to the existing composer without remounting it or losing its text.
+    emit('panel');
+    await nextTick();
+  } else if (existing) {
+    pending.value = null;
+    await activate([existing]);
+    if (!group.includes(active.value) || busy.value) return;
+  } else if (!group.includes('draft')) {
+    fetching?.abort();
+    busy.value = false;
+    active.value = '';
+    matches.value = [];
+    draftKey.value += 1;
+    pending.value = chosen.anchor;
+    emit('panel');
+    await nextTick();
+  }
+
+  if (panel.value && !selection.value) {
+    panel.value.scrollTop = 0;
+    panel.value.querySelector('textarea')?.focus({ preventScroll: true });
+  }
+};
+
 const choose = async (): Promise<void> => {
-  if (!selection.value || !ready.value || busy.value) return;
+  if (!selection.value || !ready.value || (relocating.value && busy.value)) return;
   const chosen = selection.value;
   selection.value = null;
   window.getSelection()?.removeAllRanges();
@@ -281,11 +312,7 @@ const choose = async (): Promise<void> => {
       if (!controller.signal.aborted) busy.value = false;
     }
   } else {
-    initialTop = chosen.top;
-    pending.value = chosen.anchor;
-    emit('panel');
-    await nextTick();
-    panel.value?.querySelector('textarea')?.focus({ preventScroll: true });
+    await compose(chosen);
   }
 };
 
@@ -328,7 +355,7 @@ const mount = (): void => {
     onActivate: (ids) => void activate(ids),
     onSelect: (value, rect) => {
       selection.value =
-        value && rect && (!open.value || relocating.value)
+        value && rect
           ? {
               anchor: value,
               left: Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2)),
@@ -491,7 +518,7 @@ defineExpose({ activate, close, submitted, remove });
         :aria-label="locale.annotate"
         :style="panelStyle"
       >
-        <template v-for="(id, order) in panelIds" :key="id">
+        <template v-for="(id, order) in panelIds" :key="id || draftKey">
           <div class="wl-annotation-heading">
             <a
               v-if="id"

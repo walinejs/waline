@@ -12,6 +12,7 @@
   }
 
   .wl-annotate {
+    z-index: calc(var(--waline-annotation-z-index, 1000) + 1);
     transform: translateX(-50%);
   }
 }

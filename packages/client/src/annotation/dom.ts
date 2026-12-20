@@ -18,6 +18,7 @@ interface Item {
 interface AnnotationDOM {
   draw: (items: Item[], active: string | null) => void;
   group: (id: string) => string[];
+  groupFor: (anchor: WalineCommentAnchor) => string[];
   rect: (id: string) => DOMRect | null;
   destroy: () => void;
 }
@@ -209,6 +210,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
   const exclude = [...excluded, ...options.exclude].join(',');
   const targets = new Map<string, Target>();
   const groups = new Map<Target, string[]>();
+  const ranges = new Map<string, Range>();
   let index = indexArticle(root, exclude, options.images);
   const painter = createPainter(root.ownerDocument);
   const events = listen(root, options, targets, () => index);
@@ -220,7 +222,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     active = current;
     targets.clear();
     groups.clear();
-    const ranges = new Map<string, Range>();
+    ranges.clear();
     for (const { id, anchor } of items) {
       const target = resolveAnchor(index, anchor, ranges);
       if (!target) continue;
@@ -284,6 +286,12 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
 
       return (target && groups.get(target)) ?? [id];
     },
+    groupFor: (anchor): string[] => {
+      // Resolve against the same ranges as the highlights, including relocated quotes.
+      const target = resolveAnchor(index, anchor, ranges);
+
+      return (target && groups.get(target)) ?? [];
+    },
     rect: (id) => targets.get(id)?.getBoundingClientRect() ?? null,
     destroy(): void {
       mutation.disconnect();
@@ -295,6 +303,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
       painter.destroy();
       targets.clear();
       groups.clear();
+      ranges.clear();
     },
   };
 };

@@ -60,6 +60,8 @@ If an older server rejects anchor requests, set `storage` to `'markdown'`. This 
 
 Click a highlight or margin marker to see all discussions on that passage. Use the box at the top of the panel to start a new discussion without selecting the text again. Click **Reply** on a comment to join its thread. You can write in the panel and the main comment section at the same time. Each keeps its own draft.
 
+You can select another passage while the panel is open. Click **Comment on selection** to switch the panel to that passage and see any existing discussions there.
+
 Use the tabs to switch between partially overlapping passages. On mobile, the panel opens at the bottom of the screen. Copy **Link to discussion** to share a link ending in `#waline-annotation-<objectId>`.
 
 After an edit, the plugin uses the original passage and nearby text to find its new location. If the match is ambiguous or missing, the quote remains in the comment list. For native annotations, the signed-in author or an administrator can open the discussion, choose **Reattach**, select a new location and confirm.
