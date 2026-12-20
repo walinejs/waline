@@ -206,14 +206,19 @@ describe('legacy Markdown annotations', () => {
   });
 
   it('keeps arbitrary Markdown and HTML in selections inert, even without an editable original', () => {
-    const hostile = '](https://example.org)\n<img src=x onerror=alert(1)> **title** [link](#oops)';
+    const lines = [
+      '](https://example.org)',
+      '<img src=x onerror=alert(1)>',
+      '**title** [link](#oops)',
+    ];
+    const hostile = lines.join('\r\n\n');
     const anchor = { ...photo, image: { ...photo.image, alt: hostile } };
     const comment = legacy(anchor);
     const document = new DOMParser().parseFromString(comment.comment, 'text/html');
 
     expect(document.querySelectorAll('a')).toHaveLength(1);
     expect(document.querySelector('blockquote img, blockquote strong')).toBeNull();
-    expect(document.querySelector('blockquote')?.textContent).toContain(hostile.replace('\n', ' '));
+    expect(document.querySelector('blockquote')?.textContent).toContain(lines.join(' '));
 
     const anonymous = { comment: comment.comment } as WalineRootComment;
     readQuote(anonymous);
