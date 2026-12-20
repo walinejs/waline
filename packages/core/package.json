@@ -1,6 +1,6 @@
 {
   "name": "@waline/core",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic server core for Waline",
   "license": "MIT",
   "repository": {
