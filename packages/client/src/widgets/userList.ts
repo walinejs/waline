@@ -72,6 +72,18 @@ export interface WalineUserListResult {
   destroy: () => void;
 }
 
+const getHttpUrl = (value: string, base: string): string | null => {
+  if (!value?.trim()) return null;
+
+  try {
+    const url = new URL(value, base);
+
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 export const UserList = ({
   el,
   serverURL,
@@ -103,40 +115,78 @@ export const UserList = ({
       ...(typeof locale === 'object' ? locale : {}),
     };
 
-    root.innerHTML = `<ul class="wl-user-${mode}">${users
-      .map((user, index) =>
-        [
-          `<li class="wl-user-item" aria-label="${user.nick}">`,
-          user.link ? `<a href="${user.link}" target="_blank">` : '',
-          '<div class="wl-user-avatar">',
-          `<img src="${user.avatar}" alt="${user.nick}">`,
-          `<span class="wl-user-badge">${index + 1}</span>`,
-          '</div>',
-          '<div class="wl-user-meta">',
-          '<div class="wl-user-name">',
-          user.nick,
-          typeof user.level === 'number'
-            ? `<span class="wl-badge">${
-                localeData[`level${user.level}`] ?? `Level ${user.level}`
-              }</span>`
-            : '',
-          user.label ? `<span class="wl-badge">${user.label}</span>` : '',
-          '</div>',
-          user.link,
-          '</div>',
-          user.link ? '</a>' : '',
-          '</li>',
-        ]
-          .filter(Boolean)
-          .join(''),
-      )
-      .join('')}</ul>`;
+    const document = root.ownerDocument;
+    const list = document.createElement('ul');
+    list.className = `wl-user-${mode}`;
+
+    const createBadge = (text: string, className = 'wl-badge'): HTMLSpanElement => {
+      const badge = document.createElement('span');
+      badge.className = className;
+      badge.textContent = text;
+
+      return badge;
+    };
+
+    const createAvatar = (user: WalineUser, rank: number): HTMLDivElement => {
+      const avatar = document.createElement('div');
+      const image = document.createElement('img');
+      const src = getHttpUrl(user.avatar, document.baseURI);
+
+      avatar.className = 'wl-user-avatar';
+      if (src) image.src = src;
+      image.alt = user.nick;
+      avatar.append(image, createBadge(String(rank), 'wl-user-badge'));
+
+      return avatar;
+    };
+
+    const createMeta = (user: WalineUser): HTMLDivElement => {
+      const name = document.createElement('div');
+      name.className = 'wl-user-name';
+      name.textContent = user.nick;
+
+      if (typeof user.level === 'number') {
+        name.append(createBadge(localeData[`level${user.level}`] ?? `Level ${user.level}`));
+      }
+      if (user.label) name.append(createBadge(user.label));
+
+      const meta = document.createElement('div');
+      meta.className = 'wl-user-meta';
+      meta.append(name);
+      if (user.link) meta.append(user.link);
+
+      return meta;
+    };
+
+    for (const [index, user] of users.entries()) {
+      const item = document.createElement('li');
+      item.className = 'wl-user-item';
+      item.setAttribute('aria-label', user.nick);
+
+      const avatar = createAvatar(user, index + 1);
+      const meta = createMeta(user);
+      const href = getHttpUrl(user.link, document.baseURI);
+
+      if (href) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.append(avatar, meta);
+        item.append(link);
+      } else {
+        item.append(avatar, meta);
+      }
+      list.append(item);
+    }
+
+    root.replaceChildren(list);
 
     return {
       users,
       destroy: (): void => {
         controller.abort();
-        root.innerHTML = '';
+        root.replaceChildren();
       },
     };
   });
