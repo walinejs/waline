@@ -26,6 +26,10 @@ Bitte stellen Sie die Eindeutigkeit jedes _Artikelseiten_-Pfads sicher, andernfa
 
 :::
 
+## annotation
+
+Standardwert ist `false`. Importieren Sie `annotation` aus `@waline/client/annotation` und übergeben Sie das Ergebnis von `annotation({ root: '.article-content' })`, um [Anmerkungen](../../guide/features/annotation.md) zu aktivieren.
+
 ## lang
 
 - Typ: `string`

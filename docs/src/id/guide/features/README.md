@@ -7,4 +7,6 @@ dir:
 index: false
 ---
 
+Aktifkan [anotasi](./annotation.md) agar pembaca dapat memulai diskusi dengan memilih bagian artikel.
+
 <Catalog />

@@ -7,4 +7,6 @@ dir:
 index: false
 ---
 
+Activa las [anotaciones](./annotation.md) para que los lectores puedan iniciar una conversación al seleccionar un fragmento del artículo.
+
 <Catalog />

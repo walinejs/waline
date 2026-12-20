@@ -7,4 +7,6 @@ dir:
 index: false
 ---
 
+Ative as [anotações](./annotation.md) para que os leitores possam iniciar uma discussão ao selecionar um trecho do artigo.
+
 <Catalog />

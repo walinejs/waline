@@ -26,6 +26,10 @@ Waline 서버 주소 URL
 
 :::
 
+## annotation
+
+기본값은 `false`입니다. [선택한 부분에 댓글 쓰기](../../guide/features/annotation.md) 기능을 켜려면 `@waline/client/annotation`에서 `annotation`을 가져와 `annotation({ root: '.article-content' })`의 반환값을 전달하세요.
+
 ## lang
 
 - 타입: `string`
