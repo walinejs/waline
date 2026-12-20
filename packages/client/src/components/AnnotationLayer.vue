@@ -35,7 +35,7 @@ const { plugin, comments, dir, error } = defineProps<{
   error: string;
 }>();
 const emit = defineEmits<{
-  (event: 'panel', open: boolean): void;
+  (event: 'panel'): void;
   (event: 'error', reason: unknown): void;
 }>();
 
@@ -97,7 +97,7 @@ let dom: ReturnType<WalineAnnotation['createDOM']> | undefined,
   loading: AbortController | undefined;
 let initialTop = 0;
 
-provide(annotationKey, { pending, markdown });
+provide(annotationKey, { anchor, markdown });
 
 const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>[0] => ({
   serverURL: config.value.serverURL,
@@ -165,7 +165,7 @@ const close = (): void => {
   relocating.value = false;
   matches.value = [];
   busy.value = false;
-  emit('panel', false);
+  emit('panel');
   draw();
 };
 
@@ -194,7 +194,7 @@ const loadThreads = async (ids: string[], signal: AbortSignal): Promise<void> =>
 
 const switchTab = (id: string): void => {
   active.value = id;
-  emit('panel', true);
+  emit('panel');
 };
 
 const activate = async (ids: string[], scroll = false): Promise<void> => {
@@ -283,7 +283,7 @@ const choose = async (): Promise<void> => {
   } else {
     initialTop = chosen.top;
     pending.value = chosen.anchor;
-    emit('panel', true);
+    emit('panel');
     await nextTick();
     panel.value?.querySelector('textarea')?.focus({ preventScroll: true });
   }
@@ -391,6 +391,19 @@ const submitted = (
       } else {
         close();
       }
+    } else if (
+      submittedAnchor &&
+      anchor.value === submittedAnchor &&
+      'anchor' in comment &&
+      comment.anchor
+    ) {
+      // Keep the active editor mounted and include the new root in this passage only.
+      const id = String(comment.objectId);
+      const group = panelIds.value;
+      const updated = [...group, id];
+      matches.value = matches.value.length
+        ? matches.value.map((ids) => (ids.includes(active.value) ? updated : ids))
+        : [updated];
     }
     return;
   }
@@ -525,7 +538,10 @@ defineExpose({ activate, close, submitted, remove });
             <p v-if="error" role="alert" v-text="error" />
           </template>
           <LoadingIcon v-if="busy" :size="24" />
-          <slot v-else :thread="threadFor(id)" :anchor="pending" />
+          <template v-else>
+            <slot v-if="order === 0 && anchor && (pending || thread)" name="composer" />
+            <slot :thread="threadFor(id)" />
+          </template>
         </template>
       </section>
     </div>

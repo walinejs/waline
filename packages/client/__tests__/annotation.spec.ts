@@ -148,15 +148,21 @@ const select = async (selector = 'strong'): Promise<void> => {
   await click('.wl-annotate');
 };
 
-const submit = async (text: string, initial = ''): Promise<void> => {
-  const editor = document.querySelector<HTMLTextAreaElement>(`${panel} textarea`)!;
-
-  expect(editor.value).toBe(initial);
-
+const typeText = async (editor: HTMLTextAreaElement, text: string): Promise<void> => {
   editor.value = text;
   editor.dispatchEvent(new Event('input'));
   await nextTick();
-  await click(`${panel} .wl-btn.primary`);
+};
+
+const submit = async (text: string, initial = ''): Promise<void> => {
+  const inline = `${panel} :is(.wl-reply-wrapper, .wl-edit-wrapper)`;
+  const scope = document.querySelector(inline) ? inline : panel;
+  const editor = document.querySelector<HTMLTextAreaElement>(`${scope} textarea`)!;
+
+  expect(editor.value).toBe(initial);
+
+  await typeText(editor, text);
+  await click(`${scope} .wl-comment .wl-btn.primary`);
 };
 
 describe('annotation integration', () => {
@@ -191,6 +197,79 @@ describe('annotation integration', () => {
     expect(document.querySelector(`${marker} b`)?.textContent).toBe('2');
   });
 
+  it('lets the page submit independently while a new annotation is open', async () => {
+    const { el } = mount();
+    const editor = el.querySelector('textarea')!;
+    await typeText(editor, 'Page draft');
+    await select();
+    const passage = document.querySelector<HTMLTextAreaElement>(`${panel} textarea`)!;
+    await typeText(passage, 'Passage draft');
+
+    expect(el.querySelector('textarea')).toBe(editor);
+    expect(editor.value).toBe('Page draft');
+    expect(passage.id).not.toBe(editor.id);
+    expect(
+      document.querySelector<HTMLLabelElement>(`${panel} label[for]`)?.control?.closest(panel),
+    ).toBeTruthy();
+
+    post.mockResolvedValueOnce(ok({ objectId: '41', comment: 'Page draft', children: [] }));
+    el.querySelector<HTMLButtonElement>('.wl-comment .wl-btn.primary')!.click();
+    await vi.waitFor(() => expect(editor.value).toBe(''));
+
+    expect(post.mock.calls[0][0].comment).toBe('Page draft');
+    expect(post.mock.calls[0][0]).not.toHaveProperty('anchor');
+    expect(passage.value).toBe('Passage draft');
+  });
+
+  it('shares one composer across a passage and appends a new root without reselecting', async () => {
+    const { el } = mount(
+      'visible',
+      ['42', '43'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+    );
+    fetchByIds.mockResolvedValueOnce(page([{ ...thread, objectId: '43' }]));
+    await click(marker);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(2),
+    );
+
+    expect(document.querySelectorAll(`${panel} textarea`)).toHaveLength(1);
+
+    await typeText(el.querySelector('textarea')!, 'Page draft');
+    post.mockResolvedValueOnce(ok({ ...thread, objectId: '44', comment: 'Clouds' }));
+    await submit('Clouds');
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(3),
+    );
+
+    expect(post.mock.calls[0][0]).toMatchObject({ comment: 'Clouds', anchor });
+    expect(post.mock.calls[0][0]).not.toHaveProperty('rid');
+    expect(document.querySelectorAll(`${panel} textarea`)).toHaveLength(1);
+    expect(el.querySelector('textarea')?.value).toBe('Page draft');
+  });
+
+  it('keeps replies in both regions independent and restores the passage draft', async () => {
+    const { el } = mount('visible');
+    await click(marker);
+    await vi.waitFor(() => expect(document.querySelector(`${panel} textarea`)).toBeTruthy());
+    await typeText(document.querySelector<HTMLTextAreaElement>(`${panel} textarea`)!, 'New topic');
+    el.querySelector<HTMLButtonElement>('.wl-reply')!.click();
+    await nextTick();
+    const pageReply = el.querySelector<HTMLTextAreaElement>('.wl-reply-wrapper textarea')!;
+    await typeText(pageReply, 'Page reply');
+    await click(`${panel} .wl-reply`);
+    post.mockResolvedValueOnce(
+      ok({ objectId: '45', rid: '42', pid: '42', comment: 'Rain', time: 0 }),
+    );
+    await submit('Rain');
+    await vi.waitFor(() => expect(document.querySelector(`${panel} .wl-reply-wrapper`)).toBeNull());
+
+    expect(post.mock.calls[0][0]).toMatchObject({ rid: '42', pid: '42', comment: 'Rain' });
+    expect(post.mock.calls[0][0]).not.toHaveProperty('anchor');
+    expect(el.querySelector('.wl-reply-wrapper textarea')).toBe(pageReply);
+    expect(pageReply.value).toBe('Page reply');
+    expect(document.querySelector(`${panel} textarea`)).toHaveProperty('value', 'New topic');
+  });
+
   it('preserves a legacy marker through editing without exposing it in either editor', async () => {
     const { el } = mount('legacy');
     const render = async ({ comment }: WalineCommentData): Promise<Response> =>
@@ -215,7 +294,9 @@ describe('annotation integration', () => {
 
     await click(`${panel} .wl-edit`);
     await submit('Rain', 'Roof');
-    await vi.waitFor(() => expect(el.querySelector('.wl-content')?.textContent).toContain('Rain'));
+    await vi.waitFor(() =>
+      expect(el.querySelector('.wl-card .wl-content')?.textContent).toContain('Rain'),
+    );
 
     expect(save.mock.calls[0][0].comment).toBe(
       post.mock.calls[0][0].comment.replace('Roof', 'Rain'),
@@ -275,7 +356,10 @@ describe('annotation integration', () => {
     expect(fetchByIds).toHaveBeenCalledTimes(1);
     expect(fetchByIds.mock.calls[0][0].get('ids')).toBe('43,44');
     expect(
-      Array.from(document.querySelectorAll(`${panel} .wl-content`), (card) => card.textContent),
+      Array.from(
+        document.querySelectorAll(`${panel} .wl-card .wl-content`),
+        (card) => card.textContent,
+      ),
     ).toStrictEqual(['Roof', 'Rain', 'Clouds']);
     expect(el.querySelectorAll('.wl-card-item')).toHaveLength(1);
     expect(document.querySelector(`${panel} .wl-annotation-tabs`)).toBeNull();
@@ -354,7 +438,7 @@ describe('annotation integration', () => {
     expect(fetchByIds).toHaveBeenCalledTimes(1);
     expect(fetchByIds.mock.calls[0][0].get('ids')).toBe('42,43');
     expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('瓦片上');
-    expect(document.querySelector(`${panel} .wl-content`)?.textContent).toBe('Rain');
+    expect(document.querySelector(`${panel} .wl-card .wl-content`)?.textContent).toBe('Rain');
   });
 
   it('skips a now-hidden first comment while keeping other matching discussions visible', async () => {
@@ -365,7 +449,7 @@ describe('annotation integration', () => {
     fetchByIds.mockResolvedValueOnce(page([thread]));
     await click(marker);
     await vi.waitFor(() =>
-      expect(document.querySelector(`${panel} .wl-content`)?.textContent).toBe('Roof'),
+      expect(document.querySelector(`${panel} .wl-card .wl-content`)?.textContent).toBe('Roof'),
     );
 
     expect(document.querySelector(`${panel} .wl-annotation-heading a`)?.getAttribute('href')).toBe(

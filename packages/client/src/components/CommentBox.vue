@@ -13,6 +13,7 @@ import {
   onUnmounted,
   reactive,
   ref,
+  useId,
   useTemplateRef,
   watch,
 } from 'vue';
@@ -67,6 +68,8 @@ const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>(
 const config = inject(configKey)!;
 
 const panel = inject(annotationKey, null);
+const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
+const captcha = useTemplateRef<HTMLElement>('captcha');
 const editor = useEditor(props.edit, Boolean(panel));
 let unmounted = false;
 let powController: AbortController | undefined;
@@ -316,8 +319,8 @@ const submitComment = async (): Promise<void> => {
   comment.comment = parseEmoji(comment.comment, emoji.value.map);
 
   const { annotation } = config.value;
-  const anchor = panel?.pending.value;
-  if (annotation && operation.type === 'post' && anchor) {
+  const anchor = operation.type === 'post' ? panel?.anchor.value : undefined;
+  if (annotation && anchor) {
     if (panel?.markdown.value) {
       comment.comment = annotation.encodeQuote(anchor, comment.comment);
     } else {
@@ -344,7 +347,7 @@ const submitComment = async (): Promise<void> => {
     }
 
     if (turnstileKey) {
-      comment.turnstile = await useTurnstile(turnstileKey).execute('social');
+      comment.turnstile = await useTurnstile(turnstileKey, captcha.value).execute('social');
     }
 
     if (pow && operation.type !== 'edit' && !token) {
@@ -676,7 +679,7 @@ onMounted(() => {
       >
         <div v-for="kind in config.meta" :key="kind" class="wl-header-item">
           <label
-            :for="`wl-${kind}`"
+            :for="`${idPrefix}-${kind}`"
             v-text="
               locale[kind] +
               (config.requiredMeta.includes(kind) || !config.requiredMeta.length
@@ -686,7 +689,7 @@ onMounted(() => {
           />
 
           <input
-            :id="`wl-${kind}`"
+            :id="`${idPrefix}-${kind}`"
             :ref="
               (element) => {
                 if (element) inputRefs[kind] = element as HTMLInputElement;
@@ -702,7 +705,7 @@ onMounted(() => {
       </div>
 
       <textarea
-        id="wl-edit"
+        :id="`${idPrefix}-edit`"
         ref="textarea"
         v-model="editor"
         class="wl-editor"
@@ -759,7 +762,7 @@ onMounted(() => {
           </button>
 
           <input
-            id="wl-image-upload"
+            :id="`${idPrefix}-image-upload`"
             ref="image-uploader"
             class="upload"
             aria-hidden="true"
@@ -770,7 +773,7 @@ onMounted(() => {
 
           <label
             v-if="canUploadImage"
-            for="wl-image-upload"
+            :for="`${idPrefix}-image-upload`"
             class="wl-action"
             :title="locale.uploadImage"
             :aria-label="locale.uploadImage"
@@ -791,7 +794,7 @@ onMounted(() => {
         </div>
 
         <div class="wl-info">
-          <div class="wl-captcha-container" />
+          <div ref="captcha" class="wl-captcha-container" />
 
           <div class="wl-text-number">
             {{ wordNumber }}

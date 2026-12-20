@@ -4,7 +4,7 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue';
 import type { WalineConfig } from '../utils/config.js';
 
 export const annotationKey: InjectionKey<{
-  pending: Ref<WalineCommentAnchor | null>;
+  anchor: ComputedRef<WalineCommentAnchor | undefined>;
   markdown: Ref<boolean>;
 }> = Symbol('waline-annotation');
 

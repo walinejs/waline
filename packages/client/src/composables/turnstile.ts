@@ -55,7 +55,7 @@ const loadTurnstile = async (): Promise<void> => {
   await scriptPromise;
 };
 
-export const useTurnstile = (key: string): Turnstile => {
+export const useTurnstile = (key: string, container: HTMLElement | null): Turnstile => {
   const execute = async (action: string): Promise<string> => {
     await loadTurnstile();
 
@@ -64,8 +64,6 @@ export const useTurnstile = (key: string): Turnstile => {
     if (!turnstile) {
       throw new Error('Turnstile failed to load');
     }
-
-    const container = document.querySelector<HTMLElement>('.wl-captcha-container');
 
     if (!container) {
       throw new Error('Turnstile container not found');

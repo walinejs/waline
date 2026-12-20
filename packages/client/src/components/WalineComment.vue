@@ -4,7 +4,16 @@
 import { useStyleTag, watchImmediate } from '@vueuse/core';
 import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@waline/api';
 import { deleteComment, getComment, updateComment } from '@waline/api';
-import { computed, onMounted, onUnmounted, provide, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  provide,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 
 import { useLikeStorage, useUserInfo } from '../composables/index.js';
 import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
@@ -37,9 +46,13 @@ const commentSortingRef = ref(config.value.commentSorting);
 
 const data = ref<WalineRootComment[]>([]);
 const layer = useTemplateRef<InstanceType<typeof AnnotationLayer>>('annotations');
-const panelOpen = ref(false);
-const reply = ref<WalineComment | null>(null);
-const edit = ref<WalineComment | null>(null);
+interface EditorState {
+  reply: WalineComment | null;
+  edit: WalineComment | null;
+}
+
+const listEditor = reactive<EditorState>({ reply: null, edit: null });
+const panelEditor = reactive<EditorState>({ reply: null, edit: null });
 
 const darkmodeStyle = computed(() => getDarkStyle(config.value.dark));
 
@@ -117,14 +130,6 @@ const onSortByChange = (item: WalineCommentSorting): void => {
   }
 };
 
-const onReply = (comment: WalineComment | null): void => {
-  reply.value = comment;
-};
-
-const onEdit = (comment: WalineComment | null): void => {
-  edit.value = comment;
-};
-
 const onSubmit: CommentSubmitHandler = ({ operation, comment, path, serverURL, anchor }) => {
   if (path !== config.value.path || serverURL !== config.value.serverURL) return;
 
@@ -137,11 +142,10 @@ const onSubmit: CommentSubmitHandler = ({ operation, comment, path, serverURL, a
   layer.value?.submitted(operation, comment, anchor);
 };
 
-const onPanel = (open: boolean): void => {
-  panelOpen.value = open;
+const resetPanel = (): void => {
   actionError.value = '';
-  reply.value = null;
-  edit.value = null;
+  panelEditor.reply = null;
+  panelEditor.edit = null;
 };
 
 const onStatusChange = async ({
@@ -265,27 +269,29 @@ const onLog = (): void => {
   if (!config.value.annotation) refreshComments();
 };
 
+const editorEvents = (
+  editor: EditorState,
+): Record<keyof EditorState, (comment: WalineComment | null) => void> => ({
+  reply: (comment: WalineComment | null): void => {
+    editor.edit = null;
+    editor.reply = comment;
+  },
+  edit: (comment: WalineComment | null): void => {
+    editor.reply = null;
+    editor.edit = comment;
+  },
+});
+
 const cardEvents = {
   log: onLog,
-  reply: onReply,
-  edit: onEdit,
   status: onStatusChange,
   delete: onDelete,
   sticky: onSticky,
   like: onLike,
 };
 
-const listEvents = {
-  ...cardEvents,
-  reply: (comment: WalineComment | null): void => {
-    if (panelOpen.value) layer.value?.close();
-    onReply(comment);
-  },
-  edit: (comment: WalineComment | null): void => {
-    if (panelOpen.value) layer.value?.close();
-    onEdit(comment);
-  },
-};
+const listEvents = { ...cardEvents, ...editorEvents(listEditor) };
+const panelEvents = { ...cardEvents, ...editorEvents(panelEditor) };
 
 watch(
   () => userInfo.value.token,
@@ -299,7 +305,9 @@ onMounted(async () => {
   watchImmediate(
     () => [props.serverURL, props.path, props.annotation],
     () => {
-      onPanel(false);
+      resetPanel();
+      listEditor.reply = null;
+      listEditor.edit = null;
       refreshComments();
     },
   );
@@ -359,24 +367,33 @@ onUnmounted(() => {
       :comments="data"
       :dir="dir"
       :error="actionError"
-      @panel="onPanel"
+      @panel="resetPanel"
       @error="handleActionError"
-      v-slot="{ thread, anchor }"
     >
-      <CommentBox v-if="anchor" :on-submit-result="onSubmit" @log="onLog" />
-      <div v-else-if="thread" class="wl-cards">
-        <CommentCard
-          :key="thread.objectId"
-          :root-id="thread.objectId"
-          :comment="thread"
-          :reply="reply"
-          :edit="edit"
-          :on-submit-result="onSubmit"
-          v-on="cardEvents"
-        />
-      </div>
+      <template #composer>
+        <div v-show="!panelEditor.reply && !panelEditor.edit">
+          <CommentBox :on-submit-result="onSubmit" @log="onLog" />
+        </div>
+      </template>
+      <template #default="{ thread }">
+        <div v-if="thread" class="wl-cards">
+          <CommentCard
+            :key="thread.objectId"
+            :root-id="thread.objectId"
+            :comment="thread"
+            :reply="panelEditor.reply"
+            :edit="panelEditor.edit"
+            :on-submit-result="onSubmit"
+            v-on="panelEvents"
+          />
+        </div>
+      </template>
     </AnnotationLayer>
-    <CommentBox v-if="!panelOpen && !reply && !edit" :on-submit-result="onSubmit" @log="onLog" />
+    <CommentBox
+      v-if="!listEditor.reply && !listEditor.edit"
+      :on-submit-result="onSubmit"
+      @log="onLog"
+    />
 
     <div class="wl-meta-head">
       <div class="wl-count">
@@ -407,8 +424,8 @@ onUnmounted(() => {
         :key="comment.objectId"
         :root-id="comment.objectId"
         :comment="comment"
-        :reply="panelOpen ? null : reply"
-        :edit="panelOpen ? null : edit"
+        :reply="listEditor.reply"
+        :edit="listEditor.edit"
         :on-submit-result="onSubmit"
         v-on="listEvents"
         @locate="layer?.activate([$event], true)"
