@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   npm:
+    outputs:
+      released-version: ${{ steps.publish.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,10 +29,22 @@ jobs:
           cache: pnpm
       - run: pnpm ci
       - name: Publish when version changed
+        id: publish
         shell: bash
         run: |
           local_version=$(node -p "require('./packages/worker/package.json').version")
           remote_version=$(pnpm view @waline/worker version 2>/dev/null || echo none)
           if [[ "$local_version" != "$remote_version" ]]; then
             node scripts/publish-server.js --worker
+            echo "version=$local_version" >> "$GITHUB_OUTPUT"
           fi
+
+  github-release:
+    needs: npm
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.released-version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-package-release.yml
+    with:
+      package: '@waline/worker'
+      version: ${{ needs.npm.outputs.released-version }}
