@@ -56,4 +56,11 @@ export default generateLocale([
   'Suscribirse a las respuestas de tus comentarios',
   '¿Estás seguro de que quieres eliminar este comentario?',
   'Tu sesión ha caducado. Vuelve a iniciar sesión antes de enviar el comentario.',
+  'Comentar la selección',
+  'No se encontró el fragmento original',
+  'Volver a vincular',
+  'Selecciona un nuevo fragmento',
+  'Enlace a la conversación',
+  'Cerrar',
+  'No se pudieron cargar las anotaciones',
 ]);

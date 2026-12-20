@@ -325,7 +325,9 @@ module.exports = class extends Base {
     // oxlint-disable-next-line no-underscore-dangle
     const cacheData = await this._getCmtGroupByMailUserIdCache(options.group.join('_'), where);
 
-    if (!where._complex) {
+    // For reply counts the OR predicate describes visibility, not the group key.
+    // Apply it to the projected rows before counting, even for signed-in users.
+    if (!where._complex || (options.group.length === 1 && options.group[0] === 'rid')) {
       if (cacheData.length > 0) {
         return cacheData;
       }

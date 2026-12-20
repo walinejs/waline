@@ -24,7 +24,7 @@ import {
   useUserInfo,
   useUserMeta,
 } from '../composables/index.js';
-import { configKey } from '../config/index.js';
+import { annotationKey, configKey } from '../config/index.js';
 import type { WalineSearchResult } from '../typings/index.js';
 import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
 import type { WalineEmojiConfig } from '../utils/index.js';
@@ -66,7 +66,8 @@ const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>(
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 
-const editor = useEditor(props.edit);
+const panel = inject(annotationKey, null);
+const editor = useEditor(props.edit, Boolean(panel));
 let unmounted = false;
 let powController: AbortController | undefined;
 
@@ -314,6 +315,19 @@ const submitComment = async (): Promise<void> => {
 
   comment.comment = parseEmoji(comment.comment, emoji.value.map);
 
+  const { annotation } = config.value;
+  const anchor = panel?.pending.value;
+  if (annotation && operation.type === 'post' && anchor) {
+    if (panel?.markdown.value) {
+      comment.comment = annotation.encodeQuote(anchor, comment.comment);
+    } else {
+      comment.anchor = anchor;
+    }
+  }
+  if (annotation && edit && 'anchor' in edit && edit.anchor && annotation.isMarkdownQuote(edit)) {
+    comment.comment = annotation.encodeQuote(edit.anchor, comment.comment);
+  }
+
   if (operation.type === 'reply') {
     comment.pid = replyId;
     comment.rid = rootId;
@@ -371,8 +385,14 @@ const submitComment = async (): Promise<void> => {
     }
 
     // The editor can unmount while saving, so apply the result via the captured callback.
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    onSubmitResult({ operation, comment: response.data!, path, serverURL });
+    onSubmitResult({
+      operation,
+      // oxlint-disable-next-line typescript/no-non-null-assertion
+      comment: response.data!,
+      path,
+      serverURL,
+      ...(anchor ? { anchor } : {}),
+    });
 
     if (unmounted || editor.value !== submittedDraft) return;
 

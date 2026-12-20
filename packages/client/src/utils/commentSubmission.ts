@@ -1,4 +1,4 @@
-import type { WalineComment, WalineRootComment } from '@waline/api';
+import type { WalineComment, WalineCommentAnchor, WalineRootComment } from '@waline/api';
 
 export type CommentOperation =
   | { type: 'post' | 'reply' }
@@ -7,6 +7,7 @@ export type CommentOperation =
 export type CommentSubmitHandler = (result: {
   operation: CommentOperation;
   comment: WalineComment;
+  anchor?: WalineCommentAnchor;
   path: string;
   serverURL: string;
 }) => void;
@@ -47,4 +48,11 @@ export const applyCommentSubmission = (
   }
 
   return 0;
+};
+
+export const removeReplies = (root: WalineRootComment, id: WalineComment['objectId']): number => {
+  const previous = root.children.length;
+  root.children = root.children.filter((child) => child.objectId !== id && child.pid !== id);
+
+  return previous - root.children.length;
 };

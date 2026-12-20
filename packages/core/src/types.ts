@@ -64,8 +64,19 @@ export interface WalineUser extends BaseEntity {
   [provider: string]: unknown;
 }
 
-export interface WalineComment extends BaseEntity<string | number> {
+export type WalineCommentAnchor =
+  | {
+      version: 1;
+      quote: { exact: string; prefix: string; suffix: string };
+      /** Offsets in UTF-16 code units, with an exclusive end. */
+      position: { start: number; end: number };
+    }
+  | { version: 1; image: { src: string; alt: string } };
+
+export interface WalineComment<Anchor = string | null> extends BaseEntity<string | number> {
   comment: string;
+  /** Root comments store serialized JSON and expose a structured anchor in responses. */
+  anchor?: Anchor;
   url: string;
   mail?: string;
   nick?: string;
@@ -180,8 +191,8 @@ export interface WalineServices {
   };
   notification?: {
     send(
-      comment: Partial<WalineComment>,
-      parent?: Partial<WalineComment>,
+      comment: Partial<WalineComment<WalineCommentAnchor | string | null>>,
+      parent?: Partial<WalineComment<WalineCommentAnchor | string | null>>,
       approved?: boolean,
     ): Promise<void>;
     passwordReset?(user: WalineUser, url: string): Promise<void>;

@@ -59,4 +59,11 @@ export default generateLocale([
   'Iscriviti alle risposte dei tuoi commenti',
   'Sei sicuro di voler eliminare questo commento?',
   'La sessione è scaduta. Accedi di nuovo prima di inviare il commento.',
+  'Commenta la selezione',
+  'Passaggio originale non trovato',
+  'Ricollega',
+  'Seleziona un nuovo passaggio',
+  'Link alla discussione',
+  'Chiudi',
+  'Impossibile caricare le annotazioni',
 ]);

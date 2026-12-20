@@ -69,7 +69,8 @@ paths:
       summary: Get comments
       description: |
         Returns the comment list by default. The `type` query parameter selects
-        the comment count, recent comments, or the administrator list instead.
+        the comment count, recent comments, the administrator list, the anchor
+        index for one article, or a single thread with its visible replies.
         The shape of the successful response depends on that parameter.
       security:
         - bearerAuth: []
@@ -78,13 +79,18 @@ paths:
         - $ref: '#/components/parameters/Lang'
         - name: type
           in: query
-          description: Response mode. `list` without a path requires an administrator token.
+          description: Response mode. `list` requires an administrator token.
           schema:
             type: string
-            enum: [list, count, recent]
+            enum: [list, count, recent, anchors, thread]
         - name: path
           in: query
-          description: Article path. Required when `type` is omitted.
+          description: Article path. Required for `anchors`, `thread`, and the default list.
+          schema:
+            type: string
+        - name: id
+          in: query
+          description: Root comment ID. Required in `thread` mode.
           schema:
             type: string
         - name: url
@@ -101,12 +107,11 @@ paths:
             default: 1
         - name: pageSize
           in: query
-          description: Number of comments per page.
+          description: Number of items per page. Defaults to 100 for `anchors` and 10 for other lists.
           schema:
             type: integer
             minimum: 1
             maximum: 100
-            default: 10
         - name: sortBy
           in: query
           description: >-
@@ -127,7 +132,7 @@ paths:
             default: 10
       responses:
         '200':
-          description: Comments, counts, recent comments, or the administrator list.
+          description: Comments, counts, a page of anchors, or one thread. An unavailable thread returns null in data.
           content:
             application/json:
               schema:
@@ -136,6 +141,8 @@ paths:
                   - $ref: '#/components/schemas/AdminCommentListResponse'
                   - $ref: '#/components/schemas/CommentCountResponse'
                   - $ref: '#/components/schemas/RecentCommentListResponse'
+                  - $ref: '#/components/schemas/CommentAnchorsResponse'
+                  - $ref: '#/components/schemas/CommentThreadResponse'
               examples:
                 list:
                   summary: Public comment list
@@ -201,7 +208,8 @@ paths:
       summary: Update or like a comment
       description: |
         Liking a comment does not require authentication. Updating comment
-        fields requires the comment author or an administrator.
+        fields requires the comment author or an administrator. Supply an
+        `anchor` to rebind a root comment. Omitting it preserves the anchor.
       security:
         - bearerAuth: []
         - {}
@@ -817,8 +825,81 @@ components:
         errmsg:
           type: string
         data: true
+    CommentAnchor:
+      description: A text selection or image associated with a root comment. Lengths and offsets use UTF-16 code units.
+      oneOf:
+        - type: object
+          required: [version, quote, position]
+          properties:
+            version: { type: integer, const: 1 }
+            quote:
+              type: object
+              required: [exact, prefix, suffix]
+              properties:
+                exact: { type: string, minLength: 1, maxLength: 1000 }
+                prefix: { type: string, maxLength: 32 }
+                suffix: { type: string, maxLength: 32 }
+            position:
+              type: object
+              description: Start is inclusive. End is exclusive and must equal start plus the length of quote.exact.
+              required: [start, end]
+              properties:
+                start: { type: integer, minimum: 0 }
+                end: { type: integer, minimum: 1 }
+        - type: object
+          required: [version, image]
+          properties:
+            version: { type: integer, const: 1 }
+            image:
+              type: object
+              required: [src, alt]
+              properties:
+                src:
+                  type: string
+                  description: A root-relative path or an absolute HTTP or HTTPS URL.
+                  maxLength: 2048
+                alt: { type: string, maxLength: 200 }
+    CommentAnchorsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [page, totalPages, anchors]
+              properties:
+                page: { type: integer }
+                totalPages: { type: integer }
+                anchors:
+                  type: array
+                  items:
+                    type: object
+                    required: [objectId, anchor, replyCount]
+                    properties:
+                      objectId:
+                        oneOf:
+                          - type: string
+                          - type: integer
+                      anchor:
+                        $ref: '#/components/schemas/CommentAnchor'
+                      replyCount:
+                        type: integer
+                        description: Number of visible replies, excluding the root.
+                        minimum: 0
+    CommentThreadResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              oneOf:
+                - type: 'null'
+                - $ref: '#/components/schemas/Comment'
     Comment:
       type: object
+      required: [objectId]
       properties:
         objectId:
           oneOf:
@@ -849,6 +930,8 @@ components:
           type: string
         comment:
           type: string
+        anchor:
+          $ref: '#/components/schemas/CommentAnchor'
         url:
           type: string
         avatar:
@@ -970,6 +1053,9 @@ components:
           format: uri
         comment:
           type: string
+        anchor:
+          $ref: '#/components/schemas/CommentAnchor'
+          description: Root comments only. Omit both pid and rid when supplying an anchor.
         url:
           type: string
         ua:
@@ -1006,6 +1092,8 @@ components:
           format: uri
         comment:
           type: string
+        anchor:
+          $ref: '#/components/schemas/CommentAnchor'
         url:
           type: string
         like:

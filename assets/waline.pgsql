@@ -5,6 +5,7 @@ CREATE TABLE wl_comment (
   id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_comment_seq'),
   user_id int DEFAULT NULL,
   comment text,
+  anchor text,
   insertedAt timestamp(0) without time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ip varchar(100) DEFAULT '',
   link varchar(255) DEFAULT NULL,

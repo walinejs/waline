@@ -86,7 +86,7 @@ pnpm --filter @waline/worker demo:vercel:check
 
 Set `MARKDOWN_TEX=mathjax` in the deployment environment to use that renderer.
 
-Apply both D1 migrations and set these server-side environment variables:
+Apply all D1 migrations and set these server-side environment variables:
 
 - `JWT_TOKEN`: a strong signing secret
 - `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID

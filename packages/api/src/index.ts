@@ -1,3 +1,4 @@
+export * from './annotation.js';
 export * from './articleCounter.js';
 export * from './comment.js';
 export * from './commentCount.js';

@@ -1,6 +1,6 @@
 /* oxlint-disable import/no-nodejs-modules -- This script hosts the local Edge VM and SQLite test database. */
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 
 import { EdgeVM } from '@edge-runtime/vm';
@@ -34,12 +34,12 @@ const route = (path) => {
 };
 
 export const createLocalEdge = async () => {
-  const database = new DatabaseSync(':memory:');
+  const directory = new URL('../../migrations/', import.meta.url);
+  const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
   const migrations = await Promise.all(
-    ['0001_initial.sql', '0002_comment_popularity.sql'].map((migration) =>
-      readFile(new URL(`../../migrations/${migration}`, import.meta.url), 'utf8'),
-    ),
+    files.map((name) => readFile(new URL(name, directory), 'utf8')),
   );
+  const database = new DatabaseSync(':memory:');
   try {
     for (const migration of migrations) database.exec(migration);
   } catch (err) {

@@ -27,6 +27,11 @@
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
     },
+    "./annotation": {
+      "types": "./dist/annotation.d.ts",
+      "import": "./dist/annotation.js",
+      "default": "./dist/annotation.umd.js"
+    },
     "./component": {
       "types": "./dist/component.d.ts",
       "default": "./dist/component.js"

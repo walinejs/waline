@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>划词评论 · Waline</title>
+    <style>
+      body {
+        margin: 0;
+        color: #24352e;
+        font-family: system-ui, sans-serif;
+      }
+
+      main {
+        max-width: 42rem;
+        margin: 4rem auto;
+        padding: 0 1.5rem;
+      }
+
+      article {
+        margin-bottom: 3rem;
+        font:
+          1.125rem/2 'Songti SC',
+          serif;
+      }
+
+      h1 {
+        font-size: 1.75em;
+        line-height: 1.45;
+      }
+
+      small {
+        color: #187448;
+        font-weight: 600;
+      }
+
+      @media (min-width: 1120px) {
+        main {
+          margin-inline: max(2rem, calc(50% - 32rem)) auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Waline　/　划词评论</small>
+      <article>
+        <h1>一条巷子里有几种雨声</h1>
+        <p>
+          拐进小巷时，天刚亮。茶馆还没有开门，我站在檐下收伞。雨落在<strong>瓦片</strong>上的声音，比落在伞面上轻得多。
+        </p>
+        <p>
+          沿河走了几十步，声音又变了。屋檐把细雨攒成了大颗的水珠，一滴一滴敲在空铁桶里。走到桥上，还能听见身后那只桶。
+        </p>
+        <p>
+          卖早点的阿姨在檐下支起炉子。她掀开蒸笼，白汽一下子漫过半条巷子。等我再抬头，雨已经停了。
+        </p>
+      </article>
+      <div id="waline"></div>
+    </main>
+    <script type="module">
+      import { annotation } from '../src/entries/annotation.ts';
+      import { init } from '../src/entries/init.ts';
+
+      import '../src/styles/index.scss';
+
+      init({
+        el: '#waline',
+        serverURL: location.origin,
+        lang: 'zh-CN',
+        emoji: false,
+        search: false,
+        annotation: annotation({
+          root: 'article',
+          display: 'sidebar',
+        }),
+      });
+    </script>
+  </body>
+</html>

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 import type { WalineModel, WalineModels, Where } from '@waline/core';
@@ -9,6 +8,7 @@ import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models, createWalineWorker } from '../src/index.js';
 import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
 import { createDefaultServices } from '../src/services.js';
+import { migrate } from './migrations.js';
 
 type Row = Record<string, any> & { objectId: string };
 
@@ -495,7 +495,7 @@ describe('createWalineWorker', () => {
 
 const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
+  migrate(sqlite);
   const database: D1Database = {
     prepare(sql) {
       const statement = sqlite.prepare(sql);
@@ -534,6 +534,65 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
 };
 
 describe('createD1Models', () => {
+  it('stores anchors independently of the comment and reads only visible replies on the same page', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const storage = createD1Models(database);
+      const app = createWalineWorker({ models: storage });
+      const anchor = {
+        version: 1,
+        quote: { exact: '雨🌧', prefix: '听', suffix: '声' },
+        position: { start: 1, end: 4 },
+      };
+      const url = '/article';
+      const saved = await app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ url, comment: 'My **note**', anchor, nick: 'Guest' }),
+        },
+        { AKISMET_KEY: 'false' },
+      );
+
+      await expect(saved.json()).resolves.toMatchObject({
+        errno: 0,
+        data: { objectId: '1', anchor, comment: '<p>My <strong>note</strong></p>\n' },
+      });
+      await expect(storage.Comment.select({ objectId: '1' })).resolves.toMatchObject([
+        { anchor: JSON.stringify(anchor), comment: 'My **note**' },
+      ]);
+
+      const reply = { rid: '1', pid: '1', url, comment: 'A visible reply' };
+      await storage.Comment.add(reply);
+      await storage.Comment.add({ ...reply, status: 'waiting' });
+      await storage.Comment.add({ ...reply, url: '/another' });
+      await storage.Comment.add({ url, comment: 'Ordinary comment' });
+      await storage.Comment.add({ url, status: 'spam', anchor: JSON.stringify(anchor) });
+      const anchors = await app.request(
+        '/api/comment?type=anchors&path=/article&page=1&pageSize=100',
+      );
+
+      await expect(anchors.json()).resolves.toStrictEqual({
+        errno: 0,
+        data: { anchors: [{ objectId: '1', anchor, replyCount: 1 }], page: 1, totalPages: 1 },
+      });
+
+      const thread = await app.request('/api/comment?type=thread&path=/article&id=1');
+
+      await expect(thread.json()).resolves.toMatchObject({
+        errno: 0,
+        data: { objectId: '1', anchor, children: [{ objectId: '2', rid: '1' }] },
+      });
+
+      const other = await app.request('/api/comment?type=thread&path=/another&id=1');
+
+      await expect(other.json()).resolves.toStrictEqual({ errno: 0, data: null });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('maps objectId, conditions, ordering and pagination to parameterized SQL', async () => {
     const calls: { sql: string; values: unknown[] }[] = [];
     class Statement implements D1PreparedStatement {

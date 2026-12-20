@@ -1,7 +1,30 @@
-import type { WalineComment, WalineContext, WalineUser } from '../types.js';
+import type {
+  WalineCommentAnchor,
+  WalineComment,
+  WalineContext,
+  WalineUser,
+  Where,
+} from '../types.js';
+import { readAnchor } from './anchor.js';
 import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
+
+export const visibleComments = (path: string, ctx: WalineContext): Where<WalineComment> => {
+  const where: Where<WalineComment> = { url: path };
+  const current = currentUser(ctx);
+
+  if (!current) where.status = ['NOT IN', ['waiting', 'spam']];
+  else if (!isAdmin(ctx)) {
+    where._complex = {
+      _logic: 'or',
+      status: ['NOT IN', ['waiting', 'spam']],
+      user_id: current.objectId,
+    };
+  }
+
+  return where;
+};
 
 export const createCommentFormatter = (runtime: CoreRuntime) => {
   const { config, services } = runtime;
@@ -11,13 +34,21 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     source: WalineComment,
     ctx: WalineContext,
     users: WalineUser[] = [],
-  ): Promise<Partial<WalineComment> & Record<string, unknown>> => {
+  ): Promise<Partial<WalineComment<WalineCommentAnchor>>> => {
     const admin = isAdmin(ctx);
-    const { ua: uaText, ip, ...rest } = source;
-    const result: Partial<WalineComment> & Record<string, unknown> = {
+    const { ua: uaText, ip, anchor: storedAnchor, ...rest } = source;
+    const result: Partial<WalineComment<WalineCommentAnchor>> = {
       ...rest,
       ip,
     };
+
+    // SQL and CSV adapters represent absent reply IDs as null or empty strings.
+    if (!result.rid) delete result.rid;
+    if (!result.pid) delete result.pid;
+    if (!result.rid && !result.pid) {
+      const anchor = readAnchor(storedAnchor);
+      if (anchor) result.anchor = anchor;
+    }
 
     if (admin) result.ua = uaText;
 

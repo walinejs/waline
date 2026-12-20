@@ -4,7 +4,8 @@ import type { WalineComment, WalineCommentStatus } from '@waline/api';
 import { computed, inject } from 'vue';
 
 import { useLikeStorage, useUserInfo } from '../composables/index.js';
-import { configKey } from '../config/index.js';
+import { annotationKey, configKey } from '../config/index.js';
+import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
 import { getTimeAgo, isLinkHttp } from '../utils/index.js';
 import CommentBox from './CommentBox.vue';
@@ -37,6 +38,7 @@ const {
 }>();
 
 const emit = defineEmits<{
+  (event: 'locate', id: string): void;
   (event: 'log'): void;
   (event: 'delete' | 'like' | 'sticky', comment: WalineComment): void;
   (event: 'edit' | 'reply', comment: WalineComment | null): void;
@@ -47,6 +49,7 @@ const commentStatus: WalineCommentStatus[] = ['approved', 'waiting', 'spam'];
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
+const inPanel = inject(annotationKey, null);
 const likes = useLikeStorage();
 const now = useNow();
 const userInfo = useUserInfo();
@@ -73,7 +76,7 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
 </script>
 
 <template>
-  <div :id="comment.objectId.toString()" class="wl-card-item">
+  <div :id="inPanel ? undefined : comment.objectId.toString()" class="wl-card-item">
     <div class="wl-user" aria-hidden="true">
       <img v-if="comment.avatar" class="wl-user-avatar" :src="comment.avatar" alt="" />
 
@@ -183,6 +186,18 @@ const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
 
       <!-- eslint-disable vue/no-v-html -->
       <div v-if="!isEditingCurrent" class="wl-content">
+        <blockquote
+          v-if="!inPanel && 'anchor' in comment && comment.anchor"
+          class="wl-annotation-quote"
+        >
+          <button
+            v-if="config.annotation"
+            type="button"
+            @click="emit('locate', String(comment.objectId))"
+            v-text="annotationLabel(comment.anchor)"
+          />
+          <template v-else>{{ annotationLabel(comment.anchor) }}</template>
+        </blockquote>
         <p v-if="'reply_user' in comment && comment.reply_user" class="wl-reply-to">
           <a :href="'#' + comment.pid">@{{ comment.reply_user.nick }}</a>
 

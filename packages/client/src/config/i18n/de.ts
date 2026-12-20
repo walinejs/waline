@@ -58,4 +58,11 @@ export default generateLocale([
   'Abonnieren Sie die Antworten auf Ihre Kommentare',
   'Möchten Sie diesen Kommentar wirklich löschen?',
   'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich vor dem Absenden erneut an.',
+  'Auswahl kommentieren',
+  'Ursprüngliche Textstelle nicht gefunden',
+  'Neu zuordnen',
+  'Wählen Sie eine neue Textstelle aus',
+  'Link zur Diskussion',
+  'Schließen',
+  'Anmerkungen konnten nicht geladen werden',
 ]);

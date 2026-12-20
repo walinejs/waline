@@ -56,4 +56,11 @@ export default generateLocale([
   'Assinar as respostas dos seus comentários',
   'Tem certeza de que deseja excluir este comentário?',
   'Sua sessão expirou. Entre novamente antes de enviar o comentário.',
+  'Comentar seleção',
+  'Trecho original não encontrado',
+  'Vincular novamente',
+  'Selecione um novo trecho',
+  'Link para a discussão',
+  'Fechar',
+  'Não foi possível carregar as anotações',
 ]);

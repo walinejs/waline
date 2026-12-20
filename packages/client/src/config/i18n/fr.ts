@@ -58,4 +58,11 @@ export default generateLocale([
   'S’abonner aux réponses de vos commentaires',
   'Voulez-vous vraiment supprimer ce commentaire ?',
   'Votre session a expiré. Veuillez vous reconnecter avant d’envoyer votre commentaire.',
+  'Commenter la sélection',
+  'Passage d’origine introuvable',
+  'Rattacher',
+  'Sélectionnez un nouveau passage',
+  'Lien vers la discussion',
+  'Fermer',
+  'Impossible de charger les annotations',
 ]);

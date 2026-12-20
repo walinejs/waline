@@ -26,6 +26,10 @@ Waline 的服务端地址。
 
 :::
 
+## annotation
+
+默认值为 `false`。从 `@waline/client/annotation` 导入 `annotation`，将 `annotation({ root: '.article-content' })` 的返回值传给该属性即可启用[划词评论](../../guide/features/annotation.md)。
+
 ## lang
 
 - 类型: `string`

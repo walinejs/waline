@@ -56,4 +56,11 @@ export default generateLocale([
   'Đăng ký nhận xét của bạn',
   'Bạn có chắc chắn muốn xóa bình luận này không?',
   'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại trước khi gửi bình luận.',
+  'Bình luận về phần đã chọn',
+  'Không tìm thấy đoạn văn gốc',
+  'Liên kết lại',
+  'Chọn một đoạn văn mới',
+  'Liên kết đến cuộc thảo luận',
+  'Đóng',
+  'Không thể tải chú thích',
 ]);

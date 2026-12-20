@@ -1,0 +1,286 @@
+import type { WalineCommentAnchor } from '@waline/api';
+
+import { captureText, indexArticle, resolveAnchor } from './anchor.js';
+
+interface DOMOptions {
+  exclude: string[];
+  images: boolean;
+  onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect) => void;
+  onActivate: (ids: string[]) => void;
+  onLayout: () => void;
+}
+
+interface Item {
+  id: string;
+  anchor: WalineCommentAnchor;
+}
+
+interface AnnotationDOM {
+  draw: (items: Item[], active: string | null) => void;
+  rect: (id: string) => DOMRect | null;
+  destroy: () => void;
+}
+
+type Target = Range | HTMLImageElement;
+
+interface Painter {
+  layout: () => void;
+  paint: (targets: Map<string, Target>, active: string | null) => void;
+  destroy: () => void;
+}
+
+const excluded = [
+  '[data-waline]',
+  'script, style, template, noscript',
+  'form, button, input, textarea, select',
+  '[hidden], [aria-hidden="true"], [contenteditable]:not([contenteditable="false"])',
+];
+
+let instance = 0;
+
+// Never wrap or split the article's text nodes, including on browsers without Custom Highlight.
+const createPainter = (document: Document): Painter => {
+  const registry = typeof Highlight === 'undefined' ? null : globalThis.CSS?.highlights;
+  instance += 1;
+  const name = `waline-annotation-${instance}`;
+  const activeName = `${name}-active`;
+  const style = document.createElement('style');
+  style.textContent = `
+    ::highlight(${name}) {
+      text-decoration: underline var(--waline-theme-color, #27ae60);
+    }
+
+    ::highlight(${activeName}) {
+      background-color: rgb(39 174 96 / 22%);
+    }
+  `;
+  if (registry) document.head.append(style);
+
+  const layer = document.createElement('div');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText = `
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  `;
+  const overlays = new Map<Target, boolean>();
+  const layout = (): void => {
+    if (!overlays.size) {
+      layer.remove();
+
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const [target, active] of overlays) {
+      for (const rect of target.getClientRects()) {
+        if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
+        const mark = document.createElement('div');
+        mark.style.cssText = `
+          position: absolute;
+          left: ${rect.left}px;
+          top: ${rect.top}px;
+          width: ${rect.width}px;
+          height: ${rect.height}px;
+          box-sizing: border-box;
+          border-color: var(--waline-theme-color, #27ae60);
+          border-style: solid;
+          border-width: ${target instanceof Range ? '0 0 1px' : '2px'};
+          background: ${active ? 'rgb(39 174 96 / 22%)' : 'transparent'};
+        `;
+        fragment.append(mark);
+      }
+    }
+    layer.replaceChildren(fragment);
+    if (!layer.isConnected) document.body.append(layer);
+  };
+
+  return {
+    layout,
+    paint(targets: Map<string, Target>, active: string | null): void {
+      const highlights = registry ? new Highlight() : null;
+      const selected = registry ? new Highlight() : null;
+      overlays.clear();
+      for (const [id, target] of targets) {
+        if (highlights && selected && target instanceof Range) {
+          highlights.add(target);
+          if (id === active) selected.add(target);
+        } else {
+          overlays.set(target, id === active || Boolean(overlays.get(target)));
+        }
+      }
+      if (registry && highlights && selected) {
+        registry.set(name, highlights);
+        registry.set(activeName, selected);
+      }
+      layout();
+    },
+    destroy(): void {
+      registry?.delete(name);
+      registry?.delete(activeName);
+      overlays.clear();
+      style.remove();
+      layer.remove();
+    },
+  };
+};
+
+const hit = (target: Target, event: MouseEvent): boolean => {
+  if (target instanceof HTMLImageElement) return target === event.target;
+  const { clientX: x, clientY: y } = event;
+
+  return [...target.getClientRects()].some(
+    ({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom,
+  );
+};
+
+const listen = (
+  root: HTMLElement,
+  options: DOMOptions,
+  targets: Map<string, Target>,
+  getIndex: () => ReturnType<typeof indexArticle>,
+): { layout: () => void; destroy: () => void } => {
+  const document = root.ownerDocument;
+  let selected: Target | null = null;
+  const clear = (): void => {
+    if (selected) options.onSelect(null);
+    selected = null;
+  };
+  const layout = (): void => {
+    if (!selected) return;
+    const index = getIndex();
+    const anchor =
+      selected instanceof Range ? captureText(index, selected) : index.images.get(selected);
+    if (anchor) options.onSelect(anchor, selected.getBoundingClientRect());
+    else clear();
+  };
+  const select = (): void => {
+    const selection = document.getSelection();
+    const range = selection?.rangeCount === 1 ? selection.getRangeAt(0) : null;
+    if (range && !range.collapsed && root.contains(range.commonAncestorContainer)) {
+      selected = range;
+      layout();
+    } else if (selected instanceof Range) clear();
+  };
+
+  const click = (event: MouseEvent): void => {
+    const { target } = event;
+    if (selected instanceof HTMLImageElement) clear();
+    if (
+      !(target instanceof Element) ||
+      !root.contains(target) ||
+      target.closest(`a, [role="button"], ${getIndex().exclude}`) ||
+      event.defaultPrevented ||
+      document.getSelection()?.isCollapsed === false
+    ) {
+      return;
+    }
+
+    const ids: string[] = [];
+    for (const [id, mark] of targets) {
+      if (hit(mark, event)) ids.push(id);
+    }
+    if (ids.length) {
+      options.onActivate(ids);
+    } else if (target instanceof HTMLImageElement) {
+      const index = getIndex();
+      const anchor = index.images.get(target);
+      if (anchor && resolveAnchor(index, anchor) === target) {
+        selected = target;
+        layout();
+      }
+    }
+  };
+
+  document.addEventListener('selectionchange', select);
+  document.addEventListener('click', click);
+
+  return {
+    layout,
+    destroy(): void {
+      document.removeEventListener('selectionchange', select);
+      document.removeEventListener('click', click);
+    },
+  };
+};
+
+export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): AnnotationDOM => {
+  const exclude = [...excluded, ...options.exclude].join(',');
+  const targets = new Map<string, Target>();
+  let index = indexArticle(root, exclude, options.images);
+  const painter = createPainter(root.ownerDocument);
+  const events = listen(root, options, targets, () => index);
+  let items: Item[] = [];
+  let active: string | null = null;
+
+  const draw = (next: Item[], current: string | null): void => {
+    items = next;
+    active = current;
+    targets.clear();
+    for (const { id, anchor } of items) {
+      const target = resolveAnchor(index, anchor);
+      if (target) targets.set(id, target);
+    }
+    painter.paint(targets, active);
+  };
+
+  let frame = 0;
+  let dirty = false;
+  const schedule = (): void => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (dirty) {
+        dirty = false;
+        index = indexArticle(root, exclude, options.images);
+        draw(items, active);
+      } else {
+        painter.layout();
+      }
+      events.layout();
+      options.onLayout();
+    });
+  };
+  const mutation = new MutationObserver((records) => {
+    if (
+      records.every(({ target, type, attributeName }) => {
+        const element = target instanceof Element ? target : target.parentElement;
+        // An attribute change can make a previously indexed element private.
+        if (type === 'attributes') {
+          return attributeName !== 'data-waline' && element?.closest('[data-waline]') != null;
+        }
+
+        return element?.closest(exclude) != null;
+      })
+    ) {
+      return;
+    }
+
+    dirty = true;
+    schedule();
+  });
+  mutation.observe(root, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+  });
+  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+  resize?.observe(root);
+  window.addEventListener('scroll', schedule, true);
+  window.addEventListener('resize', schedule);
+  return {
+    draw,
+    rect: (id) => targets.get(id)?.getBoundingClientRect() ?? null,
+    destroy(): void {
+      mutation.disconnect();
+      resize?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      events.destroy();
+      painter.destroy();
+      targets.clear();
+    },
+  };
+};

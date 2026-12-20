@@ -16,6 +16,12 @@ module.exports = class CommentController extends BaseRest {
           case 'list': {
             return core.comment.listForAdmin(input, ctx);
           }
+          case 'anchors': {
+            return core.comment.anchors(input, ctx);
+          }
+          case 'thread': {
+            return core.comment.thread(input, ctx);
+          }
           default: {
             return core.comment.list(input, ctx);
           }

@@ -56,6 +56,13 @@ const localeKeys = [
   'subscribeToReplies',
   'deleteConfirm',
   'sessionExpired',
+  'annotate',
+  'annotationMissing',
+  'annotationRelocate',
+  'annotationSelect',
+  'annotationLink',
+  'annotationClose',
+  'annotationError',
 ];
 
 export const generateLocale = (locale: string[]): WalineLocale =>

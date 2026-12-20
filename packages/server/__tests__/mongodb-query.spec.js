@@ -40,7 +40,12 @@ describe('mongodb literal query values', () => {
     expect(filter._id.$in[0].toHexString()).toBe(id);
   });
 
+  it('matches no threads for a malformed object ID', () => {
+    expect(storage.parseWhere({ objectId: 'invalid' })).toStrictEqual({ _id: { $in: [] } });
+  });
+
   it.each([
+    ['{%', '{"version":1}', 'not an anchor'],
     ['%a.b%', 'before a.b after', 'before axb after'],
     ['a.b%', 'a.b after', 'before a.b'],
     ['%a.b', 'before a.b', 'a.b after'],
