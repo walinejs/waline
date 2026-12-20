@@ -6,6 +6,47 @@ const require = createRequire(import.meta.url);
 const thinkHelper = require('think-helper');
 
 describe('gitHub storage', () => {
+  it.each([
+    { name: 'new', initial: '', legacy: [] },
+    {
+      name: 'legacy',
+      initial: 'objectId,url,comment,custom\nold,/post,legacy,preserve\n',
+      legacy: [{ objectId: 'old', custom: 'preserve' }],
+    },
+  ])('saves comment anchors with $name CSV headers', async ({ initial, legacy }) => {
+    const originalThink = globalThis.think;
+
+    try {
+      globalThis.think = { ...thinkHelper, Service: Object };
+      const GithubStorage = require('../src/service/storage/github.js');
+      const storage = Object.create(GithubStorage.prototype);
+      let content = initial;
+      storage.tableName = 'Comment';
+      storage.basePath = 'data';
+      storage.git = {
+        get: async () => ({ data: content, sha: content }),
+        set: async (_filename, nextContent) => {
+          content = nextContent;
+        },
+      };
+
+      const anchor = JSON.stringify({ version: 1, image: { src: '/rain.png', alt: '雨' } });
+      const { objectId } = await storage.add({ url: '/post', comment: 'note', anchor });
+      await storage.update({ comment: 'edited' }, { objectId });
+      const selected = await storage.select(
+        { url: '/post', rid: undefined, anchor: ['LIKE', '{%'] },
+        { field: ['anchor'] },
+      );
+
+      const existing = await storage.select({ objectId: 'old' }, { field: ['custom'] });
+
+      expect(selected).toStrictEqual([{ objectId, anchor }]);
+      expect(existing).toStrictEqual(legacy);
+    } finally {
+      globalThis.think = originalThink;
+    }
+  });
+
   it('treats blank CSV values as empty fields', () => {
     const originalThink = globalThis.think;
 

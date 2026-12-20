@@ -68,7 +68,7 @@ module.exports = class extends think.Service {
           stringify: (value) =>
             think.service('avatar').stringify({
               ...value,
-              mail: value.mail ?? value.email,
+              mail: value.mail ?? value.email ?? '',
               nick: value.nick ?? value.display_name,
               link: value.link ?? value.url,
             }),

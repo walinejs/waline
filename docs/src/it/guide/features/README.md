@@ -7,4 +7,6 @@ dir:
 index: false
 ---
 
+Attiva le [annotazioni](./annotation.md) per consentire ai lettori di avviare una discussione selezionando un passaggio dell’articolo.
+
 <Catalog />

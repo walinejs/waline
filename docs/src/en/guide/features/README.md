@@ -7,4 +7,6 @@ dir:
 index: false
 ---
 
+Enable [annotations](./annotation.md) to let readers start a discussion by selecting a passage in an article.
+
 <Catalog />

@@ -56,4 +56,11 @@ export default generateLocale([
   'Berlangganan balasan komentar Anda',
   'Apakah Anda yakin ingin menghapus komentar ini?',
   'Sesi Anda telah berakhir. Silakan masuk kembali sebelum mengirim komentar.',
+  'Komentari bagian ini',
+  'Teks asli tidak ditemukan',
+  'Tautkan ulang',
+  'Pilih bagian teks baru',
+  'Tautan ke diskusi',
+  'Tutup',
+  'Anotasi gagal dimuat',
 ]);

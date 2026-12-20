@@ -3,6 +3,7 @@ const path = require('node:path');
 const { parseString, writeToString } = require('fast-csv');
 
 const Base = require('./base.js');
+const likeRegExp = require('../../utils/like.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const {
   POPULARITY,
@@ -30,6 +31,7 @@ const CSV_HEADERS = {
     'url',
     'createdAt',
     'updatedAt',
+    'anchor',
   ],
   Counter: ['objectId', 'time', 'url', 'createdAt', 'updatedAt'],
   Users: [
@@ -197,10 +199,13 @@ module.exports = class GithubStorage extends Base {
 
       return row;
     });
-    const csv = await writeToString(rows, {
-      headers: sha ? true : CSV_HEADERS[tableName],
-      writeHeaders: true,
-    });
+    let headers = sha ? true : CSV_HEADERS[tableName];
+    if (sha && tableName === 'Comment') {
+      // A legacy CSV's first row lacks anchor. Keep its custom columns while
+      // adding the current schema so later rows can store their anchors.
+      headers = [...new Set([...Object.keys(rows[0] ?? {}), ...CSV_HEADERS.Comment])];
+    }
+    const csv = await writeToString(rows, { headers, writeHeaders: true });
 
     return this.git.set(filename, csv, { sha });
   }
@@ -264,20 +269,9 @@ module.exports = class GithubStorage extends Base {
           break;
         }
         case 'LIKE': {
-          const [, likePattern] = where[k];
-          const [first] = likePattern;
-          const last = likePattern.slice(-1);
-          let reg;
+          const regex = likeRegExp(where[k][1]);
 
-          if (first === '%' && last === '%') {
-            reg = new RegExp(likePattern.slice(1, -1), 'u');
-          } else if (first === '%') {
-            reg = new RegExp(`${likePattern.slice(1)}$`, 'u');
-          } else if (last === '%') {
-            reg = new RegExp(`^${likePattern.slice(0, -1)}`, 'u');
-          }
-
-          filters.push((item) => reg.test(item[k]));
+          filters.push((item) => regex.test(item[k]));
           break;
         }
         case '!=': {

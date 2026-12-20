@@ -44,3 +44,50 @@ export const errorCheck = <T extends ErrorStatusResponse>(data: T, name = ''): T
 
   return data;
 };
+
+const isValidPage = (data: unknown, annotations: boolean): boolean => {
+  if (data === null || typeof data !== 'object') return false;
+  if (
+    !('page' in data) ||
+    !('totalPages' in data) ||
+    typeof data.page !== 'number' ||
+    !Number.isSafeInteger(data.page) ||
+    data.page < 1 ||
+    typeof data.totalPages !== 'number' ||
+    !Number.isSafeInteger(data.totalPages) ||
+    data.totalPages < 0
+  ) {
+    return false;
+  }
+  return annotations && 'anchors' in data
+    ? Array.isArray(data.anchors)
+    : 'data' in data && Array.isArray(data.data);
+};
+
+export const requestCommentPage = async <T>(
+  url: string,
+  { signal, token }: { signal?: AbortSignal; token?: string },
+  kind: 'comment' | 'annotation',
+): Promise<T> => {
+  const name = kind === 'comment' ? 'Get comment data' : 'Get annotations';
+  const response = await fetch(url, {
+    signal,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  let result: (ErrorStatusResponse & { data: T }) | null;
+  try {
+    result = (await response.json()) as typeof result;
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    result = null;
+  }
+
+  // A Waline error can arrive with either a success or a failure HTTP status.
+  if (result !== null) errorCheck(result, name);
+  if (!response.ok) throw new TypeError(`${name} failed with HTTP ${response.status}`);
+  if (result?.errno !== 0 || !isValidPage(result.data, kind === 'annotation')) {
+    throw new TypeError(`Invalid ${kind} response`);
+  }
+
+  return result.data;
+};

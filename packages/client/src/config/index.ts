@@ -1,6 +1,12 @@
-import type { ComputedRef, InjectionKey } from 'vue';
+import type { WalineCommentAnchor } from '@waline/api';
+import type { ComputedRef, InjectionKey, Ref } from 'vue';
 
 import type { WalineConfig } from '../utils/config.js';
+
+export const annotationKey: InjectionKey<{
+  anchor: ComputedRef<WalineCommentAnchor | undefined>;
+  markdown: Ref<boolean>;
+}> = Symbol('waline-annotation');
 
 export const configKey: InjectionKey<ComputedRef<WalineConfig>> = Symbol('waline-config');
 

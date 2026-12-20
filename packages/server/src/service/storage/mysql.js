@@ -46,7 +46,20 @@ class MySQLStorage extends Base {
 
     for (const k in filter) {
       if (k === 'objectId' || k === 'objectid') {
-        where.id = filter[k];
+        const value = filter[k];
+
+        if (this.tableName === 'Comment' && Array.isArray(value) && value[0] === 'IN') {
+          // SQL primary keys are integers. Keep an impossible predicate if no IDs
+          // survive so the query never falls back to an unfiltered selection.
+          const ids = value[1]
+            .filter((id) => /^(?:0|[1-9]\d*)$/u.test(id))
+            .map(Number)
+            .filter(Number.isSafeInteger);
+
+          where.id = ids.length ? ['IN', ids] : null;
+        } else {
+          where.id = value;
+        }
         continue;
       }
 

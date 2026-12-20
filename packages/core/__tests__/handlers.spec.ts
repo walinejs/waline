@@ -6,6 +6,7 @@ import type {
   CreateWalineCoreOptions,
   GroupedCount,
   WalineComment,
+  WalineCommentAnchor,
   WalineContext,
   WalineCounter,
   WalineModel,
@@ -77,8 +78,10 @@ class MemoryModel<T extends Row> implements WalineModel<T> {
 
     if (!options.field) return selected;
 
+    const fields = ['objectId', ...options.field];
+
     return selected.map((row) =>
-      Object.fromEntries(options.field.map((field: string) => [field, row[field]])),
+      Object.fromEntries(fields.map((field: string) => [field, row[field]])),
     ) as T[];
   });
   count = vi.fn(
@@ -761,6 +764,297 @@ describe('user handler', () => {
     await env.core.user.remove({ objectId: guest.objectId }, context(administrator));
 
     expect(account.type).toBe('banned');
+  });
+});
+
+describe('comment anchors', () => {
+  const text = {
+    version: 1,
+    quote: { exact: '字🦊', prefix: '前', suffix: '后' },
+    position: { start: 1, end: 4 },
+  } satisfies WalineCommentAnchor;
+  const image = {
+    version: 1,
+    image: { src: '/images/fox.png', alt: 'Fox' },
+  } satisfies WalineCommentAnchor;
+  const path = '/post';
+  const input = { url: path, comment: 'A comment' };
+
+  it('stores canonical JSON, returns structured anchors and preserves them through edits', async () => {
+    const { core, Comment } = setup();
+    const author = context(guest);
+    const anchor = { ...text, extra: 'discard' };
+    const created = await core.comment.create({ ...input, anchor }, author);
+    const objectId = String(created.objectId);
+
+    expect(created.anchor).toStrictEqual(text);
+    expect(Comment.rows[0].anchor).toBe(JSON.stringify(text));
+    expect(Comment.rows[0].comment).toBe(input.comment);
+    await expect(core.comment.list({ path }, context())).resolves.toMatchObject({
+      data: [{ objectId, anchor: text }],
+    });
+    await expect(
+      core.comment.update({ objectId, data: { comment: 'Edit' } }, author),
+    ).resolves.toMatchObject({ anchor: text });
+    await expect(
+      core.comment.update({ objectId, data: { like: true } }, context()),
+    ).resolves.toMatchObject({ anchor: text });
+
+    const rebind = { objectId, data: { anchor: image } };
+
+    await expect(
+      core.comment.update(
+        { objectId, data: { anchor: { ...text, position: { start: 0, end: 0 } } } },
+        author,
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(core.comment.update(rebind, context())).rejects.toMatchObject({ status: 401 });
+    await expect(
+      core.comment.update(rebind, context({ ...guest, objectId: 'other' })),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(core.comment.update(rebind, author)).resolves.toMatchObject({ anchor: image });
+    await expect(
+      core.comment.update({ objectId, data: { anchor: text } }, context(administrator)),
+    ).resolves.toMatchObject({ anchor: text });
+  });
+
+  it('rejects anchors on replies and distinguishes different selections with the same comment', async () => {
+    const { core, Comment } = setup();
+    const anonymous: WalineContext = { state: {}, headers: {} };
+    await core.comment.create({ ...input, anchor: text }, anonymous);
+
+    await expect(core.comment.create({ ...input, anchor: text }, anonymous)).rejects.toMatchObject({
+      code: 'DUPLICATE_CONTENT',
+    });
+
+    await core.comment.create({ ...input, anchor: image }, anonymous);
+    await core.comment.create(input, anonymous);
+
+    expect(Comment.rows[2]).not.toHaveProperty('anchor');
+
+    const reply = { ...input, comment: 'reply', pid: 'new-0', rid: 'new-0' };
+
+    await expect(core.comment.create({ ...reply, anchor: text }, anonymous)).rejects.toMatchObject({
+      status: 400,
+    });
+
+    const child = await core.comment.create(reply, anonymous);
+
+    await expect(
+      core.comment.update(
+        { objectId: String(child.objectId), data: { anchor: text } },
+        context(administrator),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it.each([
+    null,
+    JSON.stringify(text),
+    { ...text, version: 2 },
+    { ...text, image: image.image },
+    { ...text, quote: { ...text.quote, exact: '   ' } },
+    { ...text, quote: { ...text.quote, prefix: 'x'.repeat(33) } },
+    { ...text, quote: { ...text.quote, suffix: 'x'.repeat(33) } },
+    {
+      ...text,
+      quote: { ...text.quote, exact: 'x'.repeat(1001) },
+      position: { start: 0, end: 1001 },
+    },
+    { ...text, position: { start: 1, end: 3 } },
+    { ...text, position: { start: -1, end: 2 } },
+    { ...text, position: { start: 0.5, end: 3.5 } },
+    { ...image, image: { src: '/image', alt: 'x'.repeat(201) } },
+    ...[
+      'data:text/plain,x',
+      'ftp://example.com',
+      'https://user:password@example.com/a',
+      '//elsewhere',
+      String.raw`/\other`,
+      'https://',
+      'a.png',
+      `/${'x'.repeat(2048)}`,
+    ].map((src) => ({ version: 1, image: { src, alt: '' } })),
+  ])('rejects invalid anchor %#', async (invalid) => {
+    const { core, Comment } = setup();
+    const anchor = invalid as WalineCommentAnchor;
+
+    await expect(core.comment.create({ ...input, anchor }, context())).rejects.toMatchObject({
+      status: 400,
+      details: { field: 'anchor' },
+    });
+    expect(Comment.rows).toHaveLength(0);
+  });
+
+  const withThreads = () => {
+    const { core, Comment, services } = setup();
+    const row = { ...input, insertedAt: new Date() };
+    const anchored = { ...row, anchor: JSON.stringify(text) };
+    const reply = { ...row, rid: 'a', pid: 'a' };
+    Comment.rows.push(
+      { ...row, objectId: '0' },
+      { ...anchored, objectId: 'a' },
+      { ...anchored, objectId: 'b', anchor: JSON.stringify(image) },
+      { ...anchored, objectId: 'c', status: 'waiting', user_id: guest.objectId },
+      { ...anchored, objectId: 'd', status: 'spam' },
+      { ...anchored, objectId: 'e', url: '/elsewhere' },
+      { ...reply, objectId: 'r1' },
+      { ...reply, objectId: 'r2', status: 'waiting', user_id: guest.objectId },
+      { ...reply, objectId: 'r3', status: 'spam' },
+      { ...reply, objectId: 'r4', url: '/elsewhere' },
+    );
+    return { core, services };
+  };
+
+  it('paginates only annotated roots without rendering comment bodies', async () => {
+    const { core, services } = withThreads();
+
+    await expect(core.comment.anchors({ path, pageSize: 1 }, context())).resolves.toStrictEqual({
+      anchors: [{ objectId: 'a', anchor: text, replyCount: 1 }],
+      page: 1,
+      totalPages: 2,
+    });
+    await expect(
+      core.comment.anchors({ path, pageSize: 1, page: 2 }, context()),
+    ).resolves.toStrictEqual({
+      anchors: [{ objectId: 'b', anchor: image, replyCount: 0 }],
+      page: 2,
+      totalPages: 2,
+    });
+    expect(services.markdown.render).not.toHaveBeenCalled();
+  });
+
+  it('keeps reply counts accurate across batches on a full page with numeric IDs', async () => {
+    const { core, Comment } = setup();
+    const row = { ...input, insertedAt: new Date() };
+    const anchor = JSON.stringify({ version: 1, image: { src: 'https://example.org/a', alt: '' } });
+    for (let id = 1; id <= 100; id += 1) {
+      Comment.rows.push({ ...row, objectId: id, anchor });
+    }
+    Comment.rows.push({ ...row, objectId: 101, rid: 100, pid: 100 });
+    const { anchors } = await core.comment.anchors({ path }, context(guest));
+
+    expect(anchors).toHaveLength(100);
+    expect(anchors[99]).toMatchObject({ objectId: 100, replyCount: 1 });
+    expect(Comment.count).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { user: undefined, expected: 1 },
+    { user: guest, expected: 2 },
+    { user: administrator, expected: 3 },
+  ])(
+    'applies the same visibility to the list, index and selected roots with $expected visible replies',
+    async ({ user, expected }) => {
+      const { core } = withThreads();
+      const viewer = context(user);
+      const { anchors } = await core.comment.anchors({ path }, viewer);
+      const selected = await core.comment.list({ path, ids: 'a' }, viewer);
+      const { data } = await core.comment.list({ path }, viewer);
+
+      expect(anchors).toHaveLength(expected + 1);
+      expect(anchors[0].replyCount).toBe(expected);
+      expect(selected.count).toBe(expected + 1);
+      expect(selected.data[0].children).toHaveLength(expected);
+      expect(selected.data).toStrictEqual(data.filter(({ objectId }) => objectId === 'a'));
+    },
+  );
+
+  it('preserves requested order, removes duplicates and skips replies and inaccessible roots', async () => {
+    const { core } = withThreads();
+    const result = await core.comment.list(
+      {
+        path,
+        ids: 'b,a,0,absent,0,r1,d,e',
+        page: 0,
+        pageSize: 101,
+        sortBy: 'invalid' as 'like_desc',
+      },
+      context(),
+    );
+
+    expect(result).toMatchObject({
+      page: 1,
+      pageSize: 7,
+      totalPages: 1,
+      count: 4,
+      data: [
+        { objectId: 'b', anchor: image, children: [] },
+        { objectId: 'a', anchor: text, children: [{ objectId: 'r1' }] },
+        { objectId: '0', children: [] },
+      ],
+    });
+  });
+
+  it('returns an empty page when no requested root is visible', async () => {
+    const { core } = withThreads();
+
+    await expect(
+      core.comment.list({ path, ids: 'r1,c,d,e,absent' }, context()),
+    ).resolves.toStrictEqual({
+      page: 1,
+      pageSize: 5,
+      totalPages: 0,
+      count: 0,
+      data: [],
+    });
+  });
+
+  it('matches CSV IDs against numeric storage IDs and custom string IDs', async () => {
+    const { core, Comment } = setup();
+    const row = { ...input, insertedAt: new Date() };
+    const custom = 'c + 1&x=字#';
+    Comment.select.mockResolvedValueOnce([
+      { ...row, objectId: 101 },
+      { ...row, objectId: custom },
+      { ...row, objectId: 102 },
+    ]);
+
+    const { data } = await core.comment.list({ path, ids: `102,${custom},101` }, context());
+
+    expect(data.map(({ objectId }) => objectId)).toStrictEqual([102, custom, 101]);
+  });
+
+  it.each([
+    '',
+    ' ',
+    'a,b ',
+    'a, b',
+    'a,,b',
+    'a,',
+    ',b',
+    null,
+    1,
+    { ids: 'a' },
+    ['a', 'b'],
+    Array.from({ length: 101 }, () => 'a').join(','),
+  ])('rejects malformed ids before querying storage (%#)', async (ids) => {
+    const { core, Comment } = setup();
+
+    await expect(core.comment.list({ path, ids: ids as string }, context())).rejects.toMatchObject({
+      status: 400,
+      details: { field: 'ids' },
+    });
+    expect(Comment.select).not.toHaveBeenCalled();
+  });
+
+  it('skips corrupt imported anchors and validates query parameters', async () => {
+    const { core, Comment } = setup();
+    Comment.rows.push({ ...input, objectId: 'a', insertedAt: new Date(), anchor: '{' });
+    const { anchors } = await core.comment.anchors({ path }, context());
+    const {
+      data: [thread],
+    } = await core.comment.list({ path, ids: 'a' }, context());
+
+    expect(anchors).toStrictEqual([]);
+    expect(thread).not.toHaveProperty('anchor');
+    expect(thread).not.toHaveProperty('rid');
+    await expect(core.comment.anchors({ path: '' }, context())).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(core.comment.anchors({ path, pageSize: 101 }, context())).rejects.toMatchObject({
+      status: 400,
+    });
   });
 });
 

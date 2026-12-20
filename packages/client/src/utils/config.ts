@@ -76,6 +76,7 @@ export const getConfig = ({
   recaptchaV3Key = '',
   turnstileKey = '',
   pow = false,
+  annotation = false,
   commentSorting = 'latest',
   emoji = DEFAULT_EMOJI,
   imageUploader,
@@ -104,6 +105,7 @@ export const getConfig = ({
   recaptchaV3Key,
   turnstileKey,
   pow,
+  annotation,
   ...more,
   // oxlint-disable-next-line typescript/strict-boolean-expressions, typescript/prefer-nullish-coalescing
   reaction: reaction === true ? DEFAULT_REACTION : reaction || null,

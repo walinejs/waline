@@ -74,4 +74,11 @@ export interface WalineLocale extends WalineDateLocale, WalineLevelLocale, Walin
   subscribeToReplies: string;
   deleteConfirm?: string;
   sessionExpired?: string;
+  annotate?: string;
+  annotationMissing?: string;
+  annotationRelocate?: string;
+  annotationSelect?: string;
+  annotationLink?: string;
+  annotationClose?: string;
+  annotationError?: string;
 }

@@ -1,8 +1,9 @@
 // @vitest-environment edge-runtime
-import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { migrate } from './migrations.js';
 
 const parseQuery = (request?: RequestInit): { sql: string; params: (string | null)[] } => {
   if (typeof request?.body !== 'string') throw new TypeError('Expected JSON SQL request');
@@ -49,9 +50,7 @@ describe('vercel edge example', () => {
 
   it('writes and retrieves comments through the edge handler and real sqlite', async () => {
     const database = new DatabaseSync(':memory:');
-    for (const migration of ['0001_initial.sql', '0002_comment_popularity.sql']) {
-      database.exec(readFileSync(new URL(`../migrations/${migration}`, import.meta.url), 'utf8'));
-    }
+    migrate(database);
 
     vi.stubEnv('JWT_TOKEN', 'test-only-jwt-secret');
     vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'example-account');

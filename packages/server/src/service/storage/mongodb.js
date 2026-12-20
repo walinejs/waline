@@ -1,10 +1,9 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
 const Base = require('./base.js');
+const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
-
-const escapeRegExp = (value) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
 module.exports = class extends Base {
   parseWhere(where) {
@@ -21,6 +20,10 @@ module.exports = class extends Base {
       }
 
       if (think.isString(where[k])) {
+        if (k === 'objectId' && !ObjectId.isValid(where[k])) {
+          filter[parseKey(k)] = { $in: [] };
+          continue;
+        }
         filter[parseKey(k)] = {
           $eq: k === 'objectId' ? new ObjectId(where[k]) : where[k],
         };
@@ -36,7 +39,9 @@ module.exports = class extends Base {
         switch (handler) {
           case 'IN': {
             if (k === 'objectId') {
-              filter[parseKey(k)] = { $in: where[k][1].map((id) => new ObjectId(id)) };
+              const ids = where[k][1].filter((id) => ObjectId.isValid(id));
+
+              filter[parseKey(k)] = { $in: ids.map((id) => new ObjectId(id)) };
             } else {
               filter[parseKey(k)] = {
                 $in: where[k][1],
@@ -51,23 +56,7 @@ module.exports = class extends Base {
             break;
           }
           case 'LIKE': {
-            const [, likePattern] = where[k];
-            const [first] = likePattern;
-            const last = likePattern.slice(-1);
-            let reg;
-
-            if (first === '%' && last === '%') {
-              reg = new RegExp(escapeRegExp(likePattern.slice(1, -1)), 'u');
-            } else if (first === '%') {
-              reg = new RegExp(`${escapeRegExp(likePattern.slice(1))}$`, 'u');
-            } else if (last === '%') {
-              reg = new RegExp(`^${escapeRegExp(likePattern.slice(0, -1))}`, 'u');
-            }
-
-            if (reg) {
-              filter[parseKey(k)] = { $regex: reg };
-            }
-
+            filter[parseKey(k)] = { $regex: likeRegExp(where[k][1]) };
             break;
           }
           case '!=': {

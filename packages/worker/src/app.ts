@@ -243,6 +243,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
           if (input.type === 'recent') return core.comment.listRecent(input, context);
           if (input.type === 'count') return core.comment.count(input, context);
           if (input.type === 'list') return core.comment.listForAdmin(input, context);
+          if (input.type === 'anchors') return core.comment.anchors(input as any, context);
           return core.comment.list(input as any, context);
         }, deprecated),
       ),

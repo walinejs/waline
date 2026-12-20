@@ -1,6 +1,6 @@
 {
   "name": "@waline/client",
-  "version": "3.17.0",
+  "version": "3.18.0",
   "description": "client for waline comment system",
   "keywords": [
     "blog",
@@ -26,6 +26,11 @@
     ".": {
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
+    },
+    "./annotation": {
+      "types": "./dist/annotation.d.ts",
+      "import": "./dist/annotation.js",
+      "default": "./dist/annotation.umd.js"
     },
     "./component": {
       "types": "./dist/component.d.ts",

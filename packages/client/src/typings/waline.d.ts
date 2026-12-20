@@ -1,3 +1,4 @@
+import type { WalineAnnotation } from '../annotation/index.js';
 import type {
   WalineCommentSorting,
   WalineEmojiInfo,
@@ -12,6 +13,9 @@ import type {
 import type { WalineLocale } from './locale.js';
 
 export interface WalineProps {
+  /** Optional annotation plugin from @waline/client/annotation. */
+  annotation?: WalineAnnotation | false;
+
   /**
    * Waline 的服务端地址
    *

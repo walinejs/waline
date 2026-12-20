@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS "wl_Comment" (
 	"id"	INTEGER,
 	"user_id"	INTEGER,
 	"comment"	TEXT,
+	"anchor"	TEXT,
 	"insertedAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	"ip"	TEXT,
 	"link"	TEXT,

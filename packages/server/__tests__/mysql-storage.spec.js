@@ -1,9 +1,32 @@
 import { createRequire } from 'node:module';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const thinkHelper = require('think-helper');
+
+describe('comment ID filtering in SQL', () => {
+  it.each([
+    ['mysql', () => require('../src/service/storage/mysql.js')],
+    ['postgresql', () => require('../src/service/storage/postgresql.js')],
+    ['sqlite', () => require('../src/service/storage/sqlite.js')],
+    ['tidb', () => require('../src/service/storage/tidb.js')],
+  ])('keeps only exact numeric IDs in a %s comment query', async (_, loadStorage) => {
+    vi.stubGlobal('think', { ...thinkHelper, Service: Object });
+    onTestFinished(() => vi.unstubAllGlobals());
+    const Storage = loadStorage();
+    const storage = new Storage('Comment');
+    const where = vi.fn();
+    storage.model = () => ({ where, select: async () => [] });
+    const invalid = ['1e2', '1x', '01', '2.0', 'abc', '9007199254740992'];
+
+    await storage.select({ url: '/post', objectId: ['IN', ['1', ...invalid, 2]] });
+    await storage.select({ url: '/post', objectId: ['IN', invalid] });
+
+    expect(where).toHaveBeenNthCalledWith(1, { url: '/post', id: ['IN', [1, 2]] });
+    expect(where).toHaveBeenNthCalledWith(2, { url: '/post', id: null });
+  });
+});
 
 describe('mysql storage', () => {
   it('does not mutate the caller supplied select fields', async () => {

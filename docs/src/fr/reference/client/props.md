@@ -26,6 +26,10 @@ Veuillez vous assurer de l'unicité du chemin de chaque _page d'article_, sinon 
 
 :::
 
+## annotation
+
+La valeur par défaut est `false`. Pour activer les [annotations](../../guide/features/annotation.md), importez `annotation` depuis `@waline/client/annotation` et passez le résultat de `annotation({ root: '.article-content' })`.
+
 ## lang
 
 - Type : `string`

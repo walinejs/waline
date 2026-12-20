@@ -97,6 +97,15 @@ export default defineConfig([
   },
   {
     ...commonOptions,
+    entry: './src/entries/annotation.ts',
+    format: ['esm', 'umd'],
+    globalName: 'WalineAnnotation',
+    deps: {
+      alwaysBundle: ['@waline/api'],
+    },
+  },
+  {
+    ...commonOptions,
     entry: './src/entries/comment.ts',
     format: ['esm', 'umd'],
     globalName: 'WalineComment',

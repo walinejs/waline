@@ -26,6 +26,10 @@ Please ensure the uniqueness of each _article page_ path, otherwise the same com
 
 :::
 
+## annotation
+
+Defaults to `false`. Import `annotation` from `@waline/client/annotation` and pass the result of `annotation({ root: '.article-content' })` to enable [annotations](../../guide/features/annotation.md).
+
 ## lang
 
 - Type: `string`

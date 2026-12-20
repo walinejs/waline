@@ -17,8 +17,12 @@ export const useUserMeta = (): RemovableRef<UserMeta> =>
     link: '',
   });
 
-export const useEditor = (edit?: Pick<WalineComment, 'orig'> | null): Ref<string> => {
+export const useEditor = (
+  edit?: Pick<WalineComment, 'orig'> | null,
+  annotation = false,
+): Ref<string> => {
   if (edit) return ref(edit.orig ?? '');
+  if (annotation) return ref('');
 
   // Only new comments and replies use the persistent draft.
   // oxlint-disable-next-line react/hooks

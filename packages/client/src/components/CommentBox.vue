@@ -13,6 +13,7 @@ import {
   onUnmounted,
   reactive,
   ref,
+  useId,
   useTemplateRef,
   watch,
 } from 'vue';
@@ -24,7 +25,7 @@ import {
   useUserInfo,
   useUserMeta,
 } from '../composables/index.js';
-import { configKey } from '../config/index.js';
+import { annotationKey, configKey } from '../config/index.js';
 import type { WalineSearchResult } from '../typings/index.js';
 import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
 import type { WalineEmojiConfig } from '../utils/index.js';
@@ -66,7 +67,10 @@ const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>(
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 
-const editor = useEditor(props.edit);
+const panel = inject(annotationKey, null);
+const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
+const captcha = useTemplateRef<HTMLElement>('captcha');
+const editor = useEditor(props.edit, Boolean(panel));
 let unmounted = false;
 let powController: AbortController | undefined;
 
@@ -314,6 +318,19 @@ const submitComment = async (): Promise<void> => {
 
   comment.comment = parseEmoji(comment.comment, emoji.value.map);
 
+  const { annotation } = config.value;
+  const anchor = operation.type === 'post' ? panel?.anchor.value : undefined;
+  if (annotation && anchor) {
+    if (panel?.markdown.value) {
+      comment.comment = annotation.encodeQuote(anchor, comment.comment);
+    } else {
+      comment.anchor = anchor;
+    }
+  }
+  if (annotation && edit && 'anchor' in edit && edit.anchor && annotation.isMarkdownQuote(edit)) {
+    comment.comment = annotation.encodeQuote(edit.anchor, comment.comment);
+  }
+
   if (operation.type === 'reply') {
     comment.pid = replyId;
     comment.rid = rootId;
@@ -330,7 +347,7 @@ const submitComment = async (): Promise<void> => {
     }
 
     if (turnstileKey) {
-      comment.turnstile = await useTurnstile(turnstileKey).execute('social');
+      comment.turnstile = await useTurnstile(turnstileKey, captcha.value).execute('social');
     }
 
     if (pow && operation.type !== 'edit' && !token) {
@@ -371,8 +388,14 @@ const submitComment = async (): Promise<void> => {
     }
 
     // The editor can unmount while saving, so apply the result via the captured callback.
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    onSubmitResult({ operation, comment: response.data!, path, serverURL });
+    onSubmitResult({
+      operation,
+      // oxlint-disable-next-line typescript/no-non-null-assertion
+      comment: response.data!,
+      path,
+      serverURL,
+      ...(anchor ? { anchor } : {}),
+    });
 
     if (unmounted || editor.value !== submittedDraft) return;
 
@@ -656,7 +679,7 @@ onMounted(() => {
       >
         <div v-for="kind in config.meta" :key="kind" class="wl-header-item">
           <label
-            :for="`wl-${kind}`"
+            :for="`${idPrefix}-${kind}`"
             v-text="
               locale[kind] +
               (config.requiredMeta.includes(kind) || !config.requiredMeta.length
@@ -666,7 +689,7 @@ onMounted(() => {
           />
 
           <input
-            :id="`wl-${kind}`"
+            :id="`${idPrefix}-${kind}`"
             :ref="
               (element) => {
                 if (element) inputRefs[kind] = element as HTMLInputElement;
@@ -682,7 +705,7 @@ onMounted(() => {
       </div>
 
       <textarea
-        id="wl-edit"
+        :id="`${idPrefix}-edit`"
         ref="textarea"
         v-model="editor"
         class="wl-editor"
@@ -739,7 +762,7 @@ onMounted(() => {
           </button>
 
           <input
-            id="wl-image-upload"
+            :id="`${idPrefix}-image-upload`"
             ref="image-uploader"
             class="upload"
             aria-hidden="true"
@@ -750,7 +773,7 @@ onMounted(() => {
 
           <label
             v-if="canUploadImage"
-            for="wl-image-upload"
+            :for="`${idPrefix}-image-upload`"
             class="wl-action"
             :title="locale.uploadImage"
             :aria-label="locale.uploadImage"
@@ -771,7 +794,7 @@ onMounted(() => {
         </div>
 
         <div class="wl-info">
-          <div class="wl-captcha-container" />
+          <div ref="captcha" class="wl-captcha-container" />
 
           <div class="wl-text-number">
             {{ wordNumber }}

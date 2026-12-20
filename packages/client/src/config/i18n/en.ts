@@ -56,4 +56,11 @@ export default generateLocale([
   'Subscribe to replies of your comments',
   'Are you sure you want to delete this comment?',
   'Your session has expired. Please sign in again before submitting.',
+  'Comment on selection',
+  'Original passage not found',
+  'Reattach',
+  'Select a new passage',
+  'Link to discussion',
+  'Close',
+  'Could not load annotations',
 ]);

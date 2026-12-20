@@ -26,6 +26,10 @@ Harap pastikan keunikan setiap path _halaman artikel_, jika tidak, daftar koment
 
 :::
 
+## annotation
+
+Nilai bawaan adalah `false`. Untuk mengaktifkan [anotasi](../../guide/features/annotation.md), impor `annotation` dari `@waline/client/annotation` lalu berikan hasil pemanggilan `annotation({ root: '.article-content' })`.
+
 ## lang
 
 - Tipe: `string`

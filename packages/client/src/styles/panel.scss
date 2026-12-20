@@ -248,7 +248,7 @@
   }
 }
 
-#wl-image-upload {
+.wl-actions > .upload {
   display: none;
 
   &:focus + label {

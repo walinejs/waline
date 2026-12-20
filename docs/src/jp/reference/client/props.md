@@ -26,6 +26,10 @@ Waline サーバーのアドレス URL
 
 :::
 
+## annotation
+
+既定値は `false` です。[選択範囲へのコメント](../../guide/features/annotation.md)を有効にするには、`@waline/client/annotation` から `annotation` をインポートし、`annotation({ root: '.article-content' })` の戻り値を渡します。
+
 ## lang
 
 - 型：`string`

@@ -33,14 +33,23 @@ describe('mongodb literal query values', () => {
     });
   });
 
-  it('preserves ObjectId conversion', () => {
+  it('keeps only valid ObjectIds in the requested ID list', () => {
     const id = '507f1f77bcf86cd799439011';
-    const filter = storage.parseWhere({ objectId: ['IN', [id]] });
+    const filter = storage.parseWhere({ objectId: ['IN', ['invalid', id, '1']] });
 
+    expect(filter._id.$in).toHaveLength(1);
     expect(filter._id.$in[0].toHexString()).toBe(id);
   });
 
+  it('matches no comments if every requested ObjectId is malformed', () => {
+    expect(storage.parseWhere({ objectId: 'invalid' })).toStrictEqual({ _id: { $in: [] } });
+    expect(storage.parseWhere({ objectId: ['IN', ['invalid', '1']] })).toStrictEqual({
+      _id: { $in: [] },
+    });
+  });
+
   it.each([
+    ['{%', '{"version":1}', 'not an anchor'],
     ['%a.b%', 'before a.b after', 'before axb after'],
     ['a.b%', 'a.b after', 'before a.b'],
     ['%a.b', 'before a.b', 'a.b after'],

@@ -26,6 +26,10 @@ URL-адрес сервера Waline
 
 :::
 
+## annotation
+
+По умолчанию используется `false`. Чтобы включить [комментарии к фрагментам текста](../../guide/features/annotation.md), импортируйте `annotation` из `@waline/client/annotation` и передайте результат вызова `annotation({ root: '.article-content' })`.
+
 ## lang
 
 - Тип: `string`

@@ -26,6 +26,10 @@ Vui lòng đảm bảo tính duy nhất của đường dẫn cho mỗi _trang b
 
 :::
 
+## annotation
+
+Giá trị mặc định là `false`. Để bật tính năng [bình luận về đoạn văn đã chọn](../../guide/features/annotation.md), hãy nhập `annotation` từ `@waline/client/annotation` rồi truyền kết quả của `annotation({ root: '.article-content' })`.
+
 ## lang
 
 - Kiểu: `string`

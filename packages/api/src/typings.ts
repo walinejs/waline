@@ -2,7 +2,22 @@ export type WalineCommentStatus = 'approved' | 'waiting' | 'spam';
 
 export type WalineUserType = 'administrator' | 'guest';
 
+/** Text positions are UTF-16 offsets into the article's eligible text nodes. */
+export type WalineCommentAnchor =
+  | {
+      version: 1;
+      quote: { exact: string; prefix: string; suffix: string };
+      position: { start: number; end: number };
+    }
+  | {
+      version: 1;
+      image: { src: string; alt: string };
+    };
+
 export interface WalineCommentData {
+  /** Optional selection for a root comment. */
+  anchor?: WalineCommentAnchor;
+
   /** User Nickname */
   nick: string;
 
@@ -186,6 +201,8 @@ export interface WalineChildComment extends BaseWalineResponseComment {
 }
 
 export interface WalineRootComment extends BaseWalineResponseComment {
+  anchor?: WalineCommentAnchor;
+
   /**
    * Whether the comment is sticky
    *

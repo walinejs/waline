@@ -26,6 +26,10 @@ Waline 的伺服器位址。
 
 :::
 
+## annotation
+
+預設值為 `false`。從 `@waline/client/annotation` 匯入 `annotation`，並傳入 `annotation({ root: '.article-content' })` 的回傳值，即可啟用[劃詞留言](../../guide/features/annotation.md)。
+
 ## lang
 
 - 型別：`string`

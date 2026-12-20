@@ -1,6 +1,7 @@
 const cloudbase = require('@cloudbase/node-sdk');
 
 const Base = require('./base.js');
+const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
@@ -82,20 +83,7 @@ module.exports = class extends Base {
             break;
           }
           case 'LIKE': {
-            const [, likePattern] = where[k];
-            const [first] = likePattern;
-            const last = likePattern.slice(-1);
-            let reg;
-
-            if (first === '%' && last === '%') {
-              reg = new RegExp(likePattern.slice(1, -1), 'u');
-            } else if (first === '%') {
-              reg = new RegExp(`${likePattern.slice(1)}$`, 'u');
-            } else if (last === '%') {
-              reg = new RegExp(`^${likePattern.slice(0, -1)}`, 'u');
-            }
-
-            filter[parseKey(k)] = reg;
+            filter[parseKey(k)] = likeRegExp(where[k][1]);
             break;
           }
           case '!=': {
