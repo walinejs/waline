@@ -17,9 +17,7 @@ describe('comment anchor storage', () => {
     onTestFinished(() => db.close());
     db.exec(`CREATE TABLE wl_Comment (id INTEGER PRIMARY KEY, comment TEXT);
       INSERT INTO wl_Comment (id, comment) VALUES (1, 'existing');`);
-    db.exec(
-      readFileSync(new URL('../../../assets/add-comment-anchor.sql', import.meta.url), 'utf8'),
-    );
+    db.exec('ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;');
 
     expect(db.prepare('SELECT * FROM wl_Comment').get()).toMatchObject({
       id: 1,

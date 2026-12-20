@@ -48,7 +48,7 @@ Posting a comment saves the selection and its surrounding text. The limits are 1
 
 For native storage, upgrade the server. Waline stores the anchor in the root comment's `anchor` field. The client loads anchors in pages for the article path, so readers see highlights before they reach the corresponding page of comments. Opening a highlight fetches any missing root comments and their visible replies via `GET /api/comment?path=/article&ids=101,102,103`, with up to 100 IDs per request.
 
-- **MySQL, TiDB, PostgreSQL and SQLite** include the column in the new initialization files. For an existing database without the column, adjust the table prefix and run `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` once, as shown in the [upgrade script](https://github.com/walinejs/waline/blob/main/assets/add-comment-anchor.sql).
+- **MySQL, TiDB, PostgreSQL and SQLite** include the column in the new initialization files. For an existing database without the column, adjust the table prefix and run `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` once.
 - **Cloudflare D1** users should apply pending migrations from `@waline/worker/migrations` with Wrangler, including `0003_comment_anchor.sql`.
 - **MongoDB, CloudBase, LeanCloud and GitHub CSV** only require a server upgrade.
 
