@@ -944,32 +944,107 @@ describe('comment anchors', () => {
     { user: guest, expected: 2 },
     { user: administrator, expected: 3 },
   ])(
-    'applies the same visibility to the list, index and thread with $expected visible replies',
+    'applies the same visibility to the list, index and selected roots with $expected visible replies',
     async ({ user, expected }) => {
       const { core } = withThreads();
       const viewer = context(user);
       const { anchors } = await core.comment.anchors({ path }, viewer);
-      const thread = await core.comment.thread({ path, id: 'a' }, viewer);
+      const selected = await core.comment.list({ path, ids: 'a' }, viewer);
       const { data } = await core.comment.list({ path }, viewer);
 
       expect(anchors).toHaveLength(expected + 1);
       expect(anchors[0].replyCount).toBe(expected);
-      expect(thread?.children).toHaveLength(expected);
-      expect(thread).toStrictEqual(data.find(({ objectId }) => objectId === 'a'));
+      expect(selected.count).toBe(expected + 1);
+      expect(selected.data[0].children).toHaveLength(expected);
+      expect(selected.data).toStrictEqual(data.filter(({ objectId }) => objectId === 'a'));
     },
   );
 
-  it.each(['r1', 'c', 'd', 'e', 'absent'])('does not expose inaccessible thread %s', async (id) => {
+  it('preserves requested order, removes duplicates and skips replies and inaccessible roots', async () => {
+    const { core } = withThreads();
+    const result = await core.comment.list(
+      {
+        path,
+        ids: 'b,a,0,absent,0,r1,d,e',
+        page: 0,
+        pageSize: 101,
+        sortBy: 'invalid' as 'like_desc',
+      },
+      context(),
+    );
+
+    expect(result).toMatchObject({
+      page: 1,
+      pageSize: 7,
+      totalPages: 1,
+      count: 4,
+      data: [
+        { objectId: 'b', anchor: image, children: [] },
+        { objectId: 'a', anchor: text, children: [{ objectId: 'r1' }] },
+        { objectId: '0', children: [] },
+      ],
+    });
+  });
+
+  it('returns an empty page when no requested root is visible', async () => {
     const { core } = withThreads();
 
-    await expect(core.comment.thread({ path, id }, context())).resolves.toBeNull();
+    await expect(
+      core.comment.list({ path, ids: 'r1,c,d,e,absent' }, context()),
+    ).resolves.toStrictEqual({
+      page: 1,
+      pageSize: 5,
+      totalPages: 0,
+      count: 0,
+      data: [],
+    });
+  });
+
+  it('matches CSV IDs against numeric storage IDs and custom string IDs', async () => {
+    const { core, Comment } = setup();
+    const row = { ...input, insertedAt: new Date() };
+    const custom = 'c + 1&x=字#';
+    Comment.select.mockResolvedValueOnce([
+      { ...row, objectId: 101 },
+      { ...row, objectId: custom },
+      { ...row, objectId: 102 },
+    ]);
+
+    const { data } = await core.comment.list({ path, ids: `102,${custom},101` }, context());
+
+    expect(data.map(({ objectId }) => objectId)).toStrictEqual([102, custom, 101]);
+  });
+
+  it.each([
+    '',
+    ' ',
+    'a,b ',
+    'a, b',
+    'a,,b',
+    'a,',
+    ',b',
+    null,
+    1,
+    { ids: 'a' },
+    ['a', 'b'],
+    Array.from({ length: 101 }, () => 'a').join(','),
+  ])('rejects malformed ids before querying storage (%#)', async (ids) => {
+    const { core, Comment } = setup();
+
+    await expect(core.comment.list({ path, ids: ids as string }, context())).rejects.toMatchObject({
+      status: 400,
+      details: { field: 'ids' },
+    });
+    expect(Comment.select).not.toHaveBeenCalled();
   });
 
   it('skips corrupt imported anchors and validates query parameters', async () => {
     const { core, Comment } = setup();
     Comment.rows.push({ ...input, objectId: 'a', insertedAt: new Date(), anchor: '{' });
     const { anchors } = await core.comment.anchors({ path }, context());
-    const thread = await core.comment.thread({ path, id: 'a' }, context());
+    const {
+      data: [thread],
+    } = await core.comment.list({ path, ids: 'a' }, context());
 
     expect(anchors).toStrictEqual([]);
     expect(thread).not.toHaveProperty('anchor');
@@ -978,9 +1053,6 @@ describe('comment anchors', () => {
       status: 400,
     });
     await expect(core.comment.anchors({ path, pageSize: 101 }, context())).rejects.toMatchObject({
-      status: 400,
-    });
-    await expect(core.comment.thread({ path, id: '' }, context())).rejects.toMatchObject({
       status: 400,
     });
   });

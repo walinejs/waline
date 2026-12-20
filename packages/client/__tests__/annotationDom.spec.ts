@@ -168,6 +168,22 @@ describe('article text anchors', () => {
 });
 
 describe('annotation lifecycle', () => {
+  it('groups by resolved range even when identical words occur elsewhere', () => {
+    const { dom } = mount('Before rain, then rain.');
+    dom.draw(
+      [
+        { id: 'first', anchor: quote('Before ', 'rain', ', then rain.') },
+        { id: 'moved', anchor: quote('', 'rain', ', then rain.') },
+        { id: 'second', anchor: quote('Before rain, then ', 'rain', '.') },
+      ],
+      null,
+    );
+
+    expect(dom.group('first')).toStrictEqual(['first', 'moved']);
+    expect(dom.group('first')).toBe(dom.group('moved'));
+    expect(dom.group('second')).toStrictEqual(['second']);
+  });
+
   it('draws overlapping ranges without rewriting the article or intercepting links', () => {
     const html = 'a<b>word</b><a href="#link">link</a>';
     const { root, dom, onActivate, onLayout } = mount(html);

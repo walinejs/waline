@@ -1,5 +1,5 @@
 import type { GetCommentOptions, WalineAnchorItem, WalineRootComment } from '@waline/api';
-import { getComment, getCommentAnchors, getCommentThread } from '@waline/api';
+import { getComment, getCommentAnchors } from '@waline/api';
 
 import { createAnnotationDOM } from './dom.js';
 import { encodeQuote, isMarkdownQuote, readQuote } from './markdown.js';
@@ -23,7 +23,7 @@ interface AnnotationIndex {
   threads: Map<string, WalineRootComment>;
 }
 
-type RequestOptions = Omit<GetCommentOptions, 'page' | 'pageSize' | 'sortBy'>;
+type RequestOptions = Omit<GetCommentOptions, 'ids' | 'page' | 'pageSize' | 'sortBy'>;
 
 const loadIndex = async (
   options: RequestOptions,
@@ -87,7 +87,6 @@ const loadIndex = async (
 export interface WalineAnnotation extends AnnotationOptions {
   createDOM: typeof createAnnotationDOM;
   loadIndex: (request: RequestOptions) => Promise<AnnotationIndex>;
-  getThread: typeof getCommentThread;
   encodeQuote: typeof encodeQuote;
   readQuote: typeof readQuote;
   isMarkdownQuote: typeof isMarkdownQuote;
@@ -98,7 +97,6 @@ export const annotation = (options: AnnotationOptions): WalineAnnotation => ({
   createDOM: createAnnotationDOM,
   loadIndex: (request: RequestOptions): Promise<AnnotationIndex> =>
     loadIndex(request, options.storage),
-  getThread: getCommentThread,
   encodeQuote,
   readQuote,
   isMarkdownQuote,

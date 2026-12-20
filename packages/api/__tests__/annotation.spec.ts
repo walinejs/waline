@@ -1,9 +1,11 @@
 import type { Mock } from 'vitest';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { getCommentAnchors, getCommentThread } from '../src/annotation.js';
+import { getCommentAnchors } from '../src/annotation.js';
+import type { GetCommentOptions } from '../src/comment.js';
+import { getComment } from '../src/comment.js';
 
-const options = {
+const options: Omit<GetCommentOptions, 'page' | 'pageSize' | 'sortBy'> = {
   serverURL: 'https://waline.example.com/site/',
   lang: 'zh-CN',
   path: '/文章/a b?key=a+b&n=1#top',
@@ -117,59 +119,120 @@ describe(getCommentAnchors, () => {
   );
 });
 
-describe(getCommentThread, () => {
-  it.each([42, 'c+1&x=字#'])(
-    'encodes root ID %s and returns the thread with replies',
-    async (id) => {
-      const data = { objectId: id, anchor, children: [{ objectId: 'reply', rid: id }] };
-      const fetchMock = mockFetch().mockResolvedValue(Response.json({ errno: 0, data }));
+describe(getComment, () => {
+  const path = encodeURIComponent(options.path);
+  const empty = { page: 1, pageSize: 1, count: 0, totalPages: 0, data: [] };
 
-      await expect(getCommentThread({ ...options, id, token: 'session' })).resolves.toStrictEqual(
-        data,
-      );
+  it('fetches multiple roots and their replies in a single comment page', async () => {
+    const data = {
+      page: 1,
+      pageSize: 3,
+      totalPages: 1,
+      count: 3,
+      data: [
+        { objectId: 101, anchor, children: [{ objectId: 'reply', rid: 101 }] },
+        { objectId: '102', children: [] },
+      ],
+    };
+    const { signal } = new AbortController();
+    const fetchMock = mockFetch().mockResolvedValue(Response.json({ errno: 0, data }));
+    const query: GetCommentOptions = {
+      ...options,
+      ids: [101, '102', 103],
+      token: 'session',
+      signal,
+    };
 
-      const [[request, init]] = fetchMock.mock.calls;
-      const url = new URL(new Request(request).url);
+    await expect(getComment(query)).resolves.toStrictEqual(data);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      `${endpoint}?path=${path}&ids=101,102,103&lang=zh-CN`,
+      { signal, headers: { Authorization: 'Bearer session' } },
+    );
+  });
 
-      expect(url.origin + url.pathname).toBe(endpoint);
-      expect(Object.fromEntries(url.searchParams)).toStrictEqual({
-        type: 'thread',
-        id: String(id),
-        path: options.path,
-        lang: options.lang,
-      });
-      expect(init?.headers).toStrictEqual({ Authorization: 'Bearer session' });
-    },
-  );
+  it('encodes each ID separately and ignores pagination and sorting for ID queries', async () => {
+    const ids = ['c+1&x=字#', 'a b/%2C'] as const;
+    const fetchMock = mockFetch().mockResolvedValue(Response.json({ errno: 0, data: empty }));
 
-  it('preserves null for a thread that is unavailable to the viewer', async () => {
-    const response = Response.json({ errno: 0, data: null });
-    mockFetch().mockResolvedValue(response);
+    await expect(
+      getComment({ ...options, ids, page: 4, pageSize: 10, sortBy: 'like_desc' }),
+    ).resolves.toStrictEqual(empty);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      `${endpoint}?path=${path}&ids=c%2B1%26x%3D%E5%AD%97%23,a%20b%2F%252C&lang=zh-CN`,
+      { signal: undefined, headers: {} },
+    );
+  });
 
-    await expect(getCommentThread({ ...options, id: 'missing' })).resolves.toBeNull();
+  it('keeps ordinary pagination when no IDs are supplied', async () => {
+    const data = { ...empty, page: 2, pageSize: 10, totalPages: 2 };
+    const fetchMock = mockFetch().mockResolvedValue(Response.json({ errno: 0, data }));
+
+    await expect(
+      getComment({ ...options, page: 2, pageSize: 10, sortBy: 'insertedAt_desc' }),
+    ).resolves.toStrictEqual(data);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      `${endpoint}?path=${path}&pageSize=10&page=2&lang=zh-CN&sortBy=insertedAt_desc`,
+      { signal: undefined, headers: {} },
+    );
+  });
+
+  it.each([1, 100])('accepts a batch of %i IDs', async (size) => {
+    const ids = Array.from({ length: size }, (_, index) => index + 1);
+    const fetchMock = mockFetch().mockResolvedValue(Response.json({ errno: 0, data: empty }));
+
+    await expect(getComment({ ...options, ids })).resolves.toStrictEqual(empty);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    { field: 'id', rule: 'required' },
-    { errno: 0 },
-    { errno: 0, data: { page: 1, data: [] } },
-    { errno: 0, data: { objectId: 1 } },
-  ])('rejects an invalid thread envelope or payload (%j)', async (payload) => {
-    mockFetch().mockResolvedValue(Response.json(payload));
+    { ids: [] },
+    { ids: Array.from({ length: 101 }, (_, index) => index + 1) },
+    { ids: [1, ''] },
+    { ids: [' '] },
+    { ids: [' 42'] },
+    { ids: ['1,2'] },
+    { ids: [0] },
+    { ids: [-1] },
+    { ids: [1.5] },
+    { ids: [Number.NaN] },
+    { ids: [Number.MAX_SAFE_INTEGER + 1] },
+  ])('rejects invalid IDs before fetching (%#)', async ({ ids }) => {
+    const fetchMock = mockFetch();
 
-    await expect(getCommentThread({ ...options, id: '' })).rejects.toThrow(
-      'Invalid annotation response',
-    );
+    await expect(getComment({ ...options, ids })).rejects.toThrow(TypeError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([{ ids: 'a,b' }, { ids: [null] }, { ids: [false] }])(
+    'rejects malformed input from JavaScript (%j)',
+    async ({ ids }) => {
+      const fetchMock = mockFetch();
+
+      // @ts-expect-error JavaScript callers may bypass the option types.
+      await expect(getComment({ ...options, ids })).rejects.toThrow(TypeError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a malformed page, failed HTTP status or Waline error', async () => {
+    mockFetch()
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: null }))
+      .mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }))
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: empty }, { status: 502 }))
+      .mockResolvedValueOnce(Response.json({ errno: 403, errmsg: 'Forbidden' }, { status: 403 }));
+    const query = { ...options, ids: [42] };
+
+    await expect(getComment(query)).rejects.toThrow('Invalid comment response');
+    await expect(getComment(query)).rejects.toThrow('Get comment data failed with HTTP 502');
+    await expect(getComment(query)).rejects.toThrow('Get comment data failed with HTTP 502');
+    await expect(getComment(query)).rejects.toThrow('Get comment data failed with 403: Forbidden');
   });
 
   it('propagates cancellation without wrapping the abort reason', async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const fetchMock = mockFetch().mockRejectedValue(controller.signal.reason);
+    const signal = AbortSignal.abort();
+    const fetchMock = mockFetch().mockRejectedValue(signal.reason);
 
-    await expect(getCommentThread({ ...options, id: 1, signal: controller.signal })).rejects.toBe(
-      controller.signal.reason,
-    );
-    expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
+    await expect(getComment({ ...options, ids: [1], signal })).rejects.toBe(signal.reason);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(signal);
   });
 });

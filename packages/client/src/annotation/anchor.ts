@@ -182,6 +182,7 @@ const nodeAt = ({ nodes }: ArticleIndex, offset: number): ArticleIndex['nodes'][
 export const resolveAnchor = (
   index: ArticleIndex,
   anchor: WalineCommentAnchor,
+  ranges?: Map<string, Range>,
 ): Range | HTMLImageElement | null => {
   if ('image' in anchor) {
     const { src, alt } = anchor.image;
@@ -196,6 +197,10 @@ export const resolveAnchor = (
   const position = locate(index.text, anchor);
   if (!position) return null;
   const { start, end } = position;
+  // Two saved quotes may resolve to the same passage after the article is edited.
+  const key = `${start}:${end}`;
+  const existing = ranges?.get(key);
+  if (existing) return existing;
   const first = nodeAt(index, start);
   const last = nodeAt(index, end - 1);
   if (!first || !last) return null;
@@ -204,5 +209,8 @@ export const resolveAnchor = (
   range.setStart(first.node, start - first.start);
   range.setEnd(last.node, end - last.start);
 
-  return range.toString() === index.text.slice(start, end) ? range : null;
+  if (range.toString() !== index.text.slice(start, end)) return null;
+  ranges?.set(key, range);
+
+  return range;
 };

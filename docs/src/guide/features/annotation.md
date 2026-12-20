@@ -46,7 +46,7 @@ const waline = init({
 
 ## 存储与升级
 
-推荐升级服务端并使用原生存储。Waline 将锚点保存在根评论的 `anchor` 字段，按文章路径分页读取锚点。即使评论尚未翻到对应页，正文也会显示划线。点击划线时再加载对应的讨论。
+推荐升级服务端并使用原生存储。Waline 将锚点保存在根评论的 `anchor` 字段，按文章路径分页读取锚点。即使评论尚未翻到对应页，正文也会显示划线。点击划线时，插件通过 `GET /api/comment?path=/article&ids=101,102,103` 批量获取尚未加载的根评论及其可见回复，每次最多查询 100 个 ID。
 
 - **MySQL、TiDB、PostgreSQL、SQLite** 使用新版初始化文件建库时已包含该字段。已有数据库缺少该字段时，按实际表前缀修改并执行一次 [升级脚本](https://github.com/walinejs/waline/blob/main/assets/add-comment-anchor.sql) 中的 `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;`。
 - **Cloudflare D1** 使用 Wrangler 应用 `@waline/worker/migrations` 下的待执行迁移，包括 `0003_comment_anchor.sql`。
@@ -58,7 +58,7 @@ const waline = init({
 
 ## 阅读与维护讨论
 
-点击划线或右侧标记即可查看并回复。多条划线重叠时，可在面板中切换讨论。移动端会从屏幕底部打开面板。复制「讨论链接」即可分享 `#waline-annotation-<objectId>` 指向的讨论。
+点击划线或右侧标记即可查看并回复。同一处原文的多条评论会在一个面板内列出。划线部分重叠时，可在面板中切换选区。移动端会从屏幕底部打开面板。复制「讨论链接」即可分享 `#waline-annotation-<objectId>` 指向的讨论。
 
 文章修改后，插件会根据原文和上下文重新定位。无法确认位置时，评论区仍会保留引用。对于原生存储的划词评论，登录后的原作者或管理员可以打开讨论，点击「重新定位」，再选择新位置并确认。
 

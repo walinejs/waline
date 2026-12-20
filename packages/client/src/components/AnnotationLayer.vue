@@ -6,7 +6,7 @@ import type {
   WalineCommentAnchor,
   WalineRootComment,
 } from '@waline/api';
-import { updateComment } from '@waline/api';
+import { getComment, updateComment } from '@waline/api';
 import {
   computed,
   inject,
@@ -49,7 +49,7 @@ const selection = shallowRef<{ anchor: WalineCommentAnchor; left: number; top: n
   null,
 );
 const active = ref('');
-const matches = ref<string[]>([]);
+const matches = shallowRef<string[][]>([]);
 const relocating = ref(false);
 const busy = ref(false);
 const failed = ref(false);
@@ -58,18 +58,33 @@ const markdown = ref(false);
 const index = ref(new Map<string, WalineAnchorItem>());
 const threads = ref(new Map<string, WalineRootComment>());
 const visible = computed(() => new Map(comments.map((item) => [String(item.objectId), item])));
-const thread = computed(() => visible.value.get(active.value) ?? threads.value.get(active.value));
+const threadFor = (id: string): WalineRootComment | undefined =>
+  visible.value.get(id) ?? threads.value.get(id);
+const thread = computed(() => threadFor(active.value));
+// Group identical passages in one list. Partially overlapping passages keep separate tabs.
+const panelIds = computed(() => {
+  const group = matches.value.find((ids) => ids.includes(active.value));
+
+  return group ? [active.value, ...group.filter((id) => id !== active.value)] : [active.value];
+});
 const open = computed(() => Boolean(active.value || pending.value));
 const anchor = computed(
   () => pending.value ?? index.value.get(active.value)?.anchor ?? thread.value?.anchor,
 );
-const canRelocate = computed(
-  () =>
-    thread.value &&
-    !plugin.isMarkdownQuote(thread.value) &&
+const canRelocate = (id: string): boolean => {
+  const current = threadFor(id);
+
+  return Boolean(
+    current &&
+    !plugin.isMarkdownQuote(current) &&
     (user.value.type === 'administrator' ||
-      Boolean(user.value.objectId && user.value.objectId === thread.value.user_id)),
-);
+      (user.value.objectId && user.value.objectId === current.user_id)),
+  );
+};
+const relocate = (id: string): void => {
+  active.value = id;
+  relocating.value = true;
+};
 const markers = shallowRef<
   { id: string; top: number; left: number; width: number; count: number; label: string }[]
 >([]);
@@ -112,6 +127,8 @@ const layout = (): void => {
 
   const positions = [];
   for (const [id, item] of index.value) {
+    const group = dom.group(id);
+    if (group[0] !== id) continue;
     const line = dom.rect(id);
     if (!line || line.bottom < 0 || line.top >= window.innerHeight) continue;
     positions.push({
@@ -119,7 +136,7 @@ const layout = (): void => {
       top: line.top,
       left: right + 12,
       width,
-      count: item.replyCount + 1,
+      count: group.reduce((sum, key) => sum + 1 + (index.value.get(key)?.replyCount ?? 0), 0),
       label: annotationLabel(item.anchor),
     });
   }
@@ -159,25 +176,51 @@ const scrollToAnchor = (id: string): void => {
   }
 };
 
-const activate = async (ids: string[], scroll = false, id = ids[0]): Promise<void> => {
+const loadThreads = async (ids: string[], signal: AbortSignal): Promise<void> => {
+  const missingIds = ids.filter((id) => !threadFor(id));
+  for (let offset = 0; offset < missingIds.length; offset += 100) {
+    const batch = missingIds.slice(offset, offset + 100);
+    // oxlint-disable-next-line no-await-in-loop
+    const { data } = await getComment({ ...request(signal), ids: batch });
+    if (signal.aborted) return;
+    const returned = new Map(data.map((comment) => [String(comment.objectId), comment]));
+    for (const id of batch) {
+      const comment = returned.get(id);
+      if (comment?.anchor) threads.value.set(id, comment);
+      else if (!visible.value.has(id)) index.value.delete(id);
+    }
+  }
+};
+
+const switchTab = (id: string): void => {
+  active.value = id;
+  emit('panel', true);
+};
+
+const activate = async (ids: string[], scroll = false): Promise<void> => {
+  const [id] = ids;
   if (!id || pending.value || relocating.value) return;
   fetching?.abort();
   const controller = new AbortController();
   fetching = controller;
   selection.value = null;
-  active.value = id;
-  matches.value = ids;
-  emit('panel', true);
+  matches.value = [];
+  // Group members share one array for the lifetime of a draw.
+  const groups = [...new Set(ids.map((key) => dom?.group(key) ?? [key]))];
+  switchTab(id);
   if (scroll) scrollToAnchor(id);
-  draw();
-  busy.value = !thread.value;
+  busy.value = true;
   try {
-    if (!thread.value) {
-      const result = await plugin.getThread({ ...request(controller.signal), id });
-      if (controller.signal.aborted) return;
-      if (!result?.anchor) throw new Error(locale.value.annotationError);
-      threads.value.set(id, result);
-    }
+    await loadThreads(groups.flat(), controller.signal);
+    if (controller.signal.aborted) return;
+
+    // Comments may have been moderated or deleted since the index was fetched.
+    matches.value = groups
+      .map((group) => group.filter((key) => threadFor(key)?.anchor))
+      .filter((group) => group.length);
+    const first = matches.value[0]?.[0];
+    if (!first) throw new Error(locale.value.annotationError);
+    if (!thread.value?.anchor) active.value = first;
     busy.value = false;
     await nextTick();
     if (!controller.signal.aborted) {
@@ -222,6 +265,7 @@ const choose = async (): Promise<void> => {
         throw new Error(locale.value.annotationError);
       }
       current.anchor = data.anchor;
+      matches.value = [];
       relocating.value = false;
       index.value.set(active.value, {
         objectId: current.objectId,
@@ -372,8 +416,14 @@ const remove = (comment: WalineComment): number => {
   }
   index.value.delete(id);
   threads.value.delete(id);
-  matches.value = matches.value.filter((entry) => entry !== id);
-  if (active.value === id) close();
+  const [, next] = panelIds.value;
+  matches.value = matches.value
+    .map((group) => group.filter((key) => key !== id))
+    .filter((group) => group.length);
+  if (active.value === id) {
+    if (next) switchTab(next);
+    else close();
+  }
 
   return 0;
 };
@@ -428,46 +478,55 @@ defineExpose({ activate, close, submitted, remove });
         :aria-label="locale.annotate"
         :style="panelStyle"
       >
-        <div class="wl-annotation-heading">
-          <a
-            v-if="active"
-            :href="'#waline-annotation-' + encodeURIComponent(active)"
-            v-text="locale.annotationLink"
-          />
-          <strong v-else v-text="locale.annotate" />
-          <button
-            v-if="canRelocate"
-            type="button"
-            class="wl-btn"
-            @click="relocating = true"
-            v-text="locale.annotationRelocate"
-          />
-          <button
-            type="button"
-            class="wl-action"
-            :aria-label="locale.annotationClose"
-            @click="close"
-          >
-            <CloseIcon :size="14" />
-          </button>
-        </div>
-        <div v-if="matches.length > 1" class="wl-annotation-tabs">
-          <button
-            v-for="(id, position) in matches"
-            :key="id"
-            type="button"
-            class="wl-btn"
-            :class="{ primary: id === active }"
-            :aria-pressed="id === active"
-            @click="activate(matches, false, id)"
-            v-text="position + 1"
-          />
-        </div>
-        <blockquote v-if="anchor" class="wl-annotation-quote" v-text="annotationLabel(anchor)" />
-        <p v-if="missing" class="wl-annotation-missing" v-text="locale.annotationMissing" />
-        <p v-if="error" role="alert" v-text="error" />
-        <LoadingIcon v-if="busy" :size="24" />
-        <slot v-else :thread="thread" :anchor="pending" />
+        <template v-for="(id, order) in panelIds" :key="id">
+          <div class="wl-annotation-heading">
+            <a
+              v-if="id"
+              :href="'#waline-annotation-' + encodeURIComponent(id)"
+              v-text="locale.annotationLink"
+            />
+            <strong v-else v-text="locale.annotate" />
+            <button
+              v-if="canRelocate(id)"
+              type="button"
+              class="wl-btn"
+              @click="relocate(id)"
+              v-text="locale.annotationRelocate"
+            />
+            <button
+              v-if="order === 0"
+              type="button"
+              class="wl-action"
+              :aria-label="locale.annotationClose"
+              @click="close"
+            >
+              <CloseIcon :size="14" />
+            </button>
+          </div>
+          <template v-if="order === 0">
+            <div v-if="matches.length > 1" class="wl-annotation-tabs">
+              <button
+                v-for="(group, position) in matches"
+                :key="group[0]"
+                type="button"
+                class="wl-btn"
+                :class="{ primary: group.includes(active) }"
+                :aria-pressed="group.includes(active)"
+                @click="switchTab(group[0])"
+                v-text="position + 1"
+              />
+            </div>
+            <blockquote
+              v-if="anchor"
+              class="wl-annotation-quote"
+              v-text="annotationLabel(anchor)"
+            />
+            <p v-if="missing" class="wl-annotation-missing" v-text="locale.annotationMissing" />
+            <p v-if="error" role="alert" v-text="error" />
+          </template>
+          <LoadingIcon v-if="busy" :size="24" />
+          <slot v-else :thread="threadFor(id)" :anchor="pending" />
+        </template>
       </section>
     </div>
   </Teleport>

@@ -1,8 +1,8 @@
 import type { WalineComment, WalineCommentData, WalineRootComment } from './typings.js';
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { JSON_HEADERS, errorCheck, getFetchPrefix } from './utils.js';
+import { JSON_HEADERS, errorCheck, getFetchPrefix, requestCommentPage } from './utils.js';
 
-export interface GetCommentOptions extends BaseAPIOptions {
+interface CommentQuery extends BaseAPIOptions {
   /**
    * 待获取评论列表的 path
    *
@@ -10,6 +10,29 @@ export interface GetCommentOptions extends BaseAPIOptions {
    */
   path: string;
 
+  /**
+   * 用户令牌
+   *
+   * User token
+   */
+  token?: string;
+
+  /**
+   * 取消请求的信号
+   *
+   * AbortSignal to cancel request
+   */
+  signal?: AbortSignal;
+
+  /**
+   * 按根评论 ID 批量查询（1–100 个），指定时忽略分页和排序参数。
+   *
+   * Fetch 1–100 root comments by ID. Pagination and sorting are ignored when supplied.
+   */
+  ids?: readonly (string | number)[];
+}
+
+interface CommentPagination {
   /**
    * 评论分页数
    *
@@ -30,21 +53,10 @@ export interface GetCommentOptions extends BaseAPIOptions {
    * Sort method
    */
   sortBy: string;
-
-  /**
-   * 用户令牌
-   *
-   * User token
-   */
-  token?: string;
-
-  /**
-   * 取消请求的信号
-   *
-   * AbortSignal to cancel request
-   */
-  signal?: AbortSignal;
 }
+
+export type GetCommentOptions = CommentQuery &
+  (CommentPagination | (Partial<CommentPagination> & Required<Pick<CommentQuery, 'ids'>>));
 
 export interface GetCommentResponse {
   /**
@@ -83,28 +95,45 @@ export interface GetCommentResponse {
   totalPages: number;
 }
 
-export const getComment = ({
+const encodeIds = (ids: readonly (string | number)[]): string => {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 100) {
+    throw new TypeError('Expected 1 to 100 comment IDs');
+  }
+
+  return Array.from(ids, (id: string | number) => {
+    if (
+      typeof id === 'string'
+        ? !id || id.trim() !== id || id.includes(',')
+        : !Number.isSafeInteger(id) || id < 1
+    ) {
+      throw new TypeError('Invalid comment ID');
+    }
+
+    return encodeURIComponent(id);
+  }).join(',');
+};
+
+export const getComment = async ({
   serverURL,
   lang,
   path,
+  ids,
   page,
   pageSize,
-  sortBy,
+  sortBy = 'insertedAt_desc',
   signal,
   token,
 }: GetCommentOptions): Promise<GetCommentResponse> => {
-  const headers: Record<string, string> = {};
+  const query =
+    ids === undefined
+      ? `pageSize=${pageSize}&page=${page}&lang=${encodeURIComponent(lang)}&sortBy=${encodeURIComponent(sortBy)}`
+      : `ids=${encodeIds(ids)}&lang=${encodeURIComponent(lang)}`;
 
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  return fetch(
-    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(
-      path,
-    )}&pageSize=${pageSize}&page=${page}&lang=${lang}&sortBy=${sortBy}`,
-    { signal, headers },
-  )
-    .then((resp) => resp.json() as Promise<{ data: GetCommentResponse } & ErrorStatusResponse>)
-    .then((data) => errorCheck(data, 'Get comment data').data);
+  return requestCommentPage(
+    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}`,
+    { signal, token },
+    'comment',
+  );
 };
 
 export interface AddCommentOptions extends BaseAPIOptions {

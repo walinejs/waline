@@ -17,6 +17,7 @@ interface Item {
 
 interface AnnotationDOM {
   draw: (items: Item[], active: string | null) => void;
+  group: (id: string) => string[];
   rect: (id: string) => DOMRect | null;
   destroy: () => void;
 }
@@ -207,6 +208,7 @@ const listen = (
 export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): AnnotationDOM => {
   const exclude = [...excluded, ...options.exclude].join(',');
   const targets = new Map<string, Target>();
+  const groups = new Map<Target, string[]>();
   let index = indexArticle(root, exclude, options.images);
   const painter = createPainter(root.ownerDocument);
   const events = listen(root, options, targets, () => index);
@@ -217,9 +219,15 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     items = next;
     active = current;
     targets.clear();
+    groups.clear();
+    const ranges = new Map<string, Range>();
     for (const { id, anchor } of items) {
-      const target = resolveAnchor(index, anchor);
-      if (target) targets.set(id, target);
+      const target = resolveAnchor(index, anchor, ranges);
+      if (!target) continue;
+      targets.set(id, target);
+      const group = groups.get(target);
+      if (group) group.push(id);
+      else groups.set(target, [id]);
     }
     painter.paint(targets, active);
   };
@@ -271,6 +279,11 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
   window.addEventListener('resize', schedule);
   return {
     draw,
+    group: (id): string[] => {
+      const target = targets.get(id);
+
+      return (target && groups.get(target)) ?? [id];
+    },
     rect: (id) => targets.get(id)?.getBoundingClientRect() ?? null,
     destroy(): void {
       mutation.disconnect();
@@ -281,6 +294,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
       events.destroy();
       painter.destroy();
       targets.clear();
+      groups.clear();
     },
   };
 };

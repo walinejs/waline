@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { WalineCommentData } from '@waline/api';
+import type { WalineAnchorItem, WalineCommentData } from '@waline/api';
 import { marked } from 'marked';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { nextTick } from 'vue';
@@ -29,13 +29,17 @@ const thread = {
 const panel = '.wl-annotation-panel';
 const marker = '.wl-annotation-marker';
 const post = vi.fn<(body: WalineCommentData) => Promise<Response>>();
-const getThread = vi.fn<() => Promise<Response>>();
+const fetchByIds = vi.fn<(params: URLSearchParams) => Promise<Response>>();
 const save = vi.fn<(body: WalineCommentData) => Promise<Response>>();
 
 const ok = (data: unknown): Response => Response.json({ errno: 0, data });
 
+const page = (data: unknown[]): Response =>
+  ok({ data, page: 1, totalPages: data.length ? 1 : 0, pageSize: data.length, count: data.length });
+
 const mount = (
   mode: 'empty' | 'older' | 'visible' | 'disabled' | 'legacy' = 'empty',
+  entries: WalineAnchorItem[] = [{ objectId: '42', anchor, replyCount: 0 }],
 ): {
   el: HTMLElement;
   instance: WalineInstance;
@@ -59,16 +63,23 @@ const mount = (
       return options.method === 'POST' ? post(body) : save(body);
     }
     if (options?.method === 'DELETE') return ok('');
-    if (params.get('type') === 'thread') return getThread();
+    if (params.has('ids')) return fetchByIds(params);
     if (mode === 'legacy') return ok({ page: 1, totalPages: 0, count: 0, data: [] });
     const existing =
-      (mode === 'older' || mode === 'visible') &&
+      ['older', 'visible'].includes(mode) &&
       params.get('path') === '/article' &&
       new Headers(options?.headers).has('Authorization');
     if (params.get('type') === 'anchors') {
-      const anchors = existing ? [{ objectId: '42', anchor, replyCount: 0 }] : [];
+      const anchors = existing ? entries : [];
 
-      return ok({ page: 1, totalPages: anchors.length, anchors });
+      const current = Number(params.get('page'));
+      const pageSize = Number(params.get('pageSize'));
+
+      return ok({
+        page: current,
+        totalPages: Math.ceil(anchors.length / pageSize),
+        anchors: anchors.slice((current - 1) * pageSize, current * pageSize),
+      });
     }
 
     return ok({
@@ -214,7 +225,7 @@ describe('annotation integration', () => {
 
   it('retrieves an off-page discussion once and clears it when the article changes', async () => {
     const { instance, el } = mount('older');
-    getThread.mockResolvedValueOnce(ok(thread));
+    fetchByIds.mockResolvedValueOnce(page([thread]));
     await click(marker);
     await vi.waitFor(() => expect(document.querySelector(panel)?.textContent).toContain('Roof'));
 
@@ -223,7 +234,12 @@ describe('annotation integration', () => {
     await click(`${panel} .wl-action`);
     await click(marker);
 
-    expect(getThread).toHaveBeenCalledTimes(1);
+    expect(fetchByIds).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(fetchByIds.mock.calls[0][0])).toStrictEqual({
+      path: '/article',
+      ids: '42',
+      lang: 'en',
+    });
 
     instance.update({ path: '/next' });
     await vi.waitFor(() => expect(el.querySelector('.wl-empty')).toBeTruthy());
@@ -235,6 +251,127 @@ describe('annotation integration', () => {
     await nextTick();
 
     expect(document.querySelector('.wl-annotations')).toBeNull();
+  });
+
+  it('groups identical passages and only fetches uncached discussions in a single request', async () => {
+    const entries = ['42', '43', '44'].map((objectId) => ({ objectId, anchor, replyCount: 0 }));
+    const { el } = mount('visible', entries);
+    fetchByIds.mockResolvedValueOnce(
+      page([
+        { ...thread, objectId: '44', comment: 'Clouds' },
+        { ...thread, objectId: 43, comment: 'Rain' },
+      ]),
+    );
+    await vi.waitFor(() => expect(el.querySelector('.wl-card-item')).toBeTruthy());
+
+    expect(document.querySelectorAll(marker)).toHaveLength(1);
+    expect(document.querySelector(`${marker} b`)?.textContent).toBe('3');
+
+    await click(marker);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(3),
+    );
+
+    expect(fetchByIds).toHaveBeenCalledTimes(1);
+    expect(fetchByIds.mock.calls[0][0].get('ids')).toBe('43,44');
+    expect(
+      Array.from(document.querySelectorAll(`${panel} .wl-content`), (card) => card.textContent),
+    ).toStrictEqual(['Roof', 'Rain', 'Clouds']);
+    expect(el.querySelectorAll('.wl-card-item')).toHaveLength(1);
+    expect(document.querySelector(`${panel} .wl-annotation-tabs`)).toBeNull();
+  });
+
+  it('keeps the other discussions open after deleting a root comment', async () => {
+    mount(
+      'older',
+      ['42', '43', '44'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+    );
+    fetchByIds.mockResolvedValueOnce(
+      page([thread, { ...thread, objectId: '43' }, { ...thread, objectId: '44' }]),
+    );
+    await click(marker);
+    await click(`${panel} .wl-delete`);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(2),
+    );
+
+    expect(document.querySelector(`${panel} .wl-annotation-heading a`)?.getAttribute('href')).toBe(
+      '#waline-annotation-43',
+    );
+
+    await click(`${panel} .wl-action`);
+    await click(marker);
+
+    expect(fetchByIds).toHaveBeenCalledTimes(1);
+  });
+
+  it('splits large selections at the ID limit without changing anchor pagination', async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => String(i + 1));
+    mount(
+      'older',
+      ids.map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+    );
+    const roots = ids.map((objectId) => ({
+      objectId,
+      anchor,
+      comment: 'Roof',
+      time: 0,
+      children: [],
+    }));
+    fetchByIds
+      .mockResolvedValueOnce(page(roots.slice(0, 100)))
+      .mockResolvedValueOnce(page(roots.slice(100)));
+    await click(marker);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(101),
+    );
+
+    expect(fetchByIds.mock.calls.map(([params]) => params.get('ids'))).toStrictEqual([
+      ids.slice(0, 100).join(','),
+      '101',
+    ]);
+  });
+
+  it('loads overlapping passages together and keeps the quotes separate', async () => {
+    const other = {
+      version: 1,
+      quote: { exact: '瓦片上', prefix: '雨落在', suffix: '。' },
+      position: { start: 3, end: 6 },
+    } as const;
+    mount('older', [
+      { objectId: '42', anchor, replyCount: 0 },
+      { objectId: '43', anchor: other, replyCount: 0 },
+    ]);
+    fetchByIds.mockResolvedValueOnce(
+      page([thread, { ...thread, objectId: '43', anchor: other, comment: 'Rain' }]),
+    );
+    await vi.waitFor(() => expect(document.querySelectorAll(marker)).toHaveLength(2));
+    document
+      .querySelector('article strong')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 108, clientY: 82 }));
+    await click('.wl-annotation-tabs button:nth-child(2)');
+
+    expect(fetchByIds).toHaveBeenCalledTimes(1);
+    expect(fetchByIds.mock.calls[0][0].get('ids')).toBe('42,43');
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('瓦片上');
+    expect(document.querySelector(`${panel} .wl-content`)?.textContent).toBe('Rain');
+  });
+
+  it('skips a now-hidden first comment while keeping other matching discussions visible', async () => {
+    mount(
+      'older',
+      ['41', '42'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+    );
+    fetchByIds.mockResolvedValueOnce(page([thread]));
+    await click(marker);
+    await vi.waitFor(() =>
+      expect(document.querySelector(`${panel} .wl-content`)?.textContent).toBe('Roof'),
+    );
+
+    expect(document.querySelector(`${panel} .wl-annotation-heading a`)?.getAttribute('href')).toBe(
+      '#waline-annotation-42',
+    );
+    expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(1);
   });
 
   it('follows a deep link, reattaches a quote as the author and removes its marker on deletion', async () => {

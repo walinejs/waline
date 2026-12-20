@@ -502,6 +502,7 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
       let values: unknown[] = [];
       return {
         bind(...input) {
+          if (input.length > 100) throw new Error('Too many D1 parameters');
           values = input;
           return this;
         },
@@ -564,7 +565,12 @@ describe('createD1Models', () => {
       ]);
 
       const reply = { rid: '1', pid: '1', url, comment: 'A visible reply' };
-      await storage.Comment.add(reply);
+      await storage.Comment.add({ ...reply, rid: 1, pid: 1 });
+
+      await expect(storage.Comment.select({ rid: ['IN', [1]] })).resolves.toMatchObject([
+        { objectId: '2', rid: '1', pid: '1' },
+      ]);
+
       await storage.Comment.add({ ...reply, status: 'waiting' });
       await storage.Comment.add({ ...reply, url: '/another' });
       await storage.Comment.add({ url, comment: 'Ordinary comment' });
@@ -578,19 +584,78 @@ describe('createD1Models', () => {
         data: { anchors: [{ objectId: '1', anchor, replyCount: 1 }], page: 1, totalPages: 1 },
       });
 
-      const thread = await app.request('/api/comment?type=thread&path=/article&id=1');
+      const selected = await app.request('/api/comment?path=/article&ids=5,1,5,2,6&pageSize=1');
 
-      await expect(thread.json()).resolves.toMatchObject({
+      await expect(selected.json()).resolves.toMatchObject({
         errno: 0,
-        data: { objectId: '1', anchor, children: [{ objectId: '2', rid: '1' }] },
+        data: {
+          page: 1,
+          pageSize: 4,
+          totalPages: 1,
+          count: 3,
+          data: [
+            { objectId: '5', children: [] },
+            { objectId: '1', anchor, children: [{ objectId: '2', rid: '1' }] },
+          ],
+        },
       });
 
-      const other = await app.request('/api/comment?type=thread&path=/another&id=1');
+      const other = await app.request('/api/comment?path=/another&ids=1');
 
-      await expect(other.json()).resolves.toStrictEqual({ errno: 0, data: null });
+      await expect(other.json()).resolves.toStrictEqual({
+        errno: 0,
+        data: { page: 1, pageSize: 1, totalPages: 0, count: 0, data: [] },
+      });
+
+      // SQLite considers these strings equal to integer 1. They are distinct comment IDs.
+      const aliases = await app.request('/api/comment?path=/article&ids=01,1.0');
+
+      await expect(aliases.json()).resolves.toStrictEqual({
+        errno: 0,
+        data: { page: 1, pageSize: 2, totalPages: 0, count: 0, data: [] },
+      });
     } finally {
       sqlite.close();
     }
+  });
+
+  it('loads 100 selected roots with replies and author levels within the D1 parameter limit', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const storage = createD1Models(database);
+      const app = createWalineWorker({ models: storage, config: { levels: [0, 1] } });
+      sqlite.exec(`
+        WITH RECURSIVE ids(id) AS (
+          SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 101
+        )
+        INSERT INTO wl_Comment (id, user_id, mail, url, comment, pid, rid)
+        SELECT id, id, id || '@example.org', '/article', 'Test',
+          CASE WHEN id = 101 THEN 100 END, CASE WHEN id = 101 THEN 100 END
+        FROM ids
+      `);
+      const ids = Array.from({ length: 100 }, (_, offset) => String(100 - offset));
+      const response = await app.request(`/api/comment?path=/article&ids=${ids.join(',')}`);
+      const { data } = (await response.json()) as {
+        data: { count: number; data: { objectId: string }[] };
+      };
+
+      expect(data.count).toBe(101);
+      expect(data.data.map(({ objectId }) => objectId)).toStrictEqual(ids);
+      expect(data.data[0]).toMatchObject({
+        objectId: '100',
+        level: 1,
+        children: [{ objectId: '101', level: 1 }],
+      });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it.each(['ids=', 'ids=1,,2', 'ids=1&ids=2'])('rejects invalid ID query %s', async (query) => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request(`/api/comment?path=/article&${query}`);
+
+    await expect(response.json()).resolves.toMatchObject({ errno: 1001, data: { field: 'ids' } });
   });
 
   it('maps objectId, conditions, ordering and pagination to parameterized SQL', async () => {

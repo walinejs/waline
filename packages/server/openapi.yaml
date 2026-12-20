@@ -69,8 +69,9 @@ paths:
       summary: Get comments
       description: |
         Returns the comment list by default. The `type` query parameter selects
-        the comment count, recent comments, the administrator list, the anchor
-        index for one article, or a single thread with its visible replies.
+        the comment count, recent comments, the administrator list, or the
+        anchor index for one article. Use `ids` on the default list to fetch
+        specific root comments and their visible replies in one request.
         The shape of the successful response depends on that parameter.
       security:
         - bearerAuth: []
@@ -82,17 +83,33 @@ paths:
           description: Response mode. `list` requires an administrator token.
           schema:
             type: string
-            enum: [list, count, recent, anchors, thread]
+            enum: [list, count, recent, anchors]
         - name: path
           in: query
-          description: Article path. Required for `anchors`, `thread`, and the default list.
+          description: Article path. Required for `anchors` and the default list.
           schema:
             type: string
-        - name: id
+        - name: ids
           in: query
-          description: Root comment ID. Required in `thread` mode.
+          description: |
+            Comma-separated root comment IDs for the default list, for example
+            `?path=/article&ids=101,102,103`. Only visible roots on this path
+            are returned, in request order with duplicates removed. The server
+            ignores `page`, `pageSize`, and `sortBy`. The response has `page` 1,
+            `pageSize` equal to the number of distinct IDs requested, and
+            `totalPages` 1 if any roots matched or 0 otherwise. The `count`
+            includes all returned roots and their visible replies.
+          style: form
+          explode: false
           schema:
-            type: string
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+              pattern: '^[^\s,](?:[^,]*[^\s,])?$'
+          example: ['101', '102', '103']
         - name: url
           in: query
           description: Comma-separated article paths used by count mode. An empty value returns the site total.
@@ -132,7 +149,7 @@ paths:
             default: 10
       responses:
         '200':
-          description: Comments, counts, a page of anchors, or one thread. An unavailable thread returns null in data.
+          description: Comments, counts, or a page of anchors.
           content:
             application/json:
               schema:
@@ -142,7 +159,6 @@ paths:
                   - $ref: '#/components/schemas/CommentCountResponse'
                   - $ref: '#/components/schemas/RecentCommentListResponse'
                   - $ref: '#/components/schemas/CommentAnchorsResponse'
-                  - $ref: '#/components/schemas/CommentThreadResponse'
               examples:
                 list:
                   summary: Public comment list
@@ -887,16 +903,6 @@ components:
                         type: integer
                         description: Number of visible replies, excluding the root.
                         minimum: 0
-    CommentThreadResponse:
-      allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          required: [data]
-          properties:
-            data:
-              oneOf:
-                - type: 'null'
-                - $ref: '#/components/schemas/Comment'
     Comment:
       type: object
       required: [objectId]

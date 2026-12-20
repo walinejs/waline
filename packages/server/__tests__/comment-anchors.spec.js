@@ -63,11 +63,21 @@ describe('comment anchor storage', () => {
       page: 1,
       totalPages: 1,
     });
-    await expect(core.comment.thread({ path: '/post', id: '2' }, ctx)).resolves.toMatchObject({
-      objectId: 2,
-      anchor,
-      children: [{ objectId: 4 }],
+    await expect(
+      core.comment.list({ path: '/post', ids: '2,1,3,4,2' }, ctx),
+    ).resolves.toMatchObject({
+      page: 1,
+      totalPages: 1,
+      pageSize: 4,
+      count: 3,
+      data: [
+        { objectId: 2, anchor, children: [{ objectId: 4 }] },
+        { objectId: 1, children: [] },
+      ],
     });
+    await expect(
+      storage.select({ objectId: ['IN', ['none', '1x', '01', '1.0']] }),
+    ).resolves.toStrictEqual([]);
   });
 
   it('keeps signed-in visibility predicates when grouping LeanCloud replies', async () => {

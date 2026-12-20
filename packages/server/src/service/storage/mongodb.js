@@ -39,7 +39,9 @@ module.exports = class extends Base {
         switch (handler) {
           case 'IN': {
             if (k === 'objectId') {
-              filter[parseKey(k)] = { $in: where[k][1].map((id) => new ObjectId(id)) };
+              const ids = where[k][1].filter((id) => ObjectId.isValid(id));
+
+              filter[parseKey(k)] = { $in: ids.map((id) => new ObjectId(id)) };
             } else {
               filter[parseKey(k)] = {
                 $in: where[k][1],

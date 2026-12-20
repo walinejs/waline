@@ -46,7 +46,7 @@ Posting a comment saves the selection and its surrounding text. The limits are 1
 
 ## Storage and upgrades
 
-For native storage, upgrade the server. Waline stores the anchor in the root comment's `anchor` field. The client loads anchors in pages for the article path, so readers see highlights before they reach the corresponding page of comments. Opening a highlight loads its discussion on demand.
+For native storage, upgrade the server. Waline stores the anchor in the root comment's `anchor` field. The client loads anchors in pages for the article path, so readers see highlights before they reach the corresponding page of comments. Opening a highlight fetches any missing root comments and their visible replies via `GET /api/comment?path=/article&ids=101,102,103`, with up to 100 IDs per request.
 
 - **MySQL, TiDB, PostgreSQL and SQLite** include the column in the new initialization files. For an existing database without the column, adjust the table prefix and run `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` once, as shown in the [upgrade script](https://github.com/walinejs/waline/blob/main/assets/add-comment-anchor.sql).
 - **Cloudflare D1** users should apply pending migrations from `@waline/worker/migrations` with Wrangler, including `0003_comment_anchor.sql`.
@@ -58,7 +58,7 @@ If an older server rejects anchor requests, set `storage` to `'markdown'`. This 
 
 ## Read and maintain discussions
 
-Click a highlight or margin marker to read and reply. Switch between overlapping discussions in the panel. On mobile, the panel opens at the bottom of the screen. Copy **Link to discussion** to share a link ending in `#waline-annotation-<objectId>`.
+Click a highlight or margin marker to read and reply. Comments on the same passage appear together. Use the tabs to switch between partially overlapping passages. On mobile, the panel opens at the bottom of the screen. Copy **Link to discussion** to share a link ending in `#waline-annotation-<objectId>`.
 
 After an edit, the plugin uses the original passage and nearby text to find its new location. If the match is ambiguous or missing, the quote remains in the comment list. For native annotations, the signed-in author or an administrator can open the discussion, choose **Reattach**, select a new location and confirm.
 

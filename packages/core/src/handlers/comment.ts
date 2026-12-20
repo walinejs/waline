@@ -9,7 +9,13 @@ import type {
 } from '../types.js';
 import { readAnchor, serializeAnchor } from '../utils/anchor.js';
 import { currentUser, isAdmin, requireAdmin, requireUser } from '../utils/auth.js';
-import { createCommentFormatter, visibleComments } from '../utils/comment.js';
+import {
+  countByAuthor,
+  createCommentFormatter,
+  requestedCommentIds,
+  selectBatches,
+  visibleComments,
+} from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import {
   levelFor,
@@ -36,10 +42,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     where: Where<WalineComment>,
     ctx: WalineContext,
   ) => {
+    if (!roots.length) return { data: [], count: 0 };
     const rootIds = roots.map(({ objectId }) => objectId);
-    const children = rootIds.length
-      ? await models.Comment.select({ ...where, rid: ['IN', rootIds] })
-      : [];
+    const children = await selectBatches(rootIds, (batch) =>
+      models.Comment.select({ ...where, rid: ['IN', batch] }),
+    );
     const ids = [
       ...new Set(
         [...roots, ...children]
@@ -47,22 +54,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
           .filter((id): id is string => Boolean(id)),
       ),
     ];
-    const users = ids.length ? await models.Users.select({ objectId: ['IN', ids] }) : [];
+    const users = await selectBatches(ids, (batch) =>
+      models.Users.select({ objectId: ['IN', batch] }),
+    );
     const comments = [...roots, ...children];
 
     if (Array.isArray(config.levels)) {
       const mails = [...new Set(comments.map(({ mail }) => mail).filter(Boolean))] as string[];
-      const countWhere: Where<WalineComment> = { status: ['NOT IN', ['waiting', 'spam']] };
-
-      if (ids.length || mails.length) {
-        countWhere._complex = { _logic: 'or' };
-        if (ids.length) countWhere._complex.user_id = ['IN', ids];
-        if (mails.length) countWhere._complex.mail = ['IN', mails];
-      }
-
-      const counts = (await models.Comment.count(countWhere, {
-        group: ['user_id', 'mail'],
-      })) as GroupedCount[];
+      const counts = await countByAuthor(models.Comment, ids, mails);
 
       for (const comment of comments) {
         const count = counts.find((item) =>
@@ -72,7 +71,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
     }
 
-    return Promise.all(
+    const data = await Promise.all(
       roots.map(async (root) => {
         const item = await formatComment(root, ctx, users);
         const formattedChildren = await Promise.all(
@@ -100,6 +99,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         return item;
       }),
     );
+    return { data, count: comments.length };
   };
 
   return {
@@ -111,6 +111,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     async list(
       input: {
         path: string;
+        ids?: string;
         page?: number;
         pageSize?: number;
         sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
@@ -118,6 +119,21 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const path = requiredString(input.path, 'path');
+      const where = visibleComments(path, ctx);
+      const rootWhere = { ...where, rid: undefined };
+      if (input.ids !== undefined) {
+        const ids = requestedCommentIds(input.ids);
+        const rows = await selectBatches(ids, (batch) =>
+          models.Comment.select({ ...rootWhere, objectId: ['IN', batch] }),
+        );
+        // SQL adapters can return numeric IDs. IN queries do not preserve input order.
+        const byId = new Map(rows.map((row) => [String(row.objectId), row]));
+        const roots = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
+        const { data, count } = await formatThreads(roots, where, ctx);
+
+        return { page: 1, pageSize: ids.length, totalPages: data.length ? 1 : 0, count, data };
+      }
+
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 10, 100);
       const sortBy = input.sortBy ?? 'insertedAt_desc';
@@ -127,8 +143,6 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       const [sortField, direction] = sortBy.split('_') as ['insertedAt' | 'like', 'asc' | 'desc'];
-      const where = visibleComments(path, ctx);
-      const rootWhere = { ...where, rid: undefined };
       const [total, roots, rootCount] = await Promise.all([
         models.Comment.count(where) as Promise<number>,
         models.Comment.select(rootWhere, {
@@ -142,7 +156,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         }),
         models.Comment.count(rootWhere) as Promise<number>,
       ]);
-      const data = await formatThreads(roots, where, ctx);
+      const { data } = await formatThreads(roots, where, ctx);
 
       return {
         page,
@@ -176,31 +190,17 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         return anchor ? [{ objectId, anchor, replyCount: 0 }] : [];
       });
 
-      // Leave room for the path and visibility parameters in D1's 100-value limit.
-      const batchSize = 96;
-      for (let offset = 0; offset < anchors.length; offset += batchSize) {
-        const batch = anchors.slice(offset, offset + batchSize);
-        const rootIds = batch.map(({ objectId }) => objectId);
-        const counts = (await models.Comment.count(
-          { ...where, rid: ['IN', rootIds] },
-          { group: ['rid'] },
-        )) as GroupedCount[];
-        const replies = new Map(counts.map(({ rid, count }) => [String(rid), count]));
-        for (const item of batch) item.replyCount = replies.get(String(item.objectId)) ?? 0;
-      }
-      return { anchors, page, totalPages: Math.ceil(total / pageSize) };
-    },
-
-    async thread(input: { path: string; id: string }, ctx: WalineContext) {
-      const where = visibleComments(requiredString(input.path, 'path'), ctx);
-      const objectId = requiredString(input.id, 'id');
-      const roots = await models.Comment.select(
-        { ...where, objectId, rid: undefined },
-        { limit: 1 },
+      const rootIds = anchors.map(({ objectId }) => objectId);
+      const counts = await selectBatches(
+        rootIds,
+        (batch) =>
+          models.Comment.count({ ...where, rid: ['IN', batch] }, { group: ['rid'] }) as Promise<
+            GroupedCount[]
+          >,
       );
-      if (!roots.length) return null;
-      const [thread] = await formatThreads(roots, where, ctx);
-      return thread;
+      const replies = new Map(counts.map(({ rid, count }) => [String(rid), count]));
+      for (const item of anchors) item.replyCount = replies.get(String(item.objectId)) ?? 0;
+      return { anchors, page, totalPages: Math.ceil(total / pageSize) };
     },
 
     async listRecent(input: { count?: number }, ctx: WalineContext) {

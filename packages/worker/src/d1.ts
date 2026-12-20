@@ -25,10 +25,12 @@ const normalize = (value: unknown): unknown =>
 
 // The D1 HTTP API accepts string parameters. Emit SQL NULL for null
 // values and keep all user-provided strings and numbers parameterized.
-const parameter = (value: unknown, values: unknown[]): string => {
+const parameter = (value: unknown, values: unknown[], key?: string): string => {
   if (value === null) return 'NULL';
 
-  values.push(normalize(value));
+  // Reply references are TEXT. A numeric SQLite binding can otherwise store 101 as '101.0'.
+  const replyId = key === 'rid' || key === 'pid';
+  values.push(replyId && typeof value === 'number' ? String(value) : normalize(value));
   return '?';
 };
 
@@ -47,7 +49,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       continue;
     }
     if (!Array.isArray(expected)) {
-      clauses.push(`${name} = ${parameter(expected, values)}`);
+      clauses.push(`${name} = ${parameter(expected, values, key)}`);
       continue;
     }
     const [operator, operand] = expected as [string, unknown];
@@ -55,7 +57,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       const list = Array.isArray(operand) ? operand : [operand];
       clauses.push(
         list.length
-          ? `${name} ${operator} (${list.map((value) => parameter(value, values)).join(', ')})`
+          ? `${name} ${operator} (${list.map((value) => parameter(value, values, key)).join(', ')})`
           : operator === 'IN'
             ? '0'
             : '1',
@@ -64,7 +66,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       const sqlOperator = operator === 'LIKE' ? 'LIKE' : operator;
       if (!['>', '>=', '<', '<=', '!=', 'LIKE'].includes(sqlOperator))
         throw new TypeError(`Unsupported operator: ${operator}`);
-      clauses.push(`${name} ${sqlOperator} ${parameter(operand, values)}`);
+      clauses.push(`${name} ${sqlOperator} ${parameter(operand, values, key)}`);
     }
   }
 
@@ -159,7 +161,7 @@ class D1Model<T extends object> implements WalineModel<T> {
     data.updatedAt ??= now;
     const entries = Object.entries(data).filter(([, value]) => value !== undefined);
     const values: unknown[] = [];
-    const placeholders = entries.map(([, value]) => parameter(value, values)).join(', ');
+    const placeholders = entries.map(([key, value]) => parameter(value, values, key)).join(', ');
     const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => column(key)).join(', ')}) VALUES (${placeholders}) RETURNING *`;
     const row = await this.database
       .prepare(sql)
@@ -175,7 +177,7 @@ class D1Model<T extends object> implements WalineModel<T> {
     );
     const values: unknown[] = [];
     const assignments = entries
-      .map(([key, value]) => `${column(key)} = ${parameter(value, values)}`)
+      .map(([key, value]) => `${column(key)} = ${parameter(value, values, key)}`)
       .join(', ');
     const predicate = whereSql(where, values);
     const result = await this.database

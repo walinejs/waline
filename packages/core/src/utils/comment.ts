@@ -1,7 +1,10 @@
+import { badRequest } from '../error.js';
 import type {
+  GroupedCount,
   WalineCommentAnchor,
   WalineComment,
   WalineContext,
+  WalineModel,
   WalineUser,
   Where,
 } from '../types.js';
@@ -9,6 +12,58 @@ import { readAnchor } from './anchor.js';
 import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
+
+export const requestedCommentIds = (value: unknown): string[] => {
+  if (typeof value !== 'string') return badRequest({ field: 'ids' });
+  const ids = value.split(',', 101);
+  if (ids.length > 100 || ids.some((id) => !id || id.trim() !== id)) {
+    return badRequest({ field: 'ids', rule: 'commaSeparatedIds' });
+  }
+
+  return [...new Set(ids)];
+};
+
+// D1 accepts 100 parameters. Reserve four for path, moderation status and viewer.
+const batchSize = 96;
+
+export const selectBatches = async <Key, Row>(
+  keys: Key[],
+  select: (batch: Key[]) => Promise<Row[]>,
+): Promise<Row[]> => {
+  if (!keys.length) return [];
+  if (keys.length <= batchSize) return select(keys);
+
+  const rows: Row[] = [];
+  for (let offset = 0; offset < keys.length; offset += batchSize) {
+    const batch = await select(keys.slice(offset, offset + batchSize));
+    for (const row of batch) rows.push(row);
+  }
+
+  return rows;
+};
+
+export const countByAuthor = async (
+  model: WalineModel<WalineComment>,
+  userIds: string[],
+  emails: string[],
+) => {
+  const count = (ids: string[], mails: string[]) => {
+    const where: Where<WalineComment> = { status: ['NOT IN', ['waiting', 'spam']] };
+    if (ids.length || mails.length) {
+      where._complex = { _logic: 'or' };
+      if (ids.length) where._complex.user_id = ['IN', ids];
+      if (mails.length) where._complex.mail = ['IN', mails];
+    }
+    return model.count(where, { group: ['user_id', 'mail'] }) as Promise<GroupedCount[]>;
+  };
+
+  if (userIds.length + emails.length <= batchSize) return count(userIds, emails);
+
+  // Each comment takes the first matching group, so overlapping groups are never summed.
+  const byUser = await selectBatches(userIds, (batch) => count(batch, []));
+  const byMail = await selectBatches(emails, (batch) => count([], batch));
+  return [...byUser, ...byMail];
+};
 
 export const visibleComments = (path: string, ctx: WalineContext): Where<WalineComment> => {
   const where: Where<WalineComment> = { url: path };
