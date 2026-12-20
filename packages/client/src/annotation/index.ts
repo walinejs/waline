@@ -11,8 +11,8 @@ export interface AnnotationOptions {
   exclude?: string[];
   /** Enable image annotations. Image URLs are stored in the comment. */
   images?: boolean;
-  /** Show thread markers in the right margin when there is enough space. */
-  display?: 'sidebar' | 'popover';
+  /** Show count badges by default. 'popover' hides them. 'sidebar' is an alias for 'badge'. */
+  display?: 'badge' | 'popover' | 'sidebar';
   /** Use markdown explicitly with servers that reject unknown comment list types. */
   storage?: 'auto' | 'native' | 'markdown';
 }

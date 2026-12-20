@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Opsi      | Nilai bawaan | Keterangan                                                                                                                                                    |
-| --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `root`    | Wajib        | Selektor CSS atau `HTMLElement` untuk isi artikel.                                                                                                            |
-| `exclude` | `[]`         | Selektor CSS tambahan yang perlu diabaikan. Plugin sudah mengabaikan Waline, formulir, dan skrip.                                                             |
-| `images`  | `false`      | Gunakan `true` agar pembaca dapat mengomentari gambar di luar tautan yang dapat dikenali secara unik oleh plugin.                                             |
-| `display` | `'sidebar'`  | Tampilkan penanda diskusi di margin kanan jika tersedia ruang. Gunakan `'popover'` untuk menyembunyikan penanda dan membuka diskusi dengan mengeklik sorotan. |
-| `storage` | `'auto'`     | Pilih `'auto'`, `'native'`, atau `'markdown'` sesuai penjelasan di bawah.                                                                                     |
+| Opsi      | Nilai bawaan | Keterangan                                                                                                                                                        |
+| --------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Wajib        | Selektor CSS atau `HTMLElement` untuk isi artikel.                                                                                                                |
+| `exclude` | `[]`         | Selektor CSS tambahan yang perlu diabaikan. Plugin sudah mengabaikan Waline, formulir, dan skrip.                                                                 |
+| `images`  | `false`      | Gunakan `true` agar pembaca dapat mengomentari gambar di luar tautan yang dapat dikenali secara unik oleh plugin.                                                 |
+| `display` | `'badge'`    | Jumlah komentar termasuk balasan muncul di sudut kanan atas sorotan. Gunakan `'popover'` untuk menyembunyikan angka dan membuka diskusi dengan mengeklik sorotan. |
+| `storage` | `'auto'`     | Pilih `'auto'`, `'native'`, atau `'markdown'` sesuai penjelasan di bawah.                                                                                         |
 
 ::: warning Aktifkan hanya untuk konten publik
 
@@ -58,7 +58,7 @@ Jika server lama menolak permintaan penanda lokasi, atur `storage` ke `'markdown
 
 ## Membaca dan mengelola diskusi
 
-Klik sorotan atau penanda di margin untuk melihat semua diskusi pada bagian tersebut. Gunakan kotak di bagian atas panel untuk memulai diskusi tanpa memilih ulang teks. Klik **Balas** untuk menanggapi komentar tertentu. Anda dapat menulis di panel dan bagian komentar utama secara bersamaan. Masing-masing menyimpan draf sendiri.
+Klik sorotan atau angka di sudutnya untuk melihat semua diskusi pada bagian tersebut. Gunakan kotak di bagian atas panel untuk memulai diskusi tanpa memilih ulang teks. Klik **Balas** untuk menanggapi komentar tertentu. Anda dapat menulis di panel dan bagian komentar utama secara bersamaan. Masing-masing menyimpan draf sendiri.
 
 Saat panel terbuka, pilih bagian lain lalu klik **Komentari bagian ini** untuk beralih dan melihat diskusi yang sudah ada di sana.
 

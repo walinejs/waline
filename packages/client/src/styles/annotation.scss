@@ -18,36 +18,26 @@
 }
 
 .wl-annotation-marker {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  place-items: center;
 
-  height: 36px;
-  padding: 0 0.75em;
-  border: 1px solid var(--waline-border-color);
-  border-inline-start: 3px solid var(--waline-theme-color);
-  border-radius: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
 
-  background: var(--waline-bg-color);
-  color: var(--waline-color);
+  background: var(--waline-theme-color);
+  color: var(--waline-white);
 
-  font-size: 0.8125em;
+  font:
+    600 11px/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 
   cursor: pointer;
 
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  b {
-    color: var(--waline-theme-color);
-  }
-
-  &:hover {
-    border-color: var(--waline-theme-color);
+  &:hover,
+  &:focus-visible {
+    background: var(--waline-active-color);
   }
 }
 

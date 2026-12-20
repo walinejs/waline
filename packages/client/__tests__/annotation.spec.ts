@@ -198,7 +198,7 @@ describe('annotation integration', () => {
     await click(`${panel} .wl-action`);
 
     expect(el.querySelector('textarea')?.value).toBe('Draft');
-    expect(document.querySelector(`${marker} b`)?.textContent).toBe('2');
+    expect(document.querySelector(marker)?.textContent).toBe('2');
   });
 
   it('lets the page submit independently while a new annotation is open', async () => {
@@ -435,6 +435,33 @@ describe('annotation integration', () => {
     expect(document.querySelector('.wl-annotations')).toBeNull();
   });
 
+  it('shows just the count at the top right of the first line without requiring a margin', async () => {
+    const { el } = mount('visible', [{ objectId: '42', anchor, replyCount: 0 }]);
+    vi.stubGlobal('innerWidth', 320);
+    const article = document.querySelector('article')!;
+    vi.spyOn(article, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 500));
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => [
+        new DOMRect(80, 100, 60, 18),
+        new DOMRect(140, 100, 40, 18),
+        new DOMRect(20, 130, 240, 18),
+      ],
+    });
+    await vi.waitFor(() => expect(el.querySelector('.wl-card-item')).toBeTruthy());
+    const badge = document.querySelector<HTMLButtonElement>(marker)!;
+
+    expect(badge.textContent).toBe('1');
+    expect(badge.getAttribute('aria-label')).toContain('瓦片');
+    expect(Number(badge.style.left.slice(0, -2)) + Number(badge.style.width.slice(0, -2)) / 2).toBe(
+      180,
+    );
+    expect(Number(badge.style.top.slice(0, -2))).toBeLessThan(100);
+
+    await click(marker);
+    await vi.waitFor(() => expect(document.querySelector(panel)?.textContent).toContain('Roof'));
+  });
+
   it('groups identical passages and only fetches uncached discussions in a single request', async () => {
     const entries = ['42', '43', '44'].map((objectId) => ({ objectId, anchor, replyCount: 0 }));
     const { el } = mount('visible', entries);
@@ -447,7 +474,7 @@ describe('annotation integration', () => {
     await vi.waitFor(() => expect(el.querySelector('.wl-card-item')).toBeTruthy());
 
     expect(document.querySelectorAll(marker)).toHaveLength(1);
-    expect(document.querySelector(`${marker} b`)?.textContent).toBe('3');
+    expect(document.querySelector(marker)?.textContent).toBe('3');
 
     await click(marker);
     await vi.waitFor(() =>
@@ -531,6 +558,12 @@ describe('annotation integration', () => {
       page([thread, { ...thread, objectId: '43', anchor: other, comment: 'Rain' }]),
     );
     await vi.waitFor(() => expect(document.querySelectorAll(marker)).toHaveLength(2));
+    const [first, second] = document.querySelectorAll<HTMLElement>(marker);
+
+    const distance = Number(second.style.left.slice(0, -2)) - Number(first.style.left.slice(0, -2));
+
+    expect(Math.abs(distance)).toBeGreaterThanOrEqual(Number(first.style.width.slice(0, -2)));
+
     document
       .querySelector('article strong')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 108, clientY: 82 }));

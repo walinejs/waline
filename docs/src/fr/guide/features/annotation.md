@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Option    | Valeur par défaut | Description                                                                                                                                                        |
-| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `root`    | Obligatoire       | Sélecteur CSS ou `HTMLElement` du corps de l’article.                                                                                                              |
-| `exclude` | `[]`              | Sélecteurs CSS supplémentaires à ignorer. Waline, les formulaires et les scripts sont déjà exclus.                                                                 |
-| `images`  | `false`           | Avec `true`, les lecteurs peuvent commenter les images identifiables sans ambiguïté en dehors des liens.                                                           |
-| `display` | `'sidebar'`       | Affiche des repères dans la marge droite si la place le permet. Avec `'popover'`, les repères sont masqués et un clic sur le passage surligné ouvre la discussion. |
-| `storage` | `'auto'`          | Choisissez `'auto'`, `'native'` ou `'markdown'` selon les indications ci-dessous.                                                                                  |
+| Option    | Valeur par défaut | Description                                                                                                                                                                                     |
+| --------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Obligatoire       | Sélecteur CSS ou `HTMLElement` du corps de l’article.                                                                                                                                           |
+| `exclude` | `[]`              | Sélecteurs CSS supplémentaires à ignorer. Waline, les formulaires et les scripts sont déjà exclus.                                                                                              |
+| `images`  | `false`           | Avec `true`, les lecteurs peuvent commenter les images identifiables sans ambiguïté en dehors des liens.                                                                                        |
+| `display` | `'badge'`         | Un compteur en haut à droite du passage surligné indique le nombre de commentaires, réponses comprises. Avec `'popover'`, le compteur est masqué et un clic sur le passage ouvre la discussion. |
+| `storage` | `'auto'`          | Choisissez `'auto'`, `'native'` ou `'markdown'` selon les indications ci-dessous.                                                                                                               |
 
 ::: warning Réservez les annotations aux contenus publics
 
@@ -58,7 +58,7 @@ Si un ancien serveur refuse les requêtes d’ancres, réglez `storage` sur `'ma
 
 ## Consulter et gérer les discussions
 
-Cliquez sur un passage surligné ou un repère en marge pour voir toutes les discussions associées. Le champ en haut du panneau permet d’en lancer une sans refaire la sélection. Cliquez sur **Répondre** pour rejoindre un fil. Vous pouvez écrire simultanément dans le panneau et dans la zone de commentaires principale. Chaque zone conserve son brouillon.
+Cliquez sur un passage surligné ou son compteur pour voir toutes les discussions associées. Le champ en haut du panneau permet d’en lancer une sans refaire la sélection. Cliquez sur **Répondre** pour rejoindre un fil. Vous pouvez écrire simultanément dans le panneau et dans la zone de commentaires principale. Chaque zone conserve son brouillon.
 
 Lorsque le panneau est ouvert, sélectionnez un autre passage et cliquez sur **Commenter la sélection** pour afficher les discussions de ce passage.
 

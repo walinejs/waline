@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Option    | Standardwert | Beschreibung                                                                                                                                            |
-| --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `root`    | Erforderlich | CSS-Selektor oder `HTMLElement` für den Artikelinhalt.                                                                                                  |
-| `exclude` | `[]`         | Zusätzliche CSS-Selektoren für auszuschließende Bereiche. Waline, Formulare und Skripte werden bereits übersprungen.                                    |
-| `images`  | `false`      | Mit `true` lassen sich eindeutig identifizierbare Bilder außerhalb von Links kommentieren.                                                              |
-| `display` | `'sidebar'`  | Bei genügend Platz erscheinen Markierungen am rechten Rand. Mit `'popover'` blenden Sie sie aus. Ein Klick auf eine Hervorhebung öffnet die Diskussion. |
-| `storage` | `'auto'`     | Zur Wahl stehen `'auto'`, `'native'` und `'markdown'`. Details folgen unten.                                                                            |
+| Option    | Standardwert | Beschreibung                                                                                                                                                                                     |
+| --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `root`    | Erforderlich | CSS-Selektor oder `HTMLElement` für den Artikelinhalt.                                                                                                                                           |
+| `exclude` | `[]`         | Zusätzliche CSS-Selektoren für auszuschließende Bereiche. Waline, Formulare und Skripte werden bereits übersprungen.                                                                             |
+| `images`  | `false`      | Mit `true` lassen sich eindeutig identifizierbare Bilder außerhalb von Links kommentieren.                                                                                                       |
+| `display` | `'badge'`    | Ein Zähler oben rechts an der Hervorhebung zeigt alle Kommentare einschließlich Antworten an. Mit `'popover'` blenden Sie die Zähler aus und öffnen Diskussionen per Klick auf die Hervorhebung. |
+| `storage` | `'auto'`     | Zur Wahl stehen `'auto'`, `'native'` und `'markdown'`. Details folgen unten.                                                                                                                     |
 
 ::: warning Nur für öffentliche Inhalte aktivieren
 
@@ -58,7 +58,7 @@ Lehnt ein älterer Server Ankeranfragen ab, setzen Sie `storage` auf `'markdown'
 
 ## Diskussionen lesen und verwalten
 
-Klicken Sie auf eine Hervorhebung oder Randmarkierung, um alle Diskussionen zur Textstelle zu sehen. Im Eingabefeld oben können Sie ohne erneutes Markieren eine Diskussion beginnen. Mit **Antworten** reagieren Sie auf einen bestimmten Kommentar. Das Panel und der Kommentarbereich sind gleichzeitig nutzbar und behalten getrennte Entwürfe.
+Klicken Sie auf eine Hervorhebung oder den Zähler, um alle Diskussionen zur Textstelle zu sehen. Im Eingabefeld oben können Sie ohne erneutes Markieren eine Diskussion beginnen. Mit **Antworten** reagieren Sie auf einen bestimmten Kommentar. Das Panel und der Kommentarbereich sind gleichzeitig nutzbar und behalten getrennte Entwürfe.
 
 Markieren Sie bei geöffnetem Panel eine andere Stelle. Mit **Auswahl kommentieren** wechseln Sie zu dieser Stelle und sehen die dortigen Diskussionen.
 

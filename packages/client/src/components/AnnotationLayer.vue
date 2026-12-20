@@ -86,9 +86,17 @@ const relocate = (id: string): void => {
   active.value = id;
   relocating.value = true;
 };
-const markers = shallowRef<
-  { id: string; top: number; left: number; width: number; count: number; label: string }[]
->([]);
+const badgeHeight = 16;
+interface Badge {
+  id: string;
+  top: number;
+  left: number;
+  width: number;
+  count: number;
+  label: string;
+}
+
+const markers = shallowRef<Badge[]>([]);
 const missing = ref(false);
 const panelStyle = ref({});
 
@@ -108,11 +116,38 @@ const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>
   signal,
 });
 
+// Keep badges on the same line when adjacent selections end close together.
+const separateBadges = (badges: Badge[]): void => {
+  badges.sort((a, b) => a.top - b.top || a.left - b.left);
+  for (const [i, badge] of badges.entries()) {
+    const neighbors: Badge[] = [];
+    for (let j = i - 1; j >= 0; j--) {
+      if (badge.top - badges[j].top >= badgeHeight) break;
+      neighbors.push(badges[j]);
+    }
+
+    const gap = badge.width + 2;
+    let { left } = badge;
+    neighbors.sort((a, b) => a.left - b.left);
+    for (const other of neighbors) {
+      if (left + gap <= other.left) break;
+      left = Math.max(left, other.left + other.width + 2);
+    }
+    if (left + badge.width > window.innerWidth) {
+      ({ left } = badge);
+      for (const other of neighbors.reverse()) {
+        if (left >= other.left + other.width + 2) break;
+        left = Math.min(left, other.left - gap);
+      }
+    }
+    badge.left = Math.max(0, left);
+  }
+};
+
 // Anchor the expanded thread and the collapsed markers to the article, not the comments pager.
 const layout = (): void => {
   if (!root || !dom) return;
   const { right } = root.getBoundingClientRect();
-  const width = Math.min(250, window.innerWidth - right - 24);
   const rect = dom.rect(active.value || 'draft');
   missing.value = Boolean(active.value && !rect);
   const top = rect?.top ?? initialTop;
@@ -121,7 +156,7 @@ const layout = (): void => {
     ...(window.innerWidth - right >= 400 ? { left: `${right + 12}px` } : {}),
   };
 
-  if (plugin.display === 'popover' || width < 48 || open.value) {
+  if (plugin.display === 'popover' || open.value) {
     markers.value = [];
     return;
   }
@@ -130,23 +165,29 @@ const layout = (): void => {
   for (const [id, item] of index.value) {
     const group = dom.group(id);
     if (group[0] !== id) continue;
-    const line = dom.rect(id);
-    if (!line || line.bottom < 0 || line.top >= window.innerHeight) continue;
+    const line = dom.badgeRect(id);
+    if (
+      !line ||
+      line.top < 0 ||
+      line.top >= window.innerHeight ||
+      line.right <= 0 ||
+      line.right > window.innerWidth
+    ) {
+      continue;
+    }
+    const count = group.reduce((sum, key) => sum + 1 + (index.value.get(key)?.replyCount ?? 0), 0);
+    const width = badgeHeight + (String(count).length - 1) * 7;
     positions.push({
       id,
-      top: line.top,
-      left: right + 12,
+      top: Math.max(0, line.top - badgeHeight + 3),
+      left: Math.max(0, Math.min(line.right - width / 2, window.innerWidth - width)),
       width,
-      count: group.reduce((sum, key) => sum + 1 + (index.value.get(key)?.replyCount ?? 0), 0),
+      count,
       label: annotationLabel(item.anchor),
     });
   }
-  positions.sort((a, b) => a.top - b.top);
-  let bottom = 0;
-  for (const item of positions) {
-    item.top = Math.max(item.top, bottom);
-    bottom = item.top + 42;
-  }
+
+  separateBadges(positions);
   markers.value = positions;
 };
 
@@ -492,14 +533,16 @@ defineExpose({ activate, close, submitted, remove });
         :key="marker.id"
         type="button"
         class="wl-annotation-marker"
-        :title="marker.label"
         :aria-label="marker.label + ' (' + marker.count + ')'"
-        :style="{ left: marker.left + 'px', top: marker.top + 'px', width: marker.width + 'px' }"
+        :style="{
+          left: marker.left + 'px',
+          top: marker.top + 'px',
+          width: marker.width + 'px',
+          height: badgeHeight + 'px',
+        }"
         @click="activate([marker.id])"
-      >
-        <span v-if="marker.width > 100" v-text="marker.label" />
-        <b>{{ marker.count }}</b>
-      </button>
+        v-text="marker.count"
+      />
       <div v-if="relocating" class="wl-annotation-tip">
         {{ locale.annotationSelect }}
         <button

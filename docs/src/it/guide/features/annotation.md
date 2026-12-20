@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Opzione   | Valore predefinito | Descrizione                                                                                                                                                        |
-| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `root`    | Obbligatorio       | Selettore CSS o `HTMLElement` per il corpo dell’articolo.                                                                                                          |
-| `exclude` | `[]`               | Altri selettori CSS da ignorare. Il plugin esclude già Waline, i moduli e gli script.                                                                              |
-| `images`  | `false`            | Con `true` si possono commentare le immagini identificabili in modo univoco al di fuori dei link.                                                                  |
-| `display` | `'sidebar'`        | Se c’è spazio, mostra i contrassegni nel margine destro. Con `'popover'` i contrassegni sono nascosti e si apre la discussione facendo clic sul testo evidenziato. |
-| `storage` | `'auto'`           | Scegli `'auto'`, `'native'` o `'markdown'` come indicato di seguito.                                                                                               |
+| Opzione   | Valore predefinito | Descrizione                                                                                                                                                                                 |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Obbligatorio       | Selettore CSS o `HTMLElement` per il corpo dell’articolo.                                                                                                                                   |
+| `exclude` | `[]`               | Altri selettori CSS da ignorare. Il plugin esclude già Waline, i moduli e gli script.                                                                                                       |
+| `images`  | `false`            | Con `true` si possono commentare le immagini identificabili in modo univoco al di fuori dei link.                                                                                           |
+| `display` | `'badge'`          | Mostra il numero di commenti, risposte incluse, in alto a destra del passaggio evidenziato. Usa `'popover'` per nascondere il contatore e aprire la discussione facendo clic sul passaggio. |
+| `storage` | `'auto'`           | Scegli `'auto'`, `'native'` o `'markdown'` come indicato di seguito.                                                                                                                        |
 
 ::: warning Attiva le annotazioni solo sui contenuti pubblici
 
@@ -58,7 +58,7 @@ Se il vecchio server rifiuta le richieste di ancoraggi, imposta `storage` su `'m
 
 ## Leggere e gestire le discussioni
 
-Fai clic su un passaggio evidenziato o sul contrassegno a margine per vedere tutte le discussioni associate. Il campo in alto consente di avviarne una senza selezionare di nuovo il testo. Fai clic su **Rispondi** per partecipare a una discussione. Puoi scrivere contemporaneamente nel pannello e nella sezione principale dei commenti. Ciascuno conserva la propria bozza.
+Fai clic su un passaggio evidenziato o sul relativo contatore per vedere tutte le discussioni associate. Il campo in alto consente di avviarne una senza selezionare di nuovo il testo. Fai clic su **Rispondi** per partecipare a una discussione. Puoi scrivere contemporaneamente nel pannello e nella sezione principale dei commenti. Ciascuno conserva la propria bozza.
 
 Con il pannello aperto, seleziona un altro passaggio e fai clic su **Commenta la selezione** per visualizzarne le discussioni.
 

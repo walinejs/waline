@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Option    | Default     | Description                                                                                                                                      |
-| --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `root`    | Required    | CSS selector or `HTMLElement` for the article body.                                                                                              |
-| `exclude` | `[]`        | Additional CSS selectors to skip. The plugin already skips Waline, forms and scripts.                                                            |
-| `images`  | `false`     | Set to `true` to comment on images the plugin can uniquely identify outside links.                                                               |
-| `display` | `'sidebar'` | Show discussion markers in the right margin when space permits. Use `'popover'` to hide the markers and open discussions by clicking highlights. |
-| `storage` | `'auto'`    | Choose `'auto'`, `'native'` or `'markdown'` as described below.                                                                                  |
+| Option    | Default   | Description                                                                                                                                                          |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Required  | CSS selector or `HTMLElement` for the article body.                                                                                                                  |
+| `exclude` | `[]`      | Additional CSS selectors to skip. The plugin already skips Waline, forms and scripts.                                                                                |
+| `images`  | `false`   | Set to `true` to comment on images the plugin can uniquely identify outside links.                                                                                   |
+| `display` | `'badge'` | Show the comment count, including replies, in a badge at the top right of the highlight. Use `'popover'` to hide badges and open discussions by clicking highlights. |
+| `storage` | `'auto'`  | Choose `'auto'`, `'native'` or `'markdown'` as described below.                                                                                                      |
 
 ::: warning Enable annotations only on public content
 
@@ -58,7 +58,7 @@ If an older server rejects anchor requests, set `storage` to `'markdown'`. This 
 
 ## Read and maintain discussions
 
-Click a highlight or margin marker to see all discussions on that passage. Use the box at the top of the panel to start a new discussion without selecting the text again. Click **Reply** on a comment to join its thread. You can write in the panel and the main comment section at the same time. Each keeps its own draft.
+Click a highlight or count badge to see all discussions on that passage. Use the box at the top of the panel to start a new discussion without selecting the text again. Click **Reply** on a comment to join its thread. You can write in the panel and the main comment section at the same time. Each keeps its own draft.
 
 You can select another passage while the panel is open. Click **Comment on selection** to switch the panel to that passage and see any existing discussions there.
 

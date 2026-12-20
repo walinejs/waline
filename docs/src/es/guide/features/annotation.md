@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Opción    | Valor predeterminado | Descripción                                                                                                                                                  |
-| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `root`    | Obligatorio          | Selector CSS o `HTMLElement` del cuerpo del artículo.                                                                                                        |
-| `exclude` | `[]`                 | Selectores CSS adicionales que se deben omitir. Ya se excluyen Waline, los formularios y los scripts.                                                        |
-| `images`  | `false`              | Con `true` se pueden comentar imágenes que estén fuera de enlaces y se puedan identificar de forma inequívoca.                                               |
-| `display` | `'sidebar'`          | Muestra marcadores en el margen derecho si hay espacio. Con `'popover'` se ocultan los marcadores y se abren las conversaciones pulsando el texto resaltado. |
-| `storage` | `'auto'`             | Elige `'auto'`, `'native'` o `'markdown'` según se explica más abajo.                                                                                        |
+| Opción    | Valor predeterminado | Descripción                                                                                                                                                                                                 |
+| --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Obligatorio          | Selector CSS o `HTMLElement` del cuerpo del artículo.                                                                                                                                                       |
+| `exclude` | `[]`                 | Selectores CSS adicionales que se deben omitir. Ya se excluyen Waline, los formularios y los scripts.                                                                                                       |
+| `images`  | `false`              | Con `true` se pueden comentar imágenes que estén fuera de enlaces y se puedan identificar de forma inequívoca.                                                                                              |
+| `display` | `'badge'`            | Muestra el número de comentarios, incluidas las respuestas, en la esquina superior derecha del fragmento resaltado. Usa `'popover'` para ocultar el contador y abrir la conversación pulsando el fragmento. |
+| `storage` | `'auto'`             | Elige `'auto'`, `'native'` o `'markdown'` según se explica más abajo.                                                                                                                                       |
 
 ::: warning Activa esta función solo en contenido público
 
@@ -58,7 +58,7 @@ Si el servidor antiguo rechaza las solicitudes de anclajes, configura `storage` 
 
 ## Leer y gestionar conversaciones
 
-Pulsa un fragmento resaltado o un marcador del margen para ver todas sus conversaciones. El cuadro superior permite iniciar otra sin volver a seleccionar el texto. Pulsa **Responder** para participar en un hilo concreto. Puedes escribir a la vez en el panel y en la sección principal de comentarios. Cada uno conserva su propio borrador.
+Pulsa un fragmento resaltado o su contador para ver todas sus conversaciones. El cuadro superior permite iniciar otra sin volver a seleccionar el texto. Pulsa **Responder** para participar en un hilo concreto. Puedes escribir a la vez en el panel y en la sección principal de comentarios. Cada uno conserva su propio borrador.
 
 Con el panel abierto, selecciona otro fragmento y pulsa **Comentar la selección** para ver las conversaciones de ese fragmento.
 

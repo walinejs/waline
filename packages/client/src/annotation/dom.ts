@@ -20,6 +20,7 @@ interface AnnotationDOM {
   group: (id: string) => string[];
   groupFor: (anchor: WalineCommentAnchor) => string[];
   rect: (id: string) => DOMRect | null;
+  badgeRect: (id: string) => DOMRect | null;
   destroy: () => void;
 }
 
@@ -206,6 +207,21 @@ const listen = (
   };
 };
 
+const badgeRect = (target: Target | undefined): DOMRect | null => {
+  if (!target) return null;
+  if (target instanceof HTMLImageElement) return target.getBoundingClientRect();
+
+  // A range may span several inline elements and wrap onto additional lines.
+  let firstLine: DOMRect | null = null;
+  for (const rect of target.getClientRects()) {
+    if (!rect.width || !rect.height) continue;
+    if (firstLine && rect.top >= firstLine.bottom) break;
+    if (!firstLine || rect.right > firstLine.right) firstLine = rect;
+  }
+
+  return firstLine;
+};
+
 export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): AnnotationDOM => {
   const exclude = [...excluded, ...options.exclude].join(',');
   const targets = new Map<string, Target>();
@@ -293,6 +309,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
       return (target && groups.get(target)) ?? [];
     },
     rect: (id) => targets.get(id)?.getBoundingClientRect() ?? null,
+    badgeRect: (id) => badgeRect(targets.get(id)),
     destroy(): void {
       mutation.disconnect();
       resize?.disconnect();

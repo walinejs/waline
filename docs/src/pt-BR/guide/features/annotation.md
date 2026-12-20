@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Opção     | Padrão      | Descrição                                                                                                                                                |
-| --------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `root`    | Obrigatório | Seletor CSS ou `HTMLElement` do corpo do artigo.                                                                                                         |
-| `exclude` | `[]`        | Seletores CSS adicionais a ignorar. O plugin já ignora o Waline, formulários e scripts.                                                                  |
-| `images`  | `false`     | Com `true`, é possível comentar imagens fora de links que o plugin consiga identificar de forma única.                                                   |
-| `display` | `'sidebar'` | Exibe marcadores na margem direita quando há espaço. Use `'popover'` para ocultar os marcadores e abrir as discussões com um clique no trecho destacado. |
-| `storage` | `'auto'`    | Escolha `'auto'`, `'native'` ou `'markdown'` conforme descrito abaixo.                                                                                   |
+| Opção     | Padrão      | Descrição                                                                                                                                                                         |
+| --------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Obrigatório | Seletor CSS ou `HTMLElement` do corpo do artigo.                                                                                                                                  |
+| `exclude` | `[]`        | Seletores CSS adicionais a ignorar. O plugin já ignora o Waline, formulários e scripts.                                                                                           |
+| `images`  | `false`     | Com `true`, é possível comentar imagens fora de links que o plugin consiga identificar de forma única.                                                                            |
+| `display` | `'badge'`   | Exibe o total de comentários, incluindo respostas, no canto superior direito do trecho destacado. Use `'popover'` para ocultar o contador e abrir a discussão clicando no trecho. |
+| `storage` | `'auto'`    | Escolha `'auto'`, `'native'` ou `'markdown'` conforme descrito abaixo.                                                                                                            |
 
 ::: warning Ative as anotações apenas em conteúdo público
 
@@ -58,7 +58,7 @@ Se um servidor antigo rejeitar as solicitações de âncoras, defina `storage` c
 
 ## Ler e gerenciar discussões
 
-Clique no destaque ou no marcador da margem para ver todas as discussões do trecho. Use o campo no topo do painel para iniciar outra discussão sem selecionar o texto novamente. Clique em **Responder** para participar de uma conversa. É possível escrever no painel e na seção principal de comentários ao mesmo tempo. Cada um mantém seu próprio rascunho.
+Clique no destaque ou no contador de comentários para ver todas as discussões do trecho. Use o campo no topo do painel para iniciar outra discussão sem selecionar o texto novamente. Clique em **Responder** para participar de uma conversa. É possível escrever no painel e na seção principal de comentários ao mesmo tempo. Cada um mantém seu próprio rascunho.
 
 Com o painel aberto, selecione outro trecho e clique em **Comentar seleção** para ver as discussões desse trecho.
 

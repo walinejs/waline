@@ -24,19 +24,19 @@ const waline = init({
     root: '.article-content',
     exclude: ['.katex', '.mermaid'],
     images: false,
-    display: 'sidebar',
+    display: 'badge',
     storage: 'auto',
   }),
 });
 ```
 
-| Tùy chọn  | Mặc định    | Mô tả                                                                                                                             |
-| --------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `root`    | Bắt buộc    | Bộ chọn CSS hoặc `HTMLElement` của phần nội dung bài viết.                                                                        |
-| `exclude` | `[]`        | Các bộ chọn CSS bổ sung cần bỏ qua. Plugin đã bỏ qua Waline, biểu mẫu và tập lệnh.                                                |
-| `images`  | `false`     | Đặt thành `true` để cho phép bình luận về những hình ảnh nằm ngoài liên kết mà plugin có thể xác định duy nhất.                   |
-| `display` | `'sidebar'` | Hiện dấu thảo luận ở lề phải nếu đủ chỗ. Dùng `'popover'` để ẩn các dấu này và mở thảo luận bằng cách nhấn vào đoạn được tô sáng. |
-| `storage` | `'auto'`    | Chọn `'auto'`, `'native'` hoặc `'markdown'` theo hướng dẫn bên dưới.                                                              |
+| Tùy chọn  | Mặc định  | Mô tả                                                                                                                                                      |
+| --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`    | Bắt buộc  | Bộ chọn CSS hoặc `HTMLElement` của phần nội dung bài viết.                                                                                                 |
+| `exclude` | `[]`      | Các bộ chọn CSS bổ sung cần bỏ qua. Plugin đã bỏ qua Waline, biểu mẫu và tập lệnh.                                                                         |
+| `images`  | `false`   | Đặt thành `true` để cho phép bình luận về những hình ảnh nằm ngoài liên kết mà plugin có thể xác định duy nhất.                                            |
+| `display` | `'badge'` | Hiển thị số bình luận, kể cả phản hồi, ở góc trên bên phải đoạn được tô sáng. Dùng `'popover'` để ẩn số đếm và nhấn vào đoạn được tô sáng để mở thảo luận. |
+| `storage` | `'auto'`  | Chọn `'auto'`, `'native'` hoặc `'markdown'` theo hướng dẫn bên dưới.                                                                                       |
 
 ::: warning Chỉ bật cho nội dung công khai
 
@@ -58,7 +58,7 @@ Nếu máy chủ cũ từ chối yêu cầu lấy điểm neo, hãy đặt `stor
 
 ## Đọc và quản lý thảo luận
 
-Nhấn vào đoạn được tô sáng hoặc dấu ở lề để xem tất cả thảo luận về đoạn đó. Dùng ô ở đầu bảng để mở thảo luận mới mà không cần chọn lại văn bản. Nhấn **Trả lời** để tham gia một chuỗi bình luận. Bạn có thể viết đồng thời trong bảng và phần bình luận chính. Mỗi nơi giữ một bản nháp riêng.
+Nhấn vào đoạn được tô sáng hoặc số bình luận để xem tất cả thảo luận về đoạn đó. Dùng ô ở đầu bảng để mở thảo luận mới mà không cần chọn lại văn bản. Nhấn **Trả lời** để tham gia một chuỗi bình luận. Bạn có thể viết đồng thời trong bảng và phần bình luận chính. Mỗi nơi giữ một bản nháp riêng.
 
 Khi bảng đang mở, hãy chọn đoạn khác và nhấn **Bình luận về phần đã chọn** để chuyển sang đoạn đó và xem các thảo luận hiện có.
 
