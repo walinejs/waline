@@ -2,6 +2,11 @@ name: 'publish @waline/core'
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - packages/core/package.json
 
 permissions:
   contents: read
@@ -22,22 +27,71 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/setup@v3
         with:
           runtime: node@^26.13.0
           require-lockfile: true
+      - name: Check whether Core needs publishing
+        id: preflight
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const manifest = 'packages/core/package.json';
+          const { name, version } = JSON.parse(readFileSync(manifest, 'utf8'));
+          if (name !== '@waline/core' || typeof version !== 'string' || !version) {
+            throw new Error('Invalid Core package manifest');
+          }
+
+          if (process.env.GITHUB_EVENT_NAME === 'push') {
+            const old = JSON.parse(execFileSync(
+              'git', ['show', `${process.env.BEFORE_SHA}:${manifest}`], { encoding: 'utf8' },
+            ));
+            if (old.version === version) {
+              console.log(`Core version is unchanged (${version}); skipping publish.`);
+              process.exit(0);
+            }
+          }
+
+          const response = await fetch('https://registry.npmjs.org/@waline%2fcore', {
+            headers: { Accept: 'application/vnd.npm.install-v1+json' },
+            signal: AbortSignal.timeout(15_000),
+          });
+          if (!response.ok) throw new Error(`npm registry returned HTTP ${response.status}`);
+          const metadata = await response.json();
+          if (metadata.name !== name || !metadata.versions ||
+              Array.isArray(metadata.versions) || typeof metadata.versions !== 'object' ||
+              !Object.keys(metadata.versions).length) {
+            throw new Error('Invalid Core package metadata from npm');
+          }
+          if (Object.hasOwn(metadata.versions, version)) {
+            console.log(`${name}@${version} is already published; skipping publish.`);
+            process.exit(0);
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          JS
       - name: Build and verify the Core package
+        if: steps.preflight.outputs.version != ''
         run: |
           pnpm --filter @waline/core build
           bash scripts/check-core-package.sh "$RUNNER_TEMP/waline-core"
       - name: Publish the verified package
+        if: steps.preflight.outputs.version != ''
         working-directory: ${{ runner.temp }}/waline-core
         run: npm publish ./waline-core-*.tgz --access public --provenance --ignore-scripts --registry https://registry.npmjs.org
       - name: Read published version
+        if: steps.preflight.outputs.version != ''
         id: release-version
         shell: bash
-        run: echo "version=$(node -p "require('./packages/core/package.json').version")" >> "$GITHUB_OUTPUT"
+        env:
+          RELEASE_VERSION: ${{ steps.preflight.outputs.version }}
+        run: echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
   github-release:
     needs: npm
