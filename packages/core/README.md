@@ -37,5 +37,8 @@ If the package does not exist on npm yet, a maintainer with publish access to th
 
 For subsequent versions, configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers/)
 for GitHub Actions on npm: owner `walinejs`, repository `waline`, workflow `release-core.yml`.
-Bump this package's version, merge it into `main`, then run **publish @waline/core** from `main`.
-The workflow builds and verifies the tarball before publishing it with provenance.
+Leave Environment unset and enable the direct `npm publish` action.
+Bump this package's version and merge into `main` to publish automatically.
+The workflow skips versions already on npm, and builds and verifies the tarball
+before publishing it with provenance. Use **publish @waline/core** from `main`
+to retry an unpublished version without another bump.
