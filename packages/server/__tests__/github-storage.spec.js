@@ -1,11 +1,80 @@
 import { createRequire } from 'node:module';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const thinkHelper = require('think-helper');
 
+const createGithubStorage = () => {
+  const request = vi.fn();
+
+  vi.stubGlobal('think', { ...thinkHelper, Service: Object });
+  vi.stubGlobal('fetch', request);
+  vi.stubEnv('GITHUB_REPO', 'owner/repo');
+  vi.stubEnv('GITHUB_TOKEN', 'test-token');
+  vi.stubEnv('GITHUB_PATH', 'data');
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  const GithubStorage = require('../src/service/storage/github.js');
+
+  return { storage: new GithubStorage('Comment'), request };
+};
+
 describe('gitHub storage', () => {
+  it('reads a CSV over 4 MiB by blob SHA and preserves multiline UTF-8 comments', async () => {
+    const { storage, request } = createGithubStorage();
+    const comment = `${'雨🌧'.repeat(150)},\n晴`;
+    const rows = Array.from({ length: 4096 }, (_, index) => `${index},"${comment}"`);
+    const csv = ['objectId,comment', ...rows].join('\n');
+
+    request
+      .mockResolvedValueOnce(Response.json({ encoding: 'none', content: '', sha: 'large' }))
+      .mockResolvedValueOnce(new Response(csv));
+
+    expect(Buffer.byteLength(csv)).toBeGreaterThan(4 * 1024 * 1024);
+
+    const comments = await storage.collection('Comment');
+
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      'https://api.github.com/repos/owner/repo/git/blobs/large',
+      expect.objectContaining({
+        headers: expect.objectContaining({ accept: 'application/vnd.github.raw+json' }),
+      }),
+    );
+    expect(comments.sha).toBe('large');
+    expect(comments).toHaveLength(rows.length);
+    expect(comments.every((row, index) => row.id === String(index))).toBe(true);
+    expect(comments.every((row) => row.comment === comment)).toBe(true);
+  });
+
+  it('does not overwrite existing comments if the blob cannot be fetched', async () => {
+    const { storage, request } = createGithubStorage();
+
+    request
+      .mockResolvedValueOnce(Response.json({ encoding: 'none', content: '', sha: 'large' }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+
+    await expect(storage.add({ comment: 'new' })).rejects.toThrow(/blob.*404/u);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads inline CSV content without fetching a blob', async () => {
+    const { storage, request } = createGithubStorage();
+    const content = Buffer.from('objectId,comment\nfirst,hello').toString('base64');
+
+    request.mockResolvedValueOnce(Response.json({ encoding: 'base64', content, sha: 'small' }));
+
+    const comments = await storage.collection('Comment');
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(comments.sha).toBe('small');
+    expect(comments[0]).toMatchObject({ id: 'first', comment: 'hello' });
+  });
+
   it.each([
     { name: 'new', initial: '', legacy: [] },
     {

@@ -1,6 +1,8 @@
 const path = require('node:path');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 
-const { parseString, writeToString } = require('fast-csv');
+const { parse, writeToString } = require('fast-csv');
 
 const Base = require('./base.js');
 const likeRegExp = require('../../utils/like.js');
@@ -13,6 +15,16 @@ const {
 } = require('./popularity.js');
 
 const DATE_FIELDS = new Set(['insertedAt', 'createdAt', 'updatedAt']);
+const CSV_CHUNK_SIZE = 64 * 1024;
+
+// fast-csv checks the entire incoming chunk against its buffer limit before splitting rows.
+const csvChunks = async function* (source) {
+  for await (const bytes of source) {
+    for (let offset = 0; offset < bytes.length; offset += CSV_CHUNK_SIZE) {
+      yield bytes.subarray(offset, offset + CSV_CHUNK_SIZE);
+    }
+  }
+};
 
 const CSV_HEADERS = {
   Comment: [
@@ -61,64 +73,37 @@ class Github {
     this.repo = repo;
   }
 
-  // content api can only get file < 1MB
   async get(filename) {
-    const resp = await fetch(
-      `https://api.github.com/repos/${path.join(this.repo, 'contents', filename)}`,
-      {
-        headers: {
-          accept: 'application/vnd.github.v3+json',
-          authorization: `token ${this.token}`,
-          'user-agent': 'Waline',
-        },
-      },
-    )
-      .then((resp) => resp.json())
-      .catch((err) => {
-        const isTooLarge = err.message.includes('"too_large"');
-
-        if (!isTooLarge) {
-          throw err;
-        }
-
-        return this.getLargeFile(filename);
-      });
-
-    return {
-      data: Buffer.from(resp.content, 'base64').toString('utf-8'),
-      sha: resp.sha,
+    const headers = {
+      authorization: `token ${this.token}`,
+      'user-agent': 'Waline',
     };
-  }
+    const response = await fetch(
+      `https://api.github.com/repos/${path.join(this.repo, 'contents', filename)}`,
+      { headers: { ...headers, accept: 'application/vnd.github.object+json' } },
+    );
 
-  // blob api can get file larger than 1MB
-  async getLargeFile(filename) {
-    const { tree } = await fetch(
-      `https://api.github.com/repos/${path.join(this.repo, 'git/trees/HEAD')}?recursive=1`,
-      {
-        headers: {
-          accept: 'application/vnd.github.v3+json',
-          authorization: `token ${this.token}`,
-          'user-agent': 'Waline',
-        },
-      },
-    ).then((resp) => resp.json());
-
-    const file = tree.find(({ path }) => path === filename);
-
-    if (!file) {
-      const error = new Error('NOT FOUND');
-
-      error.statusCode = 404;
-      throw error;
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      throw new Error(`Failed to read GitHub file ${filename} (${response.status})`);
     }
 
-    return fetch(file.url, {
-      headers: {
-        accept: 'application/vnd.github.v3+json',
-        authorization: `token ${this.token}`,
-        'user-agent': 'Waline',
-      },
-    }).then((resp) => resp.json());
+    const { content, encoding, sha } = await response.json();
+
+    // Above 1 MB the Contents API only returns metadata. Read that exact revision.
+    if (encoding === 'none') {
+      const blob = await fetch(`https://api.github.com/repos/${this.repo}/git/blobs/${sha}`, {
+        headers: { ...headers, accept: 'application/vnd.github.raw+json' },
+      });
+
+      if (!blob.ok || !blob.body) {
+        throw new Error(`Failed to read GitHub blob for ${filename} (${blob.status})`);
+      }
+
+      return { data: blob.body, sha };
+    }
+
+    return { data: Buffer.from(content, 'base64'), sha };
   }
 
   async set(filename, content, { sha }) {
@@ -151,43 +136,34 @@ module.exports = class GithubStorage extends Base {
 
   async collection(tableName) {
     const filename = path.join(this.basePath, `${tableName}.csv`);
-    const file = await this.git.get(filename).catch((err) => {
-      if (err.statusCode === 404) {
-        return '';
+    const file = await this.git.get(filename);
+
+    if (!file) return [];
+
+    const data = [];
+    let legacyId = 0;
+
+    data.sha = file.sha;
+
+    const parser = parse({ headers: true }).on('data', (row) => {
+      if (tableName === 'Counter' && row.time !== undefined && row.time !== '') {
+        row.time = Number(row.time);
       }
 
-      throw err;
+      if (row.objectId) {
+        row.id = row.objectId;
+      } else {
+        row.id = `legacy-${legacyId}`;
+        legacyId += 1;
+        row.objectId = row.id;
+      }
+
+      data.push(row);
     });
 
-    return new Promise((resolve, reject) => {
-      const data = [];
-      let legacyId = 0;
+    await pipeline(Readable.from(file.data, { objectMode: false }), csvChunks, parser);
 
-      data.sha = file.sha;
-
-      parseString(file.data, {
-        headers: file ? true : CSV_HEADERS[tableName],
-      })
-        .on('error', reject)
-        .on('data', (row) => {
-          if (tableName === 'Counter' && row.time !== undefined && row.time !== '') {
-            row.time = Number(row.time);
-          }
-
-          if (row.objectId) {
-            row.id = row.objectId;
-          } else {
-            row.id = `legacy-${legacyId}`;
-            legacyId += 1;
-            row.objectId = row.id;
-          }
-
-          data.push(row);
-        })
-        .on('end', () => {
-          resolve(data);
-        });
-    });
+    return data;
   }
 
   async save(tableName, data, sha) {
