@@ -581,7 +581,12 @@ describe('createD1Models', () => {
 
       await expect(anchors.json()).resolves.toStrictEqual({
         errno: 0,
-        data: { anchors: [{ objectId: '1', anchor, replyCount: 1 }], page: 1, totalPages: 1 },
+        data: {
+          anchors: [{ objectId: '1', anchor, replyCount: 1 }],
+          imageRegions: true,
+          page: 1,
+          totalPages: 1,
+        },
       });
 
       const selected = await app.request('/api/comment?path=/article&ids=5,1,5,2,6&pageSize=1');
