@@ -105,8 +105,11 @@ export const pageviewCount = ({
       serverURL: getServerURL(serverURL),
       path,
       lang,
-    }).then((counts) => {
-      renderVisitorCount(counts, normalElements);
+    }).then(([count]) => {
+      renderVisitorCount(
+        normalElements.map(() => count),
+        normalElements,
+      );
     });
 
     // if we should fetch count of other pages
