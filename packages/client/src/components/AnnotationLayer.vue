@@ -20,8 +20,10 @@ import {
   watch,
 } from 'vue';
 
+import type { Badge } from '../annotation/badges.js';
+import { collectBadges } from '../annotation/badges.js';
 import type { ImageRegion } from '../annotation/imageRegion.js';
-import { imageBounds, regionBox } from '../annotation/imageRegion.js';
+import { currentRegionBounds, imageBounds, regionBox } from '../annotation/imageRegion.js';
 import type { WalineAnnotation } from '../annotation/index.js';
 import { useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey, getLocale } from '../config/index.js';
@@ -110,16 +112,6 @@ const relocate = (id: string): void => {
   active.value = id;
   relocating.value = true;
 };
-const badgeHeight = 16;
-interface Badge {
-  id: string;
-  top: number;
-  left: number;
-  width: number;
-  count: number;
-  label: string;
-}
-
 const markers = shallowRef<Badge[]>([]);
 const missing = ref(false);
 const panelStyle = ref({});
@@ -140,53 +132,11 @@ const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>
   signal,
 });
 
-// Keep badges on the same line when adjacent selections end close together.
-const separateBadges = (badges: Badge[]): void => {
-  badges.sort((a, b) => a.top - b.top || a.left - b.left);
-  for (const [i, badge] of badges.entries()) {
-    const neighbors: Badge[] = [];
-    for (let j = i - 1; j >= 0; j--) {
-      if (badge.top - badges[j].top >= badgeHeight) break;
-      neighbors.push(badges[j]);
-    }
-
-    const gap = badge.width + 2;
-    let { left } = badge;
-    neighbors.sort((a, b) => a.left - b.left);
-    for (const other of neighbors) {
-      if (left + gap <= other.left) break;
-      left = Math.max(left, other.left + other.width + 2);
-    }
-    if (left + badge.width > window.innerWidth) {
-      ({ left } = badge);
-      for (const other of neighbors.reverse()) {
-        if (left >= other.left + other.width + 2) break;
-        left = Math.min(left, other.left - gap);
-      }
-    }
-    badge.left = Math.max(0, left);
-  }
-};
-
-const currentRegionBounds = (target: RegionSelection): DOMRect | null => {
-  const { image, anchor, width, height } = target;
-  if (
-    !root?.contains(image) ||
-    image.src !== anchor.image.src ||
-    image.naturalWidth !== width ||
-    image.naturalHeight !== height
-  ) {
-    return null;
-  }
-
-  return imageBounds(image);
-};
-
 // Anchor the expanded thread and the collapsed markers to the article, not the comments pager.
 const layout = (): void => {
   if (!root || !dom) return;
   if (selectingRegion.value) {
-    regionBounds.value = currentRegionBounds(selectingRegion.value);
+    regionBounds.value = currentRegionBounds(root, selectingRegion.value);
     if (!regionBounds.value) selectingRegion.value = null;
   }
   const { right } = root.getBoundingClientRect();
@@ -203,34 +153,7 @@ const layout = (): void => {
     return;
   }
 
-  const positions = [];
-  for (const [id, item] of index.value) {
-    const group = dom.group(id);
-    if (group[0] !== id) continue;
-    const line = dom.badgeRect(id);
-    if (
-      !line ||
-      line.top < 0 ||
-      line.top >= window.innerHeight ||
-      line.right <= 0 ||
-      line.right > window.innerWidth
-    ) {
-      continue;
-    }
-    const count = group.reduce((sum, key) => sum + 1 + (index.value.get(key)?.replyCount ?? 0), 0);
-    const width = badgeHeight + (String(count).length - 1) * 7;
-    positions.push({
-      id,
-      top: Math.max(0, line.top - badgeHeight + 3),
-      left: Math.max(0, Math.min(line.right - width / 2, window.innerWidth - width)),
-      width,
-      count,
-      label: annotationLabel(item.anchor),
-    });
-  }
-
-  separateBadges(positions);
-  markers.value = positions;
+  markers.value = collectBadges(index.value, dom);
 };
 
 const draw = (): void => {
@@ -430,7 +353,7 @@ const beginRegion = (): void => {
 const cancelRegion = async (): Promise<void> => {
   const target = selectingRegion.value;
   selectingRegion.value = null;
-  if (target && currentRegionBounds(target)) {
+  if (target && currentRegionBounds(root, target)) {
     selection.value = target.selection;
     await nextTick();
     regionButton.value?.focus({ preventScroll: true });
@@ -438,7 +361,7 @@ const cancelRegion = async (): Promise<void> => {
 };
 const finishRegion = (rect: ImageRegion): void => {
   const target = selectingRegion.value;
-  const bounds = target && currentRegionBounds(target);
+  const bounds = target && currentRegionBounds(root, target);
   selectingRegion.value = null;
   if (!target || !bounds || !supportsRegions.value) return;
   const box = regionBox(bounds, rect);

@@ -26,6 +26,26 @@ const isDimension = (value: unknown): value is number =>
 const isFraction = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 
+const isImageOffsets = (value: unknown, exact: string): value is number[] => {
+  if (!Array.isArray(value) || value.length > 100) return false;
+  const offsets: unknown[] = value;
+  let previous = 0;
+  for (const offset of offsets) {
+    if (
+      typeof offset !== 'number' ||
+      !Number.isSafeInteger(offset) ||
+      offset < previous ||
+      offset > exact.length ||
+      /^[\uDC00-\uDFFF]/u.test(exact.slice(offset, offset + 1))
+    ) {
+      return false;
+    }
+    previous = offset;
+  }
+
+  return true;
+};
+
 // Construct a fresh object so untrusted extra fields never reach storage or the public API.
 const normalizeAnchor = (value: unknown): WalineCommentAnchor | undefined => {
   if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) return;
@@ -76,21 +96,7 @@ const normalizeAnchor = (value: unknown): WalineCommentAnchor | undefined => {
     return;
   }
 
-  if (
-    images !== undefined &&
-    (!Array.isArray(images) ||
-      images.length > 100 ||
-      !images.every(
-        (offset, index) =>
-          Number.isSafeInteger(offset) &&
-          offset >= 0 &&
-          offset <= exact.length &&
-          (index === 0 || offset >= images[index - 1]) &&
-          !/^[\uDC00-\uDFFF]/u.test(exact.slice(offset, offset + 1)),
-      ))
-  ) {
-    return;
-  }
+  if (images !== undefined && !isImageOffsets(images, exact)) return;
 
   return {
     version: 1,

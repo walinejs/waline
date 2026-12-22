@@ -903,10 +903,11 @@ describe('comment anchors', () => {
       { height: 1.5 },
       { width: Infinity },
       { x: '0.25' },
-    ].map((rect) => ({
-      ...region,
-      image: { ...region.image, rect: { ...region.image.rect, ...rect } },
-    })),
+    ].map((rect) => {
+      const media = { ...region.image, rect: { ...region.image.rect, ...rect } };
+
+      return { version: region.version, image: media };
+    }),
     { ...text, image: image.image },
     { ...text, quote: { ...text.quote, exact: '   ' } },
     { ...text, quote: { ...text.quote, prefix: 'x'.repeat(33) } },

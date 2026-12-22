@@ -23,11 +23,12 @@ const positionFactor = (value: string | undefined, start: string, end: string): 
   return null;
 };
 
+const px = (value: string): number => Number(value.replace(/px$/u, '')) || 0;
+
 export const imageBounds = (image: HTMLImageElement): DOMRect | null => {
   if (!supportedImage(image)) return null;
   const box = image.getBoundingClientRect();
   const style = getComputedStyle(image);
-  const px = (s: string): number => Number.parseFloat(s) || 0;
   const left = px(style.borderLeftWidth) + px(style.paddingLeft);
   const right = px(style.borderRightWidth) + px(style.paddingRight);
   const top = px(style.borderTopWidth) + px(style.paddingTop);
@@ -56,6 +57,28 @@ export const imageBounds = (image: HTMLImageElement): DOMRect | null => {
   );
 };
 
+export const currentRegionBounds = (
+  root: HTMLElement | null,
+  target: {
+    image: HTMLImageElement;
+    anchor: { image: { src: string } };
+    width: number;
+    height: number;
+  },
+): DOMRect | null => {
+  const { image, anchor, width, height } = target;
+  if (
+    !root?.contains(image) ||
+    image.src !== anchor.image.src ||
+    image.naturalWidth !== width ||
+    image.naturalHeight !== height
+  ) {
+    return null;
+  }
+
+  return imageBounds(image);
+};
+
 export const regionBox = (box: DOMRect, { x, y, width, height }: ImageRegion): DOMRect =>
   new DOMRect(
     box.left + box.width * x,
@@ -72,7 +95,7 @@ export const locateRegion = (image: HTMLImageElement, anchor: RegionAnchor): DOM
   return regionBox(box, rect);
 };
 
-const unit = (value: number): number => Math.min(1, Math.max(0, value));
+export const unit = (value: number): number => Math.min(1, Math.max(0, value));
 
 export const pointOnImage = (box: DOMRect, x: number, y: number): RegionPoint => ({
   x: unit((x - box.left) / box.width),

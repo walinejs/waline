@@ -2,7 +2,7 @@
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 
 import type { ImageRegion, RegionPoint } from '../annotation/imageRegion.js';
-import { between, pointOnImage } from '../annotation/imageRegion.js';
+import { between, pointOnImage, unit } from '../annotation/imageRegion.js';
 
 const { bounds, label, instructions, closeLabel } = defineProps<{
   bounds: DOMRect;
@@ -66,22 +66,21 @@ const keydown = (event: KeyboardEvent): void => {
   if (down !== null || event.target !== surface.value) return;
   const point = cursor.value ?? { x: 0.5, y: 0.5 };
   const step = event.shiftKey ? 0.01 : 0.05;
-  const clamp = (n: number): number => Math.max(0, Math.min(1, n));
   switch (event.key) {
     case 'ArrowLeft': {
-      point.x = clamp(point.x - step);
+      point.x = unit(point.x - step);
       break;
     }
     case 'ArrowRight': {
-      point.x = clamp(point.x + step);
+      point.x = unit(point.x + step);
       break;
     }
     case 'ArrowUp': {
-      point.y = clamp(point.y - step);
+      point.y = unit(point.y - step);
       break;
     }
     case 'ArrowDown': {
-      point.y = clamp(point.y + step);
+      point.y = unit(point.y + step);
       break;
     }
     case ' ':

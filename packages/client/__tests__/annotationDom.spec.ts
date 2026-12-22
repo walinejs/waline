@@ -100,7 +100,12 @@ describe('article text anchors', () => {
     range.selectNodeContents(root.querySelector('span')!);
     const anchor = captureText(index, range)!;
 
-    expect(anchor.quote).toEqual({ exact: '😀中', prefix: '前', suffix: '后', images: [2, 2] });
+    expect(anchor.quote).toStrictEqual({
+      exact: '😀中',
+      prefix: '前',
+      suffix: '后',
+      images: [2, 2],
+    });
     expect(annotationLabel(anchor)).toBe('😀[图片][图片]中');
     expect((resolveAnchor(index, anchor) as Range)?.toString()).toBe('😀中');
     expect((resolveAnchor(index, quote('前', '😀中', '后')) as Range)?.toString()).toBe('😀中');

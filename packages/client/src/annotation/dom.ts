@@ -1,6 +1,7 @@
 import type { WalineCommentAnchor } from '@waline/api';
 
 import { captureText, indexArticle, resolveAnchor } from './anchor.js';
+import type { RegionAnchor } from './imageRegion.js';
 import { locateRegion } from './imageRegion.js';
 
 interface DOMOptions {
@@ -237,35 +238,59 @@ const badgeRect = (target: Target | undefined): DOMRect | null => {
   return firstLine;
 };
 
+const regionTarget = (
+  regions: Map<HTMLImageElement, Map<string, RegionTarget>>,
+  image: HTMLImageElement,
+  anchor: RegionAnchor,
+): RegionTarget => {
+  const { width, height, rect } = anchor.image;
+  // Identical rectangles from different source compositions must not share a target.
+  const key = JSON.stringify([width / height, rect.x, rect.y, rect.width, rect.height]);
+  const entries = regions.get(image) ?? new Map<string, RegionTarget>();
+  const existing = entries.get(key);
+  if (existing) return existing;
+
+  const getBoundingClientRect = (): DOMRect | null => locateRegion(image, anchor);
+  const region = {
+    image,
+    getBoundingClientRect,
+    getClientRects: (): DOMRect[] => {
+      const bounds = getBoundingClientRect();
+
+      return bounds ? [bounds] : [];
+    },
+  };
+  entries.set(key, region);
+  regions.set(image, entries);
+
+  return region;
+};
+
+const onlyPrivateChanges = (records: MutationRecord[], exclude: string): boolean =>
+  records.every(({ target, type, attributeName }) => {
+    const element = target instanceof Element ? target : target.parentElement;
+    // An attribute change can make a previously indexed element private.
+    if (type === 'attributes') {
+      return attributeName !== 'data-waline' && element?.closest('[data-waline]') != null;
+    }
+
+    return element?.closest(exclude) != null;
+  });
+
 export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): AnnotationDOM => {
   const exclude = [...excluded, ...options.exclude].join(',');
   const targets = new Map<string, Target>();
   const groups = new Map<Target, string[]>();
   const ranges = new Map<string, Range>();
   const regions = new Map<HTMLImageElement, Map<string, RegionTarget>>();
+  let index = indexArticle(root, exclude, options.images);
   const resolve = (anchor: WalineCommentAnchor): Target | null => {
     const target = resolveAnchor(index, anchor, ranges);
-    if (anchor.version !== 2 || !(target instanceof HTMLImageElement)) return target;
-    const key = JSON.stringify(anchor.image.rect);
-    const entries = regions.get(target) ?? new Map<string, RegionTarget>();
-    const existing = entries.get(key);
-    if (existing) return existing;
 
-    const getBoundingClientRect = (): DOMRect | null => locateRegion(target, anchor);
-    const region = {
-      image: target,
-      getBoundingClientRect,
-      getClientRects: (): DOMRect[] => {
-        const rect = getBoundingClientRect();
-        return rect ? [rect] : [];
-      },
-    };
-    entries.set(key, region);
-    regions.set(target, entries);
-
-    return region;
+    return anchor.version === 2 && target instanceof HTMLImageElement
+      ? regionTarget(regions, target, anchor)
+      : target;
   };
-  let index = indexArticle(root, exclude, options.images);
   const painter = createPainter(root.ownerDocument);
   const events = listen(root, options, targets, () => index);
   let items: Item[] = [];
@@ -307,17 +332,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     });
   };
   const mutation = new MutationObserver((records) => {
-    if (
-      records.every(({ target, type, attributeName }) => {
-        const element = target instanceof Element ? target : target.parentElement;
-        // An attribute change can make a previously indexed element private.
-        if (type === 'attributes') {
-          return attributeName !== 'data-waline' && element?.closest('[data-waline]') != null;
-        }
-
-        return element?.closest(exclude) != null;
-      })
-    ) {
+    if (onlyPrivateChanges(records, exclude)) {
       return;
     }
 
