@@ -1,7 +1,7 @@
 import type { WalineCommentAnchor } from '@waline/api';
 
 type TextAnchor = Extract<WalineCommentAnchor, { quote: unknown }>;
-type ImageAnchor = Extract<WalineCommentAnchor, { image: unknown }>;
+type ImageAnchor = Extract<WalineCommentAnchor, { version: 1; image: unknown }>;
 
 interface ArticleIndex {
   baseURI: string;
@@ -9,6 +9,7 @@ interface ArticleIndex {
   text: string;
   nodes: { node: Text; start: number }[];
   images: Map<HTMLImageElement, ImageAnchor>;
+  quoteImages: { node: HTMLImageElement; offset: number }[];
 }
 
 const imageURL = (source: string, base: string): string | null => {
@@ -38,6 +39,7 @@ export const indexArticle = (root: HTMLElement, exclude: string, images: boolean
     text: '',
     nodes: [],
     images: new Map(),
+    quoteImages: [],
   };
   if (root.closest(exclude)) return index;
   const walker = root.ownerDocument.createTreeWalker(
@@ -55,9 +57,12 @@ export const indexArticle = (root: HTMLElement, exclude: string, images: boolean
     if (node instanceof Text && node.length) {
       index.nodes.push({ node, start: index.text.length });
       index.text += node.data;
-    } else if (images && node instanceof HTMLImageElement) {
-      const anchor = imageAnchor(node);
-      if (anchor) index.images.set(node, anchor);
+    } else if (node instanceof HTMLImageElement) {
+      index.quoteImages.push({ node, offset: index.text.length });
+      if (images) {
+        const anchor = imageAnchor(node);
+        if (anchor) index.images.set(node, anchor);
+      }
     }
   }
 
@@ -85,11 +90,18 @@ export const captureText = (index: ArticleIndex, range: Range): TextAnchor | nul
   // Do not publish a selection that spans excluded content.
   if (index.text.slice(start, end) !== exact) return null;
 
+  const images: number[] = [];
+  for (const { node, offset } of index.quoteImages) {
+    if (offset > end || images.length === 100) break;
+    if (offset >= start && range.intersectsNode(node)) images.push(offset - start);
+  }
+
   return {
     version: 1,
     position: { start, end },
     quote: {
       exact,
+      ...(images.length ? { images } : {}),
       prefix: index.text.slice(Math.max(0, start - 32), start).replace(/^[\uDC00-\uDFFF]/u, ''),
       suffix: index.text.slice(end, end + 32).replace(/[\uD800-\uDBFF]$/u, ''),
     },

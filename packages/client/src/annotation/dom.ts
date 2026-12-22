@@ -1,11 +1,13 @@
 import type { WalineCommentAnchor } from '@waline/api';
 
 import { captureText, indexArticle, resolveAnchor } from './anchor.js';
+import { locateRegion } from './imageRegion.js';
 
 interface DOMOptions {
   exclude: string[];
   images: boolean;
-  onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect) => void;
+  imageRegions?: () => boolean;
+  onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect, image?: HTMLImageElement) => void;
   onActivate: (ids: string[]) => void;
   onLayout: () => void;
 }
@@ -24,7 +26,13 @@ interface AnnotationDOM {
   destroy: () => void;
 }
 
-type Target = Range | HTMLImageElement;
+interface RegionTarget {
+  image: HTMLImageElement;
+  getClientRects: () => DOMRect[];
+  getBoundingClientRect: () => DOMRect | null;
+}
+
+type Target = Range | HTMLImageElement | RegionTarget;
 
 interface Painter {
   layout: () => void;
@@ -130,6 +138,7 @@ const createPainter = (document: Document): Painter => {
 
 const hit = (target: Target, event: MouseEvent): boolean => {
   if (target instanceof HTMLImageElement) return target === event.target;
+  if ('image' in target && target.image !== event.target) return false;
   const { clientX: x, clientY: y } = event;
 
   return [...target.getClientRects()].some(
@@ -144,7 +153,7 @@ const listen = (
   getIndex: () => ReturnType<typeof indexArticle>,
 ): { layout: () => void; destroy: () => void } => {
   const document = root.ownerDocument;
-  let selected: Target | null = null;
+  let selected: Range | HTMLImageElement | null = null;
   const clear = (): void => {
     if (selected) options.onSelect(null);
     selected = null;
@@ -154,8 +163,10 @@ const listen = (
     const index = getIndex();
     const anchor =
       selected instanceof Range ? captureText(index, selected) : index.images.get(selected);
-    if (anchor) options.onSelect(anchor, selected.getBoundingClientRect());
-    else clear();
+    if (!anchor) clear();
+    else if (selected instanceof HTMLImageElement) {
+      options.onSelect(anchor, selected.getBoundingClientRect(), selected);
+    } else options.onSelect(anchor, selected.getBoundingClientRect());
   };
   const select = (): void => {
     const selection = document.getSelection();
@@ -168,6 +179,7 @@ const listen = (
 
   const click = (event: MouseEvent): void => {
     const { target } = event;
+    if (target instanceof Element && target.closest('[data-waline]')) return;
     if (selected instanceof HTMLImageElement) clear();
     if (
       !(target instanceof Element) ||
@@ -185,7 +197,8 @@ const listen = (
     }
     if (ids.length) {
       options.onActivate(ids);
-    } else if (target instanceof HTMLImageElement) {
+    }
+    if ((!ids.length || options.imageRegions?.()) && target instanceof HTMLImageElement) {
       const index = getIndex();
       const anchor = index.images.get(target);
       if (anchor && resolveAnchor(index, anchor) === target) {
@@ -209,7 +222,9 @@ const listen = (
 
 const badgeRect = (target: Target | undefined): DOMRect | null => {
   if (!target) return null;
-  if (target instanceof HTMLImageElement) return target.getBoundingClientRect();
+  if (target instanceof HTMLImageElement || 'image' in target) {
+    return target.getBoundingClientRect();
+  }
 
   // A range may span several inline elements and wrap onto additional lines.
   let firstLine: DOMRect | null = null;
@@ -227,6 +242,29 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
   const targets = new Map<string, Target>();
   const groups = new Map<Target, string[]>();
   const ranges = new Map<string, Range>();
+  const regions = new Map<HTMLImageElement, Map<string, RegionTarget>>();
+  const resolve = (anchor: WalineCommentAnchor): Target | null => {
+    const target = resolveAnchor(index, anchor, ranges);
+    if (anchor.version !== 2 || !(target instanceof HTMLImageElement)) return target;
+    const key = JSON.stringify(anchor.image.rect);
+    const entries = regions.get(target) ?? new Map<string, RegionTarget>();
+    const existing = entries.get(key);
+    if (existing) return existing;
+
+    const getBoundingClientRect = (): DOMRect | null => locateRegion(target, anchor);
+    const region = {
+      image: target,
+      getBoundingClientRect,
+      getClientRects: (): DOMRect[] => {
+        const rect = getBoundingClientRect();
+        return rect ? [rect] : [];
+      },
+    };
+    entries.set(key, region);
+    regions.set(target, entries);
+
+    return region;
+  };
   let index = indexArticle(root, exclude, options.images);
   const painter = createPainter(root.ownerDocument);
   const events = listen(root, options, targets, () => index);
@@ -239,8 +277,9 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     targets.clear();
     groups.clear();
     ranges.clear();
+    regions.clear();
     for (const { id, anchor } of items) {
-      const target = resolveAnchor(index, anchor, ranges);
+      const target = resolve(anchor);
       if (!target) continue;
       targets.set(id, target);
       const group = groups.get(target);
@@ -293,6 +332,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
   });
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
   resize?.observe(root);
+  root.addEventListener('load', schedule, true);
   window.addEventListener('scroll', schedule, true);
   window.addEventListener('resize', schedule);
   return {
@@ -304,7 +344,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     },
     groupFor: (anchor): string[] => {
       // Resolve against the same ranges as the highlights, including relocated quotes.
-      const target = resolveAnchor(index, anchor, ranges);
+      const target = resolve(anchor);
 
       return (target && groups.get(target)) ?? [];
     },
@@ -314,6 +354,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
       mutation.disconnect();
       resize?.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener('load', schedule, true);
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
       events.destroy();

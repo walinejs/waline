@@ -81,4 +81,6 @@ export interface WalineLocale extends WalineDateLocale, WalineLevelLocale, Walin
   annotationLink?: string;
   annotationClose?: string;
   annotationError?: string;
+  annotationImageRegion?: string;
+  annotationImageRegionInstructions?: string;
 }

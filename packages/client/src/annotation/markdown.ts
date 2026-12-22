@@ -22,7 +22,7 @@ const valid = (input: unknown): input is WalineCommentAnchor => {
     const { src, alt } = value.image;
     return validSource(src) && typeof alt === 'string' && alt.length <= 200;
   }
-  const { exact, prefix, suffix } = value.quote;
+  const { exact, prefix, suffix, images } = value.quote;
   const { start, end } = value.position;
 
   return (
@@ -36,7 +36,18 @@ const valid = (input: unknown): input is WalineCommentAnchor => {
     Number.isSafeInteger(start) &&
     start >= 0 &&
     Number.isSafeInteger(end) &&
-    end - start === exact.length
+    end - start === exact.length &&
+    (images === undefined ||
+      (Array.isArray(images) &&
+        images.length <= 100 &&
+        images.every(
+          (offset, index) =>
+            Number.isSafeInteger(offset) &&
+            offset >= 0 &&
+            offset <= exact.length &&
+            (index === 0 || offset >= images[index - 1]) &&
+            !/^[\uDC00-\uDFFF]/u.test(exact.slice(offset, offset + 1)),
+        )))
   );
 };
 

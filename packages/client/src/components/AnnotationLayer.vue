@@ -20,12 +20,15 @@ import {
   watch,
 } from 'vue';
 
+import type { ImageRegion } from '../annotation/imageRegion.js';
+import { imageBounds, regionBox } from '../annotation/imageRegion.js';
 import type { WalineAnnotation } from '../annotation/index.js';
 import { useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey, getLocale } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentOperation } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
+import AnnotationImageRegion from './AnnotationImageRegion.vue';
 import { CloseIcon, LoadingIcon } from './Icons.js';
 
 const { plugin, comments, dir, error } = defineProps<{
@@ -45,9 +48,30 @@ const locale = computed(() => ({ ...getLocale('en'), ...config.value.locale }));
 const user = useUserInfo();
 const panel = useTemplateRef<HTMLElement>('panel');
 const pending = shallowRef<WalineCommentAnchor | null>(null);
-const selection = shallowRef<{ anchor: WalineCommentAnchor; left: number; top: number } | null>(
-  null,
-);
+type ImageAnchor = Extract<WalineCommentAnchor, { version: 1; image: unknown }>;
+interface Selection {
+  anchor: WalineCommentAnchor;
+  left: number;
+  top: number;
+  image?: HTMLImageElement;
+}
+const selection = shallowRef<Selection | null>(null);
+interface RegionSelection {
+  image: HTMLImageElement;
+  anchor: ImageAnchor;
+  width: number;
+  height: number;
+  selection: Selection;
+}
+const selectingRegion = shallowRef<RegionSelection | null>(null);
+const regionButton = useTemplateRef<HTMLButtonElement>('regionButton');
+const regionBounds = shallowRef<DOMRect | null>(null);
+const supportsRegions = ref(false);
+const regionAvailable = computed(() => {
+  const image = selection.value?.image;
+
+  return Boolean(supportsRegions.value && image && imageBounds(image));
+});
 const draftKey = ref(0);
 const active = ref('');
 const matches = shallowRef<string[][]>([]);
@@ -144,9 +168,27 @@ const separateBadges = (badges: Badge[]): void => {
   }
 };
 
+const currentRegionBounds = (target: RegionSelection): DOMRect | null => {
+  const { image, anchor, width, height } = target;
+  if (
+    !root?.contains(image) ||
+    image.src !== anchor.image.src ||
+    image.naturalWidth !== width ||
+    image.naturalHeight !== height
+  ) {
+    return null;
+  }
+
+  return imageBounds(image);
+};
+
 // Anchor the expanded thread and the collapsed markers to the article, not the comments pager.
 const layout = (): void => {
   if (!root || !dom) return;
+  if (selectingRegion.value) {
+    regionBounds.value = currentRegionBounds(selectingRegion.value);
+    if (!regionBounds.value) selectingRegion.value = null;
+  }
   const { right } = root.getBoundingClientRect();
   const rect = dom.rect(active.value || 'draft');
   missing.value = Boolean(active.value && !rect);
@@ -203,6 +245,7 @@ const close = (): void => {
   fetching?.abort();
   active.value = '';
   pending.value = null;
+  selectingRegion.value = null;
   selection.value = null;
   relocating.value = false;
   matches.value = [];
@@ -314,9 +357,8 @@ const compose = async (chosen: NonNullable<typeof selection.value>): Promise<voi
   }
 };
 
-const choose = async (): Promise<void> => {
-  if (!selection.value || !ready.value || (relocating.value && busy.value)) return;
-  const chosen = selection.value;
+const chooseSelection = async (chosen: Selection | null): Promise<void> => {
+  if (!chosen || !ready.value || (relocating.value && busy.value)) return;
   selection.value = null;
   window.getSelection()?.removeAllRanges();
   if (relocating.value && thread.value) {
@@ -333,7 +375,12 @@ const choose = async (): Promise<void> => {
         comment: { anchor: chosen.anchor },
       });
       if (controller.signal.aborted) return;
-      if (!data || !('anchor' in data) || !data.anchor) {
+      if (
+        !data ||
+        !('anchor' in data) ||
+        !data.anchor ||
+        data.anchor.version !== chosen.anchor.version
+      ) {
         throw new Error(locale.value.annotationError);
       }
       current.anchor = data.anchor;
@@ -357,18 +404,74 @@ const choose = async (): Promise<void> => {
   }
 };
 
+const choose = (): Promise<void> => chooseSelection(selection.value);
+const beginRegion = (): void => {
+  const { value } = selection;
+  if (
+    !regionAvailable.value ||
+    !value?.image ||
+    value.anchor.version !== 1 ||
+    !('image' in value.anchor)
+  ) {
+    return;
+  }
+  const bounds = imageBounds(value.image);
+  if (!bounds) return;
+  regionBounds.value = bounds;
+  selectingRegion.value = {
+    image: value.image,
+    anchor: value.anchor,
+    width: value.image.naturalWidth,
+    height: value.image.naturalHeight,
+    selection: value,
+  };
+  selection.value = null;
+};
+const cancelRegion = async (): Promise<void> => {
+  const target = selectingRegion.value;
+  selectingRegion.value = null;
+  if (target && currentRegionBounds(target)) {
+    selection.value = target.selection;
+    await nextTick();
+    regionButton.value?.focus({ preventScroll: true });
+  }
+};
+const finishRegion = (rect: ImageRegion): void => {
+  const target = selectingRegion.value;
+  const bounds = target && currentRegionBounds(target);
+  selectingRegion.value = null;
+  if (!target || !bounds || !supportsRegions.value) return;
+  const box = regionBox(bounds, rect);
+  void chooseSelection({
+    anchor: {
+      version: 2,
+      image: {
+        ...target.anchor.image,
+        width: target.width,
+        height: target.height,
+        rect,
+      },
+    },
+    top: box.top,
+    left: box.left,
+  });
+};
+
 const load = async (): Promise<void> => {
   loading?.abort();
   const controller = new AbortController();
   loading = controller;
   failed.value = false;
   ready.value = false;
+  supportsRegions.value = false;
+  selectingRegion.value = null;
   index.value.clear();
   threads.value.clear();
   try {
     const result = await plugin.loadIndex(request(controller.signal));
     if (controller.signal.aborted) return;
     markdown.value = result.markdown;
+    supportsRegions.value = Boolean(plugin.images && plugin.imageRegions && result.imageRegions);
     threads.value = result.threads;
     for (const item of result.anchors) index.value.set(String(item.objectId), item);
     ready.value = true;
@@ -393,12 +496,14 @@ const mount = (): void => {
   dom = plugin.createDOM(root, {
     exclude: plugin.exclude ?? [],
     images: plugin.images ?? false,
+    imageRegions: () => supportsRegions.value,
     onActivate: (ids) => void activate(ids),
-    onSelect: (value, rect) => {
+    onSelect: (value, rect, image) => {
       selection.value =
         value && rect
           ? {
               anchor: value,
+              image,
               left: Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2)),
               top: rect.top > 54 ? rect.top - 46 : rect.bottom + 6,
             }
@@ -437,7 +542,9 @@ watch([visible, ready], () => {
 useResizeObserver(panel, layout);
 useEventListener('hashchange', fromHash);
 useEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && open.value) close();
+  if (event.key !== 'Escape') return;
+  if (selectingRegion.value) void cancelRegion();
+  else if (open.value) close();
 });
 onUnmounted(() => {
   loading?.abort();
@@ -519,14 +626,36 @@ defineExpose({ activate, close, submitted, remove });
   </div>
   <Teleport to="body">
     <div data-waline :dir="dir" class="wl-annotations">
-      <button
-        v-if="selection && ready"
-        type="button"
-        class="wl-btn primary wl-annotate"
+      <div
+        v-if="selection && ready && !selectingRegion"
+        class="wl-annotation-actions"
         :style="{ left: selection.left + 'px', top: selection.top + 'px' }"
-        @pointerdown.prevent
-        @click="choose"
-        v-text="relocating ? locale.annotationRelocate : locale.annotate"
+      >
+        <button
+          type="button"
+          class="wl-btn primary wl-annotate"
+          @pointerdown.prevent
+          @click="choose"
+          v-text="relocating ? locale.annotationRelocate : locale.annotate"
+        />
+        <button
+          v-if="regionAvailable"
+          ref="regionButton"
+          type="button"
+          class="wl-btn primary"
+          @pointerdown.prevent
+          @click="beginRegion"
+          v-text="locale.annotationImageRegion"
+        />
+      </div>
+      <AnnotationImageRegion
+        v-if="selectingRegion && regionBounds"
+        :bounds="regionBounds"
+        :label="locale.annotationImageRegion ?? ''"
+        :instructions="locale.annotationImageRegionInstructions ?? ''"
+        :close-label="locale.annotationClose ?? ''"
+        @select="finishRegion"
+        @cancel="cancelRegion"
       />
       <button
         v-for="marker in markers"

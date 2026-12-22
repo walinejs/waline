@@ -63,6 +63,8 @@ const localeKeys = [
   'annotationLink',
   'annotationClose',
   'annotationError',
+  'annotationImageRegion',
+  'annotationImageRegionInstructions',
 ];
 
 export const generateLocale = (locale: string[]): WalineLocale =>

@@ -1,7 +1,7 @@
 .wl-annotations {
   color: var(--waline-color);
 
-  .wl-annotate,
+  .wl-annotation-actions,
   .wl-annotation-marker,
   .wl-annotation-panel,
   .wl-annotation-tip {
@@ -11,8 +11,10 @@
     box-shadow: 0 4px 20px rgb(0 0 0 / 12%);
   }
 
-  .wl-annotate {
+  .wl-annotation-actions {
     z-index: calc(var(--waline-annotation-z-index, 1000) + 1);
+    display: flex;
+    gap: 4px;
     transform: translateX(-50%);
   }
 }
@@ -182,4 +184,45 @@
       color: var(--waline-theme-color);
     }
   }
+}
+
+.wl-annotation-region {
+  position: fixed;
+  z-index: calc(var(--waline-annotation-z-index, 1000) + 2);
+
+  background: rgb(0 0 0 / 12%);
+  outline: 2px solid var(--waline-theme-color);
+
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+
+.wl-annotation-region-draft,
+.wl-annotation-region-cursor {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.wl-annotation-region-draft {
+  border: 2px solid var(--waline-theme-color);
+  background: rgb(39 174 96 / 22%);
+}
+
+.wl-annotation-region-cursor {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--waline-white);
+  border-radius: 50%;
+
+  background: var(--waline-theme-color);
+
+  transform: translate(-50%, -50%);
+}
+
+.wl-annotation-region-close {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 6px;
 }

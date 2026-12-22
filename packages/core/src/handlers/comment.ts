@@ -200,7 +200,12 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       );
       const replies = new Map(counts.map(({ rid, count }) => [String(rid), count]));
       for (const item of anchors) item.replyCount = replies.get(String(item.objectId)) ?? 0;
-      return { anchors, page, totalPages: Math.ceil(total / pageSize) };
+      return {
+        anchors,
+        page,
+        totalPages: Math.ceil(total / pageSize),
+        imageRegions: true as const,
+      };
     },
 
     async listRecent(input: { count?: number }, ctx: WalineContext) {

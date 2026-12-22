@@ -63,4 +63,6 @@ export default generateLocale([
   'Link to discussion',
   'Close',
   'Could not load annotations',
+  'Comment on image region',
+  'Drag or select two corners. Use arrow keys to move and Enter to set each corner.',
 ]);
