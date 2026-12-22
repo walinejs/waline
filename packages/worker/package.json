@@ -60,8 +60,8 @@
     "@mdit/plugin-sup": "1.2.1",
     "@waline/core": "workspace:*",
     "bcryptjs": "^3.0.3",
-    "hono": "^5.0.2",
-    "markdown-it": "^15.0.3",
+    "hono": "^5.0.4",
+    "markdown-it": "^15.2.0",
     "md5": "2.3.0",
     "prismjs": "^1.30.0",
     "ua-parser-js": "^2.0.11"
@@ -71,9 +71,9 @@
     "@types/md5": "^2.3.6",
     "esbuild": "0.28.2",
     "nunjucks": "3.2.4",
-    "tsdown": "^0.23.10",
+    "tsdown": "^0.23.11",
     "typescript": "catalog:",
-    "wrangler": "4.176.0"
+    "wrangler": "4.176.1"
   },
   "engines": {
     "node": ">=22"

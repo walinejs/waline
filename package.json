@@ -31,14 +31,14 @@
     "test": "vitest"
   },
   "dependencies": {
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "waline-root": "link:"
   },
   "devDependencies": {
     "@babel/runtime": "8.1.8",
     "@mr-hope/tsconfig": "0.0.4",
-    "@mr-hope/verify-commit-message": "0.1.1",
-    "@redocly/cli": "2.97.0",
+    "@mr-hope/verify-commit-message": "0.1.2",
+    "@redocly/cli": "2.98.0",
     "@types/node": "26.6.12",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
@@ -46,20 +46,20 @@
     "husky": "9.1.7",
     "markdownlint-cli2": "0.25.0",
     "nano-staged": "1.0.2",
-    "oxc-config-hope": "0.3.15",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxc-config-hope": "0.3.16",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "picocolors": "1.1.1",
     "postcss": "8.5.35",
     "publint": "0.3.25",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "stylelint": "18.2.0",
-    "stylelint-config-hope": "13.0.0",
+    "stylelint-config-hope": "13.0.1",
     "tsdown": "0.23.11",
     "typescript": "catalog:",
     "unrun": "0.3.1",
-    "vercel": "69.5.1",
+    "vercel": "69.7.0",
     "vite": "catalog:",
     "vite-plugin-css-injected-by-js": "5.0.3",
     "vite-plugin-svgr": "5.2.0",
@@ -73,12 +73,12 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.29.0",
+      "version": "12.30.1",
       "onFail": "download"
     },
     "runtime": {
       "name": "node",
-      "version": "^22.23.4 || ^24.22.1 || ^26.13.0",
+      "version": "^22.24.0 || ^24.24.0 || ^26.15.1",
       "onFail": "error"
     }
   }
