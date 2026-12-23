@@ -1,33 +1,25 @@
 import type { MarkdownIt, StateCore, StateInline } from 'markdown-it/browser';
 
-/**
- * Default emoji pack of `@waline/client`.
- *
- * The client bakes `:name:` shortcodes into `<img class="wl-emoji" …>` **before** submitting a
- * comment, so the exact same pack has to be resolved here for rows written by older clients that
- * still contain the raw shortcode.
- */
+// Default emoji pack of `@waline/client`. The client bakes `:name:` shortcodes into
+// `<img class="wl-emoji" …>` **before** submitting a comment, so the exact same pack has to be
+// resolved here for rows written by older clients that still contain the raw shortcode.
 const EMOJI_PACK = '//unpkg.com/@waline/emojis@1.1.0/weibo/';
 
-const EMOJI_IMAGE = /^(?:https?:)?\/\/[^\s"'<>]+\.(?:png|gif|jpe?g|webp|svg)(?:\?[^\s"'<>]*)?$/i;
-const EMOJI_CLASS = /(?:^|\s)class\s*=\s*["']?[^"'>]*\bwl-emoji\b/i;
-const SRC_ATTRIBUTE = /\bsrc\s*=\s*["']([^"']+)["']/i;
-const ALT_ATTRIBUTE = /\balt\s*=\s*["']([^"']*)["']/i;
-const SHORTCODE = /:weibo_([\da-z_]+):/gi;
+const EMOJI_IMAGE = /^(?:https?:)?\/\/[^\s"'<>]+\.(?:png|gif|jpe?g|webp|svg)(?:\?[^\s"'<>]*)?$/iu;
+const EMOJI_CLASS = /(?:^|\s)class\s*=\s*["']?[^"'>]*\bwl-emoji\b/iu;
+const SRC_ATTRIBUTE = /\bsrc\s*=\s*["'](?<src>[^"']+)["']/iu;
+const ALT_ATTRIBUTE = /\balt\s*=\s*["'](?<alt>[^"']*)["']/iu;
+const SHORTCODE = /:weibo_(?<name>[\da-z_]+):/giu;
 
 const emojiImage = (src: string, alt: string): string =>
   `<img class="wl-emoji" src="${src}" alt="${alt}" />`;
 
-/**
- * Keep the emoji images baked by the client instead of escaping them.
- *
- * `html` is disabled on purpose, so only this very narrow tag shape is allowed through: the class
- * has to contain `wl-emoji` and `src` has to be an absolute image URL. The tag is rebuilt from the
- * matched attributes, which drops anything else (`onerror`, `style`, …).
- */
+// Keep the emoji images baked by the client instead of escaping them. `html` is disabled on
+// purpose, so only this very narrow tag shape is allowed through: the class has to contain
+// `wl-emoji` and `src` has to be an absolute image URL. The tag is rebuilt from the matched
+// attributes, which drops anything else (`onerror`, `style`, …).
 const emojiImageRule = (state: StateInline, silent: boolean): boolean => {
-  // '<'
-  if (state.src.charCodeAt(state.pos) !== 0x3c) return false;
+  if (!state.src.startsWith('<', state.pos)) return false;
 
   const end = state.src.indexOf('>', state.pos);
 
@@ -37,14 +29,14 @@ const emojiImageRule = (state: StateInline, silent: boolean): boolean => {
 
   if (tag.length > 800 || tag.includes('\n') || !EMOJI_CLASS.test(tag)) return false;
 
-  const src = SRC_ATTRIBUTE.exec(tag)?.[1];
+  const src = SRC_ATTRIBUTE.exec(tag)?.groups?.src;
 
   if (!src || !EMOJI_IMAGE.test(src)) return false;
 
   if (!silent) {
     const token = state.push('html_inline', '', 0);
 
-    token.content = emojiImage(src, ALT_ATTRIBUTE.exec(tag)?.[1] ?? '');
+    token.content = emojiImage(src, ALT_ATTRIBUTE.exec(tag)?.groups?.alt ?? '');
     token.markup = 'wl-emoji';
   }
 
@@ -53,7 +45,8 @@ const emojiImageRule = (state: StateInline, silent: boolean): boolean => {
   return true;
 };
 
-/** Normalize the raw shortcodes written by older clients, so the rule above can pick them up. */
+// Normalize the raw shortcodes written by older clients, so the rule above can pick them up.
+// Inline code spans are skipped, so `` `:weibo_laugh:` `` stays literal.
 const emojiShortcodeRule = (state: StateCore): void => {
   for (const token of state.tokens) {
     if (token.type !== 'inline' || !token.content.includes(':weibo_')) continue;
@@ -72,8 +65,10 @@ const emojiShortcodeRule = (state: StateCore): void => {
 };
 
 /**
- * Render Waline emoji natively, the same way the Node server does by enabling `html` for the
- * emoji tag it accepts.
+ * Render Waline emoji natively, the same way the Node server does by enabling `html` for the emoji
+ * tag it accepts.
+ *
+ * @param parser - Markdown-it parser instance
  */
 export const wlEmoji = (parser: MarkdownIt): void => {
   parser.inline.ruler.before('linkify', 'wl_emoji_image', emojiImageRule);
