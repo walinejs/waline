@@ -57,6 +57,7 @@ overrides:
   '@waline/api': workspace:*
   '@waline/client': workspace:*
   '@xmldom/xmldom': ^0.9.10
+  sax: ^1.8.1
 
 packageExtensions:
   # FIXME: This is a bug in mathjax
