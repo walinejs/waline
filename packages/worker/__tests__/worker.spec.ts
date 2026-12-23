@@ -229,24 +229,29 @@ describe('createWalineWorker', () => {
   });
 
   it('creates and lists comments through the core', async () => {
-    const app = createWalineWorker({ models: models() });
+    const storage = models();
+    const app = createWalineWorker({ models: storage });
+    const emoji = '<img class="wl-emoji" src="https://emoji.example/bb_doge.png" alt="bb_doge">';
+    const comment = `**Hello** ${emoji} <b>raw</b>`;
+    const rendered = `<p><strong>Hello</strong> ${emoji} &lt;b&gt;raw&lt;/b&gt;</p>\n`;
     const created = await app.request('/api/comment', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ comment: '**Hello** <b>raw</b>', nick: 'Guest', url: '/' }),
+      body: JSON.stringify({ comment, nick: 'Guest', url: '/' }),
     });
 
     expect(created.status).toBe(200);
     expect(await created.json()).toMatchObject({
       errno: 0,
-      data: { comment: '<p><strong>Hello</strong> &lt;b&gt;raw&lt;/b&gt;</p>\n', url: '/' },
+      data: { comment: rendered, url: '/' },
     });
+    expect(await storage.Comment.select({})).toMatchObject([{ comment }]);
 
     const listed = await app.request('/api/comment?path=/');
 
     expect(await listed.json()).toMatchObject({
       errno: 0,
-      data: { count: 1, data: [{ nick: 'Guest' }] },
+      data: { count: 1, data: [{ nick: 'Guest', comment: rendered }] },
     });
   });
 
