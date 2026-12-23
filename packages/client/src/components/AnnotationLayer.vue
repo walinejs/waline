@@ -30,6 +30,8 @@ import { annotationKey, configKey, getLocale } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentOperation } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
+import type { AnnotationSelection } from './AnnotationActions.vue';
+import AnnotationActions from './AnnotationActions.vue';
 import AnnotationImageRegion from './AnnotationImageRegion.vue';
 import { CloseIcon, LoadingIcon } from './Icons.js';
 
@@ -51,22 +53,16 @@ const user = useUserInfo();
 const panel = useTemplateRef<HTMLElement>('panel');
 const pending = shallowRef<WalineCommentAnchor | null>(null);
 type ImageAnchor = Extract<WalineCommentAnchor, { version: 1; image: unknown }>;
-interface Selection {
-  anchor: WalineCommentAnchor;
-  left: number;
-  top: number;
-  image?: HTMLImageElement;
-}
-const selection = shallowRef<Selection | null>(null);
+const selection = shallowRef<AnnotationSelection | null>(null);
 interface RegionSelection {
   image: HTMLImageElement;
   anchor: ImageAnchor;
   width: number;
   height: number;
-  selection: Selection;
+  selection: AnnotationSelection;
 }
 const selectingRegion = shallowRef<RegionSelection | null>(null);
-const regionButton = useTemplateRef<HTMLButtonElement>('regionButton');
+const actions = useTemplateRef<InstanceType<typeof AnnotationActions>>('actions');
 const regionBounds = shallowRef<DOMRect | null>(null);
 const markdown = ref(false);
 const regionAvailable = computed(() => {
@@ -258,7 +254,7 @@ const fromHash = (): void => {
 const compose = async (chosen: NonNullable<typeof selection.value>): Promise<void> => {
   const group = dom?.groupFor(chosen.anchor) ?? [];
   const existing = group.find((id) => id !== 'draft');
-  initialTop = chosen.top;
+  initialTop = chosen.rect.top;
 
   if (group.includes(active.value) && thread.value && !busy.value) {
     // Return to the existing composer without remounting it or losing its text.
@@ -285,7 +281,7 @@ const compose = async (chosen: NonNullable<typeof selection.value>): Promise<voi
   }
 };
 
-const chooseSelection = async (chosen: Selection | null): Promise<void> => {
+const chooseSelection = async (chosen: AnnotationSelection | null): Promise<void> => {
   if (!chosen || !ready.value || (relocating.value && busy.value)) return;
   selection.value = null;
   window.getSelection()?.removeAllRanges();
@@ -361,7 +357,7 @@ const cancelRegion = async (): Promise<void> => {
   if (target && currentRegionBounds(root, target)) {
     selection.value = target.selection;
     await nextTick();
-    regionButton.value?.focus({ preventScroll: true });
+    actions.value?.focusRegion();
   }
 };
 const finishRegion = (rect: ImageRegion): void => {
@@ -369,7 +365,6 @@ const finishRegion = (rect: ImageRegion): void => {
   const bounds = target && currentRegionBounds(root, target);
   selectingRegion.value = null;
   if (!target || !bounds) return;
-  const box = regionBox(bounds, rect);
   void chooseSelection({
     anchor: {
       version: 2,
@@ -380,8 +375,7 @@ const finishRegion = (rect: ImageRegion): void => {
         rect,
       },
     },
-    top: box.top,
-    left: box.left,
+    rect: regionBox(bounds, rect),
   });
 };
 
@@ -424,15 +418,7 @@ const mount = (): void => {
     images: plugin.images ?? false,
     onActivate: (ids) => void activate(ids),
     onSelect: (value, rect, image) => {
-      selection.value =
-        value && rect
-          ? {
-              anchor: value,
-              image,
-              left: Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2)),
-              top: rect.top > 54 ? rect.top - 46 : rect.bottom + 6,
-            }
-          : null;
+      selection.value = value && rect ? { anchor: value, image, rect } : null;
     },
     onLayout: layout,
   });
@@ -551,28 +537,16 @@ defineExpose({ activate, close, submitted, remove });
   </div>
   <Teleport to="body">
     <div data-waline :dir="dir" class="wl-annotations">
-      <div
+      <AnnotationActions
         v-if="selection && ready && !selectingRegion"
-        class="wl-annotation-actions"
-        :style="{ left: selection.left + 'px', top: selection.top + 'px' }"
-      >
-        <button
-          type="button"
-          class="wl-btn primary wl-annotate"
-          @pointerdown.prevent
-          @click="choose"
-          v-text="relocating ? locale.annotationRelocate : locale.annotate"
-        />
-        <button
-          v-if="regionAvailable"
-          ref="regionButton"
-          type="button"
-          class="wl-btn primary"
-          @pointerdown.prevent
-          @click="beginRegion"
-          v-text="locale.annotationImageRegion"
-        />
-      </div>
+        ref="actions"
+        :selection="selection"
+        :locale="locale"
+        :relocating="relocating"
+        :region-available="regionAvailable"
+        @choose="choose"
+        @region="beginRegion"
+      />
       <AnnotationImageRegion
         v-if="selectingRegion && regionBounds"
         :bounds="regionBounds"

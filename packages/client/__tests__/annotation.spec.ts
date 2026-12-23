@@ -8,7 +8,9 @@ import { annotation } from '../src/annotation/index.js';
 import { useUserInfo as getUserInfo } from '../src/composables/userInfo.js';
 import type { WalineInstance } from '../src/init.js';
 import { init } from '../src/init.js';
+import { imageToPng } from '../src/utils/image.js';
 
+vi.mock(import('../src/utils/image.js'), { spy: true });
 vi.mock(import('../src/version.js'), () => ({ version: 'test' }));
 
 const anchor = {
@@ -189,10 +191,102 @@ const submit = async (text: string, initial = ''): Promise<void> => {
 };
 
 describe('annotation integration', () => {
+  it('copies the selected text without opening a panel or losing the selection', async () => {
+    const writeText = vi.fn<Clipboard['writeText']>().mockResolvedValue(undefined);
+    mount();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    highlight('strong');
+    const selector = '.wl-annotation-copy';
+    await vi.waitFor(() => expect(document.querySelector(selector)).toBeTruthy());
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.wl-annotation-actions button');
+
+    expect([...buttons].map((button) => button.title)).toStrictEqual([
+      'Copy',
+      'Comment on selection',
+    ]);
+
+    expect([...buttons].map((button) => button.textContent)).toStrictEqual(['Copy', 'Comment']);
+
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-label')).toBe(button.title);
+      expect(button.querySelector('svg')).toBeTruthy();
+    }
+
+    await click(selector);
+
+    expect(writeText).toHaveBeenCalledWith('瓦片');
+    expect(buttons[0].title).toBe('Copied');
+    expect(document.getSelection()?.toString()).toBe('瓦片');
+    expect(document.querySelector(panel)).toBeNull();
+
+    await click('.wl-annotate');
+
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe('瓦片');
+  });
+
+  it('reports a failed copy and resets the feedback on a new selection', async () => {
+    const writeText = vi.fn<Clipboard['writeText']>().mockRejectedValue(new Error('Denied'));
+    mount();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    highlight('strong');
+    await click('.wl-annotation-copy');
+
+    expect(document.querySelector('.wl-annotation-copy')?.getAttribute('aria-label')).toBe(
+      'Copy failed',
+    );
+
+    highlight('span');
+    await nextTick();
+
+    expect(document.querySelector('.wl-annotation-copy')?.getAttribute('aria-label')).toBe('Copy');
+  });
+
+  it('copies the selected image as PNG without opening the comment panel', async () => {
+    const image = mountImage('empty');
+    const png = Promise.resolve(new Blob(['image'], { type: 'image/png' }));
+    vi.mocked(imageToPng).mockReturnValueOnce(png);
+    const write = vi.fn<Clipboard['write']>().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { write } });
+    vi.stubGlobal(
+      'ClipboardItem',
+      class {
+        constructor(public readonly data: Record<string, Promise<Blob>>) {}
+      },
+    );
+    image.click();
+    await click('.wl-annotation-copy');
+
+    expect(imageToPng).toHaveBeenCalledWith(image);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][0]).toMatchObject([{ data: { 'image/png': png } }]);
+    expect(document.querySelector('.wl-annotation-copy')?.textContent).toBe('Copied');
+    expect(document.querySelector(panel)).toBeNull();
+  });
+
   it('offers region selection with images enabled and no server capability flag', async () => {
     const image = mountImage('empty');
     image.click();
-    await click('.wl-annotation-actions button:not(.wl-annotate)');
+    const selector = '.wl-annotation-select-region';
+    await vi.waitFor(() => expect(document.querySelector(selector)).toBeTruthy());
+
+    const buttons = document.querySelectorAll('.wl-annotation-actions button');
+
+    expect([...buttons].map((button) => button.textContent)).toStrictEqual([
+      'Copy',
+      'Comment',
+      'Comment on image region',
+    ]);
+    expect(document.querySelector('.wl-annotate')?.getAttribute('title')).toBe(
+      'Comment on whole image',
+    );
+    expect(document.querySelector(selector)?.getAttribute('title')).toBe('Comment on image region');
+
+    await click(selector);
+    await click('.wl-annotation-region-close');
+
+    expect(document.activeElement).toBe(document.querySelector(selector));
+
+    await click(selector);
     const surface = document.querySelector<HTMLElement>('.wl-annotation-region')!;
     for (const key of ['Enter', 'ArrowRight', 'ArrowDown', 'Enter']) {
       surface.dispatchEvent(new KeyboardEvent('keydown', { key }));
@@ -215,14 +309,15 @@ describe('annotation integration', () => {
     ['legacy', 'fill', PointerEvent],
     ['empty', 'cover', PointerEvent],
     ['empty', 'fill', undefined],
-  ] as const)('only offers whole-image comments for %s, %s, %s', async (mode, fit, pointer) => {
+  ] as const)('offers copy and whole-image comments for %s, %s, %s', async (mode, fit, pointer) => {
     const image = mountImage(mode);
     image.style.objectFit = fit;
     vi.stubGlobal('PointerEvent', pointer);
     image.click();
     await vi.waitFor(() => expect(document.querySelector('.wl-annotate')).toBeTruthy());
 
-    expect(document.querySelectorAll('.wl-annotation-actions button')).toHaveLength(1);
+    expect(document.querySelector('.wl-annotation-copy')).toBeTruthy();
+    expect(document.querySelector('.wl-annotation-select-region')).toBeNull();
   });
 
   it('keeps normal drafts separate and only attaches the quote to the root post', async () => {

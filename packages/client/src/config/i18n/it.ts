@@ -66,4 +66,11 @@ export default generateLocale([
   'Link alla discussione',
   'Chiudi',
   'Impossibile caricare le annotazioni',
+  'Commenta una parte dell’immagine',
+  'Trascina o seleziona due angoli opposti. Usa i tasti freccia per spostarti e premi Invio per confermare ogni angolo.',
+  'Copia',
+  'Copiato',
+  'Copia non riuscita',
+  'Commenta l’intera immagine',
+  'Commenta',
 ]);

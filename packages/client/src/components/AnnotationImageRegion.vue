@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 
 import type { ImageRegion, RegionPoint } from '../annotation/imageRegion.js';
 import { between, pointOnImage, unit } from '../annotation/imageRegion.js';
+import { CrossIcon } from './Icons.js';
 
 const { bounds, label, instructions, closeLabel } = defineProps<{
   bounds: DOMRect;
@@ -138,8 +139,14 @@ onMounted(async () => {
       class="wl-annotation-region-cursor"
       :style="{ left: cursor.x * 100 + '%', top: cursor.y * 100 + '%' }"
     />
-    <button type="button" class="wl-btn wl-annotation-region-close" @click="emit('cancel')">
-      {{ closeLabel }}
+    <button
+      type="button"
+      class="wl-action wl-annotation-region-close"
+      :aria-label="closeLabel"
+      :title="closeLabel"
+      @click="emit('cancel')"
+    >
+      <CrossIcon />
     </button>
   </div>
 </template>

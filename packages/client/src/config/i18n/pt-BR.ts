@@ -63,4 +63,11 @@ export default generateLocale([
   'Link para a discussão',
   'Fechar',
   'Não foi possível carregar as anotações',
+  'Comentar uma área da imagem',
+  'Arraste ou selecione dois cantos opostos. Use as setas para mover o cursor e pressione Enter para definir cada canto.',
+  'Copiar',
+  'Copiado',
+  'Falha ao copiar',
+  'Comentar a imagem inteira',
+  'Comentar',
 ]);

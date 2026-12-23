@@ -63,4 +63,11 @@ export default generateLocale([
   'Liên kết đến cuộc thảo luận',
   'Đóng',
   'Không thể tải chú thích',
+  'Bình luận về một vùng ảnh',
+  'Kéo hoặc chọn hai góc đối diện. Dùng phím mũi tên để di chuyển và nhấn Enter để xác định từng góc.',
+  'Sao chép',
+  'Đã sao chép',
+  'Không thể sao chép',
+  'Bình luận về toàn bộ ảnh',
+  'Bình luận',
 ]);
