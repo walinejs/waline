@@ -9,10 +9,8 @@ export interface AnnotationOptions {
   root: string | HTMLElement;
   /** Additional selectors to omit from the text index. */
   exclude?: string[];
-  /** Enable image annotations. Image URLs are stored in the comment. */
+  /** Enable whole-image and region annotations. Image URLs are stored in the comment. */
   images?: boolean;
-  /** Enable image-region selection on compatible native servers, when images are enabled. */
-  imageRegions?: boolean;
   /** Show count badges by default. 'popover' hides them. 'sidebar' is an alias for 'badge'. */
   display?: 'badge' | 'popover' | 'sidebar';
   /** Use markdown explicitly with servers that reject unknown comment list types. */
@@ -22,7 +20,6 @@ export interface AnnotationOptions {
 interface AnnotationIndex {
   anchors: WalineAnchorItem[];
   markdown: boolean;
-  imageRegions: boolean;
   threads: Map<string, WalineRootComment>;
 }
 
@@ -35,7 +32,6 @@ const loadIndex = async (
   const result: AnnotationIndex = {
     anchors: [],
     markdown: storage === 'markdown',
-    imageRegions: false,
     threads: new Map(),
   };
   let page = 1;
@@ -60,7 +56,6 @@ const loadIndex = async (
       if (result.markdown || !Array.isArray(response.anchors)) {
         throw new TypeError('Invalid annotation page');
       }
-      if (page === 1) result.imageRegions = response.imageRegions === true;
       result.anchors.push(...response.anchors);
     } else {
       if (

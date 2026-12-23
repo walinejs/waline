@@ -7,7 +7,6 @@ import { locateRegion } from './imageRegion.js';
 interface DOMOptions {
   exclude: string[];
   images: boolean;
-  imageRegions?: () => boolean;
   onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect, image?: HTMLImageElement) => void;
   onActivate: (ids: string[]) => void;
   onLayout: () => void;
@@ -196,10 +195,8 @@ const listen = (
     for (const [id, mark] of targets) {
       if (hit(mark, event)) ids.push(id);
     }
-    if (ids.length) {
-      options.onActivate(ids);
-    }
-    if ((!ids.length || options.imageRegions?.()) && target instanceof HTMLImageElement) {
+    if (ids.length) options.onActivate(ids);
+    if (target instanceof HTMLImageElement) {
       const index = getIndex();
       const anchor = index.images.get(target);
       if (anchor && resolveAnchor(index, anchor) === target) {

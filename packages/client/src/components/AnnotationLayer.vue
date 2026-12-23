@@ -68,11 +68,17 @@ interface RegionSelection {
 const selectingRegion = shallowRef<RegionSelection | null>(null);
 const regionButton = useTemplateRef<HTMLButtonElement>('regionButton');
 const regionBounds = shallowRef<DOMRect | null>(null);
-const supportsRegions = ref(false);
+const markdown = ref(false);
 const regionAvailable = computed(() => {
   const image = selection.value?.image;
 
-  return Boolean(supportsRegions.value && image && imageBounds(image));
+  return Boolean(
+    image &&
+    !markdown.value &&
+    typeof PointerEvent !== 'undefined' &&
+    typeof image.setPointerCapture === 'function' &&
+    imageBounds(image),
+  );
 });
 const draftKey = ref(0);
 const active = ref('');
@@ -81,7 +87,6 @@ const relocating = ref(false);
 const busy = ref(false);
 const failed = ref(false);
 const ready = ref(false);
-const markdown = ref(false);
 const index = ref(new Map<string, WalineAnchorItem>());
 const threads = ref(new Map<string, WalineRootComment>());
 const visible = computed(() => new Map(comments.map((item) => [String(item.objectId), item])));
@@ -363,7 +368,7 @@ const finishRegion = (rect: ImageRegion): void => {
   const target = selectingRegion.value;
   const bounds = target && currentRegionBounds(root, target);
   selectingRegion.value = null;
-  if (!target || !bounds || !supportsRegions.value) return;
+  if (!target || !bounds) return;
   const box = regionBox(bounds, rect);
   void chooseSelection({
     anchor: {
@@ -386,7 +391,6 @@ const load = async (): Promise<void> => {
   loading = controller;
   failed.value = false;
   ready.value = false;
-  supportsRegions.value = false;
   selectingRegion.value = null;
   index.value.clear();
   threads.value.clear();
@@ -394,7 +398,6 @@ const load = async (): Promise<void> => {
     const result = await plugin.loadIndex(request(controller.signal));
     if (controller.signal.aborted) return;
     markdown.value = result.markdown;
-    supportsRegions.value = Boolean(plugin.images && plugin.imageRegions && result.imageRegions);
     threads.value = result.threads;
     for (const item of result.anchors) index.value.set(String(item.objectId), item);
     ready.value = true;
@@ -419,7 +422,6 @@ const mount = (): void => {
   dom = plugin.createDOM(root, {
     exclude: plugin.exclude ?? [],
     images: plugin.images ?? false,
-    imageRegions: () => supportsRegions.value,
     onActivate: (ids) => void activate(ids),
     onSelect: (value, rect, image) => {
       selection.value =

@@ -288,6 +288,7 @@ describe('annotation lifecycle', () => {
     images[0].click();
 
     expect(onActivate).toHaveBeenCalledWith(['p']);
+    expect(onSelect.mock.lastCall?.[0]).toMatchObject({ image: { src: images[0].src } });
 
     const disabled = mount('<img src="/photo.png">');
     disabled.root.querySelector('img')!.click();

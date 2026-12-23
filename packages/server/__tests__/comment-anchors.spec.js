@@ -58,7 +58,6 @@ describe('comment anchor storage', () => {
 
     await expect(core.comment.anchors({ path: '/post' }, ctx)).resolves.toStrictEqual({
       anchors: [{ objectId: 2, anchor, replyCount: 1 }],
-      imageRegions: true,
       page: 1,
       totalPages: 1,
     });

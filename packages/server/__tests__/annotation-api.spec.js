@@ -84,7 +84,6 @@ describe('comment list by ID', () => {
           { objectId: 1, anchor, replyCount: 1 },
           { objectId: 3, anchor: region, replyCount: 0 },
         ],
-        imageRegions: true,
       });
 
       const result = await getComment({ ...options, ids: [3, 1, 2, 3, 4, 5, 'bad'] });

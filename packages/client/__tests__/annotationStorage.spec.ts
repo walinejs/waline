@@ -69,7 +69,6 @@ describe('annotation index storage', () => {
       anchors: [first, second],
       threads: new Map(),
       markdown: false,
-      imageRegions: false,
     });
     expect(params(fetcher).map((query) => Object.fromEntries(query))).toStrictEqual(
       ['1', '2'].map((number) => ({
@@ -83,15 +82,6 @@ describe('annotation index storage', () => {
     expect(fetcher.mock.calls[1][1]).toMatchObject({
       signal,
       headers: { Authorization: 'Bearer reader' },
-    });
-  });
-
-  it('enables image regions only when the native endpoint advertises them', async () => {
-    transport(page({ page: 1, totalPages: 0, anchors: [], imageRegions: true }));
-
-    await expect(annotation({ root: 'article' }).loadIndex(request)).resolves.toMatchObject({
-      markdown: false,
-      imageRegions: true,
     });
   });
 
@@ -109,7 +99,6 @@ describe('annotation index storage', () => {
       [null, '2'],
     ]);
     expect(result.markdown).toBe(true);
-    expect(result.imageRegions).toBe(false);
     expect(result.anchors).toStrictEqual([
       { objectId: 7, anchor: text, replyCount: 0 },
       { objectId: '8', anchor: photo, replyCount: 1 },

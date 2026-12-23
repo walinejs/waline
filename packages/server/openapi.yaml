@@ -916,10 +916,6 @@ components:
               properties:
                 page: { type: integer }
                 totalPages: { type: integer }
-                imageRegions:
-                  type: boolean
-                  const: true
-                  description: Present when version-2 image region anchors are supported.
                 anchors:
                   type: array
                   items:

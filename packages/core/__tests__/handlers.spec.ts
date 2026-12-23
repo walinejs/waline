@@ -857,15 +857,10 @@ describe('comment anchors', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('persists an image rectangle and advertises native support, even before any rectangles exist', async () => {
+  it('persists an image rectangle and returns it in the anchor index and comment list', async () => {
     const { core, Comment } = setup();
     const author = context(guest);
     const reader = context();
-
-    await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
-      anchors: [],
-      imageRegions: true,
-    });
 
     const { objectId, anchor } = await core.comment.create({ ...input, anchor: region }, author);
 
@@ -874,7 +869,6 @@ describe('comment anchors', () => {
 
     await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
       anchors: [{ objectId, anchor: region, replyCount: 0 }],
-      imageRegions: true,
     });
     await expect(core.comment.list({ path, ids: String(objectId) }, reader)).resolves.toMatchObject(
       {
@@ -969,7 +963,6 @@ describe('comment anchors', () => {
       anchors: [{ objectId: 'a', anchor: text, replyCount: 1 }],
       page: 1,
       totalPages: 2,
-      imageRegions: true,
     });
     await expect(
       core.comment.anchors({ path, pageSize: 1, page: 2 }, context()),
@@ -977,7 +970,6 @@ describe('comment anchors', () => {
       anchors: [{ objectId: 'b', anchor: image, replyCount: 0 }],
       page: 2,
       totalPages: 2,
-      imageRegions: true,
     });
     expect(services.markdown.render).not.toHaveBeenCalled();
   });

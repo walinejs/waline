@@ -40,6 +40,7 @@ const page = (data: unknown[]): Response =>
 const mount = (
   mode: 'empty' | 'older' | 'visible' | 'disabled' | 'legacy' = 'empty',
   entries: WalineAnchorItem[] = [{ objectId: '42', anchor, replyCount: 0 }],
+  image?: HTMLImageElement,
 ): {
   el: HTMLElement;
   instance: WalineInstance;
@@ -47,6 +48,7 @@ const mount = (
 } => {
   const article = document.createElement('article');
   article.innerHTML = '<span>雨落在</span><strong>瓦片</strong>上。';
+  if (image) article.append(image);
   const el = document.createElement('div');
   document.body.append(article, el);
   const box = new DOMRect(100, 80, 32, 18);
@@ -105,7 +107,9 @@ const mount = (
     el,
     serverURL: 'https://example.org',
     path: '/article',
-    ...(mode === 'disabled' ? {} : { annotation: annotation({ root: article }) }),
+    ...(mode === 'disabled'
+      ? {}
+      : { annotation: annotation({ root: article, images: Boolean(image) }) }),
     lang: 'en',
     emoji: [],
   })!;
@@ -124,6 +128,21 @@ const mount = (
   });
 
   return { el, instance, transport };
+};
+
+const mountImage = (mode: 'empty' | 'legacy'): HTMLImageElement => {
+  const image = document.createElement('img');
+  image.src = '/rain.png';
+  image.alt = 'Rain';
+  Object.defineProperties(image, {
+    naturalWidth: { value: 800 },
+    naturalHeight: { value: 400 },
+    setPointerCapture: { value: () => undefined },
+  });
+  image.getBoundingClientRect = (): DOMRect => new DOMRect(100, 80, 400, 200);
+  mount(mode, [], image);
+
+  return image;
 };
 
 const click = async (selector: string): Promise<void> => {
@@ -170,6 +189,42 @@ const submit = async (text: string, initial = ''): Promise<void> => {
 };
 
 describe('annotation integration', () => {
+  it('offers region selection with images enabled and no server capability flag', async () => {
+    const image = mountImage('empty');
+    image.click();
+    await click('.wl-annotation-actions button:not(.wl-annotate)');
+    const surface = document.querySelector<HTMLElement>('.wl-annotation-region')!;
+    for (const key of ['Enter', 'ArrowRight', 'ArrowDown', 'Enter']) {
+      surface.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    await nextTick();
+
+    expect(document.querySelector(`${panel} blockquote`)?.textContent).toBe(image.alt);
+
+    post.mockImplementationOnce((data) => Promise.resolve(ok({ ...thread, anchor: data.anchor })));
+    await submit('Rain');
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+
+    expect(post.mock.calls[0][0].anchor).toMatchObject({
+      version: 2,
+      image: { src: image.src, width: 800, height: 400, rect: { x: 0.5, y: 0.5 } },
+    });
+  });
+
+  it.each([
+    ['legacy', 'fill', PointerEvent],
+    ['empty', 'cover', PointerEvent],
+    ['empty', 'fill', undefined],
+  ] as const)('only offers whole-image comments for %s, %s, %s', async (mode, fit, pointer) => {
+    const image = mountImage(mode);
+    image.style.objectFit = fit;
+    vi.stubGlobal('PointerEvent', pointer);
+    image.click();
+    await vi.waitFor(() => expect(document.querySelector('.wl-annotate')).toBeTruthy());
+
+    expect(document.querySelectorAll('.wl-annotation-actions button')).toHaveLength(1);
+  });
+
   it('keeps normal drafts separate and only attaches the quote to the root post', async () => {
     localStorage.setItem('WALINE_COMMENT_BOX_EDITOR', 'Draft');
     const { el } = mount();

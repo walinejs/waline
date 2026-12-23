@@ -12,7 +12,6 @@ export interface WalineAnchorItem {
 
 export interface GetCommentAnchorsResponse {
   anchors: WalineAnchorItem[];
-  imageRegions?: boolean;
   page: number;
   totalPages: number;
 }
