@@ -207,7 +207,6 @@ overrides:
   '@waline/api': workspace:*
   '@waline/client': workspace:*
   '@xmldom/xmldom': ^0.9.10
-  sax: ^1.8.1
 
 packageExtensionsChecksum: sha256-30gQ9XuEruvYjJ1b/y3MQPRRvACU5Xnyw+68SuYr3ng=
 
@@ -7330,6 +7329,10 @@ packages:
   sax@1.8.1:
     resolution: {integrity: sha512-eeTfYeNqx5qwVmnVcjreqzKR0tI7o/eTIKSEUjD3Wwje1jnjM0tJSvt4uCgn3HuXbBe7gC58sGhMklF6uCSOpQ==}
     engines: {node: '>=11.0.0'}
+
+  sax@2.0.0:
+    resolution: {integrity: sha512-/uNnF3CshqWeVUk22AKAqN8GSYZL0zUX8dO1IB3GaR+cBHQjCMf41GoQWXX0HIKvUK4AxLhcsY6EYxOVxSzIfg==}
+    engines: {node: '>=22'}
 
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
@@ -15530,6 +15533,8 @@ snapshots:
 
   sax@1.8.1: {}
 
+  sax@2.0.0: {}
+
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
@@ -17031,7 +17036,7 @@ snapshots:
 
   xml2js@0.6.2:
     dependencies:
-      sax: 1.8.1
+      sax: 2.0.0
       xmlbuilder: 11.0.1
 
   xml@1.0.1: {}
