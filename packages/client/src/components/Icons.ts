@@ -2,6 +2,37 @@
 import type { FunctionalComponent } from 'vue';
 import { h } from 'vue';
 
+const lineIcon =
+  (path: string): FunctionalComponent =>
+  () =>
+    h(
+      'svg',
+      {
+        width: 18,
+        height: 18,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 1.8,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true',
+      },
+      h('path', { d: path }),
+    );
+
+export const CopyIcon = lineIcon(
+  'M8 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z',
+);
+export const CheckIcon = lineIcon('m4 12 5 5L20 6');
+export const CrossIcon = lineIcon('M6 6l12 12M6 18 18 6');
+export const RegionIcon = lineIcon(
+  'M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4M9 12h6m-3-3v6',
+);
+export const PinIcon = lineIcon(
+  'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+);
+
 export const CloseIcon: FunctionalComponent<{ size: number }> = ({ size }) =>
   h(
     'svg',

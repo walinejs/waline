@@ -777,6 +777,15 @@ describe('comment anchors', () => {
     version: 1,
     image: { src: '/images/fox.png', alt: 'Fox' },
   } satisfies WalineCommentAnchor;
+  const region = {
+    version: 2,
+    image: {
+      ...image.image,
+      width: 1200,
+      height: 600,
+      rect: { x: 0.25, y: 0.125, width: 0.5, height: 0.25 },
+    },
+  } satisfies WalineCommentAnchor;
   const path = '/post';
   const input = { url: path, comment: 'A comment' };
 
@@ -848,10 +857,51 @@ describe('comment anchors', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
+  it('persists an image rectangle and returns it in the anchor index and comment list', async () => {
+    const { core, Comment } = setup();
+    const author = context(guest);
+    const reader = context();
+
+    const { objectId, anchor } = await core.comment.create({ ...input, anchor: region }, author);
+
+    expect(anchor).toStrictEqual(region);
+    expect(Comment.rows[0].anchor).toBe(JSON.stringify(region));
+
+    await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
+      anchors: [{ objectId, anchor: region, replyCount: 0 }],
+    });
+    await expect(core.comment.list({ path, ids: String(objectId) }, reader)).resolves.toMatchObject(
+      {
+        data: [{ objectId, anchor: region }],
+      },
+    );
+  });
+
   it.each([
     null,
     JSON.stringify(text),
     { ...text, version: 2 },
+    { ...image, version: 2 },
+    { ...region, version: 3 },
+    { ...region, image: { ...region.image, width: 0 } },
+    { ...region, image: { ...region.image, height: 0.5 } },
+    { ...region, image: { ...region.image, width: Infinity } },
+    { ...region, image: { ...region.image, height: Number.MAX_SAFE_INTEGER + 1 } },
+    ...[
+      { x: 0.75 },
+      { y: 0.875 },
+      { x: -0.25 },
+      { y: Number.NaN },
+      { width: 0 },
+      { height: -0.5 },
+      { height: 1.5 },
+      { width: Infinity },
+      { x: '0.25' },
+    ].map((rect) => {
+      const media = { ...region.image, rect: { ...region.image.rect, ...rect } };
+
+      return { version: region.version, image: media };
+    }),
     { ...text, image: image.image },
     { ...text, quote: { ...text.quote, exact: '   ' } },
     { ...text, quote: { ...text.quote, prefix: 'x'.repeat(33) } },

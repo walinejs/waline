@@ -842,7 +842,7 @@ components:
           type: string
         data: true
     CommentAnchor:
-      description: A text selection or image associated with a root comment. Lengths and offsets use UTF-16 code units.
+      description: A text selection, image or image region associated with a root comment. Lengths and offsets use UTF-16 code units.
       oneOf:
         - type: object
           required: [version, quote, position]
@@ -855,6 +855,11 @@ components:
                 exact: { type: string, minLength: 1, maxLength: 1000 }
                 prefix: { type: string, maxLength: 32 }
                 suffix: { type: string, maxLength: 32 }
+                images:
+                  type: array
+                  description: Ordered UTF-16 offsets within exact at which selected images occur. Adjacent images may share an offset.
+                  maxItems: 100
+                  items: { type: integer, minimum: 0, maximum: 1000 }
             position:
               type: object
               description: Start is inclusive. End is exclusive and must equal start plus the length of quote.exact.
@@ -875,6 +880,30 @@ components:
                   description: A root-relative path or an absolute HTTP or HTTPS URL.
                   maxLength: 2048
                 alt: { type: string, maxLength: 200 }
+        - type: object
+          required: [version, image]
+          properties:
+            version: { type: integer, const: 2 }
+            image:
+              type: object
+              required: [src, alt, width, height, rect]
+              properties:
+                src:
+                  type: string
+                  description: A root-relative path or an absolute HTTP or HTTPS URL.
+                  maxLength: 2048
+                alt: { type: string, maxLength: 200 }
+                width: { type: integer, minimum: 1, maximum: 9007199254740991 }
+                height: { type: integer, minimum: 1, maximum: 9007199254740991 }
+                rect:
+                  type: object
+                  description: Box relative to the full image. Each offset plus its corresponding size must be at most 1.
+                  required: [x, y, width, height]
+                  properties:
+                    x: { type: number, minimum: 0, exclusiveMaximum: 1 }
+                    y: { type: number, minimum: 0, exclusiveMaximum: 1 }
+                    width: { type: number, exclusiveMinimum: 0, maximum: 1 }
+                    height: { type: number, exclusiveMinimum: 0, maximum: 1 }
     CommentAnchorsResponse:
       allOf:
         - $ref: '#/components/schemas/SuccessResponse'

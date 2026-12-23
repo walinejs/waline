@@ -63,4 +63,11 @@ export default generateLocale([
   'Tautan ke diskusi',
   'Tutup',
   'Anotasi gagal dimuat',
+  'Komentari bagian gambar',
+  'Seret atau pilih dua sudut yang berseberangan. Gunakan tombol panah untuk bergerak dan tekan Enter untuk menetapkan setiap sudut.',
+  'Salin',
+  'Disalin',
+  'Gagal menyalin',
+  'Komentari seluruh gambar',
+  'Komentari',
 ]);

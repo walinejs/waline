@@ -5,6 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { captureText, indexArticle, resolveAnchor } from '../src/annotation/anchor.js';
 import { createAnnotationDOM } from '../src/annotation/dom.js';
+import { annotationLabel } from '../src/utils/annotationLabel.js';
 
 const box = new DOMRect(20, 10, 100, 15);
 
@@ -90,6 +91,29 @@ describe('article text anchors', () => {
     select(root.querySelector('code')!);
 
     expect(onSelect).toHaveBeenCalledWith(quote('前😀', 'a + b\n  = c', '后'), box);
+  });
+
+  it('shows selected images in quotes without changing the text locator', () => {
+    const { root } = mount('前<span>😀<img src="/a.png"><img alt="B" src="/b.png">中</span>后');
+    const index = indexArticle(root, '[hidden]', false);
+    const range = document.createRange();
+    range.selectNodeContents(root.querySelector('span')!);
+    const anchor = captureText(index, range)!;
+
+    expect(anchor.quote).toStrictEqual({
+      exact: '😀中',
+      prefix: '前',
+      suffix: '后',
+      images: [2, 2],
+    });
+    expect(annotationLabel(anchor)).toBe('😀[图片][图片]中');
+    expect((resolveAnchor(index, anchor) as Range)?.toString()).toBe('😀中');
+    expect((resolveAnchor(index, quote('前', '😀中', '后')) as Range)?.toString()).toBe('😀中');
+    expect(index.images.size).toBe(0);
+
+    range.selectNodeContents(root.querySelector('span')!.firstChild!);
+
+    expect(annotationLabel(captureText(index, range)!)).toBe('😀');
   });
 
   it('bounds both sides of context without breaking a surrogate pair', () => {
@@ -264,6 +288,7 @@ describe('annotation lifecycle', () => {
     images[0].click();
 
     expect(onActivate).toHaveBeenCalledWith(['p']);
+    expect(onSelect.mock.lastCall?.[0]).toMatchObject({ image: { src: images[0].src } });
 
     const disabled = mount('<img src="/photo.png">');
     disabled.root.querySelector('img')!.click();

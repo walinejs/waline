@@ -65,4 +65,11 @@ export default generateLocale([
   'Lien vers la discussion',
   'Fermer',
   'Impossible de charger les annotations',
+  'Commenter une zone de l’image',
+  'Faites glisser le pointeur ou sélectionnez deux coins opposés. Utilisez les flèches pour vous déplacer et la touche Entrée pour valider chaque coin.',
+  'Copier',
+  'Copié',
+  'Échec de la copie',
+  'Commenter l’image entière',
+  'Commenter',
 ]);

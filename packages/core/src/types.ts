@@ -67,11 +67,22 @@ export interface WalineUser extends BaseEntity {
 export type WalineCommentAnchor =
   | {
       version: 1;
-      quote: { exact: string; prefix: string; suffix: string };
+      quote: { exact: string; prefix: string; suffix: string; images?: number[] };
       /** Offsets in UTF-16 code units, with an exclusive end. */
       position: { start: number; end: number };
     }
-  | { version: 1; image: { src: string; alt: string } };
+  | { version: 1; image: { src: string; alt: string } }
+  | {
+      version: 2;
+      image: {
+        src: string;
+        alt: string;
+        width: number;
+        height: number;
+        /** Coordinates normalized to the full image, not the rendered element box. */
+        rect: { x: number; y: number; width: number; height: number };
+      };
+    };
 
 export interface WalineComment<Anchor = string | null> extends BaseEntity<string | number> {
   comment: string;

@@ -26,6 +26,15 @@ describe('comment list by ID', () => {
       const oauthUrl = 'data:application/json,{"services":[]}';
       const path = '/文章/?p=a+b&from=首页';
       const anchor = { version: 1, image: { src: '/sky.jpg', alt: 'Sky' } };
+      const region = {
+        version: 2,
+        image: {
+          ...anchor.image,
+          width: 1200,
+          height: 600,
+          rect: { x: 0.25, y: 0.125, width: 0.5, height: 0.25 },
+        },
+      };
       const main = require('../index.js');
       const server = createServer(main({ oauthUrl }));
       const model = globalThis.think.model('Comment');
@@ -49,7 +58,7 @@ describe('comment list by ID', () => {
       await model.addMany([
         { ...note, id: 1, anchor: JSON.stringify(anchor) },
         { ...reply, id: 2 },
-        { ...note, id: 3 },
+        { ...note, id: 3, anchor: JSON.stringify(region) },
         { ...note, id: 4, status: 'waiting' },
         { ...note, id: 5, url: '/other' },
         { ...reply, id: 6, status: 'spam' },
@@ -71,7 +80,10 @@ describe('comment list by ID', () => {
       await expect(getCommentAnchors(options)).resolves.toStrictEqual({
         page: 1,
         totalPages: 1,
-        anchors: [{ objectId: 1, anchor, replyCount: 1 }],
+        anchors: [
+          { objectId: 1, anchor, replyCount: 1 },
+          { objectId: 3, anchor: region, replyCount: 0 },
+        ],
       });
 
       const result = await getComment({ ...options, ids: [3, 1, 2, 3, 4, 5, 'bad'] });
@@ -82,7 +94,7 @@ describe('comment list by ID', () => {
         totalPages: 1,
         count: 3,
         data: [
-          { objectId: 3, children: [] },
+          { objectId: 3, anchor: region, children: [] },
           {
             objectId: 1,
             anchor,

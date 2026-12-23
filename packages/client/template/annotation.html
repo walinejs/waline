@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>划词评论 · Waline</title>
+    <title>划词与图片评论 · Waline</title>
     <style>
       body {
         margin: 0;
@@ -22,6 +22,13 @@
         font:
           1.125rem/2 'Songti SC',
           serif;
+      }
+
+      article img {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: pointer;
       }
 
       h1 {
@@ -43,12 +50,13 @@
   </head>
   <body>
     <main>
-      <small>Waline　/　划词评论</small>
+      <small>Waline　/　划词与图片评论</small>
       <article>
         <h1>一条巷子里有几种雨声</h1>
         <p>
           拐进小巷时，天刚亮。茶馆还没有开门，我站在檐下收伞。雨落在<strong>瓦片</strong>上的声音，比落在伞面上轻得多。
         </p>
+        <img src="./umbrellas.svg" alt="雨巷里的红、黄、绿三把伞" width="840" height="360" />
         <p>
           沿河走了几十步，声音又变了。屋檐把细雨攒成了大颗的水珠，一滴一滴敲在空铁桶里。走到桥上，还能听见身后那只桶。
         </p>
@@ -72,6 +80,7 @@
         search: false,
         annotation: annotation({
           root: 'article',
+          images: true,
           display: 'badge',
         }),
       });

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360">
+  <defs>
+    <pattern id="rain" width="132" height="96" patternUnits="userSpaceOnUse">
+      <path d="M18 12l-6 14m97 2-9 21M62 66l-5 12" stroke="#fff" stroke-width="2" />
+      <circle cx="36" cy="60" r="12" fill="none" stroke="#a8c9c3" />
+      <circle cx="36" cy="60" r="5" fill="none" stroke="#fff" />
+    </pattern>
+    <g id="umbrella">
+      <path
+        fill="currentColor"
+        d="M0-100Q30-72 71-71Q72-30 100 0Q72 30 71 71Q30 72 0 100Q-30 72-71 71Q-72 30-100 0Q-72-30-71-71Q-30-72 0-100Z"
+      />
+      <path fill="#fff" opacity=".25" d="M0 0V-100Q30-72 71-71ZM0 0H-100Q-72-30-71-71Z" />
+      <path fill="#142f35" opacity=".2" d="M0 0V100Q-30 72-71 71ZM0 0H100Q72 30 71 71Z" />
+      <circle r="6" fill="#24433e" />
+    </g>
+  </defs>
+  <rect width="840" height="360" fill="#d9eae5" />
+  <rect width="840" height="360" fill="url(#rain)" />
+  <use href="#umbrella" color="#e35e47" transform="translate(178 145) rotate(12) scale(1.2)" />
+  <use href="#umbrella" color="#f6b739" transform="translate(432 229) rotate(-15) scale(.85)" />
+  <use href="#umbrella" color="#238575" transform="translate(662 150) rotate(28)" />
+</svg>

@@ -1,11 +1,13 @@
 import type { WalineCommentAnchor } from '@waline/api';
 
 import { captureText, indexArticle, resolveAnchor } from './anchor.js';
+import type { RegionAnchor } from './imageRegion.js';
+import { locateRegion } from './imageRegion.js';
 
 interface DOMOptions {
   exclude: string[];
   images: boolean;
-  onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect) => void;
+  onSelect: (anchor: WalineCommentAnchor | null, rect?: DOMRect, image?: HTMLImageElement) => void;
   onActivate: (ids: string[]) => void;
   onLayout: () => void;
 }
@@ -24,7 +26,13 @@ interface AnnotationDOM {
   destroy: () => void;
 }
 
-type Target = Range | HTMLImageElement;
+interface RegionTarget {
+  image: HTMLImageElement;
+  getClientRects: () => DOMRect[];
+  getBoundingClientRect: () => DOMRect | null;
+}
+
+type Target = Range | HTMLImageElement | RegionTarget;
 
 interface Painter {
   layout: () => void;
@@ -130,6 +138,7 @@ const createPainter = (document: Document): Painter => {
 
 const hit = (target: Target, event: MouseEvent): boolean => {
   if (target instanceof HTMLImageElement) return target === event.target;
+  if ('image' in target && target.image !== event.target) return false;
   const { clientX: x, clientY: y } = event;
 
   return [...target.getClientRects()].some(
@@ -144,7 +153,7 @@ const listen = (
   getIndex: () => ReturnType<typeof indexArticle>,
 ): { layout: () => void; destroy: () => void } => {
   const document = root.ownerDocument;
-  let selected: Target | null = null;
+  let selected: Range | HTMLImageElement | null = null;
   const clear = (): void => {
     if (selected) options.onSelect(null);
     selected = null;
@@ -154,8 +163,10 @@ const listen = (
     const index = getIndex();
     const anchor =
       selected instanceof Range ? captureText(index, selected) : index.images.get(selected);
-    if (anchor) options.onSelect(anchor, selected.getBoundingClientRect());
-    else clear();
+    if (!anchor) clear();
+    else if (selected instanceof HTMLImageElement) {
+      options.onSelect(anchor, selected.getBoundingClientRect(), selected);
+    } else options.onSelect(anchor, selected.getBoundingClientRect());
   };
   const select = (): void => {
     const selection = document.getSelection();
@@ -168,6 +179,7 @@ const listen = (
 
   const click = (event: MouseEvent): void => {
     const { target } = event;
+    if (target instanceof Element && target.closest('[data-waline]')) return;
     if (selected instanceof HTMLImageElement) clear();
     if (
       !(target instanceof Element) ||
@@ -183,9 +195,8 @@ const listen = (
     for (const [id, mark] of targets) {
       if (hit(mark, event)) ids.push(id);
     }
-    if (ids.length) {
-      options.onActivate(ids);
-    } else if (target instanceof HTMLImageElement) {
+    if (ids.length) options.onActivate(ids);
+    if (target instanceof HTMLImageElement) {
       const index = getIndex();
       const anchor = index.images.get(target);
       if (anchor && resolveAnchor(index, anchor) === target) {
@@ -209,7 +220,9 @@ const listen = (
 
 const badgeRect = (target: Target | undefined): DOMRect | null => {
   if (!target) return null;
-  if (target instanceof HTMLImageElement) return target.getBoundingClientRect();
+  if (target instanceof HTMLImageElement || 'image' in target) {
+    return target.getBoundingClientRect();
+  }
 
   // A range may span several inline elements and wrap onto additional lines.
   let firstLine: DOMRect | null = null;
@@ -222,12 +235,59 @@ const badgeRect = (target: Target | undefined): DOMRect | null => {
   return firstLine;
 };
 
+const regionTarget = (
+  regions: Map<HTMLImageElement, Map<string, RegionTarget>>,
+  image: HTMLImageElement,
+  anchor: RegionAnchor,
+): RegionTarget => {
+  const { width, height, rect } = anchor.image;
+  // Identical rectangles from different source compositions must not share a target.
+  const key = JSON.stringify([width / height, rect.x, rect.y, rect.width, rect.height]);
+  const entries = regions.get(image) ?? new Map<string, RegionTarget>();
+  const existing = entries.get(key);
+  if (existing) return existing;
+
+  const getBoundingClientRect = (): DOMRect | null => locateRegion(image, anchor);
+  const region = {
+    image,
+    getBoundingClientRect,
+    getClientRects: (): DOMRect[] => {
+      const bounds = getBoundingClientRect();
+
+      return bounds ? [bounds] : [];
+    },
+  };
+  entries.set(key, region);
+  regions.set(image, entries);
+
+  return region;
+};
+
+const onlyPrivateChanges = (records: MutationRecord[], exclude: string): boolean =>
+  records.every(({ target, type, attributeName }) => {
+    const element = target instanceof Element ? target : target.parentElement;
+    // An attribute change can make a previously indexed element private.
+    if (type === 'attributes') {
+      return attributeName !== 'data-waline' && element?.closest('[data-waline]') != null;
+    }
+
+    return element?.closest(exclude) != null;
+  });
+
 export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): AnnotationDOM => {
   const exclude = [...excluded, ...options.exclude].join(',');
   const targets = new Map<string, Target>();
   const groups = new Map<Target, string[]>();
   const ranges = new Map<string, Range>();
+  const regions = new Map<HTMLImageElement, Map<string, RegionTarget>>();
   let index = indexArticle(root, exclude, options.images);
+  const resolve = (anchor: WalineCommentAnchor): Target | null => {
+    const target = resolveAnchor(index, anchor, ranges);
+
+    return anchor.version === 2 && target instanceof HTMLImageElement
+      ? regionTarget(regions, target, anchor)
+      : target;
+  };
   const painter = createPainter(root.ownerDocument);
   const events = listen(root, options, targets, () => index);
   let items: Item[] = [];
@@ -239,8 +299,9 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     targets.clear();
     groups.clear();
     ranges.clear();
+    regions.clear();
     for (const { id, anchor } of items) {
-      const target = resolveAnchor(index, anchor, ranges);
+      const target = resolve(anchor);
       if (!target) continue;
       targets.set(id, target);
       const group = groups.get(target);
@@ -268,17 +329,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     });
   };
   const mutation = new MutationObserver((records) => {
-    if (
-      records.every(({ target, type, attributeName }) => {
-        const element = target instanceof Element ? target : target.parentElement;
-        // An attribute change can make a previously indexed element private.
-        if (type === 'attributes') {
-          return attributeName !== 'data-waline' && element?.closest('[data-waline]') != null;
-        }
-
-        return element?.closest(exclude) != null;
-      })
-    ) {
+    if (onlyPrivateChanges(records, exclude)) {
       return;
     }
 
@@ -293,6 +344,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
   });
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
   resize?.observe(root);
+  root.addEventListener('load', schedule, true);
   window.addEventListener('scroll', schedule, true);
   window.addEventListener('resize', schedule);
   return {
@@ -304,7 +356,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
     },
     groupFor: (anchor): string[] => {
       // Resolve against the same ranges as the highlights, including relocated quotes.
-      const target = resolveAnchor(index, anchor, ranges);
+      const target = resolve(anchor);
 
       return (target && groups.get(target)) ?? [];
     },
@@ -314,6 +366,7 @@ export const createAnnotationDOM = (root: HTMLElement, options: DOMOptions): Ann
       mutation.disconnect();
       resize?.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener('load', schedule, true);
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
       events.destroy();

@@ -65,7 +65,11 @@ describe('annotation index storage', () => {
     const { signal } = new AbortController();
     const result = await annotation({ root: 'article' }).loadIndex({ ...request, signal });
 
-    expect(result).toStrictEqual({ anchors: [first, second], threads: new Map(), markdown: false });
+    expect(result).toStrictEqual({
+      anchors: [first, second],
+      threads: new Map(),
+      markdown: false,
+    });
     expect(params(fetcher).map((query) => Object.fromEntries(query))).toStrictEqual(
       ['1', '2'].map((number) => ({
         type: 'anchors',

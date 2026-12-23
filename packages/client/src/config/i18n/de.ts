@@ -65,4 +65,11 @@ export default generateLocale([
   'Link zur Diskussion',
   'Schließen',
   'Anmerkungen konnten nicht geladen werden',
+  'Bildausschnitt kommentieren',
+  'Ziehen Sie einen Rahmen auf oder wählen Sie zwei gegenüberliegende Ecken aus. Bewegen Sie den Cursor mit den Pfeiltasten und bestätigen Sie jede Ecke mit der Eingabetaste.',
+  'Kopieren',
+  'Kopiert',
+  'Kopieren fehlgeschlagen',
+  'Gesamtes Bild kommentieren',
+  'Kommentieren',
 ]);

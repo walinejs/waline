@@ -63,4 +63,11 @@ export default generateLocale([
   'Enlace a la conversación',
   'Cerrar',
   'No se pudieron cargar las anotaciones',
+  'Comentar una zona de la imagen',
+  'Arrastra o selecciona dos esquinas opuestas. Usa las flechas para moverte y pulsa Intro para fijar cada esquina.',
+  'Copiar',
+  'Copiado',
+  'Error al copiar',
+  'Comentar toda la imagen',
+  'Comentar',
 ]);

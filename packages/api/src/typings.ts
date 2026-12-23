@@ -6,12 +6,28 @@ export type WalineUserType = 'administrator' | 'guest';
 export type WalineCommentAnchor =
   | {
       version: 1;
-      quote: { exact: string; prefix: string; suffix: string };
+      quote: {
+        exact: string;
+        prefix: string;
+        suffix: string;
+        /** UTF-16 offsets in exact where selected images appeared, in document order. */
+        images?: number[];
+      };
       position: { start: number; end: number };
     }
   | {
       version: 1;
       image: { src: string; alt: string };
+    }
+  | {
+      version: 2;
+      image: {
+        src: string;
+        alt: string;
+        width: number;
+        height: number;
+        rect: { x: number; y: number; width: number; height: number };
+      };
     };
 
 export interface WalineCommentData {

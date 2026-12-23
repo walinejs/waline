@@ -20,12 +20,19 @@ import {
   watch,
 } from 'vue';
 
+import type { Badge } from '../annotation/badges.js';
+import { collectBadges } from '../annotation/badges.js';
+import type { ImageRegion } from '../annotation/imageRegion.js';
+import { currentRegionBounds, imageBounds, regionBox } from '../annotation/imageRegion.js';
 import type { WalineAnnotation } from '../annotation/index.js';
 import { useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey, getLocale } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentOperation } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
+import type { AnnotationSelection } from './AnnotationActions.vue';
+import AnnotationActions from './AnnotationActions.vue';
+import AnnotationImageRegion from './AnnotationImageRegion.vue';
 import { CloseIcon, LoadingIcon } from './Icons.js';
 
 const { plugin, comments, dir, error } = defineProps<{
@@ -45,9 +52,30 @@ const locale = computed(() => ({ ...getLocale('en'), ...config.value.locale }));
 const user = useUserInfo();
 const panel = useTemplateRef<HTMLElement>('panel');
 const pending = shallowRef<WalineCommentAnchor | null>(null);
-const selection = shallowRef<{ anchor: WalineCommentAnchor; left: number; top: number } | null>(
-  null,
-);
+type ImageAnchor = Extract<WalineCommentAnchor, { version: 1; image: unknown }>;
+const selection = shallowRef<AnnotationSelection | null>(null);
+interface RegionSelection {
+  image: HTMLImageElement;
+  anchor: ImageAnchor;
+  width: number;
+  height: number;
+  selection: AnnotationSelection;
+}
+const selectingRegion = shallowRef<RegionSelection | null>(null);
+const actions = useTemplateRef<InstanceType<typeof AnnotationActions>>('actions');
+const regionBounds = shallowRef<DOMRect | null>(null);
+const markdown = ref(false);
+const regionAvailable = computed(() => {
+  const image = selection.value?.image;
+
+  return Boolean(
+    image &&
+    !markdown.value &&
+    typeof PointerEvent !== 'undefined' &&
+    typeof image.setPointerCapture === 'function' &&
+    imageBounds(image),
+  );
+});
 const draftKey = ref(0);
 const active = ref('');
 const matches = shallowRef<string[][]>([]);
@@ -55,7 +83,6 @@ const relocating = ref(false);
 const busy = ref(false);
 const failed = ref(false);
 const ready = ref(false);
-const markdown = ref(false);
 const index = ref(new Map<string, WalineAnchorItem>());
 const threads = ref(new Map<string, WalineRootComment>());
 const visible = computed(() => new Map(comments.map((item) => [String(item.objectId), item])));
@@ -86,16 +113,6 @@ const relocate = (id: string): void => {
   active.value = id;
   relocating.value = true;
 };
-const badgeHeight = 16;
-interface Badge {
-  id: string;
-  top: number;
-  left: number;
-  width: number;
-  count: number;
-  label: string;
-}
-
 const markers = shallowRef<Badge[]>([]);
 const missing = ref(false);
 const panelStyle = ref({});
@@ -116,37 +133,13 @@ const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>
   signal,
 });
 
-// Keep badges on the same line when adjacent selections end close together.
-const separateBadges = (badges: Badge[]): void => {
-  badges.sort((a, b) => a.top - b.top || a.left - b.left);
-  for (const [i, badge] of badges.entries()) {
-    const neighbors: Badge[] = [];
-    for (let j = i - 1; j >= 0; j--) {
-      if (badge.top - badges[j].top >= badgeHeight) break;
-      neighbors.push(badges[j]);
-    }
-
-    const gap = badge.width + 2;
-    let { left } = badge;
-    neighbors.sort((a, b) => a.left - b.left);
-    for (const other of neighbors) {
-      if (left + gap <= other.left) break;
-      left = Math.max(left, other.left + other.width + 2);
-    }
-    if (left + badge.width > window.innerWidth) {
-      ({ left } = badge);
-      for (const other of neighbors.reverse()) {
-        if (left >= other.left + other.width + 2) break;
-        left = Math.min(left, other.left - gap);
-      }
-    }
-    badge.left = Math.max(0, left);
-  }
-};
-
 // Anchor the expanded thread and the collapsed markers to the article, not the comments pager.
 const layout = (): void => {
   if (!root || !dom) return;
+  if (selectingRegion.value) {
+    regionBounds.value = currentRegionBounds(root, selectingRegion.value);
+    if (!regionBounds.value) selectingRegion.value = null;
+  }
   const { right } = root.getBoundingClientRect();
   const rect = dom.rect(active.value || 'draft');
   missing.value = Boolean(active.value && !rect);
@@ -161,34 +154,7 @@ const layout = (): void => {
     return;
   }
 
-  const positions = [];
-  for (const [id, item] of index.value) {
-    const group = dom.group(id);
-    if (group[0] !== id) continue;
-    const line = dom.badgeRect(id);
-    if (
-      !line ||
-      line.top < 0 ||
-      line.top >= window.innerHeight ||
-      line.right <= 0 ||
-      line.right > window.innerWidth
-    ) {
-      continue;
-    }
-    const count = group.reduce((sum, key) => sum + 1 + (index.value.get(key)?.replyCount ?? 0), 0);
-    const width = badgeHeight + (String(count).length - 1) * 7;
-    positions.push({
-      id,
-      top: Math.max(0, line.top - badgeHeight + 3),
-      left: Math.max(0, Math.min(line.right - width / 2, window.innerWidth - width)),
-      width,
-      count,
-      label: annotationLabel(item.anchor),
-    });
-  }
-
-  separateBadges(positions);
-  markers.value = positions;
+  markers.value = collectBadges(index.value, dom);
 };
 
 const draw = (): void => {
@@ -203,6 +169,7 @@ const close = (): void => {
   fetching?.abort();
   active.value = '';
   pending.value = null;
+  selectingRegion.value = null;
   selection.value = null;
   relocating.value = false;
   matches.value = [];
@@ -287,7 +254,7 @@ const fromHash = (): void => {
 const compose = async (chosen: NonNullable<typeof selection.value>): Promise<void> => {
   const group = dom?.groupFor(chosen.anchor) ?? [];
   const existing = group.find((id) => id !== 'draft');
-  initialTop = chosen.top;
+  initialTop = chosen.rect.top;
 
   if (group.includes(active.value) && thread.value && !busy.value) {
     // Return to the existing composer without remounting it or losing its text.
@@ -314,9 +281,8 @@ const compose = async (chosen: NonNullable<typeof selection.value>): Promise<voi
   }
 };
 
-const choose = async (): Promise<void> => {
-  if (!selection.value || !ready.value || (relocating.value && busy.value)) return;
-  const chosen = selection.value;
+const chooseSelection = async (chosen: AnnotationSelection | null): Promise<void> => {
+  if (!chosen || !ready.value || (relocating.value && busy.value)) return;
   selection.value = null;
   window.getSelection()?.removeAllRanges();
   if (relocating.value && thread.value) {
@@ -333,7 +299,12 @@ const choose = async (): Promise<void> => {
         comment: { anchor: chosen.anchor },
       });
       if (controller.signal.aborted) return;
-      if (!data || !('anchor' in data) || !data.anchor) {
+      if (
+        !data ||
+        !('anchor' in data) ||
+        !data.anchor ||
+        data.anchor.version !== chosen.anchor.version
+      ) {
         throw new Error(locale.value.annotationError);
       }
       current.anchor = data.anchor;
@@ -357,12 +328,64 @@ const choose = async (): Promise<void> => {
   }
 };
 
+const choose = (): Promise<void> => chooseSelection(selection.value);
+const beginRegion = (): void => {
+  const { value } = selection;
+  if (
+    !regionAvailable.value ||
+    !value?.image ||
+    value.anchor.version !== 1 ||
+    !('image' in value.anchor)
+  ) {
+    return;
+  }
+  const bounds = imageBounds(value.image);
+  if (!bounds) return;
+  regionBounds.value = bounds;
+  selectingRegion.value = {
+    image: value.image,
+    anchor: value.anchor,
+    width: value.image.naturalWidth,
+    height: value.image.naturalHeight,
+    selection: value,
+  };
+  selection.value = null;
+};
+const cancelRegion = async (): Promise<void> => {
+  const target = selectingRegion.value;
+  selectingRegion.value = null;
+  if (target && currentRegionBounds(root, target)) {
+    selection.value = target.selection;
+    await nextTick();
+    actions.value?.focusRegion();
+  }
+};
+const finishRegion = (rect: ImageRegion): void => {
+  const target = selectingRegion.value;
+  const bounds = target && currentRegionBounds(root, target);
+  selectingRegion.value = null;
+  if (!target || !bounds) return;
+  void chooseSelection({
+    anchor: {
+      version: 2,
+      image: {
+        ...target.anchor.image,
+        width: target.width,
+        height: target.height,
+        rect,
+      },
+    },
+    rect: regionBox(bounds, rect),
+  });
+};
+
 const load = async (): Promise<void> => {
   loading?.abort();
   const controller = new AbortController();
   loading = controller;
   failed.value = false;
   ready.value = false;
+  selectingRegion.value = null;
   index.value.clear();
   threads.value.clear();
   try {
@@ -394,15 +417,8 @@ const mount = (): void => {
     exclude: plugin.exclude ?? [],
     images: plugin.images ?? false,
     onActivate: (ids) => void activate(ids),
-    onSelect: (value, rect) => {
-      selection.value =
-        value && rect
-          ? {
-              anchor: value,
-              left: Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2)),
-              top: rect.top > 54 ? rect.top - 46 : rect.bottom + 6,
-            }
-          : null;
+    onSelect: (value, rect, image) => {
+      selection.value = value && rect ? { anchor: value, image, rect } : null;
     },
     onLayout: layout,
   });
@@ -437,7 +453,9 @@ watch([visible, ready], () => {
 useResizeObserver(panel, layout);
 useEventListener('hashchange', fromHash);
 useEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && open.value) close();
+  if (event.key !== 'Escape') return;
+  if (selectingRegion.value) void cancelRegion();
+  else if (open.value) close();
 });
 onUnmounted(() => {
   loading?.abort();
@@ -519,14 +537,24 @@ defineExpose({ activate, close, submitted, remove });
   </div>
   <Teleport to="body">
     <div data-waline :dir="dir" class="wl-annotations">
-      <button
-        v-if="selection && ready"
-        type="button"
-        class="wl-btn primary wl-annotate"
-        :style="{ left: selection.left + 'px', top: selection.top + 'px' }"
-        @pointerdown.prevent
-        @click="choose"
-        v-text="relocating ? locale.annotationRelocate : locale.annotate"
+      <AnnotationActions
+        v-if="selection && ready && !selectingRegion"
+        ref="actions"
+        :selection="selection"
+        :locale="locale"
+        :relocating="relocating"
+        :region-available="regionAvailable"
+        @choose="choose"
+        @region="beginRegion"
+      />
+      <AnnotationImageRegion
+        v-if="selectingRegion && regionBounds"
+        :bounds="regionBounds"
+        :label="locale.annotationImageRegion ?? ''"
+        :instructions="locale.annotationImageRegionInstructions ?? ''"
+        :close-label="locale.annotationClose ?? ''"
+        @select="finishRegion"
+        @cancel="cancelRegion"
       />
       <button
         v-for="marker in markers"
