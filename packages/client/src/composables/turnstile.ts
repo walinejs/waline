@@ -13,7 +13,8 @@ interface TurnstileOptions {
 
 interface TurnstileInstance {
   ready: (fn: () => void) => void;
-  render: (container: string | HTMLElement, options?: TurnstileOptions) => void;
+  render: (container: string | HTMLElement, options?: TurnstileOptions) => string | undefined;
+  remove: (widgetId: string) => void;
 }
 
 declare global {
@@ -27,6 +28,8 @@ interface Turnstile {
 }
 
 let scriptPromise: Promise<unknown> | null = null;
+
+const widgetIds = new WeakMap<HTMLElement, string>();
 
 const loadTurnstile = async (): Promise<void> => {
   if (typeof window === 'undefined') {
@@ -93,7 +96,15 @@ export const useTurnstile = (key: string, container: HTMLElement | null): Turnst
           if (state.settled) return;
 
           try {
-            turnstile.render(container, {
+            // Turnstile rejects a second render in the same container, and a token is only valid once.
+            const previousId = widgetIds.get(container);
+
+            if (previousId !== undefined) {
+              turnstile.remove(previousId);
+              widgetIds.delete(container);
+            }
+
+            const widgetId = turnstile.render(container, {
               sitekey: key,
               action,
               size: 'compact',
@@ -104,6 +115,8 @@ export const useTurnstile = (key: string, container: HTMLElement | null): Turnst
                 finish(undefined, new Error('Turnstile verification failed'));
               },
             });
+
+            if (widgetId !== undefined) widgetIds.set(container, widgetId);
           } catch (err) {
             finish(undefined, err instanceof Error ? err : new Error('Turnstile render failed'));
           }
