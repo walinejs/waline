@@ -8,6 +8,7 @@ import { sup } from '@mdit/plugin-sup';
 import MarkdownIt from 'markdown-it/browser';
 import type { MarkdownItOptions } from 'markdown-it/browser';
 
+import { wlEmoji } from './emoji.js';
 import prism from './prism.js';
 /* oxlint-disable import/no-unassigned-import -- Prism components register their grammars by side effect. */
 import 'prismjs/components/prism-bash.js';
@@ -85,6 +86,7 @@ export const createMarkdownService = (bindings: WalineWorkerBindings): MarkdownS
   if (enabled(bindings.MARKDOWN_SUB)) parser.use(sub);
   if (enabled(bindings.MARKDOWN_SUP)) parser.use(sup);
   parser.use(spoiler);
+  parser.use(wlEmoji);
   const useMathjax = bindings.MARKDOWN_TEX === 'mathjax';
   if (!useMathjax && enabled(bindings.MARKDOWN_TEX)) {
     const katexOptions = bindings.MARKDOWN_KATEX
