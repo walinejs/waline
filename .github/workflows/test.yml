@@ -36,7 +36,7 @@ jobs:
       - name: Core package installation
         run: bash scripts/check-core-package.sh "$RUNNER_TEMP/waline-core"
 
-      - name: Server package installation and upgrade
+      - name: Server package smoke test
         if: matrix.node-version == 26
         run: |
           stage=$(mktemp -d)

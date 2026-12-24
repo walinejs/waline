@@ -70,7 +70,7 @@ Click the button to deploy quickly, or check the deployment guides at <https://w
 
 ## Publishing
 
-Build and test the npm tarball from the repository root with Node.js 26. The test upgrades a temporary SQLite deployment from `@waline/vercel@1.45.0` and checks both entry points.
+Build and test the npm tarball from the repository root with Node.js 26. The test installs the package in a temporary directory and checks login and comment operations using SQLite and both server entry points.
 
 ```sh
 stage=$(mktemp -d)
@@ -80,6 +80,6 @@ node scripts/check-server-package.mjs "$stage"/waline-server-*.tgz
 
 Before releasing 3.0.0, confirm ownership of `@waline/server` and publish access in the `@waline` scope. A missing public registry entry does not establish permission. Configure a [Trusted Publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions on the new package with owner `walinejs`, repository `waline`, workflow `release-server.yml`, no environment and direct publish access. Verify that the package repository URL matches this repository and provenance is enabled.
 
-Run **publish @waline/server** on `main` with `first_publish` checked for 3.0.0. Subsequent stable version bumps publish automatically. The workflow skips versions already on npm and verifies installation from the registry before creating the GitHub Release and Docker images.
+Stable version bumps on `main` publish automatically. To retry, run **publish @waline/server** on `main`. The workflow skips versions already on npm and verifies installation from the registry before creating the GitHub Release and Docker images.
 
 Once the new package has passed the registry checks, add a migration notice to the old package pointing to the [upgrade guide](https://waline.js.org/en/advanced/faq.html#npm). Preserve the old versions, dist-tags and GitHub Releases.

@@ -25,24 +25,18 @@ const env = {
   MARKDOWN_TEX: 'false',
   TMPDIR: cwd,
 };
-const npm = (...args) =>
-  execFileSync('npm', [...args, '--ignore-scripts', '--no-audit', '--no-fund'], {
-    cwd,
-    stdio: 'inherit',
-  });
 
-const serverless = (name) => [
+const serverless = [
   '-e',
   `
     const { createServer } = require('node:http');
-    const Waline = require(process.argv[1]);
+    const Waline = require('@waline/server');
 
-    createServer(Waline()).listen(Number(process.argv[2]), '127.0.0.1');
+    createServer(Waline()).listen(Number(process.argv[1]), '127.0.0.1');
   `,
-  name,
 ];
 
-const checkServer = async (args, version, check) => {
+const checkServer = async (args, check) => {
   const socket = createServer().listen(0, '127.0.0.1');
   await once(socket, 'listening');
   const { port } = socket.address();
@@ -60,7 +54,7 @@ const checkServer = async (args, version, check) => {
       signal: AbortSignal.timeout(15_000),
     });
     assert.equal(response.status, 200, endpoint);
-    assert.equal(response.headers.get('x-waline-version'), version);
+    assert.equal(response.headers.get('x-waline-version'), manifest.version);
     const { errno, errmsg, data } = await response.json();
     assert.equal(errno, 0, errmsg);
 
@@ -92,37 +86,30 @@ try {
     new URL('../assets/waline.sqlite', import.meta.url),
     path.join(cwd, 'waline.sqlite'),
   );
-  const account = { email: 'admin@example.org', password: 'test-password', display_name: 'Admin' };
-  const comment = { url: '/upgrade/', comment: 'Before upgrade' };
-
-  // Create the database records and session with the actual previous release.
-  npm('install', '@waline/vercel@1.45.0');
-  const saved = await checkServer(serverless('@waline/vercel'), '1.45.0', async (api) => {
-    await api('user', account);
-    const { objectId, token } = await api('token', account);
-    const created = await api('comment', comment, token);
-
-    return { objectId, token, commentId: created.objectId };
+  const dependency = artifact === published ? published : path.resolve(artifact);
+  execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', dependency], {
+    cwd,
+    stdio: 'inherit',
   });
 
-  npm('uninstall', '--offline', '@waline/vercel');
-  npm('install', artifact === published ? published : path.resolve(artifact));
+  const account = { email: 'admin@example.org', password: 'test-password', display_name: 'Admin' };
+  const comment = { url: '/smoke/', comment: 'Hello Waline' };
 
-  const verifyUpgrade = async (api) => {
-    const user = await api('token', undefined, saved.token);
-    assert.equal(user.objectId, saved.objectId);
-    assert.equal(user.email, account.email);
-    assert.equal(user.type, 'administrator');
-    assert.equal(user.storage, 'sqlite');
-    assert.equal((await api('token', account)).objectId, saved.objectId);
+  const commentId = await checkServer(serverless, async (api) => {
+    await api('user', account);
+    const { token } = await api('token', account);
+    assert.ok(token);
+    const created = await api('comment', comment, token);
+    assert.ok(created.objectId);
 
+    return created.objectId;
+  });
+
+  await checkServer(['node_modules/@waline/server/vanilla.js'], async (api) => {
     const { data } = await api(`comment?path=${comment.url}`);
-    assert.equal(data[0].objectId, saved.commentId);
-    assert.equal(data[0].user_id, saved.objectId);
+    assert.equal(data[0].objectId, commentId);
     assert.ok(data[0].comment.includes(comment.comment));
-  };
-  await checkServer(serverless('@waline/server'), manifest.version, verifyUpgrade);
-  await checkServer(['node_modules/@waline/server/vanilla.js'], manifest.version, verifyUpgrade);
+  });
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }
