@@ -1,5 +1,7 @@
 import { useStorage } from '@vueuse/core';
-import type { Ref } from 'vue';
+import type { InjectionKey, Ref } from 'vue';
+
+import { siteStorageKey } from './site.js';
 
 const LIKE_KEY = 'WALINE_LIKE';
 
@@ -7,6 +9,7 @@ export type LikeID = number | string;
 
 export type LikeRef = Ref<LikeID[]>;
 
-const likeStorage = useStorage<LikeID[]>(LIKE_KEY, []);
+export const likeStorageKey: InjectionKey<LikeRef> = Symbol('waline-likes');
 
-export const useLikeStorage = (): LikeRef => likeStorage;
+export const useLikeStorage = (siteId: () => string | undefined): LikeRef =>
+  useStorage<LikeID[]>(() => siteStorageKey(LIKE_KEY, siteId()), []);

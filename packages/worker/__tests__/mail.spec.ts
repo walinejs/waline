@@ -315,6 +315,62 @@ describe('edge comment notifications', () => {
     }
   });
 
+  it('shares the selected site and page destination between push and email templates', async () => {
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response());
+    const template = '{{site.name}} ({{site.site_id}}) {{thread.title}} {{site.postUrl}}';
+    try {
+      await createMailService({
+        SITE_NAME: 'Legacy',
+        SITE_URL: 'https://legacy.example.test',
+        DISCORD_WEBHOOK: discord,
+        DISCORD_TEMPLATE: template,
+        MAIL_TEMPLATE_ADMIN: template,
+        AUTHOR_EMAIL: 'author@example.test',
+        RESEND_API_KEY: 'test-only-mail-secret',
+        SENDER_EMAIL: 'waline@example.test',
+      })?.send(
+        { ...comment, objectId: '12', url: 'same-key' },
+        undefined,
+        false,
+        { objectId: '2', site_id: 'blog', name: 'Blog', url: 'https://blog.example.test' },
+        { path: 'same-key', url: 'https://blog.example.test/post', title: 'News' },
+      );
+
+      const message = 'Blog (blog) News https://blog.example.test/post#12';
+
+      expect(transport.mock.calls[0]?.[1]?.body).toContain(message);
+      expect(transport.mock.calls[1]?.[1]?.body).toContain(message);
+      expect(transport.mock.calls[1]?.[1]?.body).toContain('[Blog] New comment');
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('uses SITE_URL for a registered site with an empty canonical URL', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response());
+    try {
+      await createMailService({
+        SITE_URL: 'https://legacy.example.test/',
+        DISCORD_WEBHOOK: discord,
+        DISCORD_TEMPLATE: '{{site.site_id}} {{site.postUrl}}',
+      })?.send({ ...comment, objectId: '21', url: '/post' }, undefined, false, {
+        objectId: '2',
+        site_id: 'blog',
+        name: 'Blog',
+        url: '',
+      });
+
+      expect(transport.mock.calls[0]?.[1]?.body).toContain(
+        'blog https://legacy.example.test/post#21',
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it('passes notification templates and their context to a custom renderer', async () => {
     const template = '{% if self.nick %}New comment{% endif %}';
     const render = vi.fn<NotificationTemplateRenderer>().mockReturnValue('Rendered comment');

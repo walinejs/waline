@@ -13,6 +13,9 @@ export interface WalineUserListOptions {
    */
   serverURL: string;
 
+  /** Public site identifier. Omit to use the default site. */
+  siteId?: string;
+
   /**
    * 获取用户列表的数量
    *
@@ -87,6 +90,7 @@ const getHttpUrl = (value: string, base: string): string | null => {
 export const UserList = ({
   el,
   serverURL,
+  siteId,
   count,
   locale,
   lang = navigator.language,
@@ -97,6 +101,7 @@ export const UserList = ({
 
   return getUserList({
     serverURL,
+    siteId,
     pageSize: count,
     lang,
     signal: controller.signal,

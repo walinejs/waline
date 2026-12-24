@@ -16,3 +16,16 @@ export const getAdminRedirect = (redirect, origin) => {
 
   return `${target.pathname}${target.search}${target.hash}`;
 };
+
+export const getAdminLoginUrl = ({ pathname, search }) => {
+  const basename = pathname.match(/(.*)\/ui(?:\/|$)/u)?.[1] ?? '';
+  const path = pathname.slice(basename.length);
+  const params = new URLSearchParams(search);
+  const selection = new URLSearchParams();
+  for (const key of ['siteId', 'path']) {
+    if (params.has(key)) selection.set(key, params.get(key));
+  }
+
+  const redirect = selection.size ? `${path}?${selection}` : path;
+  return `${basename}/ui/login?redirect=${encodeURIComponent(redirect)}`;
+};

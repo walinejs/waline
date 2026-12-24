@@ -139,6 +139,9 @@ const model = {
 
   sqlite: {
     handle: Sqlite,
+    // A synchronous SQLite write and its SELECT can finish in one tick.
+    // Do not reuse the pre-write result for thread or site lookups.
+    debounce: false,
     path: SQLITE_PATH,
     database: SQLITE_DB || 'waline',
     connectionLimit: 1,

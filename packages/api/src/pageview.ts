@@ -20,12 +20,14 @@ interface GetPageviewOptions extends BaseAPIOptions {
 
 export const getPageview = ({
   serverURL,
+  siteId,
   lang,
   paths,
   signal,
 }: GetPageviewOptions): Promise<GetArticleCounterResponse> =>
   getArticleCounter({
     serverURL,
+    siteId,
     lang,
     paths,
     type: ['time'],

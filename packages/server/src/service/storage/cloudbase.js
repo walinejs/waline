@@ -1,6 +1,7 @@
 const cloudbase = require('@cloudbase/node-sdk');
 
 const Base = require('./base.js');
+const { checkCounters, requireSiteIndexes } = require('./sites.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
@@ -22,6 +23,27 @@ const $ = db?.command.aggregate;
 const collections = {};
 
 module.exports = class extends Base {
+  async requireMultiSite() {
+    requireSiteIndexes();
+  }
+
+  async migrate() {
+    if ((await this.select({ site_id: 'default' })).length) return;
+
+    const Storage = this.constructor;
+    const counters = new Storage('Counter');
+    checkCounters(await counters.select({}, { field: ['site_id', 'url'] }));
+    for (const name of ['Comment', 'Counter']) {
+      const collection = await this.collection(name);
+      const missing = { site_id: _.exists(false) };
+
+      await collection.where(missing).update({ site_id: 'default' });
+      const { total } = await collection.where(missing).count();
+
+      if (total) throw new Error(`Incomplete ${name} site migration. Retry to resume.`);
+    }
+  }
+
   async collection(tableName) {
     if (!db) {
       throw dbError ?? new Error('CloudBase storage requires the TCB_ENV environment variable');
@@ -134,14 +156,18 @@ module.exports = class extends Base {
     );
 
     if (isPopularityOrder(normalizedOrder)) {
-      const sameThread = $.and([$.eq(['$rid', '$$root']), $.eq(['$url', '$$url'])]);
+      const sameThread = $.and([
+        $.eq(['$rid', '$$root']),
+        $.eq(['$url', '$$url']),
+        $.eq(['$site_id', '$$site']),
+      ]);
       const replyScore = $.add([1, $.ifNull(['$like', 0])]);
       const repliesScore = $.arrayElemAt([`$${REPLIES}.score`, 0]);
       let pipeline = this.where(collection.aggregate(), where, 'match');
       pipeline = pipeline
         .lookup({
           from: this.tableName,
-          let: { root: '$_id', url: '$url' },
+          let: { root: '$_id', url: '$url', site: '$site_id' },
           pipeline: $.pipeline()
             .match({ status: _.nin(['waiting', 'spam']) })
             .match(_.expr(sameThread))
@@ -254,6 +280,10 @@ module.exports = class extends Base {
   }
 
   async add(data) {
+    if (this.tableName === 'Site') {
+      data.createdAt ??= new Date();
+      data.updatedAt ??= data.createdAt;
+    }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
       data._id = data.objectId;
@@ -267,16 +297,14 @@ module.exports = class extends Base {
   }
 
   async update(data, where) {
-    const instance = await this.collection(this.tableName);
-    const { data: list } = await this.where(instance, where).get();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
         const updateData = typeof data === 'function' ? data(item) : data;
         const instance = await this.collection(this.tableName);
 
-        // oxlint-disable-next-line no-underscore-dangle
-        await instance.doc(item._id).update(updateData);
+        await this.where(instance, { ...where, objectId: item.objectId }).update(updateData);
 
         return { ...item, ...updateData };
       }),

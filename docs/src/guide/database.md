@@ -10,6 +10,8 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 <!-- more -->
 
+使用同一个数据库为多个网站提供评论服务前，请阅读[多站点配置与升级说明](./features/multi-site.md)。
+
 ## MongoDB
 
 Waline 需要 MongoDB 4.4 或更高版本。可以沿用已有分项配置，也可以使用完整的 `mongodb://` 或 `mongodb+srv://` 连接字符串。

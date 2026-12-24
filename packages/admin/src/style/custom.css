@@ -424,6 +424,7 @@ a.balloon-button {
 input[type='text'],
 input[type='password'],
 input[type='email'],
+input[type='url'],
 textarea,
 select {
   border: 1px solid var(--wa-border-strong);
@@ -436,6 +437,7 @@ select {
 input[type='text']:focus,
 input[type='password']:focus,
 input[type='email']:focus,
+input[type='url']:focus,
 textarea:focus,
 select:focus {
   border-color: rgb(25 118 255 / 45%);
@@ -1063,4 +1065,50 @@ button.operate-reply {
 
 .spoiler:focus {
   background-color: #0000;
+}
+
+.waline-site-bar,
+.waline-site-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.waline-site-bar h2 {
+  margin-right: auto;
+}
+
+.waline-site-bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.waline-site-select select {
+  max-width: min(55vw, 24rem);
+}
+
+.waline-site-form,
+.waline-site-form label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.waline-site-form label {
+  gap: 6px;
+}
+
+.waline-site-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 12px;
+}
+
+.waline-site-form input:read-only {
+  background: var(--wa-surface-soft);
+  color: var(--wa-text-soft);
 }

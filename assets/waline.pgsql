@@ -1,8 +1,17 @@
+CREATE TABLE wl_site (
+  id serial PRIMARY KEY,
+  site_id varchar(64) NOT NULL UNIQUE,
+  name varchar(255) NOT NULL,
+  url text,
+  createdAt timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP,
+  updatedAt timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE SEQUENCE wl_comment_seq;
 
 CREATE TABLE wl_comment (
   id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_comment_seq'),
+  site_id varchar(64) NOT NULL DEFAULT 'default',
   user_id int DEFAULT NULL,
   comment text,
   anchor text,
@@ -23,13 +32,17 @@ CREATE TABLE wl_comment (
   PRIMARY KEY (id)
 ) ;
 
-CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
+CREATE INDEX wl_comment_site_url ON wl_comment (site_id, url);
+CREATE INDEX wl_comment_site_thread ON wl_comment (site_id, rid, url, status);
 
 
 CREATE SEQUENCE wl_counter_seq;
 
 CREATE TABLE wl_counter (
   id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_counter_seq'),
+  site_id varchar(64) NOT NULL DEFAULT 'default',
+  page_url text,
+  title text,
   time int DEFAULT NULL,
   reaction0 int DEFAULT NULL,
   reaction1 int DEFAULT NULL,
@@ -46,6 +59,8 @@ CREATE TABLE wl_counter (
   PRIMARY KEY (id)
 ) ;
 
+
+CREATE UNIQUE INDEX wl_counter_site_url ON wl_counter (site_id, url);
 
 CREATE SEQUENCE wl_users_seq;
 

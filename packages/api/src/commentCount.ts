@@ -1,5 +1,5 @@
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { errorCheck, getFetchPrefix } from './utils.js';
+import { errorCheck, getFetchPrefix, siteQuery } from './utils.js';
 
 export interface GetCommentCountOptions extends BaseAPIOptions {
   /**
@@ -19,6 +19,7 @@ export interface GetCommentCountOptions extends BaseAPIOptions {
 
 export const fetchCommentCount = ({
   serverURL,
+  siteId,
   lang,
   paths,
   signal,
@@ -26,7 +27,7 @@ export const fetchCommentCount = ({
   fetch(
     `${getFetchPrefix(serverURL)}comment?type=count&url=${encodeURIComponent(
       paths.join(','),
-    )}&lang=${lang}`,
+    )}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
     { signal },
   )
     .then((resp) => resp.json() as Promise<{ data: number[] } & ErrorStatusResponse>)

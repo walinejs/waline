@@ -1,14 +1,19 @@
 const Base = require('./base.js');
+const { migrateSites } = require('./sql-sites.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
 class MySQLStorage extends Base {
-  mapOrderField(field) {
+  migrate() {
+    return migrateSites(this, 'mysql');
+  }
+
+  mapField(field) {
     return field === 'objectId' ? 'id' : field;
   }
 
   getOrder(order, desc) {
-    return normalizeOrder(order, desc, (field) => this.mapOrderField(field));
+    return normalizeOrder(order, desc, (field) => this.mapField(field));
   }
 
   quoteIdentifier(value) {
@@ -126,30 +131,38 @@ class MySQLStorage extends Base {
     return instance.select();
   }
 
-  async add(data) {
-    if (data.objectId) {
-      data.id = data.objectId;
-      delete data.objectId;
+  toRow(data) {
+    const row = {};
+    for (const [key, value] of Object.entries(data)) {
+      row[this.mapField(key)] = value instanceof Date ? think.datetime(value) : value;
     }
+
+    return row;
+  }
+
+  async add(data) {
     const date = new Date();
-
-    data.createdAt ??= date;
-    data.updatedAt ??= date;
-
+    const record = {
+      ...data,
+      createdAt: data.createdAt ?? date,
+      updatedAt: data.updatedAt ?? date,
+    };
     const instance = this.model(this.tableName);
-    const id = await instance.add(data);
+    const id = await instance.add(this.toRow(record));
 
-    return { ...data, objectId: id };
+    return { ...record, objectId: id };
   }
 
   async update(data, where) {
-    const list = await this.model(this.tableName).where(this.parseWhere(where)).select();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
         const updateData = typeof data === 'function' ? data(item) : data;
+        const key = { id: item.objectId };
 
-        await this.model(this.tableName).where({ id: item.id }).update(updateData);
+        if (where.site_id !== undefined) key.site_id = where.site_id;
+        await this.model(this.tableName).where(key).update(this.toRow(updateData));
 
         return { ...item, ...updateData };
       }),

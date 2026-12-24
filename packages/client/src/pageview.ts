@@ -12,6 +12,9 @@ export interface WalinePageviewCountOptions {
    */
   serverURL: string;
 
+  /** Public site identifier. Omit to use the default site. */
+  siteId?: string;
+
   /**
    * 浏览量 CSS 选择器
    *
@@ -66,6 +69,7 @@ const renderVisitorCount = (
 
 export const pageviewCount = ({
   serverURL,
+  siteId,
   path = window.location.pathname,
   selector = '.waline-pageview-count',
   update = true,
@@ -85,12 +89,13 @@ export const pageviewCount = ({
     try {
       const counts = await getPageview({
         serverURL: getServerURL(serverURL),
+        siteId,
         paths: elements.map((element) => getQuery(element) ?? path),
         lang,
         signal: controller.signal,
       });
 
-      renderVisitorCount(counts, elements);
+      if (!controller.signal.aborted) renderVisitorCount(counts, elements);
     } catch (err) {
       errorHandler(err as Error);
     }
@@ -103,14 +108,18 @@ export const pageviewCount = ({
 
     void updatePageview({
       serverURL: getServerURL(serverURL),
+      siteId,
       path,
       lang,
-    }).then(([count]) => {
-      renderVisitorCount(
-        normalElements.map(() => count),
-        normalElements,
-      );
-    });
+    })
+      .then(([count]) => {
+        if (controller.signal.aborted) return;
+        renderVisitorCount(
+          normalElements.map(() => count),
+          normalElements,
+        );
+      })
+      .catch(errorHandler);
 
     // if we should fetch count of other pages
     if (elementsNeedstoBeFetched.length > 0) {

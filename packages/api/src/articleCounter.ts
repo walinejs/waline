@@ -1,5 +1,5 @@
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { JSON_HEADERS, errorCheck, getFetchPrefix } from './utils.js';
+import { JSON_HEADERS, errorCheck, getFetchPrefix, siteQuery } from './utils.js';
 
 export interface GetArticleCounterOptions extends BaseAPIOptions {
   /**
@@ -43,6 +43,7 @@ export type GetArticleCounterResponse = GetArticleCounterResponseItem[];
 
 export const getArticleCounter = ({
   serverURL,
+  siteId,
   lang,
   paths,
   type,
@@ -51,7 +52,7 @@ export const getArticleCounter = ({
   fetch(
     `${getFetchPrefix(serverURL)}article?path=${encodeURIComponent(
       paths.join(','),
-    )}&type=${encodeURIComponent(type.join(','))}&lang=${lang}`,
+    )}&type=${encodeURIComponent(type.join(','))}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
     { signal },
   )
     .then(
@@ -86,16 +87,20 @@ export interface UpdateArticleCounterOptions extends BaseAPIOptions {
 
 export const updateArticleCounter = ({
   serverURL,
+  siteId,
   lang,
   path,
   type,
   action,
 }: UpdateArticleCounterOptions): Promise<GetArticleCounterResponse> =>
-  fetch(`${getFetchPrefix(serverURL)}article?lang=${lang}`, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ path, type, action }),
-  })
+  fetch(
+    `${getFetchPrefix(serverURL)}article?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ path, type, action }),
+    },
+  )
     .then(
       (resp) => resp.json() as Promise<{ data: GetArticleCounterResponse } & ErrorStatusResponse>,
     )

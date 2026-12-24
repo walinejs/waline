@@ -30,7 +30,19 @@ export type WalineCommentAnchor =
       };
     };
 
+export interface WalineThread {
+  /** Stable discussion identifier within a site. */
+  path: string;
+  /** Canonical page URL, when provided. */
+  url?: string;
+  /** Page title, when provided. */
+  title?: string;
+}
+
 export interface WalineCommentData {
+  /** Optional page metadata for this discussion. */
+  thread?: Omit<WalineThread, 'path'>;
+
   /** Optional selection for a root comment. */
   anchor?: WalineCommentAnchor;
 
@@ -87,6 +99,9 @@ export interface WalineCommentData {
 }
 
 export interface BaseWalineResponseComment {
+  /** Page metadata when returned by the server. */
+  thread?: WalineThread;
+
   /** Comment object ID */
   objectId: string | number;
 

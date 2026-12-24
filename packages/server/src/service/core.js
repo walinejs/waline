@@ -3,12 +3,21 @@ const speakeasy = require('speakeasy');
 const parser = require('ua-parser-js');
 
 const { createPow, createWalineCore } = require('@waline/core');
+const Storage = require('./storage/base.js');
 const { getMarkdownParser } = require('./markdown/index.js');
 
 module.exports = class extends think.Service {
   create(controller) {
     const markdown = getMarkdownParser(controller.config('markdown'));
     const model = (name) => controller.getModel(name);
+    const Comment = model('Comment');
+    const Counter = model('Counter');
+    // A legacy custom comment store has no Site model. A custom Users store alone
+    // must continue to use native site isolation for comments and counters.
+    const Site =
+      Comment instanceof Storage && Counter instanceof Storage
+        ? model('Site')
+        : controller.config('customModel')?.('Site', controller);
     const hasMailService = process.env.SMTP_HOST || process.env.SMTP_SERVICE;
     const verificationCode = Array.from({ length: 4 }, () => Math.round(Math.random() * 9)).join(
       '',
@@ -25,14 +34,17 @@ module.exports = class extends think.Service {
 
     return createWalineCore({
       models: {
-        Comment: model('Comment'),
-        Counter: model('Counter'),
+        Comment,
+        Counter,
+        Site,
         Users: model('Users'),
         get: model,
       },
       config: {
         ...controller.config(),
         serverUrl: process.env.SERVER_URL,
+        siteName: process.env.SITE_NAME,
+        siteUrl: process.env.SITE_URL,
         forceLogin: process.env.LOGIN === 'force',
         ipQps: Number(process.env.IPQPS || 60),
         likeIncMax: Number(controller.config('likeIncMax') || 1),
@@ -130,8 +142,8 @@ module.exports = class extends think.Service {
               }),
         },
         notification: {
-          send: (value, parent, approved) =>
-            controller.service('notify', controller).run(value, parent, approved),
+          send: (value, parent, approved, ...context) =>
+            controller.service('notify', controller, ...context).run(value, parent, approved),
           passwordReset: async (account, profileUrl) => {
             const { SENDER_EMAIL, SENDER_NAME, SMTP_USER, SITE_NAME } = process.env;
             const notify = controller.service('notify', controller);

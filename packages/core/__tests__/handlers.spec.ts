@@ -11,6 +11,7 @@ import type {
   WalineCounter,
   WalineModel,
   WalineUser,
+  WalineSite,
   OAuthProfile,
   WalineHook,
   Where,
@@ -1341,7 +1342,7 @@ describe('comment handler', () => {
         context(),
       ),
     ).resolves.toMatchObject({ pid: rootId, rid: rootId });
-    expect(Comment.select).toHaveBeenCalledWith({ objectId: rootId });
+    expect(Comment.select).toHaveBeenCalledWith({ objectId: rootId, url: '/post' });
 
     await expect(
       core.comment.create(
@@ -1349,7 +1350,7 @@ describe('comment handler', () => {
         context(administrator),
       ),
     ).resolves.toMatchObject({ pid: parentId, rid: rootId });
-    expect(Comment.select).toHaveBeenCalledWith({ objectId: parentId });
+    expect(Comment.select).toHaveBeenCalledWith({ objectId: parentId, url: '/post' });
 
     const { data } = await core.comment.list({ path: '/post' }, context());
 
@@ -1472,6 +1473,12 @@ describe('comment handler', () => {
     expect(words.Comment.rows[0].status).toBe('spam');
 
     const approved = setup({ hooks: { preSave: [hookMock()], postSave: hookMock() } });
+    approved.Comment.rows.push({
+      objectId: 'parent',
+      comment: 'parent',
+      url: '/',
+      insertedAt: new Date(),
+    });
     const saved = await approved.core.comment.create(
       {
         comment: 'hello',
@@ -1484,21 +1491,28 @@ describe('comment handler', () => {
       context(administrator, true),
     );
 
-    expect(approved.Comment.rows[0]).not.toHaveProperty('captcha');
-    expect(approved.Comment.rows[0]).not.toHaveProperty('ignored');
+    expect(approved.Comment.rows[1]).not.toHaveProperty('captcha');
+    expect(approved.Comment.rows[1]).not.toHaveProperty('ignored');
     expect(saved.comment).toContain('<p>');
     expect(approved.services.webhook.emit).toHaveBeenCalled();
     expect(approved.services.notification.send).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'administrator' }),
+      expect.objectContaining({ objectId: 'parent' }),
+      undefined,
+      expect.objectContaining({ site_id: 'default' }),
       undefined,
     );
 
     const noIp = context();
     noIp.ip = undefined;
-    await approved.core.comment.create(
-      { comment: 'no ip', url: '/', pid: 'missing' },
-      { ...noIp, state: { ...noIp.state, deprecated: true } },
-    );
+
+    await expect(
+      approved.core.comment.create(
+        { comment: 'no ip', url: '/', pid: 'missing' },
+        { ...noIp, state: { ...noIp.state, deprecated: true } },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+
     const audited = setup({ config: { audit: true } });
     await audited.core.comment.create({ comment: 'audit', url: '/' }, context());
 
@@ -1535,7 +1549,7 @@ describe('comment handler', () => {
 
     await expect(
       env.core.comment.update({ objectId: 'none', data: { comment: 'x' } }, context(guest)),
-    ).resolves.toBeUndefined();
+    ).rejects.toMatchObject({ status: 404 });
     await expect(
       env.core.comment.update(
         { objectId: 'root', data: { comment: 'x' } },
@@ -1568,6 +1582,8 @@ describe('comment handler', () => {
       expect.anything(),
       expect.objectContaining({ objectId: 'root' }),
       true,
+      expect.objectContaining({ site_id: 'default' }),
+      undefined,
     );
 
     env.Comment.update.mockResolvedValueOnce([]);
@@ -1813,4 +1829,209 @@ describe('password reset origin', () => {
       expect(env.services.token.sign).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('site isolation', () => {
+  const blog = { site_id: 'blog', name: 'Blog', url: 'https://blog.example.org' };
+  const admin = context(administrator);
+  const reader: WalineContext = { headers: {}, state: {} };
+  const other = { ...reader, siteId: 'blog' };
+  const otherAdmin = { ...admin, siteId: 'blog' };
+  const path = 'post:123';
+  const input = { comment: 'Hello', url: path, mail: 'guest@example.org', nick: 'Guest' };
+
+  const withSites = async () => {
+    const { options, Comment, Counter, services } = setup();
+    const Site = new MemoryModel<WalineSite & Row>();
+    const core = createWalineCore({ ...options, models: { ...options.models, Site } });
+    await core.site.create(blog, admin);
+
+    return { core, Site, Comment, Counter, services };
+  };
+
+  it('keeps custom single-site storages working and rejects unsupported sites', async () => {
+    const { core, Comment } = setup();
+    await core.comment.create(input, reader);
+
+    expect(Comment.rows[0]).not.toHaveProperty('site_id');
+    await expect(core.comment.list({ path }, other)).rejects.toMatchObject({ status: 404 });
+    await expect(core.site.create(blog, admin)).rejects.toMatchObject({ status: 501 });
+  });
+
+  it('rejects malformed IDs, conflicting bodies, duplicate registrations and non-admin access', async () => {
+    const { core, Site } = await withSites();
+
+    await Promise.all(
+      ['', ' blog', 'a/b', 'A', 'a'.repeat(65)].map(async (siteId) =>
+        expect(core.comment.count({ siteId }, reader)).rejects.toMatchObject({ status: 400 }),
+      ),
+    );
+
+    await expect(core.site.create(blog, admin)).rejects.toMatchObject({ status: 409 });
+    await expect(core.site.list({}, context(guest))).rejects.toMatchObject({ status: 403 });
+    await expect(core.site.update({ site_id: 'new' }, otherAdmin)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      core.comment.create({ ...input, site_id: 'default' }, other),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(core.counter.update({ path, siteId: 'default' }, other)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(core.site.update({ url: 'ftp://example.org' }, otherAdmin)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(Site.rows).toHaveLength(2);
+  });
+
+  it('separates annotation indexes, author levels, duplicate checks and moderation counts', async () => {
+    const { core } = await withSites();
+    const anchor = { version: 1, image: { src: '/sun.jpg', alt: '' } } as const;
+    const [first, second] = await Promise.all([
+      core.comment.create({ ...input, anchor }, reader),
+      core.comment.create({ ...input, anchor }, other),
+    ]);
+    await core.comment.create({ ...input, comment: 'Again' }, other);
+
+    await expect(core.comment.create({ ...input, anchor }, other)).rejects.toMatchObject({
+      code: 'DUPLICATE_CONTENT',
+    });
+    await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
+      anchors: [{ objectId: first.objectId }],
+    });
+    await expect(core.comment.anchors({ path }, otherAdmin)).resolves.toMatchObject({
+      anchors: [{ objectId: second.objectId }],
+    });
+    await expect(core.user.list({}, reader)).resolves.toMatchObject([{ count: 1, level: 0 }]);
+    await expect(core.user.list({}, other)).resolves.toMatchObject([{ count: 2, level: 1 }]);
+    await expect(core.comment.list({ path }, other)).resolves.toMatchObject({
+      data: [{ level: 1 }, { level: 1 }],
+    });
+
+    await core.comment.update(
+      { objectId: String(second.objectId), data: { status: 'spam' } },
+      otherAdmin,
+    );
+
+    await expect(core.comment.listForAdmin({}, admin)).resolves.toMatchObject({
+      spamCount: 0,
+      data: [{ site_id: 'default' }],
+    });
+    await expect(core.comment.count({}, other)).resolves.toBe(1);
+  });
+
+  it('refuses mismatched roots, foreign parents and ID-based edits even by an administrator', async () => {
+    const { core } = await withSites();
+    const { objectId: pid } = await core.comment.create(input, reader);
+    const { objectId: rid } = await core.comment.create(input, other);
+    const reply = { ...input, pid, comment: 'Reply' };
+
+    await expect(core.comment.create({ ...reply, rid }, admin)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(core.comment.create({ ...reply, url: '/another' }, admin)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(core.comment.create(reply, otherAdmin)).rejects.toMatchObject({ status: 400 });
+    await expect(
+      core.comment.update({ objectId: String(pid), data: { status: 'spam' } }, otherAdmin),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      core.comment.update({ objectId: String(pid), data: { site_id: 'blog' } }, admin),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(core.comment.remove({ objectId: String(pid) }, otherAdmin)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(core.comment.create(reply, admin)).resolves.toMatchObject({ pid, rid: pid });
+  });
+
+  it('keeps metadata and count fields independent and uses site details for notifications', async () => {
+    const { core, services, Counter } = await withSites();
+    const thread = { url: 'https://blog.example.org/post', title: 'Blog title' };
+    await core.counter.update({ path }, other);
+    await core.comment.create({ ...input, thread }, other);
+    await core.comment.create({ ...input, thread: { title: 'Replacement' } }, otherAdmin);
+    await core.thread.update({ path, title: 'Default title' }, admin);
+
+    expect(Counter.rows).toHaveLength(2);
+    await expect(core.thread.get({ path }, other)).resolves.toStrictEqual({ path, ...thread });
+    await expect(core.thread.get({ path }, reader)).resolves.toStrictEqual({
+      path,
+      title: 'Default title',
+    });
+    await expect(core.counter.get({ path }, other)).resolves.toStrictEqual([{ time: 1 }]);
+    await expect(core.comment.listRecent({ count: 1 }, other)).resolves.toMatchObject([{ thread }]);
+    expect(services.notification.send).toHaveBeenCalledWith(
+      expect.objectContaining({ site_id: 'blog' }),
+      undefined,
+      undefined,
+      expect.objectContaining(blog),
+      { path, ...thread },
+    );
+    await expect(
+      core.comment.create({ ...input, thread: { url: 'https://other.example.org' } }, other),
+    ).rejects.toMatchObject({ status: 400 });
+
+    await Promise.all(
+      ['site_id', 'page_url', 'Title'].map(async (type) =>
+        expect(core.counter.update({ path, type }, other)).rejects.toMatchObject({ status: 400 }),
+      ),
+    );
+  });
+
+  it('round-trips site records and counters and scopes legacy imports and relationship repairs', async () => {
+    const { core } = await withSites();
+    await core.database.import({ table: 'Comment', data: input }, admin);
+    await core.database.import({ table: 'Comment', data: input }, otherAdmin);
+    await core.database.import(
+      { table: 'Counter', data: { site_id: 'blog', url: path, time: 9, title: 'Blog' } },
+      admin,
+    );
+    const backup = await core.database.export({}, admin);
+    const target = setup();
+    const Site = new MemoryModel<WalineSite & Row>();
+    const restored = createWalineCore({
+      ...target.options,
+      models: { ...target.options.models, Site },
+    });
+    for (const table of backup.tables) {
+      for (const data of backup.data[table as keyof typeof backup.data]) {
+        // Restore sites before the rows that reference them.
+        // oxlint-disable-next-line no-await-in-loop
+        await restored.database.import({ table, data }, admin);
+      }
+    }
+
+    await expect(restored.site.list({}, admin)).resolves.toMatchObject([
+      { site_id: 'default' },
+      blog,
+    ]);
+    await expect(restored.counter.get({ path }, reader)).resolves.toStrictEqual([{ time: 0 }]);
+    await expect(restored.counter.get({ path }, other)).resolves.toStrictEqual([{ time: 9 }]);
+    await expect(restored.thread.get({ path }, other)).resolves.toStrictEqual({
+      path,
+      title: 'Blog',
+    });
+
+    const update = { table: 'Comment', objectId: 'new-1', data: { pid: 'new-0', rid: 'new-0' } };
+
+    await expect(restored.database.update(update, otherAdmin)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(restored.database.update(update, admin)).rejects.toMatchObject({ status: 404 });
+    await expect(restored.database.clear({ table: 'Site' }, admin)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      restored.database.import(
+        { table: 'Comment', data: { ...input, site_id: 'default' } },
+        otherAdmin,
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+
+    await restored.database.clear({ table: 'Comment' }, otherAdmin);
+
+    await expect(restored.comment.count({}, reader)).resolves.toBe(1);
+    await expect(restored.comment.count({}, other)).resolves.toBe(0);
+  });
 });

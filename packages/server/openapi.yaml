@@ -9,6 +9,11 @@ info:
     Most JSON responses use Waline's `{ errno, errmsg, data }` envelope. A
     bearer token returned by `POST /api/token` can be used for authenticated
     and administrator operations.
+
+    Comments, annotations, counters, feeds and page metadata are scoped to a
+    registered site. Use the public `siteId` query parameter, or omit it for
+    `default`. Invalid or unknown IDs and conflicting body values fail.
+    Accounts and administrator permissions apply to every site.
   license:
     name: MIT
     identifier: MIT
@@ -63,6 +68,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /api/comment:
+    parameters:
+      - $ref: '#/components/parameters/SiteId'
     get:
       operationId: getComments
       tags: [Comment]
@@ -217,6 +224,7 @@ paths:
   /api/comment/{id}:
     parameters:
       - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/SiteId'
       - $ref: '#/components/parameters/Lang'
     put:
       operationId: updateComment
@@ -257,6 +265,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /api/comment/rss:
+    parameters:
+      - $ref: '#/components/parameters/SiteId'
     get:
       operationId: getCommentRss
       tags: [Comment]
@@ -377,11 +387,12 @@ paths:
       summary: Get users
       description: |
         Without an administrator token, returns the public user ranking. With
-        an administrator token, returns a paginated user list.
+        an administrator token, returns the global user directory.
       security:
         - bearerAuth: []
         - {}
       parameters:
+        - $ref: '#/components/parameters/SiteId'
         - $ref: '#/components/parameters/Lang'
         - name: page
           in: query
@@ -468,11 +479,120 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/site:
+    get:
+      operationId: listSites
+      tags: [Site]
+      summary: List registered sites as a global administrator
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sites available to the administrator.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Site'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: registerSite
+      tags: [Site]
+      summary: Register a new site as a global administrator
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Site'
+      responses:
+        '200':
+          $ref: '#/components/responses/SiteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: updateSite
+      tags: [Site]
+      summary: Update the name or URL of a site as a global administrator
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteMetadata'
+      responses:
+        '200':
+          $ref: '#/components/responses/SiteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/thread:
+    parameters:
+      - $ref: '#/components/parameters/SiteId'
+    get:
+      operationId: getThread
+      tags: [Article]
+      summary: Look up the page metadata of a discussion
+      security: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ThreadResponse'
+        '400':
+          description: Invalid path or site ID.
+    put:
+      operationId: updateThread
+      tags: [Article]
+      summary: Register or edit page metadata as a global administrator
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Thread'
+      responses:
+        '200':
+          $ref: '#/components/responses/ThreadResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/db:
+    parameters:
+      - $ref: '#/components/parameters/SiteId'
     get:
       operationId: exportDatabase
       tags: [Site]
       summary: Export site data
+      description: |
+        Without siteId, export all sites. Backups include the global Users
+        table, Site records and each Comment and Counter row's site_id.
       security:
         - bearerAuth: []
       parameters:
@@ -492,6 +612,9 @@ paths:
       operationId: importDatabaseRow
       tags: [Site]
       summary: Import a site table row
+      description: |
+        Restore Site records by stable site_id before their comments and
+        counters. Legacy rows without site_id use the selected or default site.
       security:
         - bearerAuth: []
       parameters:
@@ -609,6 +732,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /api/article:
+    parameters:
+      - $ref: '#/components/parameters/SiteId'
     get:
       operationId: getArticleCounter
       tags: [Article]
@@ -779,6 +904,12 @@ components:
       bearerFormat: JWT
 
   parameters:
+    SiteId:
+      name: siteId
+      in: query
+      description: Public site identifier. Defaults to the original site except for full database exports.
+      schema:
+        $ref: '#/components/schemas/SiteId'
     Lang:
       name: lang
       in: query
@@ -796,12 +927,34 @@ components:
       name: table
       in: query
       required: true
-      description: Storage table name.
+      description: Storage table name. Site can only be imported. Users is global.
       schema:
         type: string
-        enum: [Comment, Counter, Users]
+        enum: [Site, Comment, Counter, Users]
 
   responses:
+    SiteResponse:
+      description: The registered site with its stable ID.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessResponse'
+              - type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Site'
+    ThreadResponse:
+      description: Page details, or just the path if no metadata is registered.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessResponse'
+              - type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Thread'
     Success:
       description: Operation completed successfully.
       content:
@@ -822,6 +975,42 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    SiteId:
+      type: string
+      pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
+      example: my-blog
+    SiteMetadata:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        url:
+          {
+            type: string,
+            maxLength: 2048,
+            description: 'Canonical HTTP(S) URL or an empty string.',
+          }
+    Site:
+      allOf:
+        - $ref: '#/components/schemas/SiteMetadata'
+        - type: object
+          required: [site_id, name]
+          properties:
+            site_id:
+              $ref: '#/components/schemas/SiteId'
+            createdAt: { type: string, readOnly: true }
+            updatedAt: { type: string, readOnly: true }
+    PageMetadata:
+      type: object
+      properties:
+        url: { type: string, format: uri, maxLength: 2048 }
+        title: { type: string, minLength: 1, maxLength: 512 }
+    Thread:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          required: [path]
+          properties:
+            path: { type: string, description: Stable discussion identifier. }
     SuccessResponse:
       type: object
       required: [errno, errmsg]
@@ -936,6 +1125,10 @@ components:
       type: object
       required: [objectId]
       properties:
+        site_id:
+          $ref: '#/components/schemas/SiteId'
+        thread:
+          $ref: '#/components/schemas/Thread'
         objectId:
           oneOf:
             - type: string
@@ -1078,6 +1271,9 @@ components:
       type: object
       required: [url, comment]
       properties:
+        thread:
+          $ref: '#/components/schemas/PageMetadata'
+          description: Fill missing metadata. Public page URLs must share the registered site origin.
         nick:
           type: string
         mail:

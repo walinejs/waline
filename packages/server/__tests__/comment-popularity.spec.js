@@ -45,6 +45,7 @@ const setup = () => {
   ]) {
     insert.run(...row);
   }
+  db.exec("ALTER TABLE waline_Comment ADD site_id TEXT DEFAULT 'default'");
   storage.model = (name) => {
     const model = new Model(name, { prefix: 'waline_', handle: Object });
     model.db = () => ({
@@ -86,7 +87,9 @@ describe('comment popularity in SQLite', () => {
   });
 
   it('ranks whole public threads before pagination, preserving pinned comments and ties', async () => {
-    const { storage } = setup();
+    const { storage, db } = setup();
+    db.exec(`INSERT INTO waline_Comment (id, url, rid, status, like, site_id)
+      VALUES (100, '/post', 1, 'approved', 1000, 'another')`);
     const first = await storage.select(where, { order, limit: 2 });
     const second = await storage.select(where, { order, limit: 2, offset: 2 });
 
@@ -137,7 +140,7 @@ describe('comment popularity in SQLite', () => {
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 5, 2]);
 
     db.exec(
-      "INSERT INTO waline_Comment VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
+      "INSERT INTO waline_Comment (id,url,rid,pid,status,sticky,like,insertedAt) VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
     );
 
     await expect(ids()).resolves.toStrictEqual([4, 2, 1, 3, 5]);
@@ -164,6 +167,7 @@ describe('comment popularity in PostgreSQL', () => {
         (3, '/post', NULL, 'approved', 1, NULL),
         (20, '/post', 2, 'approved', NULL, 12),
         (21, '/post', 1, 'spam', NULL, 1000)`);
+        await client.query("ALTER TABLE wl_comment ADD site_id TEXT DEFAULT 'default'");
         globalThis.think = { ...helper, Service: Object };
         const Storage = require('../src/service/storage/postgresql.js');
         const storage = new Storage('Comment');

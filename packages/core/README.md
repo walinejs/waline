@@ -11,6 +11,24 @@ Use `createWalineCore({ models, config, services })` to create the handlers.
 The package supports Node.js 22 and later. It ships ESM and CommonJS entry points
 with TypeScript declarations.
 
+## Multiple sites
+
+Pass the request's optional `siteId` in `WalineContext`. Core validates it
+against the registered sites and applies it to Comment and Counter operations.
+Hosts that query a feed directly can use `await core.site.scope({}, ctx)` to
+obtain the selected site and its scoped models. Keep this result local to the
+request. Users and authentication are global.
+
+Legacy custom stores can omit `models.Site` to serve only `default`. To opt in,
+implement the Site model, backfill `site_id` on existing comments and counters,
+and enforce uniqueness on `Site.site_id` and `Counter(site_id, url)`. Use
+`Site.prepare()` if the store must finish a migration before serving traffic.
+It must be safe to retry and should reject on unresolved duplicate counters.
+Include the site in custom popularity joins, caches and atomic operations
+(`adjustLike`, `change` and `registerThread`). The Counter fields `page_url`
+and `title` are optional page details. Back up your store before upgrading.
+Older single-site hosts can mix data once multiple sites exist.
+
 ## Publishing
 
 Releases are independent of `@waline/vercel` and `@waline/worker`.

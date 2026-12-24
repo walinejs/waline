@@ -1,6 +1,6 @@
 import type { GetCommentOptions, GetCommentResponse } from './comment.js';
 import type { WalineCommentAnchor } from './typings.js';
-import { getFetchPrefix, requestCommentPage } from './utils.js';
+import { getFetchPrefix, requestCommentPage, siteQuery } from './utils.js';
 
 type AnnotationOptions = Omit<GetCommentOptions, 'ids' | 'page' | 'pageSize' | 'sortBy'>;
 
@@ -21,6 +21,7 @@ export const getCommentAnchors = ({
   page = 1,
   pageSize = 100,
   serverURL,
+  siteId,
   path,
   lang,
   signal,
@@ -37,7 +38,7 @@ export const getCommentAnchors = ({
   });
 
   return requestCommentPage(
-    `${getFetchPrefix(serverURL)}comment?${query}`,
+    `${getFetchPrefix(serverURL)}comment?${query}${siteQuery(siteId)}`,
     { signal, token },
     'annotation',
   );

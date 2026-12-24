@@ -11,7 +11,13 @@ export const buildAvatar = (email = '', avatar = '') => {
   return `https://seccdn.libravatar.org/avatar/${md5(normalizedEmail)}`;
 };
 
-export const getPostUrl = (url) => (window.SITE_URL ?? '') + url;
+export const getPostUrl = (path, siteUrl, thread) => {
+  if (thread?.url && /^https?:\/\//iu.test(thread.url)) return thread.url;
+  if (!/^\/(?![/\\])/u.test(path)) return;
+
+  const base = siteUrl || window.SITE_URL || '';
+  return base.replace(/\/$/u, '') + path;
+};
 
 const padZero = (num) => (num < 10 ? `0${num}` : num);
 

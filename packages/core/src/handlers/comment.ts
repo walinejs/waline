@@ -4,102 +4,59 @@ import type {
   WalineCommentAnchor,
   WalineComment,
   WalineContext,
+  WalineThread,
+  WalineModels,
   WalineUser,
   Where,
 } from '../types.js';
 import { readAnchor, serializeAnchor } from '../utils/anchor.js';
 import { currentUser, isAdmin, requireAdmin, requireUser } from '../utils/auth.js';
 import {
-  countByAuthor,
+  createThreadFormatter,
+  optionalReplyId,
+  replyTarget,
   createCommentFormatter,
   requestedCommentIds,
   selectBatches,
   visibleComments,
 } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
+import { siteScope } from '../utils/site.js';
+import type { SiteInput } from '../utils/site.js';
 import {
-  levelFor,
   positiveInt,
   requiredString,
   optionalString,
   stringList,
   requiredRecord,
 } from '../utils/validation.js';
-
-const optionalReplyId = (value: unknown, field: 'pid' | 'rid'): string | number | undefined => {
-  if (value === undefined || typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
-
-  return badRequest({ field, rule: 'stringOrPositiveInteger' });
-};
+import { getThreads, saveThread, threadFields } from './thread.js';
 
 export const createCommentHandler = (runtime: CoreRuntime) => {
-  const { config, hook, logger, models, now, random, services } = runtime;
+  const { config, hook, logger, now, random, services } = runtime;
   const formatComment = createCommentFormatter(runtime);
 
-  const formatThreads = async (
-    roots: WalineComment[],
-    where: Where<WalineComment>,
+  const formatThreads = createThreadFormatter(runtime);
+  const formatList = async (
+    models: WalineModels,
+    rows: WalineComment[],
     ctx: WalineContext,
+    users: WalineUser[] = [],
   ) => {
-    if (!roots.length) return { data: [], count: 0 };
-    const rootIds = roots.map(({ objectId }) => objectId);
-    const children = await selectBatches(rootIds, (batch) =>
-      models.Comment.select({ ...where, rid: ['IN', batch] }),
-    );
-    const ids = [
-      ...new Set(
-        [...roots, ...children]
-          .map(({ user_id }) => user_id)
-          .filter((id): id is string => Boolean(id)),
-      ),
-    ];
-    const users = await selectBatches(ids, (batch) =>
-      models.Users.select({ objectId: ['IN', batch] }),
-    );
-    const comments = [...roots, ...children];
-
-    if (Array.isArray(config.levels)) {
-      const mails = [...new Set(comments.map(({ mail }) => mail).filter(Boolean))] as string[];
-      const counts = await countByAuthor(models.Comment, ids, mails);
-
-      for (const comment of comments) {
-        const count = counts.find((item) =>
-          comment.user_id ? item.user_id === comment.user_id : item.mail === comment.mail,
-        )?.count;
-        comment.level = levelFor(config.levels, count ?? 0);
-      }
-    }
-
-    const data = await Promise.all(
-      roots.map(async (root) => {
-        const item = await formatComment(root, ctx, users);
-        const formattedChildren = await Promise.all(
-          children
-            .filter(({ rid }) => rid === root.objectId)
-            .map((child) => formatComment(child, ctx, users)),
-        );
-        item.children = formattedChildren;
-        const map = new Map([
-          [item.objectId, item],
-          ...formattedChildren.map((child) => [child.objectId, child] as const),
-        ]);
-
-        for (const child of formattedChildren) {
-          const parent = child.pid === undefined ? undefined : map.get(child.pid);
-          if (parent) {
-            child.reply_user = {
-              nick: parent.nick,
-              link: parent.link,
-              avatar: parent.avatar,
-            };
-          }
-        }
-
-        return item;
+    const threads = runtime.models.Site
+      ? await getThreads(
+          models.Counter,
+          rows.map(({ url }) => url),
+        )
+      : undefined;
+    return Promise.all(
+      rows.map(async (item) => {
+        const comment = await formatComment(item, ctx, users);
+        const thread = threads?.get(item.url);
+        if (thread) comment.thread = thread;
+        return comment;
       }),
     );
-    return { data, count: comments.length };
   };
 
   return {
@@ -109,7 +66,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async list(
-      input: {
+      input: SiteInput & {
         path: string;
         ids?: string;
         page?: number;
@@ -119,6 +76,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const path = requiredString(input.path, 'path');
+      const { models } = await siteScope(runtime, ctx, input);
       const where = visibleComments(path, ctx);
       const rootWhere = { ...where, rid: undefined };
       if (input.ids !== undefined) {
@@ -129,7 +87,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         // SQL adapters can return numeric IDs. IN queries do not preserve input order.
         const byId = new Map(rows.map((row) => [String(row.objectId), row]));
         const roots = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
-        const { data, count } = await formatThreads(roots, where, ctx);
+        const { data, count } = await formatThreads(models, roots, where, ctx);
 
         return { page: 1, pageSize: ids.length, totalPages: data.length ? 1 : 0, count, data };
       }
@@ -156,7 +114,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         }),
         models.Comment.count(rootWhere) as Promise<number>,
       ]);
-      const { data } = await formatThreads(roots, where, ctx);
+      const { data } = await formatThreads(models, roots, where, ctx);
 
       return {
         page,
@@ -167,7 +125,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       };
     },
 
-    async anchors(input: { path: string; page?: number; pageSize?: number }, ctx: WalineContext) {
+    async anchors(
+      input: SiteInput & { path: string; page?: number; pageSize?: number },
+      ctx: WalineContext,
+    ) {
+      const { models } = await siteScope(runtime, ctx, input);
       const where = visibleComments(requiredString(input.path, 'path'), ctx);
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 100, 100);
@@ -203,7 +165,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       return { anchors, page, totalPages: Math.ceil(total / pageSize) };
     },
 
-    async listRecent(input: { count?: number }, ctx: WalineContext) {
+    async listRecent(input: SiteInput & { count?: number }, ctx: WalineContext) {
+      const { models } = await siteScope(runtime, ctx, input);
       const count = positiveInt(input.count, 10, 50);
       const current = currentUser(ctx);
       const where: Where<WalineComment> = current
@@ -224,11 +187,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ];
       const users = ids.length ? await models.Users.select({ objectId: ['IN', ids] }) : [];
 
-      return Promise.all(rows.map((item) => formatComment(item, ctx, users)));
+      return formatList(models, rows, ctx, users);
     },
 
     async listForAdmin(
-      input: {
+      input: SiteInput & {
         page?: number;
         pageSize?: number;
         owner?: string;
@@ -238,6 +201,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const current = requireAdmin(ctx);
+      const { models } = await siteScope(runtime, ctx, input);
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 10, 100);
       const where: Where<WalineComment> = {};
@@ -268,11 +232,12 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         pageSize,
         spamCount,
         waitingCount,
-        data: await Promise.all(rows.map((item) => formatComment(item, ctx))),
+        data: await formatList(models, rows, ctx),
       };
     },
 
-    async count(input: { url?: string | string[] }, ctx: WalineContext) {
+    async count(input: SiteInput & { url?: string | string[] }, ctx: WalineContext) {
+      const { models } = await siteScope(runtime, ctx, input);
       const urls = stringList(input.url, 'url');
       const where: Where<WalineComment> = urls.length ? { url: ['IN', urls] } : {};
       const current = currentUser(ctx);
@@ -292,9 +257,16 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         return ctx.state.deprecated ? count : [count];
       }
       if (urls.length > 1) {
-        const counts = (await models.Comment.count(where, {
-          group: ['url'],
-        })) as GroupedCount[];
+        const counts = await selectBatches(
+          urls,
+          (batch) =>
+            models.Comment.count(
+              { ...where, url: ['IN', batch] },
+              {
+                group: ['url'],
+              },
+            ) as Promise<GroupedCount[]>,
+        );
         const map = new Map(counts.map((item) => [item.url, item.count]));
 
         return urls.map((url) => map.get(url) ?? 0);
@@ -304,13 +276,15 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async create(
-      input: Partial<WalineComment<WalineCommentAnchor>> & {
-        comment: string;
-        url: string;
-        at?: string;
-        pow?: unknown;
-        captcha?: unknown;
-      },
+      input: SiteInput &
+        Partial<WalineComment<WalineCommentAnchor>> & {
+          thread?: Omit<WalineThread, 'path'>;
+          comment: string;
+          url: string;
+          at?: string;
+          pow?: unknown;
+          captcha?: unknown;
+        },
       ctx: WalineContext,
     ) {
       const rawComment = requiredString(input.comment, 'comment');
@@ -325,7 +299,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       if (input.anchor !== undefined && (pid !== undefined || rid !== undefined)) {
         badRequest({ field: 'anchor', rule: 'rootOnly' });
       }
+      const { models, site } = await siteScope(runtime, ctx, input);
       const current = currentUser(ctx);
+      const metadata = input.thread === undefined ? undefined : threadFields(input.thread, site);
 
       if (!current && config.forceLogin) unauthorized();
       // A signed-in client skips PoW. Ask it to sign in again if its session has expired.
@@ -341,13 +317,16 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         forbidden();
       }
 
+      const reply = await replyTarget(models.Comment, url, pid, rid);
+      const parent = reply?.parent;
       const data: Partial<WalineComment> = {
+        ...(runtime.models.Site && { site_id: site.site_id }),
         comment: rawComment,
         link: input.link,
         mail: input.mail,
         nick: input.nick,
-        pid,
-        rid,
+        pid: parent?.objectId,
+        rid: reply?.rootId,
         ua: input.ua,
         url,
         ip: ctx.ip,
@@ -405,16 +384,22 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         throw new WalineError('HOOK_REJECTED', 400, undefined, rejected);
       }
 
+      if (metadata && data.status !== 'spam') {
+        await saveThread(models.Counter, url, metadata, { updatedAt: now(), overwrite: false });
+      }
+      const thread =
+        runtime.models.Site || metadata
+          ? (await getThreads(models.Counter, [url])).get(url)
+          : undefined;
       const saved = await models.Comment.add(data);
-      let parent: WalineComment | undefined, parentUser: WalineUser | undefined;
-      if (data.pid) {
-        [parent] = await models.Comment.select({ objectId: data.pid });
-        if (parent?.user_id) {
-          [parentUser] = await models.Users.select({ objectId: parent.user_id });
-        }
+      let parentUser: WalineUser | undefined;
+      if (parent?.user_id) {
+        [parentUser] = await models.Users.select({ objectId: parent.user_id });
       }
 
       await services.webhook?.emit('new_comment', {
+        site,
+        thread,
         comment: { ...saved, rawComment },
         reply: parent,
       });
@@ -428,6 +413,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         await services.notification.send(
           { ...cmtReturn, mail: saved.mail, rawComment },
           parentReturn && parent ? { ...parentReturn, mail: parent.mail } : undefined,
+          undefined,
+          site,
+          thread,
         );
       }
       await hook('postSave', saved, parent, ctx);
@@ -437,7 +425,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async update(
-      input: {
+      input: SiteInput & {
         objectId: string;
         data: Omit<Partial<WalineComment>, 'like' | 'anchor'> & {
           like?: boolean | number;
@@ -456,11 +444,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ) {
         badRequest({ field: 'like' });
       }
+      const { models, site } = await siteScope(runtime, ctx, input, input.data);
       const [old] = await models.Comment.select({ objectId: id });
+      if (!old) throw new WalineError('COMMENT_NOT_FOUND', 404);
 
-      if (!old) return;
       const isLikeOnly =
-        typeof input.data.like === 'boolean' && Object.keys(input.data).length === 1;
+        typeof input.data.like === 'boolean' &&
+        Object.keys(input.data).every((key) => ['like', 'site_id', 'siteId'].includes(key));
       const current = currentUser(ctx);
 
       // Match public list visibility, including legacy comments without a status.
@@ -481,15 +471,16 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       // Only copy the fields that were actually sent. A like-only request has no
       // `comment`, and passing `comment: undefined` through to storage makes the
       // returned row lose its text, so formatComment's markdown render throws.
-      const data = (
-        isAdmin(ctx)
-          ? { ...input.data }
-          : Object.fromEntries(
-              (['comment', 'like'] as const)
-                .filter((key) => input.data[key] !== undefined)
-                .map((key) => [key, input.data[key]]),
-            )
+      const allowed = ['comment', 'like'];
+      if (isAdmin(ctx)) allowed.push('nick', 'link', 'mail', 'status', 'sticky', 'ua', 'ip');
+      const data = Object.fromEntries(
+        allowed.filter((key) => input.data[key] !== undefined).map((key) => [key, input.data[key]]),
       ) as Partial<WalineComment>;
+      for (const key of ['pid', 'rid', 'url'] as const) {
+        if (input.data[key] !== undefined && input.data[key] !== old[key]) {
+          badRequest({ field: key, rule: 'immutable' });
+        }
+      }
 
       if (input.data.anchor !== undefined) {
         if (old.pid || old.rid || data.pid || data.rid) {
@@ -522,8 +513,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         old.pid &&
         services.notification
       ) {
-        const [parent] = await models.Comment.select({ objectId: old.pid });
-        if (parent) await services.notification.send(updated, parent, true);
+        const [parent] = await models.Comment.select({ objectId: old.pid, url: old.url });
+        if (parent) {
+          const thread = (await getThreads(models.Counter, [old.url])).get(old.url);
+          await services.notification.send(updated, parent, true, site, thread);
+        }
       }
 
       if (atomicDelta !== undefined) data.like = updated.like;
@@ -532,17 +526,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       return formatComment(updated, ctx);
     },
 
-    async remove(input: { objectId: string }, ctx: WalineContext) {
+    async remove(input: SiteInput & { objectId: string }, ctx: WalineContext) {
       const id = requiredString(input.objectId, 'objectId');
       const current = requireUser(ctx);
 
-      if (!isAdmin(ctx)) {
-        const owned = await models.Comment.select({
-          objectId: id,
-          user_id: current.objectId,
-        });
-        if (!owned.length) forbidden();
-      }
+      const { models } = await siteScope(runtime, ctx, input);
+      const [target] = await models.Comment.select({ objectId: id });
+      if (!target) throw new WalineError('COMMENT_NOT_FOUND', 404);
+      if (!isAdmin(ctx) && target.user_id !== current.objectId) forbidden();
 
       const rejected = await hook('preDelete', id, undefined, ctx);
       if (rejected) {
@@ -550,6 +541,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       await models.Comment.delete({
+        url: target.url,
         _complex: { _logic: 'or', objectId: id, pid: id, rid: id },
       });
       await hook('postDelete', id, undefined, ctx);

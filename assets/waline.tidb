@@ -2,8 +2,20 @@ CREATE DATABASE `waline`;
 
 USE waline;
 
+CREATE TABLE `wl_Site` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `url` text,
+  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `wl_site_identity` (`site_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE `wl_Comment` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL DEFAULT 'default',
   `user_id` int DEFAULT NULL,
   `comment` text,
   `anchor` text,
@@ -21,11 +33,16 @@ CREATE TABLE `wl_Comment` (
   `url` varchar(255) DEFAULT NULL,
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  INDEX `wl_comment_site_url` (`site_id`, `url`),
+  INDEX `wl_comment_site_thread` (`site_id`, `rid`, `url`, `status`)
 ) CHARSET=utf8mb4;
 
 CREATE TABLE `wl_Counter` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL DEFAULT 'default',
+  `page_url` text,
+  `title` text,
   `time` int DEFAULT NULL,
   `reaction0` int DEFAULT NULL,
   `reaction1` int DEFAULT NULL,
@@ -39,7 +56,8 @@ CREATE TABLE `wl_Counter` (
   `url` varchar(255) NOT NULL DEFAULT '',
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `wl_counter_site_url` (`site_id`, `url`)
 ) CHARSET=utf8mb4;
 
 CREATE TABLE `wl_Users` (

@@ -7,6 +7,7 @@ import readFileAsync from '../../utils/readFileAsync.js';
 import request from '../../utils/request.js';
 import { transformImport } from '../../utils/transformImport.js';
 import { restoreCommentRelationships } from './relationships.js';
+import { planImport } from './sites.js';
 
 const IMPORT_SOURCES = [
   ['disqus', 'Disqus'],
@@ -18,8 +19,11 @@ const IMPORT_SOURCES = [
   ['wordpress', 'WordPress'],
 ];
 
-const downloadBackup = async () => {
+const downloadBackup = async (requiresSites) => {
   const data = await request('db');
+  if (requiresSites && !data.tables?.includes('Site')) {
+    throw new Error('Multi-site imports require a Waline server with site support.');
+  }
   const backupFilename = `waline-backup-${new Date().toISOString().replaceAll(/[:.]/gu, '-')}.json`;
 
   download(JSON.stringify(data, null, '\t'), backupFilename, 'application/json');
@@ -59,14 +63,15 @@ export default function Migration() {
         return;
       }
 
-      const maxLength = data.tables.reduce(
+      const { tables, siteIds, comments } = planImport(data);
+      const maxLength = tables.reduce(
         (count, tableName) => count + (data.data[tableName]?.length ?? 0),
         0,
       );
       let importedLength = 0;
 
       setImportLoading(['import backup']);
-      backupFilename = await downloadBackup();
+      backupFilename = await downloadBackup(tables.includes('Site'));
 
       setImportLoading([
         'importing {{importedLength}}/{{maxLength}}',
@@ -75,23 +80,21 @@ export default function Migration() {
 
       const idMaps = {};
 
-      for (const tableName of data.tables) {
+      for (const tableName of tables) {
         const tableData = data.data[tableName];
 
-        // clean table data if not user table
-        if (tableName !== 'Users') {
-          // oxlint-disable-next-line no-await-in-loop
-          await request({
-            url: `db?table=${tableName}`,
-            method: 'DELETE',
-          });
+        if (tableName === 'Comment' || tableName === 'Counter') {
+          for (const siteId of siteIds) {
+            // oxlint-disable-next-line no-await-in-loop
+            await request({
+              url: `db?table=${tableName}`,
+              method: 'DELETE',
+              siteId,
+            });
+          }
         }
 
-        idMaps[tableName] ??= {};
-        if (!Array.isArray(tableData)) {
-          continue;
-        }
-
+        idMaps[tableName] = Object.create(null);
         for (const data of tableData) {
           let existUserObjectId = false;
 
@@ -130,6 +133,7 @@ export default function Migration() {
           const resp = await request({
             url: `db?table=${tableName}${method === 'PUT' ? `&objectId=${existUserObjectId}` : ''}`,
             method,
+            siteId: tableName === 'Users' ? undefined : data.site_id,
             body,
           });
 
@@ -143,16 +147,12 @@ export default function Migration() {
       }
 
       setImportLoading(['comment data index relationship reconstruction']);
-      await restoreCommentRelationships(
-        data.data.Comment ?? [],
-        idMaps,
-        (updatedLength, maxLength) => {
-          setImportLoading([
-            'index updating {{importedLength}}/{{maxLength}}',
-            { importedLength: updatedLength, maxLength },
-          ]);
-        },
-      );
+      await restoreCommentRelationships(comments, idMaps, (updatedLength, maxLength) => {
+        setImportLoading([
+          'index updating {{importedLength}}/{{maxLength}}',
+          { importedLength: updatedLength, maxLength },
+        ]);
+      });
 
       alert(t('import success'));
       location.reload();

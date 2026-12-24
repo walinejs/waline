@@ -10,6 +10,8 @@ You only need to configure environment variables, and Waline will automatically 
 
 <!-- more -->
 
+Before sharing one database across websites, read the [multi-site setup and migration guide](./features/multi-site.md).
+
 ## MongoDB
 
 Waline requires MongoDB 4.4 or later. You can keep your existing connection settings or provide a complete `mongodb://` or `mongodb+srv://` URI.

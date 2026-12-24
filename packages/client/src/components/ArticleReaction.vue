@@ -14,9 +14,9 @@ interface ReactionItem {
   active?: boolean;
 }
 
-const reactionStorage = useReactionStorage();
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
+const reactionStorage = useReactionStorage(config.value.siteId);
 
 const votingIndex = ref(-1);
 const voteNumbers = ref<number[]>([]);
@@ -43,12 +43,13 @@ const reactionsInfo = computed<ReactionItem[] | null>(() => {
 let abort: (() => void) | undefined;
 
 const fetchReaction = async (): Promise<void> => {
-  const { serverURL, lang, path } = config.value;
+  const { serverURL, siteId, lang, path } = config.value;
 
   if (!reaction.value) {
     return;
   }
 
+  abort?.();
   const controller = new AbortController();
 
   abort = controller.abort.bind(controller);
@@ -56,12 +57,14 @@ const fetchReaction = async (): Promise<void> => {
   try {
     const [reactionData] = (await getArticleCounter({
       serverURL,
+      siteId,
       lang,
       paths: [path],
       type: reaction.value.map((_, index) => `reaction${index}`),
       signal: controller.signal,
     })) as Record<string, number>[];
 
+    if (controller.signal.aborted) return;
     voteNumbers.value = reaction.value.map((_, index) => reactionData[`reaction${index}`]);
   } catch (err) {
     // Ignore aborted requests, but keep the widget usable after network errors.
@@ -78,7 +81,7 @@ const vote = async (index: number): Promise<void> => {
     return;
   }
 
-  const { serverURL, lang, path } = config.value;
+  const { serverURL, siteId, lang, path } = config.value;
   const currentVoteItemIndex = reactionStorage.value[path];
   const prevVoteNumbers = [...voteNumbers.value];
 
@@ -90,6 +93,7 @@ const vote = async (index: number): Promise<void> => {
     if (currentVoteItemIndex != null) {
       await updateArticleCounter({
         serverURL,
+        siteId,
         lang,
         path,
         type: `reaction${currentVoteItemIndex}`,
@@ -106,6 +110,7 @@ const vote = async (index: number): Promise<void> => {
     if (currentVoteItemIndex !== index) {
       await updateArticleCounter({
         serverURL,
+        siteId,
         lang,
         path,
         type: `reaction${index}`,
