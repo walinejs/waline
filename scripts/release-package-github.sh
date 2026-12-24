@@ -13,8 +13,11 @@ GITHUB_SHA=$3
 mode=${4:-}
 preview=${5:-}
 case "$package" in
-  @waline/vercel) directory=server ;;
-  @waline/admin|@waline/client|@waline/api|@waline/core|@waline/worker) directory=${package#@waline/} ;;
+  @waline/vercel)
+    [[ "$mode" == --backfill ]] || usage
+    directory=server
+    ;;
+  @waline/admin|@waline/client|@waline/api|@waline/core|@waline/server|@waline/worker) directory=${package#@waline/} ;;
   *) usage ;;
 esac
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || usage
@@ -60,10 +63,15 @@ fi
 previous=$(git tag --merged "$GITHUB_SHA" --list "$package@*" --sort=-version:refname |
   grep -Fxv "$tag" | sed -n '1p') || true
 args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes)
+if [[ "$tag" == @waline/server@3.0.0 ]]; then
+  # Continue the release history across the rename without changing old tags.
+  previous=$(git tag --merged "$GITHUB_SHA" --list '@waline/vercel@*' --sort=-version:refname | sed -n '1p')
+  args+=(--notes-file .github/server-3.0.0.md)
+fi
 if [[ -n "$previous" ]]; then
   args+=(--notes-start-tag "$previous")
 fi
-if [[ "$package" != @waline/vercel ]]; then
+if [[ "$package" != @waline/server ]]; then
   args+=(--latest=false)
 fi
 gh release create "$tag" "${args[@]}"

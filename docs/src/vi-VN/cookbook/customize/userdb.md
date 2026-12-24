@@ -10,7 +10,7 @@ Chúng ta có thể dùng [dịch vụ cơ sở dữ liệu tùy chỉnh](./data
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ Phần trên chỉ đảm bảo không có vấn đề với truy vấn cơ sở
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

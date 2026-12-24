@@ -10,7 +10,7 @@ We can use [custom database service](./database.md) to realize this function, th
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ The above can only ensure that there is no problem with the query of the databas
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

@@ -25,7 +25,7 @@ Terakhir Anda dapat mengklik <kbd>Deployments</kbd> - <kbd>Domains</kbd> untuk m
 
 ## Cara Memperbarui
 
-Buka repositori GitHub yang bersangkutan dan ubah nomor versi `@waline/vercel` di file package.json ke yang terbaru.
+Ikuti [langkah migrasi npm](../../advanced/faq.md#npm) untuk beralih ke `@waline/server@3`. Simpan perubahan dependensi, lockfile, dan berkas entri ke repositori, lalu deploy ulang.
 
 ## Cara Mengubah Variabel Lingkungan
 

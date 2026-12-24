@@ -10,9 +10,15 @@ Deploy your own Waline project with Vercel.
 
 ### How We Created This Example
 
+Use Node.js 26. Once version 3 is available, install the server dependency in your project.
+
+```sh
+npm install @waline/server@3
+```
+
 ```js
-//index.cjs
-const Application = require('@waline/vercel');
+// index.cjs
+const Application = require('@waline/server');
 
 module.exports = Application({
   plugins: [],
@@ -20,8 +26,11 @@ module.exports = Application({
     // do what ever you want after comment saved
   },
 });
+```
 
-//vercel.json
+Configure the function in `vercel.json`.
+
+```json
 {
   "name": "comment",
   "github": {

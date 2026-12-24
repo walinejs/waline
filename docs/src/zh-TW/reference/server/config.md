@@ -31,7 +31,7 @@ icon: config
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   secureDomains: 'waline.js.org',
@@ -58,7 +58,7 @@ module.exports = Waline({
 
 ```js
 //index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   forbiddenWords: ['習近平', '毛澤東'],
@@ -77,7 +77,7 @@ IP 黑名單設定，名單中的 IP 存取會直接傳回 403 錯誤。
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   disallowIPList: ['8.8.8.8', '4.4.4.4'],
@@ -160,7 +160,7 @@ Waline 提供了一些自訂 Hook，方便使用者依自身業務需求對 Wali
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preSave(comment) {
@@ -184,7 +184,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postSave(comment, pComment) {
@@ -206,7 +206,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preUpdate(comment) {
@@ -225,7 +225,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
@@ -244,7 +244,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preDelete(commentId) {
@@ -263,7 +263,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postDelete(commentId) {
@@ -284,7 +284,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 module.exports = Waline({
   async avatarUrl(comment) {
     const reg = new RegExp('(\\d+)@qq\\.com$', 'i');

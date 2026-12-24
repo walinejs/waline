@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-Publicamos o pacote `@waline/vercel` como pacote de servidor, e a implantação no Vercel também é a forma que mais recomendamos.
+Recomendamos implantar o servidor Node.js do Waline (`@waline/server`) na Vercel.
 
 <!-- more -->
 

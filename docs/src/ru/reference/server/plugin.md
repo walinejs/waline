@@ -11,7 +11,7 @@ icon: api
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 const HelloWorldPlugin = require('@waline-plugins/hello-world');
 
 module.exports = Waline({
@@ -23,7 +23,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 const HelloWorldPlugin = require('@waline-plugins/hello-world');
 
 module.exports = Waline({

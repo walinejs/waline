@@ -1,7 +1,12 @@
-name: 'publish @waline/vercel'
+name: 'publish @waline/server'
 
 on:
   workflow_dispatch:
+    inputs:
+      first_publish:
+        description: 'Release 3.0.0 after verifying npm ownership and Trusted Publisher for @waline/server'
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -9,59 +14,116 @@ on:
       - .github/workflows/release-server.yml
       - packages/core/**
       - packages/server/**
+      - scripts/check-server-package.mjs
       - scripts/publish-server.js
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: publish-waline-server
+  cancel-in-progress: false
 
 jobs:
   npm:
+    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       published: ${{ steps.publish.outcome }}
-      old-version: ${{ steps.get-version.outputs.old-version }}
-      version: ${{ steps.get-version.outputs.version }}
+      version: ${{ steps.preflight.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/setup@v3
+      - uses: pnpm/setup@v3
         with:
           runtime: node@^26.15.1
           require-lockfile: true
 
-      - name: Get version
-        id: get-version
-        shell: bash
+      - name: Check the exact server version on npm
+        id: preflight
+        env:
+          FIRST_PUBLISH: ${{ inputs.first_publish }}
         run: |
-          LOCAL_VERSION=$(node -p "require('./packages/server/package.json').version")
-          REMOTE_VERSION=$(pnpm view @waline/vercel version 2>/dev/null || echo "none")
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          import manifest from './packages/server/package.json' with { type: 'json' };
 
-          echo "version=$LOCAL_VERSION" >> $GITHUB_OUTPUT
-          echo "old-version=$REMOTE_VERSION" >> $GITHUB_OUTPUT
+          const { name, version } = manifest;
+          if (name !== '@waline/server' || !/^\d+\.\d+\.\d+$/u.test(version)) {
+            throw new Error('Invalid server package manifest');
+          }
 
-      - name: Publish
+          const response = await fetch('https://registry.npmjs.org/@waline%2fserver', {
+            headers: { Accept: 'application/vnd.npm.install-v1+json' },
+            signal: AbortSignal.timeout(15_000),
+          });
+          const metadata = await response.json();
+          const missing = response.status === 404 && metadata.error === 'Not found';
+          if (missing && version !== '3.0.0') {
+            throw new Error('The server package is missing from npm');
+          }
+          if (!missing && (
+            !response.ok ||
+            metadata.name !== name ||
+            !metadata.versions ||
+            typeof metadata.versions !== 'object' ||
+            Array.isArray(metadata.versions) ||
+            !Object.keys(metadata.versions).length
+          )) {
+            throw new Error(`Invalid npm registry response (HTTP ${response.status})`);
+          }
+
+          const published = !missing && Object.hasOwn(metadata.versions, version);
+          if (published && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
+            console.log(`${name}@${version} is already published.`);
+            process.exit(0);
+          }
+          if (!published && version === '3.0.0' && process.env.FIRST_PUBLISH !== 'true') {
+            console.log('Dispatch the first release manually after confirming npm ownership and Trusted Publisher.');
+            process.exit(0);
+          }
+
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\npublish=${!published}\n`);
+          JS
+
+      - name: Pack, verify and publish the server
         id: publish
-        if: steps.get-version.outputs.old-version != steps.get-version.outputs.version
+        if: steps.preflight.outputs.publish == 'true'
         run: node scripts/publish-server.js
 
-  github-release:
+  verify:
     needs: npm
-    if: github.repository == 'walinejs/waline' && github.ref == 'refs/heads/main' && needs.npm.outputs.published == 'success'
+    if: needs.npm.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Test installation and upgrade from npm
+        env:
+          VERSION: ${{ needs.npm.outputs.version }}
+        run: node scripts/check-server-package.mjs "@waline/server@$VERSION"
+
+  github-release:
+    needs: [npm, verify]
+    if: needs.npm.outputs.published == 'success' || (inputs.first_publish && needs.npm.outputs.version == '3.0.0')
     permissions:
       contents: write
     uses: ./.github/workflows/github-package-release.yml
     with:
-      package: '@waline/vercel'
+      package: '@waline/server'
       version: ${{ needs.npm.outputs.version }}
 
   docker:
-    needs: npm
-    if: ${{ needs.npm.outputs.old-version != needs.npm.outputs.version || github.event_name == 'workflow_dispatch' }}
+    needs: [npm, verify]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

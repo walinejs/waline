@@ -182,7 +182,7 @@ Waline.init({
 
 ## Tùy chỉnh văn bản phản hồi của máy chủ
 
-`@waline/vercel` cung cấp tùy chọn `locales` cho phép bạn tùy chỉnh văn bản phản hồi.
+`@waline/server` cung cấp tùy chọn `locales` cho phép bạn tùy chỉnh văn bản phản hồi.
 
 Mặc định, nó dùng văn bản đa ngôn ngữ có sẵn và quay về văn bản tiếng `en-US` nếu ngôn ngữ không được hỗ trợ.
 
@@ -227,7 +227,7 @@ Registration confirm mail send failed, please {%- if isAdmin -%}check your mail 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

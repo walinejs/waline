@@ -39,7 +39,7 @@ icon: zeabur
 
 ## 如何更新
 
-进入到 GitHub 仓库中，修改 package.json 文件中的 `@waline/vercel` 版本号为最新版本即可。
+按照 [npm 迁移步骤](../../advanced/faq.md#npm) 将部署项目升级到 `@waline/server@3`，提交依赖、锁文件和入口文件的变更后重新部署。
 
 ## 如何修改环境变量
 

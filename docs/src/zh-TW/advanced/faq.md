@@ -41,11 +41,20 @@ Waline 主要由前端和伺服器兩部分組成。
 
 伺服器指的是在前端腳本中設定的 `serverURL` 對應的後端服務，其更新視不同的部署環境會略有區別。伺服器的更新會比較頻繁。
 
+#### npm
+
+伺服器端 v3 使用 Node.js 26，套件名稱改為 `@waline/server`。升級前請備份資料庫，並查看 [#4184](https://github.com/walinejs/waline/issues/4184) 中的資料庫和 API 變更。待 v3 發布後，在部署專案中執行下列指令替換舊套件。
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+將進入點檔案中的 `require('@waline/vercel')` 改為 `require('@waline/server')`，保留原有參數。檢查啟動指令和打包設定中的套件路徑，獨立部署時改用 `node node_modules/@waline/server/vanilla.js`。套件更名本身不需要更換資料庫、環境變數（包括 `JWT_TOKEN`）或 `serverURL`。
+
 #### Vercel
 
-進入到對應的 GitHub 儲存庫中，修改 package.json 檔案中的 `@waline/vercel` 版本號為最新版本即可。
-
-![vercel](./assets/vercel-update.png)
+將更新後的 `package.json`、相依套件鎖定檔和進入點檔案一起推送到 Vercel 連結的 GitHub 儲存庫，觸發重新部署。
 
 #### CloudBase
 

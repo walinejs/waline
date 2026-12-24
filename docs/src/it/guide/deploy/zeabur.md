@@ -43,7 +43,7 @@ Tutto è pronto: il passo successivo è assistere al miracolo. Apri il dominio d
 
 ## Come aggiornare
 
-Vai al repository GitHub e modifica il numero di versione di `@waline/vercel` nel file package.json portandolo all'ultima versione.
+Segui i [passaggi per la migrazione npm](../../advanced/faq.md#npm) per passare a `@waline/server@3`. Registra le modifiche alle dipendenze, al lockfile e al file di ingresso nel repository, poi distribuisci nuovamente il progetto.
 
 ## Come modificare le variabili d'ambiente
 

@@ -31,7 +31,7 @@ Cấu hình tên miền an toàn. Các yêu cầu từ tên miền khác sẽ nh
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   secureDomains: 'waline.js.org',
@@ -57,7 +57,7 @@ Nếu bình luận khớp với một từ bị cấm, bình luận đó sẽ b�
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   forbiddenWords: ['Trump'],
@@ -76,7 +76,7 @@ Nếu IP của bình luận khớp với danh sách này, sẽ trả về mã tr
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   disallowIPList: ['8.8.8.8', '4.4.4.4'],
@@ -151,7 +151,7 @@ Waline cung cấp một số hook tùy chỉnh để người dùng có thể t�
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preSave(comment) {
@@ -175,7 +175,7 @@ Khi phương thức được thực thi, dữ liệu bình luận sẽ được 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postSave(comment, pComment) {
@@ -197,7 +197,7 @@ Hành động trước khi nội dung bình luận được cập nhật trong b
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preUpdate(comment) {
@@ -216,7 +216,7 @@ Hành động sau khi nội dung bình luận được cập nhật trong bảng
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
@@ -235,7 +235,7 @@ Hành động trước khi một bình luận bị xóa. Khi phương thức đ�
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preDelete(commentId) {
@@ -254,7 +254,7 @@ Hành động sau khi một bình luận bị xóa, ID bình luận sẽ đượ
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postDelete(commentId) {

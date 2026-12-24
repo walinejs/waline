@@ -1,3 +1,3 @@
-const createApplication = require('../../..');
+const createApplication = require('@waline/server');
 
 module.exports = createApplication();

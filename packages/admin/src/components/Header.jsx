@@ -21,19 +21,22 @@ export default function Header() {
   }, [i18n.language]);
 
   useEffect(() => {
-    if (!user?.objectId || !user?.__version) {
+    if (!user?.objectId || !user?.__version || window.WALINE_SERVER_PACKAGE === '@waline/worker') {
       return;
     }
 
-    fetch('https://registry.npmjs.org/@waline/vercel/latest')
-      .then((resp) => resp.json())
-      .then((resp) => {
-        if (user.__version === resp.version) {
+    fetch('https://registry.npmjs.org/@waline/server/latest')
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((pkg) => {
+        if (pkg?.name !== '@waline/server' || !/^\d+\.\d+\.\d+$/u.test(pkg.version)) {
           return;
         }
 
-        setLatestVersion(resp.version);
-      });
+        const newer = pkg.version.localeCompare(user.__version, 'en', { numeric: true }) > 0;
+
+        setLatestVersion(newer ? pkg.version : null);
+      })
+      .catch(() => setLatestVersion(null));
   }, [user?.objectId, user?.__version]);
 
   const updateLanguage = (event) => {
@@ -111,7 +114,7 @@ export default function Header() {
       <div className="upgrade-tips clear-fix" key="upgrade">
         <Trans
           i18nKey="new version tips"
-          defaults="New version @waline/vercel@{{version}} published, please upgrade it! Goto <a href='https://waline.js.org/en/advanced/faq.html#server' target='_blank'>FAQ</a> to find How to upgrade it."
+          defaults="@waline/server@{{version}} is available. See the <a href='https://waline.js.org/en/advanced/faq.html#npm' target='_blank'>FAQ</a> for upgrade instructions."
           components={{
             // oxlint-disable-next-line id-length, jsx-a11y/anchor-is-valid, jsx-a11y/anchor-has-content
             a: <a />,

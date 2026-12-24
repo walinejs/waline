@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-サーバーパッケージとして`@waline/vercel`パッケージを公開しており、Vercelへのデプロイは最も推奨される方法でもあります。
+Waline の Node.js サーバー（`@waline/server`）は Vercel へのデプロイを推奨しています。
 
 <!-- more -->
 

@@ -43,11 +43,20 @@ Waline은 주로 프론트엔드와 서버 두 부분으로 구성됩니다.
 
 서버는 프론트엔드 스크립트에서 설정한 `serverURL`에 해당하는 백엔드 서비스를 말하며, 배포 환경에 따라 업데이트 방법이 약간 다릅니다. 서버 업데이트는 더 자주 이루어집니다.
 
+#### npm
+
+서버 v3는 Node.js 26을 사용하며 패키지 이름이 `@waline/server`로 바뀝니다. 업그레이드 전에 데이터베이스를 백업하고 [#4184](https://github.com/walinejs/waline/issues/4184)에서 데이터베이스와 API 변경 사항을 확인하세요. v3가 출시되면 배포 프로젝트에서 다음 명령을 실행하세요.
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+진입점 파일에서 `require('@waline/vercel')`을 `require('@waline/server')`로 바꾸세요. 시작 스크립트와 번들러 설정의 패키지 경로도 확인하세요. 패키지 이름만 변경하는 경우 기존 데이터베이스, 환경 변수(`JWT_TOKEN` 포함), `serverURL`을 그대로 사용할 수 있습니다.
+
 #### Vercel
 
-해당 GitHub 저장소에 접속하여 package.json 파일의 `@waline/vercel` 버전 번호를 최신으로 수정합니다.
-
-![vercel](./assets/vercel-update.png)
+업데이트한 `package.json`, 잠금 파일, 진입점 파일을 Vercel에 연결된 GitHub 저장소에 함께 푸시하면 재배포가 시작됩니다.
 
 #### CloudBase
 

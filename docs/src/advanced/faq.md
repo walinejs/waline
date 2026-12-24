@@ -41,11 +41,20 @@ Waline 主要由前端和服务端两部分组成。
 
 服务端指的是在前端脚本中配置的 `serverURL` 对应的后端服务，其更新视不同的部署环境会略有区别。服务端的更新会比较频繁。
 
+#### npm
+
+服务端 v3 使用 Node.js 26，包名改为 `@waline/server`。升级前请备份数据库，并查看 [#4184](https://github.com/walinejs/waline/issues/4184) 中的数据库和 API 变更。待 v3 发布后，在部署项目中执行以下命令替换旧包。
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+将入口文件中的 `require('@waline/vercel')` 改为 `require('@waline/server')`，保留原有参数。检查启动脚本和打包配置中的包路径，独立部署时改用 `node node_modules/@waline/server/vanilla.js`。包名变更本身不需要更换数据库、环境变量（包括 `JWT_TOKEN`）或 `serverURL`。
+
 #### Vercel
 
-进入到对应的 GitHub 仓库中，修改 package.json 文件中的 `@waline/vercel` 版本号为最新版本即可。
-
-![vercel](./assets/vercel-update.png)
+将更新后的 `package.json`、依赖锁文件和入口文件一起推送到 Vercel 关联的 GitHub 仓库，触发重新部署。
 
 #### CloudBase
 

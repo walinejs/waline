@@ -66,15 +66,15 @@ Docker 배포를 사용하지 않고도 쉽게 실행할 수 있습니다. 환�
 @tab npm
 
 ```bash
-npm install @waline/vercel
-node node_modules/@waline/vercel/vanilla.js
+npm install @waline/server@3
+node node_modules/@waline/server/vanilla.js
 ```
 
 @tab yarn
 
 ```bash
-yarn add @waline/vercel
-node node_modules/@waline/vercel/vanilla.js
+yarn add @waline/server@3
+node node_modules/@waline/server/vanilla.js
 ```
 
 :::

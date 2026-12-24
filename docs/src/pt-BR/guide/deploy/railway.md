@@ -25,7 +25,7 @@ Por fim, você pode clicar em <kbd>Deployments</kbd> - <kbd>Domains</kbd> para o
 
 ## Como atualizar
 
-Acesse o repositório correspondente no GitHub e altere o número da versão de `@waline/vercel` no arquivo package.json para a mais recente.
+Siga as [etapas de migração do npm](../../advanced/faq.md#npm) para atualizar para `@waline/server@3`. Registre as alterações nas dependências, no arquivo de bloqueio e no arquivo de entrada no repositório e implante novamente.
 
 ## Como modificar as variáveis de ambiente
 
