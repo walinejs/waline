@@ -9,8 +9,13 @@ const validateCounterType = (value: unknown): void => {
     !/^[a-z][a-z0-9_]*$/iu.test(type) ||
     [
       'url',
+      'page_url',
+      'pageurl',
+      'title',
       'objectid',
       'id',
+      'rowid',
+      'oid',
       'createdat',
       'updatedat',
       'site_id',

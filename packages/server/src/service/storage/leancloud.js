@@ -1,6 +1,6 @@
 const AV = require('leancloud-storage');
 
-const Base = require('./base.js');
+const { CounterStorage } = require('./counter.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const { POPULARITY, isPopularityOrder, withPopularity } = require('./popularity.js');
 
@@ -16,7 +16,38 @@ if (LEAN_ID && LEAN_KEY && LEAN_MASTER_KEY) {
     serverURL: LEAN_SERVER,
   });
 }
-module.exports = class extends Base {
+module.exports = class extends CounterStorage {
+  async saveCounter(row, mutate, query) {
+    const item = AV.Object.createWithoutData(this.tableName, row.objectId);
+    mutate(item);
+    try {
+      await item.save(null, { query });
+      return true;
+    } catch (err) {
+      // A conditional save is rejected if a concurrent request won the race.
+      if (query && err.code === 305) return false;
+      throw err;
+    }
+  }
+
+  async setThreadFields(row, fields, expected) {
+    const query = Object.keys(expected).length ? new AV.Query(this.tableName) : undefined;
+    for (const [key, value] of Object.entries(expected)) {
+      if (value === undefined) query.doesNotExist(key);
+      else query.equalTo(key, value);
+    }
+    return this.saveCounter(row, (item) => item.set(fields), query);
+  }
+
+  async adjustCounter(row, type, delta) {
+    if (delta > 0 && row[type] === null) {
+      const empty = new AV.Query(this.tableName).equalTo(type, null);
+      if (await this.saveCounter(row, (item) => item.set(type, 1), empty)) return;
+    }
+    const query = delta < 0 ? new AV.Query(this.tableName).greaterThan(type, 0) : undefined;
+    await this.saveCounter(row, (item) => item.increment(type, delta), query);
+  }
+
   parseWhere(className, where) {
     const instance = new AV.Query(className);
 
@@ -444,7 +475,7 @@ module.exports = class extends Base {
     const acl = new AV.ACL();
 
     acl.setPublicReadAccess(read);
-    acl.setPublicWriteAccess(write);
+    acl.setPublicWriteAccess(this.tableName === 'Counter' ? false : write);
     instance.setACL(acl);
 
     const resp = await instance.save();

@@ -33,6 +33,7 @@ module.exports = class extends think.Service {
       config: {
         ...controller.config(),
         serverUrl: process.env.SERVER_URL,
+        siteUrl: process.env.SITE_URL,
         forceLogin: process.env.LOGIN === 'force',
         ipQps: Number(process.env.IPQPS || 60),
         likeIncMax: Number(controller.config('likeIncMax') || 1),

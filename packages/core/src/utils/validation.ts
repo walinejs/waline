@@ -71,3 +71,13 @@ export const emailString = (value: unknown): string => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) badRequest({ field: 'email', rule: 'email' });
   return email;
 };
+
+export const optionalReplyId = (
+  value: unknown,
+  field: 'pid' | 'rid',
+): string | number | undefined => {
+  if (value === undefined || typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
+
+  return badRequest({ field, rule: 'stringOrPositiveInteger' });
+};

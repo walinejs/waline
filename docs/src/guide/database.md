@@ -10,6 +10,26 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 <!-- more -->
 
+## 为已有讨论启用页面信息
+
+`Counter.url` 仍是讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
+
+先备份并暂停写入。按 `url` 查找重复的 Counter 记录。遇到重复项时，请逐组比对备份和历史统计，确认每个计数器的正确值，再将每组整理为一条记录。直接求和可能重复统计，直接保留某一条也可能丢失数据。
+
+- **MySQL、TiDB、PostgreSQL 和 SQLite** 的新建库脚本已包含所需字段和唯一索引。已有数据库请按实际表前缀修改 [升级脚本](https://github.com/walinejs/waline/blob/main/assets/thread-metadata.sql)，先单独执行开头的 `SELECT`。确认结果为空后再依次创建唯一索引、添加两个可空列并重启服务。已有等效唯一索引时跳过建索引语句。请勿对已有库运行初始化脚本。
+- **MongoDB** 可通过下方聚合查询查重。确认没有重复项后，执行 `db.Counter.createIndex({ url: 1 }, { unique: true })`。Waline 在插入新 Counter 记录时也会尝试创建这个索引。
+- **CloudBase 和 LeanCloud** 需要在控制台为 `Counter.url` 建立唯一索引，确保并发首次写入只创建一条记录。若开启了字段限制，请允许可选字符串字段 `page_url` 和 `title`。将集合的写权限限制为服务端。
+- **GitHub** 会在写入 `Counter.csv` 时自动补齐需要的列。请先检查旧文件中的重复标识。
+
+```js
+db.Counter.aggregate([
+  { $group: { _id: '$url', copies: { $sum: 1 } } },
+  { $match: { copies: { $gt: 1 } } },
+]);
+```
+
+升级完成后可恢复写入。管理员可调用 `PUT /api/thread` 为已有讨论补充或修改页面信息，无需更改 `path`。
+
 ## MongoDB
 
 Waline 需要 MongoDB 4.4 或更高版本。可以沿用已有分项配置，也可以使用完整的 `mongodb://` 或 `mongodb+srv://` 连接字符串。

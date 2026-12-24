@@ -1,7 +1,7 @@
 /* oxlint-disable vitest/expect-expect, vitest/max-expects, vitest/prefer-called-with, vitest/prefer-strict-equal, vitest/require-mock-type-parameters, vitest/require-to-throw-message */
 import { describe, expect, it, vi } from 'vitest';
 
-import { createWalineCore } from '../src/index.js';
+import { createWalineCore, resolveCommentUrl } from '../src/index.js';
 import type {
   CreateWalineCoreOptions,
   GroupedCount,
@@ -342,6 +342,178 @@ describe('counter handler', () => {
     await expect(
       core.counter.update({ path: '/a', action: 'bad' as 'inc' }, context()),
     ).rejects.toThrow();
+  });
+});
+
+describe('discussion metadata', () => {
+  const path = 'post:123';
+  const thread = { url: 'https://blog.example.com/hello', title: 'Hello' };
+  const input = { url: path, comment: 'Nice!', thread };
+
+  it.each(['page_url', 'Page_Url', 'title', 'TITLE', 'rowid', 'oid'])(
+    'reserves %s for storage without restricting custom numeric counters',
+    async (type) => {
+      const { core, Counter } = setup();
+      const ctx = context();
+
+      await expect(core.counter.update({ path, type }, ctx)).rejects.toMatchObject({ status: 400 });
+      await expect(core.counter.get({ path, type: ['time', type] }, ctx)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(Counter.select).not.toHaveBeenCalled();
+      await expect(core.counter.update({ path, type: 'custom_1' }, ctx)).resolves.toStrictEqual([
+        { custom_1: 1 },
+      ]);
+    },
+  );
+
+  it('requires an administrator for updates and checks optional model capabilities', async () => {
+    const { core, Counter } = setup();
+    const data = { path, ...thread };
+
+    await expect(core.thread.update(data, context())).rejects.toMatchObject({ status: 401 });
+    await expect(core.thread.update(data, context(guest))).rejects.toMatchObject({ status: 403 });
+    await expect(core.thread.update(data, context(administrator))).rejects.toMatchObject({
+      status: 501,
+    });
+    await expect(core.comment.create(input, context())).resolves.toMatchObject({ url: path });
+    expect(Counter.rows).toHaveLength(0);
+    await expect(core.thread.get({ path }, context())).resolves.toStrictEqual({ path });
+  });
+
+  it.each([
+    'file:///page',
+    'https://name@blog.example.com/',
+    'https://blog.example.com.evil.test/',
+    String.raw`https://blog.example.com\@evil.test/`,
+    'https://localhost/',
+    '//blog.example.com/',
+    'https://blog.example.com/\n',
+    `https://blog.example.com/${'x'.repeat(4096)}`,
+  ])('ignores untrusted URLs on comments and rejects invalid updates (%#)', async (url) => {
+    const { core, options } = setup({ config: { secureDomains: ['blog.example.com'] } });
+    const register = vi.fn();
+    options.models.Counter.registerThread = register;
+
+    await expect(
+      core.comment.create({ ...input, thread: { url } }, context()),
+    ).resolves.toMatchObject({
+      url: path,
+    });
+    await expect(core.thread.update({ path, url }, context(administrator))).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('uses configured domains, never an unverified Origin, and skips rejected or spam comments', async () => {
+    const ctx = { ...context(), origin: thread.url, referrer: thread.url };
+    const { core, options } = setup();
+    const register = vi.fn();
+    options.models.Counter.registerThread = register;
+    await core.comment.create(input, ctx);
+    const config = { secureDomains: ['/[/', String.raw`/^blog\.example\.com$/`] };
+    const spam = setup({ config: { ...config, forbiddenWords: ['Nice'] } });
+    spam.options.models.Counter.registerThread = register;
+    await spam.core.comment.create(input, ctx);
+    const rejected = setup({ config, hooks: { preSave: hookMock(true) } });
+    rejected.options.models.Counter.registerThread = register;
+
+    await expect(rejected.core.comment.create(input, ctx)).rejects.toMatchObject({
+      code: 'HOOK_REJECTED',
+    });
+    expect(register).not.toHaveBeenCalled();
+
+    const allowed = setup({ config });
+    allowed.options.models.Counter.registerThread = register;
+    await allowed.core.comment.create(input, ctx);
+
+    expect(register).toHaveBeenCalledExactlyOnceWith({
+      path,
+      page_url: thread.url,
+      title: thread.title,
+      overwrite: false,
+      updatedAt: expect.any(Date),
+    });
+  });
+
+  it('uses stored metadata for notifications and webhooks even when the caller supplies replacements', async () => {
+    const { core, options, services, Counter, Comment } = setup({
+      config: { siteUrl: thread.url },
+    });
+    const register = vi.fn();
+    options.models.Counter.registerThread = register;
+    Counter.rows.push({ objectId: 'a', url: path, page_url: thread.url, title: thread.title });
+    const replacement = { url: 'https://blog.example.com/other', title: 'Other' };
+    const saved = await core.comment.create(
+      { ...input, thread: replacement },
+      context(administrator),
+    );
+    const fields = { thread: { path, ...thread }, commentUrl: `${thread.url}#${saved.objectId}` };
+
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ overwrite: false }));
+    expect(saved).toMatchObject(fields);
+    expect(Comment.rows[0]).not.toHaveProperty('thread');
+    expect(services.notification.send).toHaveBeenCalledWith(
+      expect.objectContaining(fields),
+      undefined,
+    );
+    expect(services.webhook.emit).toHaveBeenCalledWith(
+      'new_comment',
+      expect.objectContaining({
+        comment: expect.objectContaining(fields),
+        thread: fields.thread,
+      }),
+    );
+  });
+
+  it('batches distinct identifiers for recent and admin lists and shares one thread per page', async () => {
+    const { core, Comment, Counter } = setup();
+    Counter.rows.push({ objectId: 'a', url: path, page_url: thread.url, title: thread.title });
+    const row = { url: path, comment: 'One', insertedAt: new Date() };
+    Comment.rows.push(
+      { ...row, objectId: '1' },
+      { ...row, objectId: '2', rid: '1', pid: '1' },
+      { ...row, objectId: '3', url: 'opaque' },
+    );
+    const recent = await core.comment.listRecent({}, context());
+
+    expect(Counter.select).toHaveBeenCalledExactlyOnceWith({ url: ['IN', [path, 'opaque']] });
+    expect(recent[1]).toMatchObject({ thread: { path, ...thread }, commentUrl: `${thread.url}#2` });
+    expect(recent[2].thread).toStrictEqual({ path: 'opaque' });
+    expect(recent[2]).not.toHaveProperty('commentUrl');
+
+    Counter.select.mockClear();
+    const admin = await core.comment.listForAdmin({}, context(administrator));
+
+    expect(Counter.select).toHaveBeenCalledExactlyOnceWith({ url: ['IN', [path, 'opaque']] });
+    expect(admin.data[0]).toMatchObject({
+      thread: { path, ...thread },
+      commentUrl: `${thread.url}#1`,
+    });
+
+    const page = await core.comment.list({ path }, context());
+
+    expect(page).toMatchObject({ thread: { path, ...thread } });
+    expect(page.data[0]).not.toHaveProperty('thread');
+  });
+
+  it('resolves legitimate paths and preserves search strings and hash routes', () => {
+    const site = 'https://example.com/base/';
+    const url = 'https://blog.example.com/?key=x%20y#/articles/2?lang=en';
+
+    expect(resolveCommentUrl({ path: '/page?q=one' }, 12, site)).toBe(`${site}page?q=one#12`);
+    expect(resolveCommentUrl({ path, url }, 'a+b')).toBe(
+      'https://blog.example.com/?key=x%20y&waline-comment=a%2Bb#/articles/2?lang=en',
+    );
+    expect(resolveCommentUrl({ path, url: thread.url }, 'a b', site)).toBe(`${thread.url}#a%20b`);
+    expect(resolveCommentUrl({ path, url: `${thread.url}?waline-comment=1` }, 2)).toBe(
+      `${thread.url}#2`,
+    );
+    expect(resolveCommentUrl({ path }, 1, site)).toBeUndefined();
+    expect(resolveCommentUrl({ path: '/page' }, 1)).toBeUndefined();
+    expect(resolveCommentUrl({ path: '//example.org' }, 1, site)).toBeUndefined();
+    expect(resolveCommentUrl({ path: String.raw`/\example.org` }, 1, site)).toBeUndefined();
   });
 });
 

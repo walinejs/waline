@@ -61,10 +61,12 @@ CREATE TABLE `wl_Counter` (
   `reaction7` int(11) DEFAULT NULL,
   `reaction8` int(11) DEFAULT NULL,
   `url` varchar(255) NOT NULL DEFAULT '',
+  `page_url` text,
+  `title` text,
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  INDEX `idx_counter_url` (`url`),
+  UNIQUE INDEX `idx_counter_url` (`url`),
   INDEX `idx_counter_time` (`time`),
   INDEX `idx_counter_created_at` (`createdAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -11,6 +11,27 @@ Use `createWalineCore({ models, config, services })` to create the handlers.
 The package supports Node.js 22 and later. It ships ESM and CommonJS entry points
 with TypeScript declarations.
 
+## Discussion metadata
+
+Use `core.thread.get({ path }, ctx)` or `core.thread.lookup(paths)` to read page
+metadata from Counter. Call `resolveCommentUrl(thread, objectId, config.siteUrl)`
+to link to a comment. It returns `undefined` when no address is available.
+
+Set `config.secureDomains` to a list of trusted page hostnames or domain rules.
+Without that list, public submissions may only register addresses on the
+origin of `config.siteUrl`. An administrator can call
+`core.thread.update({ path, url, title }, ctx)` to change either field.
+
+Custom storage adapters can implement `Counter.registerThread` and
+`Counter.change` using the same unique `url` key. Reconcile duplicate records
+against backups before adding the constraint. Atomically fill only missing
+`page_url` and `title` fields unless `overwrite` is true. Never change an
+omitted field or increment a counter during registration. Counter updates
+must atomically adjust only the requested numeric field. Return both metadata
+columns from `select` and preserve them on backup import. Adapters without
+`registerThread` continue to support comments and counters. Explicit updates
+report `CAPABILITY_UNAVAILABLE`.
+
 ## Publishing
 
 Releases are independent of `@waline/vercel` and `@waline/worker`.

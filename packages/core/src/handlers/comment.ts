@@ -4,6 +4,7 @@ import type {
   WalineCommentAnchor,
   WalineComment,
   WalineContext,
+  WalineThread,
   WalineUser,
   Where,
 } from '../types.js';
@@ -22,21 +23,17 @@ import {
   positiveInt,
   requiredString,
   optionalString,
+  optionalReplyId,
   stringList,
   requiredRecord,
 } from '../utils/validation.js';
-
-const optionalReplyId = (value: unknown, field: 'pid' | 'rid'): string | number | undefined => {
-  if (value === undefined || typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
-
-  return badRequest({ field, rule: 'stringOrPositiveInteger' });
-};
+import { createCommentThreads } from './thread.js';
 
 export const createCommentHandler = (runtime: CoreRuntime) => {
   const { config, hook, logger, models, now, random, services } = runtime;
   const formatComment = createCommentFormatter(runtime);
 
+  const threads = createCommentThreads(runtime);
   const formatThreads = async (
     roots: WalineComment[],
     where: Where<WalineComment>,
@@ -44,9 +41,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
   ) => {
     if (!roots.length) return { data: [], count: 0 };
     const rootIds = roots.map(({ objectId }) => objectId);
-    const children = await selectBatches(rootIds, (batch) =>
-      models.Comment.select({ ...where, rid: ['IN', batch] }),
-    );
+    const path = roots[0].url;
+    const [children, threadMap] = await Promise.all([
+      selectBatches(rootIds, (batch) => models.Comment.select({ ...where, rid: ['IN', batch] })),
+      threads.lookup([path]),
+    ]);
     const ids = [
       ...new Set(
         [...roots, ...children]
@@ -99,7 +98,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         return item;
       }),
     );
-    return { data, count: comments.length };
+    const thread = threadMap.get(path);
+    return { data, count: comments.length, ...(thread?.url || thread?.title ? { thread } : {}) };
   };
 
   return {
@@ -129,9 +129,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         // SQL adapters can return numeric IDs. IN queries do not preserve input order.
         const byId = new Map(rows.map((row) => [String(row.objectId), row]));
         const roots = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
-        const { data, count } = await formatThreads(roots, where, ctx);
+        const result = await formatThreads(roots, where, ctx);
 
-        return { page: 1, pageSize: ids.length, totalPages: data.length ? 1 : 0, count, data };
+        return { page: 1, pageSize: ids.length, totalPages: result.data.length ? 1 : 0, ...result };
       }
 
       const page = positiveInt(input.page, 1);
@@ -156,14 +156,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         }),
         models.Comment.count(rootWhere) as Promise<number>,
       ]);
-      const { data } = await formatThreads(roots, where, ctx);
+      const result = await formatThreads(roots, where, ctx);
 
       return {
         page,
         totalPages: Math.ceil(rootCount / pageSize),
         pageSize,
+        ...result,
         count: total,
-        data,
       };
     },
 
@@ -224,7 +224,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ];
       const users = ids.length ? await models.Users.select({ objectId: ['IN', ids] }) : [];
 
-      return Promise.all(rows.map((item) => formatComment(item, ctx, users)));
+      return threads.list(rows, (row) => formatComment(row, ctx, users));
     },
 
     async listForAdmin(
@@ -268,7 +268,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         pageSize,
         spamCount,
         waitingCount,
-        data: await Promise.all(rows.map((item) => formatComment(item, ctx))),
+        data: await threads.list(rows, (row) => formatComment(row, ctx)),
       };
     },
 
@@ -304,7 +304,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async create(
-      input: Partial<WalineComment<WalineCommentAnchor>> & {
+      input: Partial<WalineComment<WalineCommentAnchor, Omit<WalineThread, 'path'>>> & {
         comment: string;
         url: string;
         at?: string;
@@ -414,12 +414,15 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         }
       }
 
+      const fields = await threads.forComment(saved, input.thread);
       await services.webhook?.emit('new_comment', {
-        comment: { ...saved, rawComment },
+        comment: { ...saved, rawComment, ...fields },
         reply: parent,
+        thread: fields.thread,
       });
 
-      const cmtReturn = await formatComment(saved, ctx, current ? [current] : []);
+      const formatted = await formatComment(saved, ctx, current ? [current] : []);
+      const cmtReturn = { ...formatted, ...fields };
       const parentReturn = parent
         ? await formatComment(parent, ctx, parentUser ? [parentUser] : [])
         : undefined;
@@ -433,7 +436,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       await hook('postSave', saved, parent, ctx);
       logger.debug('Comment added', saved.objectId);
 
-      return formatComment(saved, ctx, current ? [current] : []);
+      return cmtReturn;
     },
 
     async update(
@@ -490,6 +493,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
                 .map((key) => [key, input.data[key]]),
             )
       ) as Partial<WalineComment>;
+      delete data.thread;
+      delete data.commentUrl;
 
       if (input.data.anchor !== undefined) {
         if (old.pid || old.rid || data.pid || data.rid) {
@@ -515,6 +520,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
           ? await models.Comment.update(data, { objectId: id })
           : [await models.Comment.adjustLike?.(id, atomicDelta)];
       if (!updated) return;
+      const fields = isLikeOnly ? {} : await threads.forComment(updated);
 
       if (
         old.status === 'waiting' &&
@@ -523,13 +529,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         services.notification
       ) {
         const [parent] = await models.Comment.select({ objectId: old.pid });
-        if (parent) await services.notification.send(updated, parent, true);
+        if (parent) await services.notification.send({ ...updated, ...fields }, parent, true);
       }
 
       if (atomicDelta !== undefined) data.like = updated.like;
       await hook('postUpdate', data, undefined, ctx);
 
-      return formatComment(updated, ctx);
+      return { ...(await formatComment(updated, ctx)), ...fields };
     },
 
     async remove(input: { objectId: string }, ctx: WalineContext) {

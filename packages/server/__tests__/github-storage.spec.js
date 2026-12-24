@@ -176,6 +176,7 @@ describe('gitHub storage', () => {
         set: vi.fn(async (_filename, nextContent) => {
           content = nextContent;
           sha = 'sha';
+          return new Response();
         }),
       };
 

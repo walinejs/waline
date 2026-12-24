@@ -535,6 +535,188 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
 };
 
 describe('createD1Models', () => {
+  it('shares an atomic row between registration, pageviews and reactions in either order', async () => {
+    const { database, sqlite } = sqliteD1();
+    const { Counter } = createD1Models(database);
+    const metadata = { page_url: 'https://example.com/post', title: 'First post' };
+    const updatedAt = new Date();
+    const register = (path: string, fields: Partial<typeof metadata>) =>
+      Counter.registerThread?.({ path, ...fields, overwrite: false, updatedAt });
+    const increment = (path: string, type: string) =>
+      Counter.change?.({ path, type, action: 'inc', updatedAt });
+
+    try {
+      await Promise.all([
+        register('post:1', { page_url: metadata.page_url }),
+        increment('post:2', 'time'),
+        register('post:1', { ...metadata, page_url: 'https://example.com/other' }),
+        register('post:2', metadata),
+        register('post:2', { title: 'Replacement' }),
+        ...Array.from({ length: 10 }, () => increment('post:1', 'reaction8')),
+        ...Array.from({ length: 10 }, () => increment('post:2', 'time')),
+      ]);
+
+      await expect(
+        Counter.select({}, { order: [{ field: 'url', direction: 'asc' }] }),
+      ).resolves.toMatchObject([
+        { ...metadata, url: 'post:1', time: 0, reaction8: 10 },
+        { ...metadata, url: 'post:2', time: 11, reaction8: 0 },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('lets only administrators move a discussion and resolves its links without SITE_URL', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const app = createWalineWorker({ models: storage, logger: {} });
+    const env = { JWT_TOKEN: 'test-signing-secret', SECURE_DOMAINS: 'blog.example.test' };
+    const path = 'post:123';
+    const thread = { url: 'https://blog.example.test/post', title: 'A & B' };
+    const url = 'https://blog.example.test/?lang=en#/moved';
+    const headers = { 'content-type': 'application/json', origin: 'https://blog.example.test' };
+    const submit = (payload: object) =>
+      app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ url: path, ...payload }),
+        },
+        env,
+      );
+    const update = (token?: string) =>
+      app.request(
+        '/api/thread',
+        {
+          method: 'PUT',
+          headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ path, url }),
+        },
+        env,
+      );
+
+    try {
+      const created = await submit({ comment: 'Hello!', thread });
+
+      expect(await created.json()).toMatchObject({
+        errno: 0,
+        data: { objectId: '1', thread: { path, ...thread }, commentUrl: `${thread.url}#1` },
+      });
+
+      const reply = await submit({
+        comment: 'Reply',
+        pid: '1',
+        rid: '1',
+        thread: { url, title: 'Replacement' },
+      });
+
+      expect(await reply.json()).toMatchObject({ data: { thread, commentUrl: `${thread.url}#2` } });
+      expect((await update()).status).toBe(401);
+
+      const admin = await storage.Users.add({ email: 'admin@example.test', type: 'administrator' });
+      const token = await createDefaultServices(env).token?.sign(admin.objectId);
+      const moved = await update(token);
+
+      expect(await moved.json()).toMatchObject({
+        errno: 0,
+        data: { path, url, title: thread.title },
+      });
+
+      const fetched = await app.request('/api/thread?path=post%3A123', { headers }, env);
+
+      expect(await fetched.json()).toMatchObject({
+        errno: 0,
+        data: { path, url, title: thread.title },
+      });
+      await expect(storage.Comment.select({ pid: '1' })).resolves.toMatchObject([
+        { objectId: '2', pid: '1', rid: '1', url: path },
+      ]);
+
+      const ignored = await submit({
+        url: 'post:other',
+        comment: 'Unknown destination',
+        thread: { url: 'https://blog.example.test.invalid/', title: 'Untrusted' },
+      });
+
+      expect(await ignored.json()).toMatchObject({ errno: 0 });
+      await expect(storage.Counter.select({ url: 'post:other' })).resolves.toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('batches metadata for RSS and leaves opaque identifiers without a URL unlinked', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const app = createWalineWorker({ models: storage });
+    const url = 'post:123';
+
+    try {
+      await storage.Counter.add({
+        url,
+        page_url: 'https://blog.example.test/?lang=en#/moved',
+        title: 'A & B',
+      });
+      await storage.Comment.add({ url, comment: 'One' });
+      await storage.Comment.add({ url, comment: 'Two' });
+      await storage.Comment.add({ url: 'other:456', comment: 'No metadata' });
+      const lookup = vi.spyOn(storage.Counter, 'select');
+      const feed = await app.request(
+        '/api/comment/rss',
+        {},
+        { SITE_URL: 'https://blog.example.test' },
+      );
+      const xml = await feed.text();
+
+      expect(lookup).toHaveBeenCalledTimes(1);
+      expect(xml).toContain('commented on A &amp; B');
+      expect(xml).toContain('https://blog.example.test/?lang=en&amp;waline-comment=2#/moved');
+      expect(xml.match(/<link>/gu)).toHaveLength(3);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('keeps comments and pageviews working before the thread migration', async () => {
+    const { database, sqlite } = sqliteD1();
+    const app = createWalineWorker({ logger: {} });
+    const env = { DB: database, SITE_URL: 'https://example.test' };
+    const submit = (path: string, data: object) =>
+      app.request(
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        },
+        env,
+      );
+
+    try {
+      sqlite.exec(
+        'ALTER TABLE wl_Counter DROP COLUMN title; ALTER TABLE wl_Counter DROP COLUMN page_url;',
+      );
+      const comment = await submit('/api/comment', {
+        url: '/legacy',
+        comment: 'Hello',
+        thread: { url: 'https://example.test/new' },
+      });
+
+      expect(await comment.json()).toMatchObject({
+        errno: 0,
+        data: { commentUrl: 'https://example.test/legacy#1' },
+      });
+
+      const view = await submit('/api/article', { path: '/legacy' });
+
+      expect(await view.json()).toMatchObject({ errno: 0, data: [{ time: 1 }] });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('stores anchors independently of the comment and reads only visible replies on the same page', async () => {
     const { database, sqlite } = sqliteD1();
     try {

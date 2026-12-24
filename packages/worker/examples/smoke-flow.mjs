@@ -207,16 +207,28 @@ const verifyImportedAccountAndCounters = async (request, token) => {
   assert.equal(login.objectId, user.objectId);
 
   const counts = { time: 7, reaction0: 2 };
+  const pageUrl = 'https://blog.example.test/imported';
   await request('/api/db?table=Counter', {
     method: 'POST',
     token,
-    data: { url: '/imported', ...counts },
+    data: { url: '/imported', page_url: pageUrl, title: 'Original', ...counts },
+  });
+  await request('/api/thread', {
+    method: 'PUT',
+    token,
+    data: { path: '/imported', title: 'Updated' },
+  });
+  assert.deepEqual(await request('/api/thread?path=/imported'), {
+    path: '/imported',
+    url: pageUrl,
+    title: 'Updated',
   });
   const backup = await request('/api/db', { token });
   assert.ok(backup.data.Users.some(({ objectId }) => objectId === user.objectId));
-  assert.ok(
-    backup.data.Counter.some(({ url, time }) => url === '/imported' && time === counts.time),
-  );
+  const counter = backup.data.Counter.find(({ url }) => url === '/imported');
+  assert.equal(counter.time, counts.time);
+  assert.equal(counter.page_url, pageUrl);
+  assert.equal(counter.title, 'Updated');
   assert.deepEqual(await request('/api/article?path=/imported&type=time&type=reaction0'), [counts]);
 };
 

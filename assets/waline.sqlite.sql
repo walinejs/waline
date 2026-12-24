@@ -34,10 +34,13 @@ CREATE TABLE IF NOT EXISTS "wl_Counter" (
 	"reaction7"	INTEGER,
 	"reaction8"	INTEGER,
 	"url"	TEXT,
+	"page_url"	TEXT,
+	"title"	TEXT,
 	"createdAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	"updatedAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS "uq_counter_url" ON "wl_Counter" ("url");
 CREATE TABLE IF NOT EXISTS "wl_Users" (
 	"id"	INTEGER,
 	"display_name"	TEXT NOT NULL DEFAULT "",

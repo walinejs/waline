@@ -9,16 +9,11 @@ if (!globalThis.think.Service) {
 }
 
 const NotifyService = require('../src/service/notify.js');
+const nunjucks = require('nunjucks');
 
 const createNotifyService = () =>
   new NotifyService({
-    locale: (template, data) =>
-      template
-        .replaceAll('{{site.name|safe}}', data.site.name)
-        .replaceAll('{{self.nick}}', data.self.nick)
-        .replaceAll('{{self.mail}}', data.self.mail)
-        .replaceAll('{{self.comment}}', data.self.comment)
-        .replaceAll('{{site.postUrl}}', data.site.postUrl),
+    locale: (template, data) => nunjucks.renderString(template, data),
   });
 
 const comment = {
@@ -42,6 +37,31 @@ const withEnv = async (env, fn) => {
 };
 
 describe('server ServerChan notification routing', () => {
+  it('includes an opaque discussion’s registered title and URL without SITE_URL', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ code: 0 }));
+    const thread = {
+      path: 'post:42',
+      title: 'The article',
+      url: 'https://read.example.test/?a=1&b=2',
+    };
+
+    try {
+      await withEnv({ SC_KEY: 'test', SITE_URL: undefined }, () =>
+        createNotifyService().wechat(
+          { title: '{{thread.title}}', content: '' },
+          { ...comment, url: thread.path, thread },
+        ),
+      );
+      const params = new URLSearchParams(transport.mock.calls[0][1].body);
+
+      expect(params.get('title')).toBe(thread.title);
+      expect(params.get('desp')).toContain(thread.title);
+      expect(params.get('desp')).toContain(`${thread.url}#42`);
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it.each([
     {
       name: 'ServerChan Max (trimmed, case preserved)',

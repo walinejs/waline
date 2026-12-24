@@ -144,6 +144,26 @@ export default createWalineWorker<Env>();
 
 Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/worker/migrations/` with Wrangler, and configure a strong `JWT_TOKEN` secret.
 
+### Discussion metadata
+
+Apply `0004_thread_metadata.sql` to add nullable `page_url` and `title` columns
+to `wl_Counter`. The original D1 schema already enforces a unique `url`. If you
+use a custom schema, check it before importing or enabling writes:
+
+```sql
+SELECT url, COUNT(*) FROM wl_Counter GROUP BY url HAVING COUNT(*) > 1;
+```
+
+Back up any conflicting rows. Compare their pageview and reaction counts
+against the source data and reconcile each identifier before enforcing the
+unique key. Adding all counts can double-count overlapping histories.
+
+Set `SECURE_DOMAINS` to accept page URLs from the listed hosts. Without a
+domain list, URLs submitted with comments must share the origin of `SITE_URL`.
+Comments can fill missing metadata. To move a page, send an authenticated
+administrator request to `PUT /api/thread` with `path` and the new `url`,
+`title`, or both. Read it back with `GET /api/thread?path=post%3A123`.
+
 ## Other Web Runtime platforms
 
 Provide the framework-neutral model contract when D1 bindings are unavailable:
@@ -207,7 +227,8 @@ through the corresponding `@waline/core` service interfaces.
 ## Move a Node server to an edge runtime
 
 Keep the existing client and admin URLs pointed at the new server, and set
-`SERVER_URL` to its canonical public URL. Configure `SITE_URL` for comment links.
+`SERVER_URL` to its canonical public URL. Configure `SITE_URL` for legacy
+path-based comment links. Registered page URLs work without `SITE_URL`.
 The edge server also retains the legacy routes without the `/api` prefix.
 Existing Node sessions remain valid when the signing key and account IDs are
 preserved. Users whose account IDs change during import need to sign in again.
@@ -252,7 +273,8 @@ media ID). `QYWX_PROXY` and `QYWX_PROXY_PORT` are optional. Set an explicit
 Resend comment email supports `MAIL_SUBJECT` and `MAIL_TEMPLATE` for replies,
 and `MAIL_SUBJECT_ADMIN` and `MAIL_TEMPLATE_ADMIN` for the site author.
 Templates substitute scalar properties such as `{{self.nick}}`,
-`{{parent.nick}}`, and `{{site.postUrl}}`. Substitutions in HTML are escaped,
+`{{parent.nick}}`, `{{thread.url}}`, `{{thread.title}}`, and `{{site.postUrl}}`.
+The last field links directly to the comment. Substitutions in HTML are escaped,
 including expressions with the legacy `safe` suffix.
 
 Push channels support `QQ_TEMPLATE`, `TG_TEMPLATE`, `WX_TEMPLATE`,
@@ -261,7 +283,7 @@ substitution syntax. Telegram sends the rendered template as plain text.
 PushPlus uses the site-author email subject and HTML template when configured.
 
 The `renderNotificationTemplate` Worker option receives the configured template
-string, its `self`, `parent` and `site` data, and a boolean indicating HTML
+string, its `self`, `parent`, `thread` and `site` data, and a boolean indicating HTML
 output. It can dispatch to a compiled template and return the rendered string.
 Returning `undefined` uses the built-in field interpolation for that template.
 

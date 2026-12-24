@@ -17,6 +17,41 @@ process.env.SITE_NAME = 'Waline Test';
 process.env.SITE_URL = 'https://example.com';
 
 const NotifyService = require('../src/service/notify.js');
+const nunjucks = require('nunjucks');
+const locales = require('../src/locales/index.js');
+
+describe('comment notification emails', () => {
+  it.each(Object.keys(locales))(
+    'escapes titles and omits unavailable links in %s',
+    async (lang) => {
+      vi.stubEnv('SITE_URL', undefined);
+      try {
+        const service = new NotifyService({
+          locale: (template, data) => nunjucks.renderString(template, data),
+        });
+        service.transporter = { sendMail: ({ html }) => html };
+        const self = { objectId: '42', url: 'post:123', nick: 'Guest', comment: 'Hello' };
+        const thread = {
+          path: self.url,
+          title: 'A <b>title</b>',
+          url: 'https://blog.example/post?a=1&b=2',
+        };
+
+        for (const content of ['MAIL_TEMPLATE', 'MAIL_TEMPLATE_ADMIN']) {
+          const message = { content: locales[lang][content], title: 'New comment' };
+          const html = await service.mail(message, { ...self, thread }, {});
+          const unresolved = await service.mail(message, self, {});
+
+          expect(html).toContain('A &lt;b&gt;title&lt;/b&gt;');
+          expect(html).toContain('https://blog.example/post?a=1&amp;b=2#42');
+          expect(unresolved).not.toContain('href=');
+        }
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+});
 
 describe('discord notification', () => {
   afterAll(() => {
@@ -56,6 +91,7 @@ describe('discord notification', () => {
       },
       body: JSON.stringify({
         content: 'New comment title\nNew comment',
+        allowed_mentions: { parse: [] },
       }),
     });
     expect(result).toBe('No Content');

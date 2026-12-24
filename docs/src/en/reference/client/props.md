@@ -15,7 +15,7 @@ Waline server address url
 - Type: `string`
 - Default: `window.location.pathname`
 
-Article path id. Used to distinguish different _article pages_ to ensure loading the correct comment list under the _article page_.
+The discussion identifier shared by comments, pageviews and reactions. Use a page path or a stable key such as `post:123`. Keep this value unchanged when moving a page to retain its discussion and counts.
 
 ::: warning
 
@@ -25,6 +25,26 @@ Please ensure the uniqueness of each _article page_ path, otherwise the same com
 - e.g. 2: If you store en docs at root, while serve other language docs at `/zh/`, `/ja/`, etc, you should probably set `window.location.pathname.replace(/^\/(fr|jp|zh)\//, '/')`.
 
 :::
+
+## pageUrl
+
+Optional string containing the absolute HTTP(S) address readers can visit. Waline uses the page's `<link rel="canonical">` when available and falls back to the current address. Supply an explicit URL for query-based or hash-based routing.
+
+## pageTitle
+
+Optional string that defaults to `document.title`. The dashboard, notifications and RSS use the registered title.
+
+In a single-page application, pass new values to `update()` when navigating. Changing `path` resets omitted page metadata to the current page defaults.
+
+```ts
+waline.update({
+  path: 'post:123',
+  pageUrl: 'https://example.com/#/posts/hello',
+  pageTitle: 'Hello World',
+});
+```
+
+Comment submissions only fill missing fields. [Upgrade storage](../../guide/database.md) and configure [trusted domains](../../guide/features/notification.md#discussion-links) first. Changing a registered URL or title requires administrator access.
 
 ## annotation
 

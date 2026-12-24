@@ -37,6 +37,9 @@ CREATE TABLE `wl_Counter` (
   `reaction7` int DEFAULT NULL,
   `reaction8` int DEFAULT NULL,
   `url` varchar(255) NOT NULL DEFAULT '',
+  `page_url` text,
+  `title` text,
+  UNIQUE INDEX `idx_counter_url` (`url`),
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)

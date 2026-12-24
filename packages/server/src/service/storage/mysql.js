@@ -1,14 +1,46 @@
-const Base = require('./base.js');
+const { WalineError } = require('@waline/core');
+const { CounterStorage } = require('./counter.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
-class MySQLStorage extends Base {
-  mapOrderField(field) {
+class MySQLStorage extends CounterStorage {
+  async registerThread(input) {
+    // ThinkJS silently drops unknown columns. Report the missing migration
+    // instead of creating an empty row and claiming the update succeeded.
+    const schema = await this.model(this.tableName).db().getSchema();
+    if (!schema.page_url || !schema.title) {
+      throw new WalineError('CAPABILITY_UNAVAILABLE', 501, undefined, {
+        capability: 'Counter.registerThread',
+      });
+    }
+    return super.registerThread(input);
+  }
+
+  async setThreadFields(row, fields, expected, updatedAt) {
+    const where = this.parseWhere({ objectId: row.objectId, ...expected });
+    return this.model(this.tableName)
+      .where(where)
+      .update({ ...fields, [this.mapField('updatedAt')]: think.datetime(updatedAt) });
+  }
+
+  async adjustCounter(row, type, delta, updatedAt) {
+    const field = this.quoteIdentifier(type);
+    const expression =
+      delta > 0 ? `COALESCE(${field}, 0) + 1` : `COALESCE(NULLIF(${field}, 0), 1) - 1`;
+    await this.model(this.tableName)
+      .where({ id: row.objectId })
+      .update({
+        [type]: ['exp', expression],
+        [this.mapField('updatedAt')]: think.datetime(updatedAt),
+      });
+  }
+
+  mapField(field) {
     return field === 'objectId' ? 'id' : field;
   }
 
   getOrder(order, desc) {
-    return normalizeOrder(order, desc, (field) => this.mapOrderField(field));
+    return normalizeOrder(order, desc, (field) => this.mapField(field));
   }
 
   quoteIdentifier(value) {

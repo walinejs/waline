@@ -21,7 +21,7 @@ import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } 
 import { body, queries } from './request.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
-import { matchesSecureDomain } from './secure-domains.js';
+import { checkRequestDomain } from './secure-domains.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -57,6 +57,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     core: WalineCore;
     models: WalineModels;
     services: WalineServices;
+    siteUrl?: string;
   }
   const app = new Hono<Environment>();
 
@@ -95,26 +96,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       signal: context.req.raw.signal,
     };
     const secureDomains = split(bindings.SECURE_DOMAINS);
-    if (
-      secureDomains?.length &&
-      !['/api/comment/rss', '/comment/rss', '/api/oauth', '/oauth'].includes(context.req.path)
-    ) {
-      let checked = '';
-      try {
-        checked = baseContext.referrer
-          ? new URL(baseContext.referrer).hostname
-          : baseContext.origin
-            ? new URL(baseContext.origin).hostname
-            : '';
-      } catch {
-        throw new WalineError('FORBIDDEN', 403);
-      }
-      const allowed =
-        secureDomains.some((domain) => matchesSecureDomain(domain, checked)) ||
-        ['localhost', '127.0.0.1'].includes(checked) ||
-        oauthServices.some(({ origin }) => origin === checked);
-      if (!allowed) throw new WalineError('FORBIDDEN', 403);
-    }
+    checkRequestDomain(context.req.path, baseContext, secureDomains);
     const providedCore = await resolve(options.core, requestContext);
     let models: WalineModels;
     let services: WalineServices;
@@ -165,7 +147,8 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     services = coreOptions.services ?? {};
     const pow = createPow(bindings);
     if (pow) services = { ...services, pow };
-    const core = createWalineCore({ ...coreOptions, services });
+    const config = { siteUrl: bindings.SITE_URL, secureDomains, ...coreOptions.config };
+    const core = createWalineCore({ ...coreOptions, config, services });
     const authorization = context.req.header('authorization');
     const stateToken = queries(context).state;
     const token =
@@ -178,7 +161,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         baseContext.state.token = resolvedToken;
       }
     }
-    return { bindings, context: baseContext, core, models, services };
+    return { bindings, context: baseContext, core, models, services, siteUrl: config.siteUrl };
   };
 
   const run =
@@ -225,6 +208,18 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       request.header('Cache-Control', 'no-store');
       return core.comment.issuePow();
     }),
+  );
+  app.get(
+    '/api/thread',
+    run(({ core, context }, request) =>
+      core.thread.get({ path: request.req.query('path') ?? '' }, context),
+    ),
+  );
+  app.put(
+    '/api/thread',
+    run(async ({ core, context }, request) =>
+      core.thread.update((await body(request)) as { path: string }, context),
+    ),
   );
 
   const addRoutes = (prefix: string, deprecated: boolean): void => {
@@ -489,16 +484,18 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/comment/rss`,
       wrap(async (request) => {
         try {
-          const { bindings, models, services } = await runtime(request);
+          const { bindings, core, models, services, siteUrl } = await runtime(request);
           const input = request.req.query();
           const xml = await renderFeed({
             models,
+            lookup: core.thread.lookup,
             markdown: services.markdown,
             path: input.path,
             email: input.email,
             userId: input.user_id,
             count: input.count,
-            siteUrl: bindings.SITE_URL || bindings.SERVER_URL || serverUrl(request.req.raw),
+            siteUrl,
+            feedUrl: siteUrl || bindings.SERVER_URL || serverUrl(request.req.raw),
             siteName: bindings.SITE_NAME || 'Waline',
           });
           return new Response(xml, {

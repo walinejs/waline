@@ -10,6 +10,26 @@ You only need to configure environment variables, and Waline will automatically 
 
 <!-- more -->
 
+## Enable page metadata for existing discussions
+
+`Counter.url` remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
+
+Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
+
+- **MySQL, TiDB, PostgreSQL and SQLite** include the columns and unique index in new installations. For an existing database, adjust the table prefix in the [upgrade script](https://github.com/walinejs/waline/blob/main/assets/thread-metadata.sql) and run the initial `SELECT` separately. Once it returns no rows, create the unique index, add both nullable columns and restart the server. Skip index creation if an equivalent unique index already exists. Never run the initialization scripts against an existing database.
+- **MongoDB** users can check for duplicates with the aggregation below. Once the result is empty, run `db.Counter.createIndex({ url: 1 }, { unique: true })`. Waline also attempts to create this index when inserting a new Counter record.
+- **CloudBase and LeanCloud** require a unique index on `Counter.url` in the provider console so concurrent first writes create only one record. If you enforce a schema, allow optional strings for `page_url` and `title`. Restrict collection writes to the server.
+- **GitHub** adds the necessary columns when writing `Counter.csv`. Check the existing file for duplicate identifiers first.
+
+```js
+db.Counter.aggregate([
+  { $group: { _id: '$url', copies: { $sum: 1 } } },
+  { $match: { copies: { $gt: 1 } } },
+]);
+```
+
+Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
+
 ## MongoDB
 
 Waline requires MongoDB 4.4 or later. You can keep your existing connection settings or provide a complete `mongodb://` or `mongodb+srv://` URI.

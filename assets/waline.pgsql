@@ -41,6 +41,9 @@ CREATE TABLE wl_counter (
   reaction7 int DEFAULT NULL,
   reaction8 int DEFAULT NULL,
   url varchar(255) NOT NULL DEFAULT '',
+  page_url text,
+  title text,
+  UNIQUE (url),
   createdAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)

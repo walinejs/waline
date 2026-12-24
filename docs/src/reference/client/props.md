@@ -15,7 +15,7 @@ Waline 的服务端地址。
 - 类型: `string`
 - 默认值: `window.location.pathname`
 
-当前 _文章页_ 路径，用于区分不同的 _文章页_，以保证正确读取该 _文章页_ 下的评论列表。
+评论、阅读量和表情反应共用的讨论标识。可以使用页面路径，也可以使用 `post:123` 这样的固定标识。页面迁址时保持 `path` 不变，就能保留原讨论和计数。
 
 ::: warning
 
@@ -25,6 +25,26 @@ Waline 的服务端地址。
 - 例子 2: 如果你想在站点的根目录下存放中文文档，但在 `/en/` `/ja/` 等文件夹存放其他语言文档，你可以将其设置为 `window.location.pathname.replace(/^\/(en|fr|jp)\//, '/')`。
 
 :::
+
+## pageUrl
+
+可选字符串，指定读者可以访问的完整 HTTP(S) 地址。默认读取页面的 `<link rel="canonical">`，找不到有效地址时使用当前页面地址。使用查询参数或哈希路由时，可以显式指定地址。
+
+## pageTitle
+
+可选字符串，默认为 `document.title`。管理后台、通知和 RSS 会显示已登记的标题。
+
+单页应用切换讨论时，可以在 `update()` 中一起传入新值。切换 `path` 后，未传入的页面信息会重新从页面读取。
+
+```ts
+waline.update({
+  path: 'post:123',
+  pageUrl: 'https://example.com/#/posts/hello',
+  pageTitle: 'Hello World',
+});
+```
+
+页面信息随评论提交，只补齐空字段。请先[升级数据库](../../guide/database.md)并配置[可信域名](../../guide/features/notification.md#讨论链接)。修改已登记的地址或标题需要管理员权限。
 
 ## annotation
 

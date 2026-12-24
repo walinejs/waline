@@ -19,8 +19,8 @@ const mapKeys = ({ insertedat, createdat, updatedat, ...item }) => {
   return item;
 };
 module.exports = class extends MySQL {
-  mapOrderField(field) {
-    return super.mapOrderField(field).toLowerCase();
+  mapField(field) {
+    return super.mapField(field).toLowerCase();
   }
 
   quoteIdentifier(value) {

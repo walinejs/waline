@@ -234,6 +234,34 @@ const createCounterModel = (
   prefix: string,
 ): WalineModels['Counter'] =>
   Object.assign(new D1Model<WalineCounter>(database, 'Counter', prefix), {
+    async registerThread({
+      path,
+      page_url,
+      title,
+      overwrite,
+      updatedAt,
+    }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
+      const table = column(`${prefix}Counter`);
+      const timestamp = normalize(updatedAt);
+      const values: unknown[] = [path, timestamp, timestamp];
+      const urlValue = parameter(page_url ?? null, values);
+      const titleValue = parameter(title ?? null, values);
+      const merge = (name: string): string =>
+        overwrite
+          ? `COALESCE(excluded.${name}, ${name})`
+          : `COALESCE(NULLIF(${name}, ''), excluded.${name})`;
+
+      await database
+        .prepare(
+          `INSERT INTO ${table} (url, createdAt, updatedAt, page_url, title)
+           VALUES (?, ?, ?, ${urlValue}, ${titleValue})
+           ON CONFLICT(url) DO UPDATE SET
+             page_url = ${merge('page_url')}, title = ${merge('title')}, updatedAt = excluded.updatedAt
+           WHERE page_url IS NOT ${merge('page_url')} OR title IS NOT ${merge('title')}`,
+        )
+        .bind(...values)
+        .run();
+    },
     async change({
       path,
       type,

@@ -100,6 +100,11 @@ export const init = ({
       path = window.location.pathname,
       ...newProps
     }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
+      // Explicit page metadata belongs to the previous discussion only.
+      if (path !== state.path) {
+        props.pageUrl = undefined;
+        props.pageTitle = undefined;
+      }
       Object.entries(newProps).forEach(([key, value]) => {
         // @ts-expect-error: index signature
         props[key] = value;

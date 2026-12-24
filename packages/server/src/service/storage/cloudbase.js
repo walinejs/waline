@@ -1,6 +1,8 @@
+const { createHash } = require('node:crypto');
+
 const cloudbase = require('@cloudbase/node-sdk');
 
-const Base = require('./base.js');
+const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
@@ -21,7 +23,35 @@ const _ = db?.command;
 const $ = db?.command.aggregate;
 const collections = {};
 
-module.exports = class extends Base {
+module.exports = class extends CounterStorage {
+  async updateCounter(where, data) {
+    const collection = await this.collection(this.tableName);
+    const result = await collection.where(where).update(data);
+    if (result.code) throw new Error(result.message || result.code);
+    return result.updated;
+  }
+
+  async setThreadFields(row, fields, expected, updatedAt) {
+    const where = { _id: row.objectId };
+    for (const [key, value] of Object.entries(expected)) {
+      where[key] = value === undefined ? _.exists(false) : _.eq(value);
+    }
+    return this.updateCounter(where, { ...fields, updatedAt });
+  }
+
+  async adjustCounter(row, type, delta, updatedAt) {
+    const where = { _id: row.objectId };
+    if (delta < 0) where[type] = _.gt(0);
+    if (delta > 0 && row[type] === null) {
+      const updated = await this.updateCounter(
+        { ...where, [type]: _.eq(null) },
+        { [type]: 1, updatedAt },
+      );
+      if (updated) return;
+    }
+    await this.updateCounter(where, { [type]: _.inc(delta), updatedAt });
+  }
+
   async collection(tableName) {
     if (!db) {
       throw dbError ?? new Error('CloudBase storage requires the TCB_ENV environment variable');
@@ -254,6 +284,13 @@ module.exports = class extends Base {
   }
 
   async add(data) {
+    if (this.tableName === 'Counter' && data.url && !data.objectId) {
+      // Newly created collections initially have only the built-in _id index.
+      data = {
+        ...data,
+        objectId: createHash('sha256').update(data.url).digest('hex').slice(0, 32),
+      };
+    }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
       data._id = data.objectId;
@@ -261,7 +298,8 @@ module.exports = class extends Base {
     }
 
     const instance = await this.collection(this.tableName);
-    const { id } = await instance.add(data);
+    const { id, code, message } = await instance.add(data);
+    if (code) throw new Error(message || code);
 
     return { ...data, objectId: id };
   }
