@@ -1,5 +1,13 @@
 const toISOString = (date) => new Date(date).toISOString();
 
+const decodePath = (path) => {
+  try {
+    return decodeURI(path);
+  } catch {
+    return path;
+  }
+};
+
 const parseJSONLines = (input) => {
   try {
     return JSON.parse(input);
@@ -294,6 +302,11 @@ export const transformImport = (source, input) => {
   }
 
   if (!Array.isArray(comments)) throw new TypeError('Invalid import data');
+
+  // The client requests comments by the decoded path, most exports contain the encoded one.
+  comments.forEach((comment) => {
+    if (comment.url) comment.url = decodePath(comment.url);
+  });
 
   return {
     type: 'waline',
