@@ -19,7 +19,7 @@ Sistem komentar sederhana dengan dukungan backend yang di-fork dari [Valine](htt
 - Dukungan sintaks markdown lengkap
 - Sederhana dan ringan
 - Deploy gratis!
-- Dukungan berbagai metode deploy dan layanan penyimpanan, setidaknya 243 pilihan gaya deploy!
+- Dukungan berbagai metode deploy dan layanan penyimpanan
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ Sistem komentar sederhana dengan dukungan backend yang di-fork dari [Valine](htt
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | self host                                                           |                                    |
+
+[Migrasi dari Zeabur](../guide/deploy/zeabur.md)
 
 ## Daftar Todo
 

@@ -1,52 +1,21 @@
 ---
-title: Triển khai trên Zeabur
+title: Di chuyển khỏi Zeabur
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com) là một nền tảng giúp nhà phát triển triển khai dịch vụ của mình chỉ với một cú nhấp. Nhìn chung nó tương tự Railway nhưng có nhiều chức năng hơn, không cần liên kết thẻ tín dụng và hạn mức miễn phí cao hơn.
+::: warning Sao lưu và di chuyển càng sớm càng tốt
+
+Theo [thông báo của Zeabur](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims), nền tảng lưu trữ sẽ ngừng hoạt động vào ngày 31 tháng 12 năm 2026 và dữ liệu dịch vụ sẽ bị xóa. Máy chủ chuyên dụng thuê có thể bị xóa sớm hơn khi hết hạn. Các dịch vụ trên cụm dùng chung bị tạm dừng từ ngày 1 tháng 12 và có thể được khởi động lại thủ công để sao lưu khi còn khả dụng. Hãy di chuyển ngay thay vì triển khai mới.
+
+:::
 
 <!-- more -->
 
-## Triển khai chỉ với một cú nhấp
+## Di chuyển phiên bản Waline hiện có
 
-[![Deploy on Zeabur](https://zeabur.com/button.svg)](https://zeabur.com/templates/1IBY26?utm_source=waline)
+1. Kiểm tra trạng thái dịch vụ và cơ sở dữ liệu, ngày hết hạn và phiên bản Waline. Lưu bản sao lưu bên ngoài Zeabur (với MongoDB, xem [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) và [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/)); kiểm tra kết nối tới cơ sở dữ liệu bên ngoài.
+2. Triển khai cùng phiên bản Waline trên [nền tảng khác](./) hoặc [máy chủ riêng](./vps.md). Kết nối cơ sở dữ liệu hiện có hoặc khôi phục bản sao lưu, cấu hình lại biến môi trường và địa chỉ nội bộ. Bảo vệ bản sao lưu và thay thông tin xác thực đã lưu trên Zeabur theo [báo cáo sự cố bảo mật](https://zeabur.com/blogs/october-2026-security-incident/). Thay khóa ký JWT sẽ yêu cầu người dùng đăng nhập lại.
+3. Kiểm tra bình luận cũ, quan hệ trả lời, người dùng và bộ đếm. Thử đăng nhập quản trị, gửi bình luận và thông báo. Dừng ghi vào phiên bản cũ và đồng bộ các thay đổi cuối cùng trước khi chuyển đổi.
+4. Trỏ tên miền riêng tới dịch vụ mới. Nếu dùng `*.zeabur.app`, cập nhật `serverURL` của máy khách và cấu hình callback OAuth. Chỉ xóa dịch vụ cũ sau khi xác minh dịch vụ mới.
 
-## Triển khai từ đầu
-
-Nhấn nút [Fork](https://github.com/walinejs/zeabur-starter/fork) để tạo một khung khởi đầu cho Zeabur.
-
-![zeabur1](../../../assets/zeabur-1.png)
-
-<https://dash.zeabur.com> Đăng nhập vào bảng điều khiển Zeabur. Nếu chưa có dự án, bạn cần đặt tên cho dự án mới trước.
-
-![zeabur2](../../../assets/zeabur-2.png)
-
-Sau khi vào, nhấn <kbd>Add New Service</kbd> để tạo dịch vụ, chọn <kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd> để tạo dịch vụ cơ sở dữ liệu trước.
-
-Đặt tên cho dịch vụ cơ sở dữ liệu MongoDB của chúng ta, nhấn nút <kbd>Deploy</kbd>, và dịch vụ cơ sở dữ liệu đã được triển khai.
-
-![zeabur2](../../../assets/zeabur-3.png) ![zeabur4](../../../assets/zeabur-4.png)
-
-Tiếp theo, chúng ta tiếp tục nhấn <kbd>Add New Service</kbd> để tạo dịch vụ Waline, lần này chọn <kbd>Deploy Your Source Code</kbd>. Trong danh sách dự án GitHub sau đó, tìm dự án mà chúng ta đã fork lúc đầu và nhấn nút <kbd>Import</kbd> tương ứng.
-
-Đặt tên cho dịch vụ Waline của chúng ta, nhấn nút <kbd>Deploy</kbd>, và dịch vụ Waline đã được triển khai.
-
-![zeabur6](../../../assets/zeabur-6.png) ![zeabur7](../../../assets/zeabur-7.png)
-
-Đừng vội đóng bảng dịch vụ Waline. Sau khi dịch vụ được triển khai, chúng ta cần thêm tên miền truy cập cho dịch vụ. Nhấn nút <kbd>Generate Domain</kbd> trong thẻ <kbd>Domains</kbd>, nhập tiền tố tên miền bạn muốn và nhấn nút <kbd>Save</kbd> để thêm tên miền truy cập cho dịch vụ của chúng ta.
-
-![zeabur8](../../../assets/zeabur-8.png) ![zeabur9](../../../assets/zeabur-9.png)
-
-Mọi thứ đã sẵn sàng, bước tiếp theo là chứng kiến điều kỳ diệu. Mở tên miền truy cập chúng ta vừa thiết lập, thử đăng bình luận, và mọi thứ đều thành công~ Tiếp theo, hãy cấu hình tên miền này trong ứng dụng khách và bạn có thể bình luận thoải mái!
-
-![zeabur2](../../../assets/zeabur-10.png)
-
-## Cách cập nhật
-
-Vào kho lưu trữ GitHub và sửa số phiên bản của `@waline/vercel` trong tệp package.json thành phiên bản mới nhất.
-
-## Cách sửa biến môi trường
-
-Bạn có thể vào trang quản lý biến môi trường qua thẻ <kbd>Variables</kbd>, và hệ thống sẽ tự động triển khai lại sau khi sửa.
-
-![zeabur11](../../../assets/zeabur-11.png)
+Xem [hướng dẫn di chuyển của Zeabur](https://zeabur.com/en-US/blogs/migrate-from-zeabur) để biết thêm chi tiết.

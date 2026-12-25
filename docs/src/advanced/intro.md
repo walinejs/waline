@@ -19,7 +19,7 @@ order: 1
 - Markdown 语法支持
 - 轻量易用
 - 免费部署
-- 多种部署部署方式和存储服务支持，每列选择一项多达 243 种部署方式任君选择
+- 支持多种部署方式和存储服务
 
 |                                                 | Waline                                                          |                                    |
 | ----------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
@@ -31,10 +31,11 @@ order: 1
 |                                                 | [阿里云 计算巢](https://computenest.console.aliyun.com)         | [TiDB](https://tidbcloud.com/)     |
 |                                                 | [Railway](https://railway.app)                                  | [CloudBase](https://cloudbase.net) |
 |                                                 | [Render](https://render.com)                                    | [GitHub](https://github.com)       |
-|                                                 | [Zeabur](https://zeabur.com)                                    |                                    |
 |                                                 | [Netlify](https://netlify.com)                                  |                                    |
 |                                                 | Docker                                                          |                                    |
 |                                                 | 独立部署                                                        |                                    |
+
+[迁出 Zeabur](../guide/deploy/zeabur.md)
 
 ## Todo
 

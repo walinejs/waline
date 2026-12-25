@@ -19,7 +19,7 @@ Một hệ thống bình luận đơn giản có hỗ trợ backend, được fo
 - Hỗ trợ đầy đủ cú pháp markdown
 - Đơn giản và nhẹ
 - Triển khai miễn phí!
-- Hỗ trợ nhiều dịch vụ triển khai và lưu trữ, ít nhất 243 lựa chọn cách triển khai!
+- Hỗ trợ nhiều dịch vụ triển khai và lưu trữ
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ Một hệ thống bình luận đơn giản có hỗ trợ backend, được fo
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | tự vận hành                                                         |                                    |
+
+[Di chuyển khỏi Zeabur](../guide/deploy/zeabur.md)
 
 ## Danh sách công việc
 

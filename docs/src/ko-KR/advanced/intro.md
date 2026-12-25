@@ -19,7 +19,7 @@ order: 1
 - Markdown 전체 구문 지원
 - 간단하고 경량
 - 무료로 배포 가능!
-- 다양한 배포 및 스토리지 서비스 지원, 최소 243가지 배포 방식 선택 가능!
+- 다양한 배포 및 스토리지 서비스 지원
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ order: 1
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | 자체 호스팅                                                         |                                    |
+
+[Zeabur에서 이전하기](../guide/deploy/zeabur.md)
 
 ## 할 일
 

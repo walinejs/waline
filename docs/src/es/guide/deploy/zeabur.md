@@ -1,52 +1,21 @@
 ---
-title: Despliegue en Zeabur
+title: Migración desde Zeabur
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com) es una plataforma que ayuda a los desarrolladores a desplegar sus propios servicios con un solo clic. En general es similar a Railway, pero tiene más funciones, no requiere vincular una tarjeta de crédito y su límite gratuito es más alto.
+::: warning Haz una copia de seguridad y migra cuanto antes
+
+Según el [anuncio de Zeabur](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims), su plataforma alojada cerrará el 31 de diciembre de 2026 y eliminará los datos de los servicios. Los servidores dedicados alquilados pueden eliminarse antes, al vencer su contrato. Los servicios de clústeres compartidos están suspendidos desde el 1 de diciembre y, mientras sigan disponibles, pueden reanudarse manualmente para hacer copias de seguridad. Migra ahora en lugar de crear un nuevo despliegue.
+
+:::
 
 <!-- more -->
 
-## Despliegue con un solo clic
+## Migrar una instancia existente de Waline
 
-[![Deploy on Zeabur](https://zeabur.com/button.svg)](https://zeabur.com/templates/1IBY26?utm_source=waline)
+1. Comprueba el estado de los servicios y la base de datos, el vencimiento y la versión de Waline. Guarda una copia fuera de Zeabur (para MongoDB, consulta [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) y [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/)); verifica la conexión de la base de datos externa.
+2. Despliega la misma versión de Waline en otra [plataforma](./) o en [tu propio servidor](./vps.md). Conecta la base existente o restaura la copia, configura las variables de entorno y sustituye las direcciones internas. Protege las copias y renueva las credenciales almacenadas en Zeabur según su [informe de seguridad](https://zeabur.com/blogs/october-2026-security-incident/). Cambiar la clave de firma JWT obliga a volver a iniciar sesión.
+3. Verifica comentarios históricos, respuestas, usuarios y contadores. Prueba el acceso administrativo, los comentarios y las notificaciones. Detén las escrituras en la instancia antigua y sincroniza los últimos cambios antes del cambio de servicio.
+4. Apunta tu propio dominio al nuevo servicio. Si usas `*.zeabur.app`, actualiza `serverURL` del cliente y las URL de retorno OAuth. Retira el servicio anterior solo después de comprobar el nuevo.
 
-## Desplegar desde cero
-
-Haz clic en el botón [Fork](https://github.com/walinejs/zeabur-starter/fork) para crear un proyecto inicial de Zeabur.
-
-![zeabur1](../../../assets/zeabur-1.png)
-
-Inicia sesión en la consola de Zeabur en <https://dash.zeabur.com>. Si no hay ningún proyecto, primero debes ponerle un nombre al nuevo proyecto.
-
-![zeabur2](../../../assets/zeabur-2.png)
-
-Una vez dentro, haz clic en <kbd>Add New Service</kbd> para crear un servicio y selecciona <kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd> para crear antes que nada un servicio de base de datos.
-
-Ponle un nombre a tu servicio de base de datos MongoDB, haz clic en el botón <kbd>Deploy</kbd> y tu servicio de base de datos quedará desplegado.
-
-![zeabur2](../../../assets/zeabur-3.png) ![zeabur4](../../../assets/zeabur-4.png)
-
-A continuación, vuelve a hacer clic en <kbd>Add New Service</kbd> para crear el servicio Waline; esta vez elige <kbd>Deploy Your Source Code</kbd>. En la lista de proyectos de GitHub que aparece, busca el proyecto que hiciste fork al principio y haz clic en el botón <kbd>Import</kbd> correspondiente.
-
-Ponle un nombre a tu servicio Waline, haz clic en el botón <kbd>Deploy</kbd> y tu servicio Waline quedará desplegado.
-
-![zeabur6](../../../assets/zeabur-6.png) ![zeabur7](../../../assets/zeabur-7.png)
-
-No tengas prisa por cerrar el panel del servicio Waline. Una vez desplegado el servicio, hay que añadirle un dominio de acceso. Haz clic en el botón <kbd>Generate Domain</kbd> de la pestaña <kbd>Domains</kbd>, escribe el prefijo de dominio que quieras y haz clic en el botón <kbd>Save</kbd> para añadir el dominio de acceso a tu servicio.
-
-![zeabur8](../../../assets/zeabur-8.png) ![zeabur9](../../../assets/zeabur-9.png)
-
-Todo está listo y el siguiente paso es comprobar el resultado. Abre el dominio de acceso que acabas de configurar y prueba a publicar un comentario: verás que todo funciona. A continuación, configura este dominio en el cliente y podrás comentar tranquilamente.
-
-![zeabur2](../../../assets/zeabur-10.png)
-
-## Cómo actualizar
-
-Ve al repositorio de GitHub y cambia el número de versión de `@waline/vercel` en el archivo package.json a la última versión.
-
-## Cómo modificar las variables de entorno
-
-Puedes entrar en la página de gestión de variables de entorno desde la pestaña <kbd>Variables</kbd>; después de modificarlas, el proyecto se vuelve a desplegar automáticamente.
-
-![zeabur11](../../../assets/zeabur-11.png)
+Consulta la [guía de migración de Zeabur](https://zeabur.com/en-US/blogs/migrate-from-zeabur) para más información.

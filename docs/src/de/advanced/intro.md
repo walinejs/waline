@@ -19,7 +19,7 @@ Ein einfaches Kommentarsystem mit Backend-Unterstützung, Fork von [Valine](http
 - Unterstützung für vollständige Markdown-Syntax
 - Einfach und leichtgewichtig
 - Kostenlose Bereitstellung!
-- Unterstützung für mehrere Bereitstellungs- und Speicherdienste, mindestens 243 Bereitstellungsoptionen!
+- Unterstützung für mehrere Bereitstellungs- und Speicherdienste
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ Ein einfaches Kommentarsystem mit Backend-Unterstützung, Fork von [Valine](http
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | Self-Hosted                                                         |                                    |
+
+[Migration von Zeabur](../guide/deploy/zeabur.md)
 
 ## ToDo
 

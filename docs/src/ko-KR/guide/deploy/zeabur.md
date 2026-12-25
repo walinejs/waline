@@ -1,52 +1,21 @@
 ---
-title: Zeabur 배포
+title: Zeabur에서 이전하기
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com)는 개발자가 자신의 서비스를 원클릭으로 배포할 수 있도록 도와주는 플랫폼입니다. 전체적으로 Railway와 유사하지만, 더 많은 기능을 제공하며, 신용카드를 등록할 필요가 없고, 무료 사용 한도도 더 높습니다.
+::: warning 가능한 한 빨리 백업하고 이전하세요
+
+[Zeabur 공식 공지](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims)에 따르면 호스팅 플랫폼은 2026년 12월 31일에 운영을 종료하며 서비스 데이터도 삭제됩니다. 임대한 전용 서버는 만료 시 더 일찍 삭제될 수 있습니다. 공유 클러스터 서비스는 12월 1일부터 중지되었으며, 이용 가능한 동안 백업을 위해 수동으로 재개할 수 있습니다. 신규 배포 대신 지금 이전하세요.
+
+:::
 
 <!-- more -->
 
-## 원클릭 배포
+## 기존 Waline 인스턴스 이전
 
-[![Deploy on Zeabur](https://zeabur.com/button.svg)](https://zeabur.com/templates/1IBY26?utm_source=waline)
+1. 서비스와 데이터베이스 상태, 만료일, Waline 버전을 확인합니다. Zeabur 외부에 데이터베이스를 백업합니다(MongoDB는 [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/)와 [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/) 참고). 외부 데이터베이스는 연결을 확인합니다.
+2. 다른 [배포 플랫폼](./) 또는 [자체 서버](./vps.md)에 동일한 Waline 버전을 배포합니다. 기존 데이터베이스에 연결하거나 백업을 복원하고 환경 변수와 내부 연결 주소를 다시 설정합니다. 백업을 안전하게 보관하고 [보안 사고 보고서](https://zeabur.com/blogs/october-2026-security-incident/)에 따라 Zeabur에 저장했던 인증 정보를 교체합니다. JWT 서명 키를 바꾸면 다시 로그인해야 합니다.
+3. 기존 댓글, 답글 관계, 사용자, 카운터를 확인합니다. 관리자 로그인, 댓글 작성, 알림을 테스트합니다. 전환 전에 기존 인스턴스의 쓰기를 중단하고 마지막 변경 사항을 동기화합니다.
+4. 자체 도메인을 새 서비스로 연결합니다. `*.zeabur.app`을 사용한다면 클라이언트의 `serverURL`과 OAuth 콜백 설정을 변경합니다. 새 서비스를 검증한 후에만 기존 서비스를 제거합니다.
 
-## 처음부터 배포하기
-
-[Fork](https://github.com/walinejs/zeabur-starter/fork) 버튼을 클릭하여 Zeabur 스타터 스캐폴드를 생성합니다.
-
-![zeabur1](../../../assets/zeabur-1.png)
-
-<https://dash.zeabur.com> Zeabur 콘솔에 로그인합니다. 프로젝트가 없는 경우, 먼저 새 프로젝트의 이름을 설정해야 합니다.
-
-![zeabur2](../../../assets/zeabur-2.png)
-
-진입 후 <kbd>Add New Service</kbd>를 클릭하여 서비스를 생성하고, <kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd>를 선택하여 먼저 데이터베이스 서비스를 생성합니다.
-
-MongoDB 데이터베이스 서비스의 이름을 지정하고, <kbd>Deploy</kbd> 버튼을 클릭하면 데이터베이스 서비스가 배포됩니다.
-
-![zeabur2](../../../assets/zeabur-3.png) ![zeabur4](../../../assets/zeabur-4.png)
-
-다음으로, <kbd>Add New Service</kbd>를 계속 클릭하여 Waline 서비스를 생성합니다. 이번에는 <kbd>Deploy Your Source Code</kbd>를 클릭합니다. 이어지는 GitHub 프로젝트 목록에서 처음에 포크한 프로젝트를 찾아 해당 <kbd>Import</kbd> 버튼을 클릭합니다.
-
-Waline 서비스의 이름을 지정하고, <kbd>Deploy</kbd> 버튼을 클릭하면 Waline 서비스가 배포됩니다.
-
-![zeabur6](../../../assets/zeabur-6.png) ![zeabur7](../../../assets/zeabur-7.png)
-
-Waline 서비스 패널을 서둘러 닫지 마세요. 서비스가 배포된 후, 서비스에 접속 도메인을 추가해야 합니다. <kbd>Domains</kbd> 탭 아래의 <kbd>Generate Domain</kbd> 버튼을 클릭하고, 원하는 도메인 접두사를 입력한 후 <kbd>Save</kbd> 버튼을 클릭하여 서비스에 접속 도메인을 추가합니다.
-
-![zeabur8](../../../assets/zeabur-8.png) ![zeabur9](../../../assets/zeabur-9.png)
-
-모든 준비가 완료되었습니다. 이제 기적을 목격할 차례입니다. 방금 설정한 접속 도메인을 열고, 댓글 작성을 테스트해 보세요. 모든 것이 성공적으로 작동합니다~ 다음으로, 클라이언트에서 이 도메인을 설정하면 즐겁게 댓글을 달 수 있습니다!
-
-![zeabur2](../../../assets/zeabur-10.png)
-
-## 업데이트 방법
-
-GitHub 저장소로 이동하여 package.json 파일의 `@waline/vercel` 버전 번호를 최신 버전으로 수정합니다.
-
-## 환경 변수 수정 방법
-
-<kbd>Variables</kbd> 탭을 통해 환경 변수 관리 페이지에 진입할 수 있으며, 수정 후 자동으로 재배포됩니다.
-
-![zeabur11](../../../assets/zeabur-11.png)
+자세한 내용은 [Zeabur 이전 가이드](https://zeabur.com/en-US/blogs/migrate-from-zeabur)를 참고하세요.

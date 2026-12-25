@@ -19,7 +19,7 @@ Un semplice sistema di commenti con supporto backend biforcato da [Valine](https
 - Supporto per la sintassi markdown completa
 - Semplice e leggero
 - Distribuzione gratuita!
-- Supporto per più servizi di distribuzione e archiviazione, almeno 243 scelte di stile di distribuzione!
+- Supporto per più servizi di distribuzione e archiviazione
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ Un semplice sistema di commenti con supporto backend biforcato da [Valine](https
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | self-hosting                                                        |                                    |
+
+[Migrazione da Zeabur](../guide/deploy/zeabur.md)
 
 ## Lista delle attività
 

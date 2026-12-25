@@ -1,48 +1,21 @@
 ---
-title: Zeabur 部署
+title: 迁出 Zeabur
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com) 是一个帮助开发者们可以一键部署自己的服务的平台。整体和 Railway 比较类似，但是比它多了更多的功能，不需要绑定信用卡，免费额度也要比它高。
+::: warning 请尽快备份并迁移
+
+根据 [Zeabur 官方公告](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims)，其托管平台将于 2026 年 12 月 31 日停止运营并删除服务数据。租用的独立服务器可能在到期时提前关闭并删除数据。共享集群自 12 月 1 日起暂停服务，仍可用时可手动恢复以备份数据。请立即迁移，不再建议新建部署。
+
+:::
 
 <!-- more -->
 
-## 如何部署
+## 迁移现有 Waline
 
-点击 [Fork](https://github.com/walinejs/zeabur-starter/fork) 按钮创建 Zeabur 启动脚手架。
+1. 确认服务及数据库状态、到期日和 Waline 版本。在 Zeabur 之外保存数据库备份（MongoDB 可参考 [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) 和 [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/)）；如果数据库在外部，确认连接仍可用。
+2. 在其他[部署平台](./)或[自己的服务器](./vps.md)部署相同版本的 Waline，连接原数据库或恢复备份，重新设置环境变量及内部连接地址。妥善保管备份，按照[安全事件公告](https://zeabur.com/blogs/october-2026-security-incident/)轮换曾存于 Zeabur 的密码和密钥；更换 JWT 签名密钥后用户须重新登录。
+3. 验证历史评论、回复关系、用户、计数、后台登录、评论发布和通知。切换前停止旧实例写入并同步最后的变更。
+4. 将自己的域名指向新服务；若使用 `*.zeabur.app`，更新客户端 `serverURL` 和 OAuth 回调等配置。确认新服务正常后再移除旧服务。
 
-![zeabur1](../../assets/zeabur-1.png)
-
-<https://dash.zeabur.com> 登录 Zeabur 控制台，如果没有项目需要先为新项目设置名称。
-
-![zeabur2](../../assets/zeabur-2.png)
-
-进入之后点击 <kbd>Add New Service</kbd> 创建服务，选择 <kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd> 先创建数据库服务。
-
-为我们的 MongoDB 数据库服务起个名字，点击 <kbd>Deploy</kbd> 按钮，我们的数据库服务就部署好了。
-
-![zeabur2](../../assets/zeabur-3.png) ![zeabur4](../../assets/zeabur-4.png)
-
-接下来我们继续点击 <kbd>Add New Service</kbd> 创建 Waline 服务，这次我们选择点击 <kbd>Deploy Your Source Code</kbd>。在接下来的 GitHub 项目列表中找到最开始我们 Fork 出来的项目，点击对应的 <kbd>Import</kbd> 按钮。
-
-为我们的 Waline 服务起个名字，点击 <kbd>Deploy</kbd> 按钮，我们的 Waline 服务就部署好了。
-
-![zeabur6](../../assets/zeabur-6.png) ![zeabur7](../../assets/zeabur-7.png)
-
-不要着急关闭 Waline 服务的面板，服务部署完毕之后，我们还需要给服务添加访问域名。点击 <kbd>Domains</kbd> 选项卡下的 <kbd>Generate Domain</kbd> 按钮，输入自己想要的域名前缀并点击 <kbd>Save</kbd> 按钮，就给我们的服务添加好访问域名了。
-
-![zeabur8](../../assets/zeabur-8.png) ![zeabur9](../../assets/zeabur-9.png)
-
-一切就绪，接下来就是见证奇迹的时刻。打开我们刚才设置的访问域名，测试下评论发布，一切成功~ 接下来就将这个域名配置在客户端中就可以愉快的评论了！
-
-![zeabur10](../../assets/zeabur-10.png)
-
-## 如何更新
-
-进入到 GitHub 仓库中，修改 package.json 文件中的 `@waline/vercel` 版本号为最新版本即可。
-
-## 如何修改环境变量
-
-可以通过 <kbd>Variables</kbd> Tab 进入环境变量管理页，修改完成之后会自动重新部署。
-
-![zeabur11](../../assets/zeabur-11.png)
+更多信息参见 [Zeabur 迁移指南](https://zeabur.com/en-US/blogs/migrate-from-zeabur)。
