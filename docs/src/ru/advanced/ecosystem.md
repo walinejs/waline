@@ -39,7 +39,9 @@ Waline построен на классической архитектуре «�
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) — серверная реализация на основе Workers от сообщества, компенсирующая недостаток: Waline не может работать на Cloudflare Workers.
+Официальный пакет `@waline/worker` поддерживает [Cloudflare Workers](../guide/deploy/worker.md) со встроенным адаптером хранения Cloudflare D1. В других веб-средах выполнения можно использовать собственный адаптер `models` для постоянного хранения данных.
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) — альтернативная серверная реализация на основе Workers от сообщества.
 
 ## Плагины
 

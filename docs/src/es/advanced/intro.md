@@ -21,17 +21,20 @@ Un sistema de comentarios simple con soporte de backend, bifurcado de [Valine](h
 - ¡Despliegue gratuito!
 - Soporte para múltiples servicios de despliegue y almacenamiento
 
-|                                                 | Waline                                                              |                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
-| **Cliente**                                     | **Servidor**                                                        | **Base de datos**                  |
-| [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                        | [MongoDB](https://mongodb.com)     |
-| [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
-| [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
-|                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
-|                                                 | Docker                                                              | [GitHub](https://github.com)       |
-|                                                 | autoalojado                                                         |                                    |
+|                                                 | Waline                                                              |                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Cliente**                                     | **Servidor**                                                        | **Base de datos**                                      |
+| [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                        | [MongoDB](https://mongodb.com)                         |
+| [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                                                  |
+| [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                                                 |
+|                                                 | [Render](https://render.com)                                        | PostgreSQL                                             |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)                         |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net)                     |
+|                                                 | Docker                                                              | [GitHub](https://github.com)                           |
+|                                                 | autoalojado                                                         |                                                        |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+El paquete oficial `@waline/worker` admite Cloudflare Workers con un adaptador de almacenamiento Cloudflare D1 integrado. Otros entornos de ejecución web pueden usar un adaptador `models` personalizado para el almacenamiento persistente.
 
 [Migración desde Zeabur](../guide/deploy/zeabur.md)
 

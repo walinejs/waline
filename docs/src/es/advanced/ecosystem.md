@@ -39,7 +39,9 @@ Waline es una arquitectura Cliente/Servidor clásica que proporciona una interfa
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) es una implementación del lado del servidor basada en Workers hecha por la comunidad, que cubre la carencia de que Waline no puede ejecutarse en Cloudflare Workers.
+El paquete oficial `@waline/worker` admite [Cloudflare Workers](../guide/deploy/worker.md) con un adaptador de almacenamiento Cloudflare D1 integrado. Otros entornos de ejecución web pueden usar un adaptador `models` personalizado para el almacenamiento persistente.
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) es una implementación alternativa del servidor basada en Workers, desarrollada por la comunidad.
 
 ## Plugins
 

@@ -42,6 +42,7 @@ body:
         - Railway.app
         - Zeabur
         - Netlify
+        - Cloudflare Workers
         - Other
 
   - type: dropdown
@@ -60,3 +61,4 @@ body:
         - PostgreSQL
         - GitHub
         - TiDB
+        - Cloudflare D1

@@ -29,19 +29,22 @@
 - 無料でデプロイ可能！
 - 複数のデプロイ先とストレージサービスをサポート
 
-- |                                                 | Waline                                                               |                                    |
-  | ----------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------- |
-  | **クライアント**                                | **サーバー**                                                         | **ストレージ**                     |
-  | [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                         | PostgreSQL                         |
-  | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                  | MySQL                              |
-  | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Baidu Cloud CFC](https://console.bce.baidu.com/cfc/#/cfc/functions) | SQLite                             |
-  |                                                 | [Alibaba Cloud FC](https://fc.console.aliyun.com/)                   | [TiDB](https://tidbcloud.com/)     |
-  |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)  | [MongoDB](https://mongodb.com)     |
-  |                                                 | [Railway](https://railway.app)                                       | [CloudBase](https://cloudbase.net) |
-  |                                                 | [Render](https://render.com)                                         | [GitHub](https://github.com)       |
-  |                                                 | [Netlify](https://netlify.com)                                       |                                    |
-  |                                                 | Docker                                                               |                                    |
-  |                                                 | セルフホスト                                                         |                                    |
+- |                                                 | Waline                                                                  |                                                        |
+  | ----------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+  | **クライアント**                                | **サーバー**                                                            | **ストレージ**                                         |
+  | [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                            | PostgreSQL                                             |
+  | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                     | MySQL                                                  |
+  | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Baidu Cloud CFC](https://console.bce.baidu.com/cfc/#/cfc/functions)    | SQLite                                                 |
+  |                                                 | [Alibaba Cloud FC](https://fc.console.aliyun.com/)                      | [TiDB](https://tidbcloud.com/)                         |
+  |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)     | [MongoDB](https://mongodb.com)                         |
+  |                                                 | [Railway](https://railway.app)                                          | [CloudBase](https://cloudbase.net)                     |
+  |                                                 | [Render](https://render.com)                                            | [GitHub](https://github.com)                           |
+  |                                                 | [Netlify](https://netlify.com)                                          |                                                        |
+  |                                                 | Docker                                                                  |                                                        |
+  |                                                 | セルフホスト                                                            |                                                        |
+  |                                                 | [Cloudflare Workers](https://waline.js.org/jp/guide/deploy/worker.html) | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+  公式の `@waline/worker` は Cloudflare Workers に対応し、Cloudflare D1 用ストレージアダプターを内蔵しています。他の Web ランタイムでもカスタム `models` アダプターで永続ストレージに接続できます。
 
   [Zeabur からの移行](https://waline.js.org/jp/guide/deploy/zeabur.html)
 
