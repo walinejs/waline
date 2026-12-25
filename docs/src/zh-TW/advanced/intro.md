@@ -21,20 +21,20 @@ order: 1
 - 免費部署
 - 支援多種部署方式與儲存服務
 
-|                                                 | Waline                                                          |                                    |
-| ----------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
-| **客戶端腳本**                                  | **伺服器部署**                                                  | **資料儲存**                       |
-| [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                    | [MongoDB](https://mongodb.com)     |
-| [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                             | MySQL                              |
-| [sodesu](https://github.com/BeiyanYunyi/sodesu) | [百度雲 CFC](https://console.bce.baidu.com/cfc/#/cfc/functions) | SQLite                             |
-|                                                 | [阿里雲 FC](https://fc.console.aliyun.com/)                     | PostgreSQL                         |
-|                                                 | [阿里雲 計算巢](https://computenest.console.aliyun.com)         | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Railway](https://railway.app)                                  | [CloudBase](https://cloudbase.net) |
-|                                                 | [Render](https://render.com)                                    | [GitHub](https://github.com)       |
-|                                                 | [Netlify](https://netlify.com)                                  |                                    |
-|                                                 | Docker                                                          |                                    |
-|                                                 | 獨立部署                                                        |                                    |
-|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)             | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+|                                                 | Waline                                                          |                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
+| **客戶端腳本**                                  | **伺服器部署**                                                  | **資料儲存**                                           |
+| [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                    | [MongoDB](https://mongodb.com)                         |
+| [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                             | MySQL                                                  |
+| [sodesu](https://github.com/BeiyanYunyi/sodesu) | [百度雲 CFC](https://console.bce.baidu.com/cfc/#/cfc/functions) | SQLite                                                 |
+|                                                 | [阿里雲 FC](https://fc.console.aliyun.com/)                     | PostgreSQL                                             |
+|                                                 | [阿里雲 計算巢](https://computenest.console.aliyun.com)         | [TiDB](https://tidbcloud.com/)                         |
+|                                                 | [Railway](https://railway.app)                                  | [CloudBase](https://cloudbase.net)                     |
+|                                                 | [Render](https://render.com)                                    | [GitHub](https://github.com)                           |
+|                                                 | [Netlify](https://netlify.com)                                  |                                                        |
+|                                                 | Docker                                                          |                                                        |
+|                                                 | 獨立部署                                                        |                                                        |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                 | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
 
 官方 `@waline/worker` 支援 Cloudflare Workers，並內建 Cloudflare D1 儲存轉接器。其他 Web Runtime 可以透過自訂 `models` 轉接器接入持久化儲存。
 

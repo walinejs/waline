@@ -29,19 +29,19 @@ A simple comment system with backend support.
 - Deploy free!
 - Supports multiple deployment platforms and storage services
 
-- |                                                 | Waline                                                               |                                    |
-  | ----------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------- |
-  | **Client**                                      | **Server**                                                           | **Storage**                        |
-  | [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                         | PostgreSQL                         |
-  | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                  | MySQL                              |
-  | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Baidu Cloud CFC](https://console.bce.baidu.com/cfc/#/cfc/functions) | SQLite                             |
-  |                                                 | [Alibaba Cloud FC](https://fc.console.aliyun.com/)                   | [TiDB](https://tidbcloud.com/)     |
-  |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)  | [MongoDB](https://mongodb.com)     |
-  |                                                 | [Railway](https://railway.app)                                       | [CloudBase](https://cloudbase.net) |
-  |                                                 | [Render](https://render.com)                                         | [GitHub](https://github.com)       |
-  |                                                 | [Netlify](https://netlify.com)                                       |                                    |
-  |                                                 | Docker                                                               |                                    |
-  |                                                 | self host                                                            |                                    |
+- |                                                 | Waline                                                                  |                                                        |
+  | ----------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+  | **Client**                                      | **Server**                                                              | **Storage**                                            |
+  | [@waline/client](https://waline.js.org)         | [Vercel](https://vercel.com)                                            | PostgreSQL                                             |
+  | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                     | MySQL                                                  |
+  | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Baidu Cloud CFC](https://console.bce.baidu.com/cfc/#/cfc/functions)    | SQLite                                                 |
+  |                                                 | [Alibaba Cloud FC](https://fc.console.aliyun.com/)                      | [TiDB](https://tidbcloud.com/)                         |
+  |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)     | [MongoDB](https://mongodb.com)                         |
+  |                                                 | [Railway](https://railway.app)                                          | [CloudBase](https://cloudbase.net)                     |
+  |                                                 | [Render](https://render.com)                                            | [GitHub](https://github.com)                           |
+  |                                                 | [Netlify](https://netlify.com)                                          |                                                        |
+  |                                                 | Docker                                                                  |                                                        |
+  |                                                 | self host                                                               |                                                        |
   |                                                 | [Cloudflare Workers](https://waline.js.org/en/guide/deploy/worker.html) | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
 
   The official `@waline/worker` package supports Cloudflare Workers with a built-in Cloudflare D1 storage adapter. Other Web runtimes can use a custom `models` adapter for persistent storage.
