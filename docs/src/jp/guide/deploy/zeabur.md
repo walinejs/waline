@@ -1,52 +1,21 @@
 ---
-title: Zeaburへのデプロイ
+title: Zeabur からの移行
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com)は、開発者が自分のサービスをワンクリックでデプロイできるようにするプラットフォームです。全体としてはRailwayに似ていますが、より多くの機能を備えており、クレジットカードの登録が不要で、無料枠もRailwayより大きくなっています。
+::: warning 早急にバックアップと移行を行ってください
+
+[Zeabur の公式発表](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims)によると、ホスティングサービスは2026年12月31日に終了し、サービスデータも削除されます。レンタル専用サーバーは契約満了時に先に削除される場合があります。共有クラスターは12月1日から停止され、利用可能な間はバックアップのために手動で再開できます。新規デプロイではなく、今すぐ移行してください。
+
+:::
 
 <!-- more -->
 
-## ワンクリックでデプロイ
+## 既存の Waline を移行する
 
-[![Deploy on Zeabur](https://zeabur.com/button.svg)](https://zeabur.com/templates/1IBY26?utm_source=waline)
+1. サービスとデータベースの状態、利用期限、Waline のバージョンを確認します。MongoDB の場合は [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) と [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/) を参考に、バックアップを Zeabur の外部に保存します。外部データベースは接続を確認してください。
+2. 別の[デプロイ先](./)または[自分のサーバー](./vps.md)で同じバージョンの Waline を動かします。既存のデータベースに接続するかバックアップを復元し、環境変数と内部接続先を再設定します。バックアップを安全に保管し、[セキュリティ報告](https://zeabur.com/blogs/october-2026-security-incident/)に従って Zeabur に保存していた認証情報を更新します。JWT 署名鍵を変更すると再ログインが必要です。
+3. 過去のコメント、返信関係、ユーザー、カウンター、管理画面ログイン、コメント投稿、通知を確認します。切り替え前に旧インスタンスへの書き込みを停止し、最後の変更を同期します。
+4. 独自ドメインを新サービスに向けます。`*.zeabur.app` を利用している場合はクライアントの `serverURL` と OAuth コールバック設定を更新します。動作確認後に旧サービスを削除します。
 
-## ゼロからデプロイ
-
-[Fork](https://github.com/walinejs/zeabur-starter/fork)ボタンをクリックして、Zeaburのスタータースキャフォールドを作成します。
-
-![zeabur1](../../../assets/zeabur-1.png)
-
-<https://dash.zeabur.com>のZeaburコンソールにログインします。プロジェクトがない場合は、まず新しいプロジェクトの名前を設定する必要があります。
-
-![zeabur2](../../../assets/zeabur-2.png)
-
-入ったら<kbd>Add New Service</kbd>をクリックしてサービスを作成し、<kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd>を選択して、まずデータベースサービスを作成します。
-
-MongoDBデータベースサービスに名前を付けて<kbd>Deploy</kbd>ボタンをクリックすると、データベースサービスのデプロイが完了します。
-
-![zeabur2](../../../assets/zeabur-3.png) ![zeabur4](../../../assets/zeabur-4.png)
-
-次に、引き続き<kbd>Add New Service</kbd>をクリックしてWalineサービスを作成します。今回は<kbd>Deploy Your Source Code</kbd>をクリックします。続いて表示されるGitHubプロジェクトの一覧から、最初にForkしたプロジェクトを探し、対応する<kbd>Import</kbd>ボタンをクリックします。
-
-Walineサービスに名前を付けて<kbd>Deploy</kbd>ボタンをクリックすると、Walineサービスのデプロイが完了します。
-
-![zeabur6](../../../assets/zeabur-6.png) ![zeabur7](../../../assets/zeabur-7.png)
-
-Walineサービスのパネルはすぐに閉じないでください。サービスのデプロイ後、サービスにアクセス用のドメイン名を追加する必要があります。<kbd>Domains</kbd>タブの下にある<kbd>Generate Domain</kbd>ボタンをクリックし、希望するドメイン名のプレフィックスを入力して<kbd>Save</kbd>ボタンをクリックすると、サービスにアクセス用ドメイン名が追加されます。
-
-![zeabur8](../../../assets/zeabur-8.png) ![zeabur9](../../../assets/zeabur-9.png)
-
-準備はすべて整いました。あとは結果を確かめるだけです。先ほど設定したアクセス用ドメイン名を開き、コメントの投稿をテストしてみましょう。すべて成功したら、あとはこのドメイン名をクライアントに設定するだけで、快適にコメントできます！
-
-![zeabur2](../../../assets/zeabur-10.png)
-
-## 更新方法
-
-GitHubリポジトリに移動し、package.jsonファイル内の`@waline/vercel`のバージョン番号を最新バージョンに変更します。
-
-## 環境変数の変更方法
-
-<kbd>Variables</kbd>タブから環境変数の管理ページに入ることができ、変更後は自動的に再デプロイされます。
-
-![zeabur11](../../../assets/zeabur-11.png)
+詳細は [Zeabur の移行ガイド](https://zeabur.com/en-US/blogs/migrate-from-zeabur)を参照してください。

@@ -1,52 +1,21 @@
 ---
-title: Penerapan Zeabur
+title: Migrasi dari Zeabur
 icon: zeabur
 ---
 
-[Zeabur](https://zeabur.com) adalah platform yang membantu developer men-deploy layanan mereka sendiri dengan satu klik. Secara keseluruhan mirip dengan Railway, tetapi memiliki lebih banyak fungsi, tidak perlu mengikat kartu kredit, dan batas gratis lebih tinggi dari Railway.
+::: warning Cadangkan data dan segera migrasi
+
+Menurut [pengumuman Zeabur](https://zeabur.com/en-US/blogs/migration-refunds-and-security-claims), platform hosting akan ditutup pada 31 Desember 2026 dan data layanan akan dihapus. Server khusus yang disewa dapat dihapus lebih awal saat masa sewanya berakhir. Layanan pada klaster bersama ditangguhkan sejak 1 Desember dan dapat diaktifkan kembali secara manual untuk pencadangan selama masih tersedia. Segera migrasi, bukan membuat deployment baru.
+
+:::
 
 <!-- more -->
 
-## Deploy dengan satu klik
+## Migrasikan instans Waline yang sudah ada
 
-[![Deploy on Zeabur](https://zeabur.com/button.svg)](https://zeabur.com/templates/1IBY26?utm_source=waline)
+1. Periksa status layanan dan basis data, tanggal kedaluwarsa, dan versi Waline. Simpan cadangan di luar Zeabur (untuk MongoDB, lihat [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) dan [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/)); periksa koneksi untuk basis data eksternal.
+2. Deploy versi Waline yang sama pada [platform lain](./) atau [server sendiri](./vps.md). Hubungkan basis data lama atau pulihkan cadangan, atur ulang variabel lingkungan dan alamat internal. Amankan cadangan dan ganti kredensial yang disimpan di Zeabur sesuai [laporan insiden keamanan](https://zeabur.com/blogs/october-2026-security-incident/). Jika kunci penandatanganan JWT diganti, pengguna harus masuk kembali.
+3. Verifikasi komentar, hubungan balasan, pengguna, dan penghitung. Uji login admin, pengiriman komentar, dan notifikasi. Hentikan penulisan pada instans lama dan sinkronkan perubahan terakhir sebelum beralih.
+4. Arahkan domain sendiri ke layanan baru. Jika memakai `*.zeabur.app`, perbarui `serverURL` klien dan konfigurasi callback OAuth. Hapus layanan lama hanya setelah layanan baru terverifikasi.
 
-## Deploy dari awal
-
-Klik tombol [Fork](https://github.com/walinejs/zeabur-starter/fork) untuk membuat scaffold starter Zeabur.
-
-![zeabur1](../../../assets/zeabur-1.png)
-
-<https://dash.zeabur.com> Masuk ke konsol Zeabur. Jika belum ada proyek, Anda perlu menentukan nama untuk proyek baru terlebih dahulu.
-
-![zeabur2](../../../assets/zeabur-2.png)
-
-Setelah masuk, klik <kbd>Add New Service</kbd> untuk membuat layanan, pilih <kbd>Deploy Other Service</kbd> - <kbd>Deploy MongoDB</kbd> untuk membuat layanan database terlebih dahulu.
-
-Beri nama layanan database MongoDB kita, klik tombol <kbd>Deploy</kbd>, dan layanan database kita telah di-deploy.
-
-![zeabur2](../../../assets/zeabur-3.png) ![zeabur4](../../../assets/zeabur-4.png)
-
-Selanjutnya, kita lanjutkan mengklik <kbd>Add New Service</kbd> untuk membuat layanan Waline, kali ini kita pilih <kbd>Deploy Your Source Code</kbd>. Dalam daftar proyek GitHub berikut, temukan proyek yang kita fork di awal, dan klik tombol <kbd>Import</kbd> yang sesuai.
-
-Beri nama layanan Waline kita, klik tombol <kbd>Deploy</kbd>, dan layanan Waline kita telah di-deploy.
-
-![zeabur6](../../../assets/zeabur-6.png) ![zeabur7](../../../assets/zeabur-7.png)
-
-Jangan terburu-buru menutup panel layanan Waline. Setelah layanan di-deploy, kita perlu menambahkan nama domain akses ke layanan. Klik tombol <kbd>Generate Domain</kbd> di bawah tab <kbd>Domains</kbd>, masukkan prefiks nama domain yang Anda inginkan dan klik tombol <kbd>Save</kbd> untuk menambahkannya sebagai nama domain akses layanan kita.
-
-![zeabur8](../../../assets/zeabur-8.png) ![zeabur9](../../../assets/zeabur-9.png)
-
-Semuanya sudah siap, dan langkah selanjutnya adalah menyaksikan keajaiban. Buka nama domain akses yang baru saja kita atur, uji untuk memposting komentar, semuanya berhasil~ Selanjutnya, konfigurasikan nama domain ini di klien dan Anda bisa berkomentar dengan senang!
-
-![zeabur2](../../../assets/zeabur-10.png)
-
-## Cara Memperbarui
-
-Buka repositori GitHub dan ubah nomor versi `@waline/vercel` di file package.json ke versi terbaru.
-
-## Cara Mengubah Variabel Lingkungan
-
-Anda dapat masuk ke halaman manajemen variabel lingkungan melalui tab <kbd>Variables</kbd>, dan akan di-redeploy secara otomatis setelah modifikasi.
-
-![zeabur11](../../../assets/zeabur-11.png)
+Lihat [panduan migrasi Zeabur](https://zeabur.com/en-US/blogs/migrate-from-zeabur) untuk informasi lebih lanjut.

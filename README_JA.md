@@ -27,7 +27,7 @@
 - Markdown の全構文をサポート
 - シンプルで軽量
 - 無料でデプロイ可能！
-- 複数のデプロイ先とストレージサービスをサポートしており、少なくとも 243 通りのデプロイの選択肢があります！
+- 複数のデプロイ先とストレージサービスをサポート
 
 - |                                                 | Waline                                                               |                                    |
   | ----------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------- |
@@ -39,10 +39,11 @@
   |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)  | [MongoDB](https://mongodb.com)     |
   |                                                 | [Railway](https://railway.app)                                       | [CloudBase](https://cloudbase.net) |
   |                                                 | [Render](https://render.com)                                         | [GitHub](https://github.com)       |
-  |                                                 | [Zeabur](https://zeabur.com)                                         |                                    |
   |                                                 | [Netlify](https://netlify.com)                                       |                                    |
   |                                                 | Docker                                                               |                                    |
   |                                                 | セルフホスト                                                         |                                    |
+
+  [Zeabur からの移行](https://waline.js.org/jp/guide/deploy/zeabur.html)
 
 ## Todo
 

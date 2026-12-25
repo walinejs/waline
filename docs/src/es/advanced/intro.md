@@ -19,7 +19,7 @@ Un sistema de comentarios simple con soporte de backend, bifurcado de [Valine](h
 - Soporte para toda la sintaxis de Markdown
 - Simple y ligero
 - ¡Despliegue gratuito!
-- Soporte para múltiples servicios de despliegue y almacenamiento, ¡al menos 243 opciones de despliegue!
+- Soporte para múltiples servicios de despliegue y almacenamiento
 
 |                                                 | Waline                                                              |                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
@@ -28,11 +28,12 @@ Un sistema de comentarios simple con soporte de backend, bifurcado de [Valine](h
 | [MiniValine](https://minivaline.js.org/)        | [CloudBase](https://cloudbase.net/)                                 | MySQL                              |
 | [sodesu](https://github.com/BeiyanYunyi/sodesu) | [Railway](https://railway.app)                                      | SQLite                             |
 |                                                 | [Render](https://render.com)                                        | PostgreSQL                         |
-|                                                 | [Zeabur](https://zeabur.com)                                        | [TiDB](https://tidbcloud.com/)     |
-|                                                 | [Netlify](https://netlify.com)                                      | [CloudBase](https://cloudbase.net) |
-|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [GitHub](https://github.com)       |
-|                                                 | Docker                                                              |                                    |
+|                                                 | [Netlify](https://netlify.com)                                      | [TiDB](https://tidbcloud.com/)     |
+|                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
+|                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | autoalojado                                                         |                                    |
+
+[Migración desde Zeabur](../guide/deploy/zeabur.md)
 
 ## Tareas pendientes
 

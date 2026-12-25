@@ -27,7 +27,7 @@ A simple comment system with backend support.
 - Support full markdown syntax
 - Simple and lightweight
 - Deploy free!
-- Multiple deployment and storage service support, at least 243 deployment choice!
+- Supports multiple deployment platforms and storage services
 
 - |                                                 | Waline                                                               |                                    |
   | ----------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------- |
@@ -39,10 +39,11 @@ A simple comment system with backend support.
   |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com)  | [MongoDB](https://mongodb.com)     |
   |                                                 | [Railway](https://railway.app)                                       | [CloudBase](https://cloudbase.net) |
   |                                                 | [Render](https://render.com)                                         | [GitHub](https://github.com)       |
-  |                                                 | [Zeabur](https://zeabur.com)                                         |                                    |
   |                                                 | [Netlify](https://netlify.com)                                       |                                    |
   |                                                 | Docker                                                               |                                    |
   |                                                 | self host                                                            |                                    |
+
+  [Migrating off Zeabur](https://waline.js.org/en/guide/deploy/zeabur.html)
 
 ## Todo
 
