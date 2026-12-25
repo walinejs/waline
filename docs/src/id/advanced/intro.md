@@ -32,6 +32,9 @@ Sistem komentar sederhana dengan dukungan backend yang di-fork dari [Valine](htt
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | self host                                                           |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+Paket resmi `@waline/worker` mendukung Cloudflare Workers dengan adaptor penyimpanan Cloudflare D1 bawaan. Runtime Web lainnya dapat menggunakan adaptor `models` khusus untuk penyimpanan persisten.
 
 [Migrasi dari Zeabur](../guide/deploy/zeabur.md)
 

@@ -39,7 +39,9 @@ Waline adalah arsitektur Client/Server klasik yang menyediakan antarmuka API yan
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) adalah implementasi sisi server berbasis Workers oleh komunitas, menutupi kekurangan bahwa Waline tidak dapat berjalan di Cloudflare Workers.
+Paket resmi `@waline/worker` mendukung [Cloudflare Workers](../guide/deploy/worker.md) dengan adaptor penyimpanan Cloudflare D1 bawaan. Runtime Web lainnya dapat menggunakan adaptor `models` khusus untuk penyimpanan persisten.
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) adalah implementasi server alternatif berbasis Workers dari komunitas.
 
 ## Plugin
 

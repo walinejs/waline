@@ -32,6 +32,9 @@ Un semplice sistema di commenti con supporto backend biforcato da [Valine](https
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | self-hosting                                                        |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+Il pacchetto ufficiale `@waline/worker` supporta Cloudflare Workers con un adattatore di archiviazione Cloudflare D1 integrato. Altri ambienti Web possono usare un adattatore `models` personalizzato per l'archiviazione persistente.
 
 [Migrazione da Zeabur](../guide/deploy/zeabur.md)
 

@@ -39,7 +39,9 @@ Waline là một kiến trúc Client/Server kinh điển, cung cấp bộ giao d
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) là hiện thực phía máy chủ dựa trên Workers do cộng đồng phát triển, khắc phục nhược điểm Waline không thể chạy trên Cloudflare Workers.
+Gói chính thức `@waline/worker` hỗ trợ [Cloudflare Workers](../guide/deploy/worker.md) với bộ điều hợp lưu trữ Cloudflare D1 tích hợp. Các môi trường Web Runtime khác có thể sử dụng bộ điều hợp `models` tùy chỉnh để lưu trữ lâu dài.
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) là một hiện thực máy chủ thay thế dựa trên Workers do cộng đồng phát triển.
 
 ## Plugin
 

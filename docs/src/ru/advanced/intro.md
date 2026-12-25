@@ -32,6 +32,9 @@ order: 1
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | собственный сервер                                                  |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+Официальный пакет `@waline/worker` поддерживает Cloudflare Workers со встроенным адаптером хранения Cloudflare D1. В других веб-средах выполнения можно использовать собственный адаптер `models` для постоянного хранения данных.
 
 [Миграция с Zeabur](../guide/deploy/zeabur.md)
 

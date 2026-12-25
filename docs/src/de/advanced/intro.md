@@ -32,6 +32,9 @@ Ein einfaches Kommentarsystem mit Backend-Unterstützung, Fork von [Valine](http
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | Self-Hosted                                                         |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+Das offizielle Paket `@waline/worker` unterstützt Cloudflare Workers mit einem integrierten Cloudflare-D1-Speicheradapter. Andere Web-Laufzeitumgebungen können einen eigenen `models`-Adapter für dauerhaften Speicher verwenden.
 
 [Migration von Zeabur](../guide/deploy/zeabur.md)
 

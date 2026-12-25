@@ -42,6 +42,9 @@
   |                                                 | [Netlify](https://netlify.com)                                       |                                    |
   |                                                 | Docker                                                               |                                    |
   |                                                 | セルフホスト                                                         |                                    |
+  |                                                 | [Cloudflare Workers](https://waline.js.org/jp/guide/deploy/worker.html) | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+  公式の `@waline/worker` は Cloudflare Workers に対応し、Cloudflare D1 用ストレージアダプターを内蔵しています。他の Web ランタイムでもカスタム `models` アダプターで永続ストレージに接続できます。
 
   [Zeabur からの移行](https://waline.js.org/jp/guide/deploy/zeabur.html)
 

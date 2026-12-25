@@ -32,6 +32,9 @@ Một hệ thống bình luận đơn giản có hỗ trợ backend, được fo
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | tự vận hành                                                         |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                     | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+Gói chính thức `@waline/worker` hỗ trợ Cloudflare Workers với bộ điều hợp lưu trữ Cloudflare D1 tích hợp. Các môi trường Web Runtime khác có thể sử dụng bộ điều hợp `models` tùy chỉnh để lưu trữ lâu dài.
 
 [Di chuyển khỏi Zeabur](../guide/deploy/zeabur.md)
 

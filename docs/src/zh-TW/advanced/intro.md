@@ -34,6 +34,9 @@ order: 1
 |                                                 | [Netlify](https://netlify.com)                                  |                                    |
 |                                                 | Docker                                                          |                                    |
 |                                                 | 獨立部署                                                        |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)             | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+官方 `@waline/worker` 支援 Cloudflare Workers，並內建 Cloudflare D1 儲存轉接器。其他 Web Runtime 可以透過自訂 `models` 轉接器接入持久化儲存。
 
 [遷出 Zeabur](../guide/deploy/zeabur.md)
 

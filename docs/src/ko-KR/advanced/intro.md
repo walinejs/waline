@@ -32,6 +32,9 @@ order: 1
 |                                                 | [Alibaba Cloud ComputeNest](https://computenest.console.aliyun.com) | [CloudBase](https://cloudbase.net) |
 |                                                 | Docker                                                              | [GitHub](https://github.com)       |
 |                                                 | 자체 호스팅                                                         |                                    |
+|                                                 | [Cloudflare Workers](../guide/deploy/worker.md)                | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+공식 `@waline/worker` 패키지는 Cloudflare Workers를 지원하며 Cloudflare D1 저장소 어댑터를 내장하고 있습니다. 다른 Web 런타임은 영구 저장소를 위해 사용자 지정 `models` 어댑터를 사용할 수 있습니다.
 
 [Zeabur에서 이전하기](../guide/deploy/zeabur.md)
 

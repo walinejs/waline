@@ -39,7 +39,9 @@ Walineは古典的なクライアント/サーバーアーキテクチャで、�
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker)は、コミュニティによるWorkersベースのサーバー側実装で、WalineがCloudflare Workers上で実行できないという弱点を補っています。
+公式の `@waline/worker` は [Cloudflare Workers](../guide/deploy/worker.md) に対応し、Cloudflare D1 用ストレージアダプターを内蔵しています。他の Web ランタイムでもカスタム `models` アダプターで永続ストレージに接続できます。
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) はコミュニティによる Workers ベースのサーバー実装です。
 
 ## プラグイン
 

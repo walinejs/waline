@@ -42,6 +42,9 @@ A simple comment system with backend support.
   |                                                 | [Netlify](https://netlify.com)                                       |                                    |
   |                                                 | Docker                                                               |                                    |
   |                                                 | self host                                                            |                                    |
+  |                                                 | [Cloudflare Workers](https://waline.js.org/en/guide/deploy/worker.html) | [Cloudflare D1](https://developers.cloudflare.com/d1/) |
+
+  The official `@waline/worker` package supports Cloudflare Workers with a built-in Cloudflare D1 storage adapter. Other Web runtimes can use a custom `models` adapter for persistent storage.
 
   [Migrating off Zeabur](https://waline.js.org/en/guide/deploy/zeabur.html)
 

@@ -39,7 +39,9 @@ Waline is a classic Client/Server architecture, which provides a relatively comp
 
 ## Cloudflare Workers
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) is a server-side implementation based on Workers by the community, making up for the shortcoming that Waline cannot run on Cloudflare Workers.
+The official `@waline/worker` package supports [Cloudflare Workers](../guide/deploy/worker.md) with a built-in Cloudflare D1 storage adapter. Other Web runtimes can use a custom `models` adapter for persistent storage.
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) is an alternative community server implementation based on Workers.
 
 ## Plugins
 

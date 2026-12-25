@@ -39,7 +39,9 @@ Waline 是经典的前后端分离 Client/Server 架构，提供了较为完善�
 
 ## Cloudflare Workers 实现
 
-[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) 是用户基于 Worker 实现的服务端，弥补了 Waline 无法运行在 Cloudflare Workers 上的不足。
+官方 `@waline/worker` 支持 [Cloudflare Workers](../guide/deploy/worker.md)，并内置 Cloudflare D1 存储适配器。其他 Web Runtime 可以通过自定义 `models` 适配器接入持久化存储。
+
+[Waline_On_Worker](https://github.com/wuyilingwei/Waline_On_Worker) 也是社区基于 Worker 实现的服务端。
 
 ## 插件
 
