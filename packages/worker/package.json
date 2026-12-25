@@ -73,7 +73,7 @@
     "nunjucks": "3.2.4",
     "tsdown": "^0.23.11",
     "typescript": "catalog:",
-    "wrangler": "4.176.1"
+    "wrangler": "4.177.0"
   },
   "engines": {
     "node": ">=22"
