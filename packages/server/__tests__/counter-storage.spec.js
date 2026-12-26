@@ -8,7 +8,6 @@ const require = createRequire(import.meta.url);
 const Model = require('think-model/lib/model');
 const thinkHelper = require('think-helper');
 const asset = (name) => new URL(`../../../assets/${name}`, import.meta.url);
-const migration = readFileSync(asset('thread-metadata.sql'), 'utf8');
 const setup = readFileSync(asset('waline.sqlite.sql'), 'utf8');
 const path = 'post:123';
 const updatedAt = new Date();
@@ -112,26 +111,19 @@ describe('thread metadata storage', () => {
     await expect(counter.change(hit)).resolves.toBe(2);
   });
 
-  it('stops the upgrade on duplicates without silently merging historical values', () => {
-    const db = new DatabaseSync(':memory:');
-    onTestFinished(() => db.close());
-    db.exec(`
-      CREATE TABLE wl_Counter (id INTEGER PRIMARY KEY, url TEXT, time INTEGER, reaction8 INTEGER);
-      INSERT INTO wl_Counter VALUES (1, 'post:123', 3, 1), (2, 'post:123', 5, 2);
-    `);
+  it('refuses to change duplicate legacy counters without altering their values', async () => {
+    const counter = await sqlite(
+      'duplicate_',
+      `CREATE TABLE duplicate_Counter (id INTEGER PRIMARY KEY, url TEXT, time INTEGER, reaction8 INTEGER);
+       INSERT INTO duplicate_Counter VALUES (1, 'post:123', 3, 1), (2, 'post:123', 5, 2);`,
+    );
 
-    expect(() => db.exec(migration)).toThrow(/UNIQUE/u);
-    expect(db.prepare('SELECT time, reaction8 FROM wl_Counter ORDER BY id').all()).toMatchObject([
+    await expect(counter.change(hit)).rejects.toThrow(/Duplicate Thread.url/u);
+    await expect(
+      counter.select({ url: path }, { order: [{ field: 'objectId', direction: 'asc' }] }),
+    ).resolves.toMatchObject([
       { time: 3, reaction8: 1 },
       { time: 5, reaction8: 2 },
-    ]);
-
-    db.exec("UPDATE wl_Counter SET url = 'post:456' WHERE id = 2");
-    db.exec(migration);
-
-    expect(db.prepare('SELECT * FROM wl_thread ORDER BY id').all()).toMatchObject([
-      { id: 1, time: 3, reaction8: 1, page_url: null, title: null },
-      { id: 2, time: 5, reaction8: 2, page_url: null, title: null },
     ]);
   });
 
