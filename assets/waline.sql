@@ -44,11 +44,11 @@ CREATE TABLE `wl_Comment` (
 
 
 
-# Dump of table wl_Counter
-DROP TABLE IF EXISTS `wl_Counter`;
+# Dump of table wl_thread
+DROP TABLE IF EXISTS `wl_thread`;
 # ------------------------------------------------------------
 
-CREATE TABLE `wl_Counter` (
+CREATE TABLE `wl_thread` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `time` int(11) DEFAULT NULL,
   `reaction0` int(11) DEFAULT NULL,
@@ -66,9 +66,9 @@ CREATE TABLE `wl_Counter` (
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE INDEX `idx_counter_url` (`url`),
-  INDEX `idx_counter_time` (`time`),
-  INDEX `idx_counter_created_at` (`createdAt`)
+  UNIQUE INDEX `idx_thread_url` (`url`),
+  INDEX `idx_thread_time` (`time`),
+  INDEX `idx_thread_created_at` (`createdAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 

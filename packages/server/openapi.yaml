@@ -24,8 +24,8 @@ tags:
     description: User registration, authentication and profile management.
   - name: Site
     description: Administrator-only data import, export and maintenance.
-  - name: Article
-    description: Discussion metadata and article counters.
+  - name: Thread
+    description: Discussion metadata and numeric counters.
   - name: OAuth
     description: OAuth provider callback.
 
@@ -611,9 +611,10 @@ paths:
   /api/thread:
     get:
       operationId: getThread
-      tags: [Article]
-      summary: Read a discussion's page metadata
-      description: Returns only the identifier if no metadata has been registered.
+      tags: [Thread]
+      summary: Read discussion metadata or counters
+      description: Omit type for a single discussion's metadata. Supply type to query numeric
+        counters for one or more comma-separated paths in request order.
       security: []
       parameters:
         - name: path
@@ -624,14 +625,56 @@ paths:
             type: string
             minLength: 1
           example: 'post:123'
+        - name: type
+          in: query
+          description: Comma-separated counter names such as time,reaction0.
+          schema:
+            type: string
       responses:
         '200':
-          $ref: '#/components/responses/Thread'
+          description: Metadata without type, or an array of counter values with type.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ThreadResponse'
+                  - $ref: '#/components/schemas/ThreadCounterResponse'
+        '400':
+          description: Invalid path or counter name.
         '403':
           description: The request origin is outside the configured secure domains.
+    post:
+      operationId: updateThreadCounter
+      tags: [Thread]
+      summary: Update a numeric discussion counter
+      security: []
+      parameters:
+        - name: type
+          in: query
+          description: Numeric counter name. Metadata fields are reserved.
+          schema:
+            type: string
+            default: time
+          example: reaction0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadCounterUpdate'
+      responses:
+        '200':
+          description: Updated counter values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadCounterResponse'
+        '400':
+          description: Invalid counter name, path or action.
+
     put:
       operationId: updateThread
-      tags: [Article]
+      tags: [Thread]
       summary: Register or change a discussion's page metadata
       description: |
         Requires an administrator token. Supply a URL, title or both. Omitted
@@ -661,50 +704,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-
-  /api/article:
-    get:
-      operationId: getArticleCounter
-      tags: [Article]
-      summary: Get article counters
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/Lang'
-        - name: path
-          in: query
-          description: One or more comma-separated discussion identifiers. Omit to return 0.
-          schema:
-            type: string
-        - name: type
-          in: query
-          description: Comma-separated numeric counter types. Defaults to `time`. Metadata fields such as `page_url` and `title` are reserved.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Counter values for the requested paths.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ArticleCounterResponse'
-    post:
-      operationId: updateArticleCounter
-      tags: [Article]
-      summary: Update an article counter
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ArticleCounterUpdate'
-      responses:
-        '200':
-          description: Updated counter values.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ArticleCounterResponse'
 
   /api/token/2fa:
     get:
@@ -850,10 +849,10 @@ components:
       name: table
       in: query
       required: true
-      description: Storage table name.
+      description: Storage table name. Counter is accepted for older backups.
       schema:
         type: string
-        enum: [Comment, Counter, Users]
+        enum: [Comment, Thread, Counter, Users]
 
   responses:
     Thread:
@@ -861,13 +860,7 @@ components:
       content:
         application/json:
           schema:
-            allOf:
-              - $ref: '#/components/schemas/SuccessResponse'
-              - type: object
-                required: [data]
-                properties:
-                  data:
-                    $ref: '#/components/schemas/Thread'
+            $ref: '#/components/schemas/ThreadResponse'
     Success:
       description: Operation completed successfully.
       content:
@@ -1096,13 +1089,21 @@ components:
           items:
             $ref: '#/components/schemas/Comment'
       additionalProperties: true
-    ArticleCounter:
+    ThreadResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Thread'
+    ThreadCounter:
       type: object
       description: Counter values keyed by counter type.
       additionalProperties:
         type: integer
 
-    ArticleCounterResponse:
+    ThreadCounterResponse:
       allOf:
         - $ref: '#/components/schemas/SuccessResponse'
         - type: object
@@ -1115,18 +1116,14 @@ components:
                   items:
                     oneOf:
                       - type: integer
-                      - $ref: '#/components/schemas/ArticleCounter'
+                      - $ref: '#/components/schemas/ThreadCounter'
 
-    ArticleCounterUpdate:
+    ThreadCounterUpdate:
       type: object
       required: [path]
       properties:
         path:
           type: string
-        type:
-          type: string
-          default: time
-          description: A numeric counter. Metadata fields such as `page_url` and `title` are reserved.
         action:
           type: string
           enum: [inc, desc]

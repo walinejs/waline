@@ -82,14 +82,18 @@ POST /api/comment
 | url       | string | Article id for comment              |
 | at        | string | comment nick name which one replied |
 
-## Reading statistics
+## Threads
+
+Use `GET /api/thread?path=post%3A123` to read a discussion's `path` and any registered `url` and `title`. Administrators can send `PUT /api/thread` with a bearer token, the `path` and the `url` or `title` to update.
+
+With `type`, GET returns counters in the requested path order. For example, use `GET /api/thread?path=a,b&type=time,reaction0`. POST selects a single counter through the query string and defaults to `time`. Send `path` and an optional `action` in the request body. The default `inc` increments the counter and `desc` decrements it. Older clients can still use `/api/article`.
 
 ### Get reading statistics
 
 Get the number of readings corresponding to an article or multiple articles.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parameters**:
@@ -103,7 +107,7 @@ GET /api/article
 Update the reading count of an article.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parameters**:

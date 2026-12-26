@@ -91,7 +91,7 @@ POST /api/comment
 取得某篇文章或多篇文章對應的閱讀數
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **參數**：
@@ -105,7 +105,7 @@ GET /api/article
 更新某篇文章的閱讀數
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **參數**：

@@ -248,7 +248,7 @@ module.exports = class extends CounterStorage {
     }
 
     const instance = this.mongo(this.tableName);
-    if (this.tableName === 'Counter') {
+    if (this.tableName === 'Thread') {
       await instance.createIndex({ url: 1 }, { unique: true });
     }
     const id = await instance.add(data);

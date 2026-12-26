@@ -17,7 +17,7 @@ const verifyDemoPage = async (fetchDemo) => {
 
 const verifyReactions = async (request) => {
   const increment = () =>
-    request('/api/article', { method: 'POST', data: { path: '/demo', type: 'reaction0' } });
+    request('/api/thread?type=reaction0', { method: 'POST', data: { path: '/demo' } });
   const results = await Promise.all(Array.from({ length: 4 }, increment));
   assert.deepEqual(
     results
@@ -26,14 +26,14 @@ const verifyReactions = async (request) => {
       .toSorted(),
     [1, 2, 3, 4],
   );
-  assert.deepEqual(await request('/api/article?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
+  assert.deepEqual(await request('/api/thread?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
 };
 
 const verifyCounterTypes = async (request) => {
   const path = '/counter-types';
   const types = ['time', ...Array.from({ length: 9 }, (_, index) => `reaction${index}`)];
   const change = (type, action) =>
-    request('/api/article', { method: 'POST', data: { path, type, action } });
+    request(`/api/thread?type=${type}`, { method: 'POST', data: { path, action } });
 
   assert.deepEqual(await change('time', 'desc'), [0]);
   const increments = await Promise.all(types.map((type) => change(type, 'inc')));
@@ -46,7 +46,7 @@ const verifyCounterTypes = async (request) => {
 
   const params = new URLSearchParams([['path', path], ...types.map((type) => ['type', type])]);
   const values = Object.fromEntries(types.map((type) => [type, Number(type !== 'reaction8')]));
-  assert.deepEqual(await request(`/api/article?${params}`), [values]);
+  assert.deepEqual(await request(`/api/thread?${params}`), [values]);
   assert.equal(await request(`/article?path=${path}`, { raw: true }), 1);
 };
 
@@ -225,11 +225,11 @@ const verifyImportedAccountAndCounters = async (request, token) => {
   });
   const backup = await request('/api/db', { token });
   assert.ok(backup.data.Users.some(({ objectId }) => objectId === user.objectId));
-  const counter = backup.data.Counter.find(({ url }) => url === '/imported');
+  const counter = backup.data.Thread.find(({ url }) => url === '/imported');
   assert.equal(counter.time, counts.time);
   assert.equal(counter.page_url, pageUrl);
   assert.equal(counter.title, 'Updated');
-  assert.deepEqual(await request('/api/article?path=/imported&type=time&type=reaction0'), [counts]);
+  assert.deepEqual(await request('/api/thread?path=/imported&type=time&type=reaction0'), [counts]);
 };
 
 export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {

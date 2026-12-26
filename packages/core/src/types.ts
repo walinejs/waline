@@ -85,7 +85,7 @@ export type WalineCommentAnchor =
     };
 
 export interface WalineThread {
-  /** The stable identifier stored as Comment.url and Counter.url. */
+  /** The stable identifier stored as Comment.url and Thread.url. */
   path: string;
   url?: string;
   title?: string;

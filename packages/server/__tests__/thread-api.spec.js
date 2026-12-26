@@ -74,7 +74,10 @@ const startServer = async () => {
 
 const verifyBackup = async (request, options, thread) => {
   const backup = await request('db', undefined, 'GET', true);
-  const [row] = backup.data.Counter;
+
+  expect(backup.tables).toStrictEqual(['Comment', 'Thread', 'Users']);
+
+  const [row] = backup.data.Thread;
 
   expect(row).toMatchObject({
     url: thread.path,
@@ -84,11 +87,12 @@ const verifyBackup = async (request, options, thread) => {
     reaction8: 1,
   });
 
-  await request('db?table=Counter', undefined, 'DELETE', true);
+  await request('db?table=Thread', undefined, 'DELETE', true);
   await request('db?table=Counter', row, 'POST', true);
 
   await expect(getThread(options)).resolves.toStrictEqual(thread);
-  await expect(request('article?path=post%3A123&type=time,reaction8')).resolves.toStrictEqual([
+  await expect(request('article?path=post%3A123&type=time')).resolves.toStrictEqual([{ time: 1 }]);
+  await expect(request('thread?path=post%3A123&type=time,reaction8')).resolves.toStrictEqual([
     { time: 1, reaction8: 1 },
   ]);
 };
@@ -136,8 +140,8 @@ describe('thread HTTP API with SQLite', () => {
         undefined,
       );
 
-      await request('article', { path });
-      await request('article', { path, type: 'reaction8' });
+      await request('thread?type=time', { path });
+      await request('thread?type=reaction8', { path });
       const thread = { path, ...metadata, url: moved };
 
       await expect(updateThread({ ...options, token, url: moved })).resolves.toStrictEqual(thread);

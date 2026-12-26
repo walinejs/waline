@@ -169,7 +169,7 @@ describe('gitHub storage', () => {
       let content = '';
       let sha;
 
-      storage.tableName = 'Counter';
+      storage.tableName = 'Thread';
       storage.basePath = 'data';
       storage.git = {
         get: vi.fn(async () => ({ data: content, sha })),
@@ -245,7 +245,7 @@ describe('gitHub storage', () => {
       let content = 'objectId,time,url,createdAt,updatedAt\n,3,/a,,\n,5,/b,,\n';
       let sha = 'sha';
 
-      storage.tableName = 'Counter';
+      storage.tableName = 'Thread';
       storage.basePath = 'data';
       storage.git = {
         get: vi.fn(async () => ({ data: content, sha })),

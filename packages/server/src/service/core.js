@@ -26,7 +26,7 @@ module.exports = class extends think.Service {
     return createWalineCore({
       models: {
         Comment: model('Comment'),
-        Counter: model('Counter'),
+        Counter: model('Thread'),
         Users: model('Users'),
         get: model,
       },

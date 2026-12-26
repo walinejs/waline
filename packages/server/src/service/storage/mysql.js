@@ -4,6 +4,10 @@ const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
 class MySQLStorage extends CounterStorage {
+  constructor(tableName) {
+    super(tableName === 'Thread' ? 'thread' : tableName);
+  }
+
   async registerThread(input) {
     // ThinkJS silently drops unknown columns. Report the missing migration
     // instead of creating an empty row and claiming the update succeeded.
@@ -139,7 +143,19 @@ class MySQLStorage extends CounterStorage {
       instance.field([...field, 'id']);
     }
 
-    const data = await instance.select();
+    let data;
+    try {
+      data = await instance.select();
+    } catch (err) {
+      // Only fall back when the table itself is missing, never on a write error.
+      const missing =
+        err.code === 'ER_NO_SUCH_TABLE' ||
+        err.code === '42P01' ||
+        /no such table:/iu.test(err.message);
+      if (this.tableName !== 'thread' || !missing) throw err;
+      this.tableName = 'Counter';
+      return this.select(where, { desc, field, limit, offset, order });
+    }
 
     return data.map(({ id, ...cmt }) => ({ ...cmt, objectId: id }));
   }

@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS "wl_Comment" (
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
 CREATE INDEX IF NOT EXISTS "idx_comment_rid_url_status" ON "wl_Comment" ("rid", "url", "status");
-CREATE TABLE IF NOT EXISTS "wl_Counter" (
+CREATE TABLE IF NOT EXISTS "wl_thread" (
 	"id"	INTEGER,
 	"time"	INTEGER,
 	"reaction0"	INTEGER,
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS "wl_Counter" (
 	"updatedAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS "uq_counter_url" ON "wl_Counter" ("url");
+CREATE UNIQUE INDEX IF NOT EXISTS "uq_thread_url" ON "wl_thread" ("url");
 CREATE TABLE IF NOT EXISTS "wl_Users" (
 	"id"	INTEGER,
 	"display_name"	TEXT NOT NULL DEFAULT "",

@@ -26,10 +26,10 @@ CREATE TABLE wl_comment (
 CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 
 
-CREATE SEQUENCE wl_counter_seq;
+CREATE SEQUENCE wl_thread_seq;
 
-CREATE TABLE wl_counter (
-  id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_counter_seq'),
+CREATE TABLE wl_thread (
+  id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_thread_seq'),
   time int DEFAULT NULL,
   reaction0 int DEFAULT NULL,
   reaction1 int DEFAULT NULL,

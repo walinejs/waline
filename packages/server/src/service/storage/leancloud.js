@@ -475,7 +475,7 @@ module.exports = class extends CounterStorage {
     const acl = new AV.ACL();
 
     acl.setPublicReadAccess(read);
-    acl.setPublicWriteAccess(this.tableName === 'Counter' ? false : write);
+    acl.setPublicWriteAccess(this.tableName === 'Thread' ? false : write);
     instance.setACL(acl);
 
     const resp = await instance.save();

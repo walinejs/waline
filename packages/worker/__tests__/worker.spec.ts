@@ -535,6 +535,47 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
 };
 
 describe('createD1Models', () => {
+  it('shares thread counters with legacy routes and reserves metadata fields', async () => {
+    const { database, sqlite } = sqliteD1();
+    const app = createWalineWorker({ models: createD1Models(database) });
+    const change = (type: string, action = 'inc') =>
+      app.request(`/api/thread?type=${type}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: 'post:1', action }),
+      });
+
+    try {
+      expect(await (await change('reaction8')).json()).toMatchObject({ data: [{ reaction8: 1 }] });
+
+      const legacy = await app.request('/api/article?path=post:1&type=reaction8');
+
+      expect(await legacy.json()).toMatchObject({ data: [{ reaction8: 1 }] });
+      expect(await (await change('reaction8', 'desc')).json()).toMatchObject({
+        data: [{ reaction8: 0 }],
+      });
+
+      const batch = await app.request('/api/thread?path=post:1,post:2&type=time,reaction8');
+
+      expect(await batch.json()).toMatchObject({
+        data: [
+          { time: 0, reaction8: 0 },
+          { time: 0, reaction8: 0 },
+        ],
+      });
+      expect(await (await change('title')).json()).toMatchObject({
+        errno: 1001,
+        data: { field: 'type' },
+      });
+      expect(await (await change('page_url')).json()).toMatchObject({
+        errno: 1001,
+        data: { field: 'type' },
+      });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('shares an atomic row between registration, pageviews and reactions in either order', async () => {
     const { database, sqlite } = sqliteD1();
     const { Counter } = createD1Models(database);
@@ -696,7 +737,7 @@ describe('createD1Models', () => {
 
     try {
       sqlite.exec(
-        'ALTER TABLE wl_Counter DROP COLUMN title; ALTER TABLE wl_Counter DROP COLUMN page_url;',
+        'ALTER TABLE wl_thread DROP COLUMN title; ALTER TABLE wl_thread DROP COLUMN page_url; ALTER TABLE wl_thread RENAME TO wl_Counter;',
       );
       const comment = await submit('/api/comment', {
         url: '/legacy',
@@ -709,7 +750,10 @@ describe('createD1Models', () => {
         data: { commentUrl: 'https://example.test/legacy#1' },
       });
 
-      const view = await submit('/api/article', { path: '/legacy' });
+      const view = await submit('/api/thread?type=time', { path: '/legacy' });
+      const read = await app.request('/api/thread?path=/legacy&type=time', {}, env);
+
+      expect(await read.json()).toMatchObject({ errno: 0, data: [{ time: 1 }] });
 
       expect(await view.json()).toMatchObject({ errno: 0, data: [{ time: 1 }] });
     } finally {
@@ -873,7 +917,7 @@ describe('createD1Models', () => {
         { limit: 10, offset: 2, order: [{ field: 'objectId', direction: 'desc' }] },
       ),
     ).resolves.toEqual([{ objectId: '3', url: '/a', time: 2 }]);
-    expect(calls[0].sql).toContain('FROM "wl_Counter"');
+    expect(calls[0].sql).toContain('FROM "wl_thread"');
     expect(calls[0].sql).toContain('"id" DESC');
     expect(calls[0].values).toEqual(['/a', 10, 2]);
   });

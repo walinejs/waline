@@ -209,17 +209,24 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       return core.comment.issuePow();
     }),
   );
-  app.get(
+  app.on(
+    ['GET', 'POST', 'PUT'],
     '/api/thread',
-    run(({ core, context }, request) =>
-      core.thread.get({ path: request.req.query('path') ?? '' }, context),
-    ),
-  );
-  app.put(
-    '/api/thread',
-    run(async ({ core, context }, request) =>
-      core.thread.update((await body(request)) as { path: string }, context),
-    ),
+    run(async ({ core, context }, request) => {
+      const input = queries(request);
+      if (request.req.method === 'GET' || request.req.method === 'HEAD') {
+        if (input.type !== undefined) return core.thread.getCounters(input, context);
+        return core.thread.get({ path: request.req.query('path') ?? '' }, context);
+      }
+      const data = await body(request);
+      if (request.req.method === 'PUT') {
+        return core.thread.update(data as { path: string }, context);
+      }
+      const counter = { ...data, type: input.type } as Parameters<
+        typeof core.thread.changeCounter
+      >[0];
+      return core.thread.changeCounter(counter, context);
+    }),
   );
 
   const addRoutes = (prefix: string, deprecated: boolean): void => {
@@ -277,21 +284,18 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         ),
       ),
     );
-    app.get(
-      `${prefix}/article`,
-      wrap(
-        run(({ core, context }, request) => {
-          context.state.deprecated = deprecated;
-          return core.counter.get(queries(request), context);
-        }, deprecated),
-      ),
-    );
-    app.post(
+    // Existing clients send the counter type in the POST body and default GET to time.
+    app.on(
+      ['GET', 'POST'],
       `${prefix}/article`,
       wrap(
         run(async ({ core, context }, request) => {
           context.state.deprecated = deprecated;
-          return core.counter.update((await body(request)) as any, context);
+          if (request.req.method === 'POST') {
+            const data = (await body(request)) as Parameters<typeof core.thread.changeCounter>[0];
+            return core.thread.changeCounter(data, context);
+          }
+          return core.thread.getCounters(queries(request), context);
         }, deprecated),
       ),
     );

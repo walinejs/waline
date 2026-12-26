@@ -19,7 +19,7 @@ const load = (loadStorage) => {
   vi.stubGlobal('think', { ...thinkHelper, Service: Object });
   onTestFinished(() => vi.unstubAllGlobals());
   const Storage = loadStorage();
-  return new Storage('Counter');
+  return new Storage('Thread');
 };
 
 const sqlite = async (prefix, sql) => {
@@ -27,7 +27,7 @@ const sqlite = async (prefix, sql) => {
   const { model } = require('../src/config/adapter.js');
   const config = { ...model.sqlite, path: ':memory:', prefix, logConnect: false };
   storage.model = (name) => new Model(name, config);
-  const instance = storage.model('Counter');
+  const instance = storage.model('thread');
   const socket = instance.db().query.socket('SELECT');
   onTestFinished(() => socket.close());
   await socket.getConnection().then((db) => {
@@ -129,19 +129,35 @@ describe('thread metadata storage', () => {
     db.exec("UPDATE wl_Counter SET url = 'post:456' WHERE id = 2");
     db.exec(migration);
 
-    expect(db.prepare('SELECT * FROM wl_Counter ORDER BY id').all()).toMatchObject([
+    expect(db.prepare('SELECT * FROM wl_thread ORDER BY id').all()).toMatchObject([
       { id: 1, time: 3, reaction8: 1, page_url: null, title: null },
       { id: 2, time: 5, reaction8: 2, page_url: null, title: null },
     ]);
+  });
+
+  it('upgrades an existing D1 counter without resetting its ID or counts', () => {
+    const db = new DatabaseSync(':memory:');
+    onTestFinished(() => db.close());
+    const migrationSql = (name) =>
+      readFileSync(new URL(`../../worker/migrations/${name}.sql`, import.meta.url), 'utf8');
+
+    db.exec(migrationSql('0001_initial'));
+    db.exec("INSERT INTO wl_Counter (id, url, time, reaction8) VALUES (37, 'post:123', 5, 2)");
+    db.exec(migrationSql('0004_thread_metadata'));
+
+    expect(db.prepare('SELECT * FROM wl_thread').all()).toMatchObject([
+      { id: 37, url: path, time: 5, reaction8: 2, page_url: null, title: null },
+    ]);
+    expect(() => db.exec("INSERT INTO wl_thread (url) VALUES ('post:123')")).toThrow(/UNIQUE/u);
   });
 
   it('ships a SQLite database with nullable metadata and a unique url', () => {
     const db = new DatabaseSync(asset('waline.sqlite'), { readOnly: true });
     onTestFinished(() => db.close());
 
-    expect(db.prepare('SELECT page_url, title FROM wl_Counter').all()).toStrictEqual([]);
-    expect(db.prepare('PRAGMA index_list(wl_Counter)').all()).toContainEqual(
-      expect.objectContaining({ name: 'uq_counter_url', unique: 1 }),
+    expect(db.prepare('SELECT page_url, title FROM wl_thread').all()).toStrictEqual([]);
+    expect(db.prepare('PRAGMA index_list(wl_thread)').all()).toContainEqual(
+      expect.objectContaining({ name: 'uq_thread_url', unique: 1 }),
     );
   });
 
@@ -171,7 +187,7 @@ describe('thread metadata storage', () => {
     const record = { url: path, title: meta.title, page_url: meta.page_url, reaction8: 6 };
     await counter.add(record);
 
-    await expect(counter.add(record)).rejects.toThrow(/Duplicate Counter.url/u);
+    await expect(counter.add(record)).rejects.toThrow(/Duplicate Thread.url/u);
     await expect(counter.select({ url: path })).resolves.toMatchObject([record]);
   });
 
@@ -193,7 +209,7 @@ describe('thread metadata storage', () => {
         database: `waline_thread_${Date.now()}`,
       };
       counter.mongo = (name) => new Mongo(name, config);
-      const { socket } = counter.mongo('Counter').db();
+      const { socket } = counter.mongo('Thread').db();
       const db = await socket.autoRelease((connection) => connection);
 
       expect(db.databaseName).toBe(config.database);

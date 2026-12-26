@@ -2,7 +2,7 @@ const Base = require('./base.js');
 
 const singleCounter = (rows) => {
   if (rows.length > 1) {
-    throw new Error('Duplicate Counter.url. Reconcile the stored counts before writing.');
+    throw new Error('Duplicate Thread.url. Reconcile the stored counts before writing.');
   }
   return rows[0];
 };

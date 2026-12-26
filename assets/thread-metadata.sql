@@ -9,6 +9,7 @@ HAVING COUNT(*) > 1;
 
 -- Run only after the check is clean. Create the unique index first so
 -- duplicates fail the migration before either metadata column is added.
-CREATE UNIQUE INDEX uq_counter_url ON wl_Counter (url);
-ALTER TABLE wl_Counter ADD COLUMN page_url TEXT;
-ALTER TABLE wl_Counter ADD COLUMN title TEXT;
+CREATE UNIQUE INDEX uq_thread_url ON wl_Counter (url);
+ALTER TABLE wl_Counter RENAME TO wl_thread;
+ALTER TABLE wl_thread ADD COLUMN page_url TEXT;
+ALTER TABLE wl_thread ADD COLUMN title TEXT;

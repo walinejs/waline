@@ -284,7 +284,7 @@ module.exports = class extends CounterStorage {
   }
 
   async add(data) {
-    if (this.tableName === 'Counter' && data.url && !data.objectId) {
+    if (this.tableName === 'Thread' && data.url && !data.objectId) {
       // Newly created collections initially have only the built-in _id index.
       data = {
         ...data,

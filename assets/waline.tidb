@@ -24,7 +24,7 @@ CREATE TABLE `wl_Comment` (
   PRIMARY KEY (`id`)
 ) CHARSET=utf8mb4;
 
-CREATE TABLE `wl_Counter` (
+CREATE TABLE `wl_thread` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `time` int DEFAULT NULL,
   `reaction0` int DEFAULT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE `wl_Counter` (
   `url` varchar(255) NOT NULL DEFAULT '',
   `page_url` text,
   `title` text,
-  UNIQUE INDEX `idx_counter_url` (`url`),
+  UNIQUE INDEX `idx_thread_url` (`url`),
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)

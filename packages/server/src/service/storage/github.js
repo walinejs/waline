@@ -46,7 +46,7 @@ const CSV_HEADERS = {
     'updatedAt',
     'anchor',
   ],
-  Counter: ['objectId', 'time', 'url', 'createdAt', 'updatedAt'],
+  Thread: ['objectId', 'time', 'url', 'createdAt', 'updatedAt'],
   Users: [
     'objectId',
     'display_name',
@@ -147,7 +147,7 @@ module.exports = class GithubStorage extends Base {
     data.sha = file.sha;
 
     const parser = parse({ headers: true }).on('data', (row) => {
-      if (tableName === 'Counter') {
+      if (tableName === 'Thread') {
         for (const key of Object.keys(row)) {
           if (/^(?:time|reaction[0-8])$/u.test(key) && row[key] !== '') {
             row[key] = Number(row[key]);
@@ -181,10 +181,10 @@ module.exports = class GithubStorage extends Base {
       return row;
     });
     let headers = sha ? true : CSV_HEADERS[tableName];
-    if (tableName === 'Counter') {
+    if (tableName === 'Thread') {
       // A legacy CSV may have neither metadata nor reaction columns yet.
       // Include fields added to any row, including custom numeric counters.
-      const keys = new Set(CSV_HEADERS.Counter);
+      const keys = new Set(CSV_HEADERS.Thread);
       for (const row of rows) {
         for (const key of Object.keys(row)) keys.add(key);
       }
@@ -418,12 +418,12 @@ module.exports = class GithubStorage extends Base {
     data,
     // { access: { read = true, write = true } = { read: true, write: true } } = {}
   ) {
-    if (this.tableName === 'Counter') {
+    if (this.tableName === 'Thread') {
       return this.writeCounter(
         { path: data.url, updatedAt: data.updatedAt },
         true,
         (_row, exists) => {
-          if (exists) throw new Error('Duplicate Counter.url in import.');
+          if (exists) throw new Error('Duplicate Thread.url in import.');
           return data;
         },
       );

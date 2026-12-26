@@ -232,8 +232,9 @@ const createCommentModel = (
 const createCounterModel = (
   database: Pick<D1Database, 'prepare'>,
   prefix: string,
-): WalineModels['Counter'] =>
-  Object.assign(new D1Model<WalineCounter>(database, 'Counter', prefix), {
+  tableName: 'thread' | 'Counter',
+): Required<WalineModels['Counter']> =>
+  Object.assign(new D1Model<WalineCounter>(database, tableName, prefix), {
     async registerThread({
       path,
       page_url,
@@ -241,7 +242,7 @@ const createCounterModel = (
       overwrite,
       updatedAt,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
-      const table = column(`${prefix}Counter`);
+      const table = column(`${prefix}${tableName}`);
       const timestamp = normalize(updatedAt);
       const values: unknown[] = [path, timestamp, timestamp];
       const urlValue = parameter(page_url ?? null, values);
@@ -268,7 +269,7 @@ const createCounterModel = (
       action,
       updatedAt,
     }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
-      const table = column(`${prefix}Counter`);
+      const table = column(`${prefix}${tableName}`);
       const field = column(type);
       const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
       const statement =
@@ -291,6 +292,42 @@ const createCounterModel = (
       return row?.value;
     },
   });
+
+// Pre-migration D1 databases still have the original unique Counter table.
+// Retry only statements that SQLite could not prepare, never ambiguous failures.
+const createThreadModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Counter'] => {
+  const current = createCounterModel(database, prefix, 'thread');
+  const legacy = (): Required<WalineModels['Counter']> =>
+    createCounterModel(database, prefix, 'Counter');
+  const withLegacy = async <T>(
+    operation: () => Promise<T>,
+    fallback: () => Promise<T>,
+  ): Promise<T> => {
+    try {
+      return await operation();
+    } catch (err) {
+      if (!(err instanceof Error) || !err.message.includes(`no such table: ${prefix}thread`))
+        throw err;
+      return fallback();
+    }
+  };
+  const select = current.select.bind(current);
+  const change = current.change.bind(current);
+  current.select = (where, options): Promise<WalineCounter[]> =>
+    withLegacy(
+      () => select(where, options),
+      () => legacy().select(where, options),
+    );
+  current.change = (input): Promise<number | undefined> =>
+    withLegacy(
+      () => change(input),
+      () => legacy().change(input),
+    );
+  return current;
+};
 
 const createUserModel = (
   database: Pick<D1Database, 'prepare'>,
@@ -336,10 +373,10 @@ export const createD1Models = (
 ): WalineModels => {
   const prefix = options.tablePrefix ?? 'wl_';
   const get = (name: string): WalineModel<Record<string, unknown>> =>
-    new D1Model(database, name, prefix);
+    new D1Model(database, name === 'Thread' || name === 'Counter' ? 'thread' : name, prefix);
   return {
     Comment: createCommentModel(database, prefix),
-    Counter: createCounterModel(database, prefix),
+    Counter: createThreadModel(database, prefix),
     Users: createUserModel(database, prefix),
     get,
   };

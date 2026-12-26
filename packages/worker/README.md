@@ -146,8 +146,8 @@ Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/wo
 
 ### Discussion metadata
 
-Apply `0004_thread_metadata.sql` to add nullable `page_url` and `title` columns
-to `wl_Counter`. The original D1 schema already enforces a unique `url`. If you
+Apply `0004_thread_metadata.sql` to rename `wl_Counter` to `wl_thread` and add
+nullable `page_url` and `title` columns. The original D1 schema already enforces a unique `url`. If you
 use a custom schema, check it before importing or enabling writes:
 
 ```sql
@@ -163,6 +163,11 @@ domain list, URLs submitted with comments must share the origin of `SITE_URL`.
 Comments can fill missing metadata. To move a page, send an authenticated
 administrator request to `PUT /api/thread` with `path` and the new `url`,
 `title`, or both. Read it back with `GET /api/thread?path=post%3A123`.
+
+Use `GET /api/thread?path=post%3A123&type=time,reaction0` to read counters.
+Send `POST /api/thread?type=reaction0` with `{"path":"post:123","action":"inc"}`
+to increment a counter. Use `desc` to decrement it. The previous article
+routes remain available to older clients.
 
 ## Other Web Runtime platforms
 
