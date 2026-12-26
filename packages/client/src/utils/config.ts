@@ -39,11 +39,10 @@ export interface WalineConfig
         | 'wordLimit'
         | 'reaction'
         | 'search'
-        | 'pageUrl'
-        | 'pageTitle'
+        | 'page'
       >
     >,
-    Pick<WalineProps, 'pageUrl' | 'pageTitle'> {
+    Pick<WalineProps, 'page'> {
   locale: WalineLocale;
   wordLimit: [number, number] | false;
   emoji: (WalineEmojiInfo | WalineEmojiPresets)[] | null;

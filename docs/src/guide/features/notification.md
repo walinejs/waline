@@ -135,7 +135,7 @@ Discord 通知通过 Discord Webhook 实现，需要配置以下几个环境变�
 
 ## 讨论链接
 
-在客户端设置 [`pageUrl` 和 `pageTitle`](../../reference/client/props.md#pageurl) 后，提交评论时可以补齐缺失的页面信息。服务端只接受符合 `SECURE_DOMAINS` 的 HTTP(S) 地址。未配置该项时，公开提交的地址必须与 `SITE_URL` 同源。两项都未配置时，服务端会忽略公开提交的地址，仍然保存评论。
+在客户端设置 [`page.url` 和 `page.title`](../../reference/client/props.md#page) 后，提交评论时可以补齐缺失的页面信息。服务端只接受符合 `SECURE_DOMAINS` 的 HTTP(S) 地址。未配置该项时，公开提交的地址必须与 `SITE_URL` 同源。两项都未配置时，服务端会忽略公开提交的地址，仍然保存评论。
 
 已有讨论可以由管理员通过 `PUT /api/thread` 补录或迁址，只传要修改的字段。下面的命令使用管理员的 Bearer 令牌。配置了 `SECURE_DOMAINS` 时，新域名也要加入允许列表，请从允许的来源发起请求。
 

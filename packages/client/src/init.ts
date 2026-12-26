@@ -102,8 +102,7 @@ export const init = ({
     }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
       // Explicit page metadata belongs to the previous discussion only.
       if (path !== state.path) {
-        props.pageUrl = undefined;
-        props.pageTitle = undefined;
+        props.page = undefined;
       }
       Object.entries(newProps).forEach(([key, value]) => {
         // @ts-expect-error: index signature

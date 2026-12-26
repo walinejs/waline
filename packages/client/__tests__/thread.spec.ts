@@ -32,22 +32,34 @@ describe('thread metadata', () => {
     onTestFinished(() => canonical.remove());
     document.title = 'My article';
 
-    expect(getThreadMetadata({})).toStrictEqual({ url: canonical.href, title: 'My article' });
+    expect(getThreadMetadata()).toStrictEqual({ url: canonical.href, title: 'My article' });
 
     canonical.href = 'data:text/plain,invalid';
 
-    expect(getThreadMetadata({})?.url).toBe(location.href);
+    expect(getThreadMetadata()?.url).toBe(location.href);
+  });
+
+  it('applies page overrides independently', () => {
+    onTestFinished(restorePage);
+    document.title = 'Default';
+    const url = 'https://example.com/post';
+
+    expect(getThreadMetadata({ url })).toStrictEqual({ url, title: 'Default' });
+    expect(getThreadMetadata({ title: 'Custom' })).toStrictEqual({
+      url: location.href,
+      title: 'Custom',
+    });
   });
 
   it('keeps queries and hash routes without recording login or comment links', () => {
     onTestFinished(restorePage);
     history.replaceState(null, '', '/?p=1&token=secret&waline-comment=9#/post');
 
-    expect(getThreadMetadata({})?.url).toBe(`${location.origin}/?p=1#/post`);
+    expect(getThreadMetadata()?.url).toBe(`${location.origin}/?p=1#/post`);
 
     history.replaceState(null, '', '/post#123');
 
-    expect(getThreadMetadata({})?.url).toBe(`${location.origin}/post`);
+    expect(getThreadMetadata()?.url).toBe(`${location.origin}/post`);
   });
 
   it('only submits metadata with the comment and resets overrides on navigation', async () => {
@@ -64,8 +76,10 @@ describe('thread metadata', () => {
       el,
       serverURL,
       path: 'post:1',
-      pageUrl: 'https://example.com/?x=1#/first',
-      pageTitle: 'First',
+      page: {
+        url: 'https://example.com/?x=1#/first',
+        title: 'First',
+      },
       emoji: [],
     });
     onTestFinished(() => instance?.destroy());

@@ -26,11 +26,15 @@ Waline 的服务端地址。
 
 :::
 
-## pageUrl
+## page
+
+可选的页面信息对象，以下两个字段均可省略。
+
+### page.url
 
 可选字符串，指定读者可以访问的完整 HTTP(S) 地址。默认读取页面的 `<link rel="canonical">`，找不到有效地址时使用当前页面地址。使用查询参数或哈希路由时，可以显式指定地址。
 
-## pageTitle
+### page.title
 
 可选字符串，默认为 `document.title`。管理后台、通知和 RSS 会显示已登记的标题。
 
@@ -39,8 +43,10 @@ Waline 的服务端地址。
 ```ts
 waline.update({
   path: 'post:123',
-  pageUrl: 'https://example.com/#/posts/hello',
-  pageTitle: 'Hello World',
+  page: {
+    url: 'https://example.com/#/posts/hello',
+    title: 'Hello World',
+  },
 });
 ```
 

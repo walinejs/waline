@@ -39,12 +39,9 @@ const getPageUrl = (pageUrl?: string): string | undefined => {
 };
 
 // Read defaults at submission time so an SPA can finish updating its head after navigation.
-export const getThreadMetadata = ({
-  pageUrl,
-  pageTitle,
-}: Pick<WalineProps, 'pageUrl' | 'pageTitle'>): WalineCommentData['thread'] => {
-  const url = getPageUrl(pageUrl);
-  const title = (pageTitle ?? document.title).trim();
+export const getThreadMetadata = (page?: WalineProps['page']): WalineCommentData['thread'] => {
+  const url = getPageUrl(page?.url);
+  const title = (page?.title ?? document.title).trim();
   const validTitle = title && title.length <= 512 ? title : undefined;
 
   return url || validTitle ? { url, title: validTitle } : undefined;

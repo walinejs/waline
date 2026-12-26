@@ -110,7 +110,7 @@ We use Lark Webhook to send its group notifications. The following env variables
 
 ## Discussion links
 
-The client sends [`pageUrl` and `pageTitle`](../../reference/client/props.md#pageurl) with each new comment. Public submissions can fill missing fields. Page URLs must use HTTP or HTTPS and match `SECURE_DOMAINS`. Without a domain list they must share the origin of `SITE_URL`. If neither is configured, the server ignores public page URLs and still saves the comment.
+The client sends [`page.url` and `page.title`](../../reference/client/props.md#page) with each new comment. Public submissions can fill missing fields. Page URLs must use HTTP or HTTPS and match `SECURE_DOMAINS`. Without a domain list they must share the origin of `SITE_URL`. If neither is configured, the server ignores public page URLs and still saves the comment.
 
 Administrators can register existing discussions or move pages with `PUT /api/thread`. Include only the fields that need to change. Use an administrator token. If you configured `SECURE_DOMAINS`, use an allowed origin and include the destination hostname in the list.
 

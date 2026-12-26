@@ -260,7 +260,7 @@ const submitComment = async (): Promise<void> => {
   };
 
   if (operation.type !== 'edit') {
-    comment.thread = getThreadMetadata(config.value);
+    comment.thread = getThreadMetadata(config.value.page);
 
     // https://github.com/walinejs/waline/issues/2163
     if (token) {

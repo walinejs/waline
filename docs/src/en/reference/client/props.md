@@ -26,11 +26,15 @@ Please ensure the uniqueness of each _article page_ path, otherwise the same com
 
 :::
 
-## pageUrl
+## page
+
+Optional page metadata. Both fields are optional.
+
+### page.url
 
 Optional string containing the absolute HTTP(S) address readers can visit. Waline uses the page's `<link rel="canonical">` when available and falls back to the current address. Supply an explicit URL for query-based or hash-based routing.
 
-## pageTitle
+### page.title
 
 Optional string that defaults to `document.title`. The dashboard, notifications and RSS use the registered title.
 
@@ -39,8 +43,10 @@ In a single-page application, pass new values to `update()` when navigating. Cha
 ```ts
 waline.update({
   path: 'post:123',
-  pageUrl: 'https://example.com/#/posts/hello',
-  pageTitle: 'Hello World',
+  page: {
+    url: 'https://example.com/#/posts/hello',
+    title: 'Hello World',
+  },
 });
 ```
 

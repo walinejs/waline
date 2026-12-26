@@ -35,19 +35,21 @@ export interface WalineProps {
    */
   path: string;
 
-  /**
-   * 讨论所在页面的完整网址，默认使用 canonical 链接或当前页面地址。
-   *
-   * Absolute page URL. Defaults to the canonical URL or current page address.
-   */
-  pageUrl?: string;
+  page?: {
+    /**
+     * 讨论所在页面的完整网址，默认使用 canonical 链接或当前页面地址。
+     *
+     * Absolute page URL. Defaults to the canonical URL or current page address.
+     */
+    url?: string;
 
-  /**
-   * 讨论所在页面的标题，默认使用 document.title。
-   *
-   * Page title. Defaults to document.title.
-   */
-  pageTitle?: string;
+    /**
+     * 讨论所在页面的标题，默认使用 document.title。
+     *
+     * Page title. Defaults to document.title.
+     */
+    title?: string;
+  };
 
   /**
    * 评论者相关属性
