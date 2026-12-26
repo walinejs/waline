@@ -34,19 +34,19 @@ const setup = () => {
 const cases: { name: string; call: (core: WalineCore) => Promise<unknown> }[] = [
   {
     name: 'counter path elements',
-    call: (core) => core.counter.get({ path: [['exp', '1']] as any }, anonymous),
+    call: (core) => core.thread.getCounters({ path: [['exp', '1']] as any }, anonymous),
   },
   {
     name: 'counter type arrays',
-    call: (core) => core.counter.update({ path: '/', type: ['time'] as any }, anonymous),
+    call: (core) => core.thread.changeCounter({ path: '/', type: ['time'] as any }, anonymous),
   },
   {
     name: 'counter reserved column',
-    call: (core) => core.counter.update({ path: '/', type: 'URL' }, anonymous),
+    call: (core) => core.thread.changeCounter({ path: '/', type: 'URL' }, anonymous),
   },
   {
     name: 'counter prototype key',
-    call: (core) => core.counter.get({ path: '/', type: '__proto__' }, anonymous),
+    call: (core) => core.thread.getCounters({ path: '/', type: '__proto__' }, anonymous),
   },
   {
     name: 'comment count elements',
@@ -175,12 +175,12 @@ describe('core validation without ThinkJS logic', () => {
   it('preserves comma-separated paths, custom counters and defaults', async () => {
     const { core, model } = setup();
 
-    await expect(core.counter.get({ path: '/a,/b' }, anonymous)).resolves.toStrictEqual([
+    await expect(core.thread.getCounters({ path: '/a,/b' }, anonymous)).resolves.toStrictEqual([
       { time: 0 },
       { time: 0 },
     ]);
     await expect(
-      core.counter.update({ path: '/a', type: 'custom_count' }, anonymous),
+      core.thread.changeCounter({ path: '/a', type: 'custom_count' }, anonymous),
     ).resolves.toStrictEqual([{ custom_count: 1 }]);
     expect(model.add).toHaveBeenCalledWith(
       { url: '/a', custom_count: 1 },

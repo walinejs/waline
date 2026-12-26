@@ -294,53 +294,53 @@ describe('counter handler', () => {
   it('covers reads, creation, increments and decrements', async () => {
     const { core } = setup();
 
-    await expect(core.counter.get({}, context())).resolves.toBe(0);
+    await expect(core.thread.getCounters({}, context())).resolves.toBe(0);
     await expect(
-      core.counter.get({ path: ['/a'], type: ['time', 'like'] }, context()),
+      core.thread.getCounters({ path: ['/a'], type: ['time', 'like'] }, context()),
     ).resolves.toStrictEqual([{ time: 0, like: 0 }]);
-    await expect(core.counter.update({ path: '/a' }, context())).resolves.toStrictEqual([
+    await expect(core.thread.changeCounter({ path: '/a' }, context())).resolves.toStrictEqual([
       { time: 1 },
     ]);
     await expect(
-      core.counter.get({ path: ['/a'], type: ['time'] }, context(undefined, true)),
-    ).resolves.toBe(1);
+      core.thread.getCounters({ path: ['/a'], type: ['time'] }, context()),
+    ).resolves.toStrictEqual([{ time: 1 }]);
     await expect(
-      core.counter.update({ path: '/missing', action: 'desc' }, context()),
+      core.thread.changeCounter({ path: '/missing', action: 'desc' }, context()),
     ).resolves.toStrictEqual([0]);
+
     await expect(
-      core.counter.update({ path: '/missing2', action: 'desc' }, context(undefined, true)),
-    ).resolves.toBe(0);
+      core.thread.changeCounter({ path: '/created', action: 'inc' }, context()),
+    ).resolves.toStrictEqual([{ time: 1 }]);
     await expect(
-      core.counter.update({ path: '/created', action: 'inc' }, context(undefined, true)),
-    ).resolves.toBe(1);
-    await expect(
-      core.counter.update({ path: '/a', action: 'inc' }, context()),
+      core.thread.changeCounter({ path: '/a', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 2 }]);
     await expect(
-      core.counter.update({ path: '/a', action: 'desc' }, context(undefined, true)),
-    ).resolves.toBe(1);
+      core.thread.changeCounter({ path: '/a', action: 'desc' }, context()),
+    ).resolves.toStrictEqual([{ time: 1 }]);
 
     const env = setup();
     env.Counter.rows.push({ objectId: 'zero', url: '/zero', time: 0 });
 
     await expect(
-      env.core.counter.update({ path: '/zero', action: 'desc' }, context()),
+      env.core.thread.changeCounter({ path: '/zero', action: 'desc' }, context()),
     ).resolves.toStrictEqual([{ time: 0 }]);
 
     env.Counter.update.mockResolvedValueOnce([]);
 
     await expect(
-      env.core.counter.update({ path: '/zero', action: 'inc' }, context()),
+      env.core.thread.changeCounter({ path: '/zero', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 0 }]);
 
     env.Counter.rows.push({ objectId: 'unset', url: '/unset' });
 
     await expect(
-      env.core.counter.update({ path: '/unset', action: 'inc' }, context()),
+      env.core.thread.changeCounter({ path: '/unset', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 1 }]);
-    await expect(core.counter.update({ path: '', action: 'inc' }, context())).rejects.toThrow();
     await expect(
-      core.counter.update({ path: '/a', action: 'bad' as 'inc' }, context()),
+      core.thread.changeCounter({ path: '', action: 'inc' }, context()),
+    ).rejects.toThrow();
+    await expect(
+      core.thread.changeCounter({ path: '/a', action: 'bad' as 'inc' }, context()),
     ).rejects.toThrow();
   });
 });
@@ -356,14 +356,18 @@ describe('discussion metadata', () => {
       const { core, Counter } = setup();
       const ctx = context();
 
-      await expect(core.counter.update({ path, type }, ctx)).rejects.toMatchObject({ status: 400 });
-      await expect(core.counter.get({ path, type: ['time', type] }, ctx)).rejects.toMatchObject({
+      await expect(core.thread.changeCounter({ path, type }, ctx)).rejects.toMatchObject({
+        status: 400,
+      });
+      await expect(
+        core.thread.getCounters({ path, type: ['time', type] }, ctx),
+      ).rejects.toMatchObject({
         status: 400,
       });
       expect(Counter.select).not.toHaveBeenCalled();
-      await expect(core.counter.update({ path, type: 'custom_1' }, ctx)).resolves.toStrictEqual([
-        { custom_1: 1 },
-      ]);
+      await expect(
+        core.thread.changeCounter({ path, type: 'custom_1' }, ctx),
+      ).resolves.toStrictEqual([{ custom_1: 1 }]);
     },
   );
 

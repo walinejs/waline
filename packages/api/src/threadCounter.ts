@@ -42,15 +42,12 @@ export type GetThreadCounterResponseItem = Record<string, number> & CounterField
 export type GetThreadCounterResponse = GetThreadCounterResponseItem[];
 
 const readCounters = async (response: Response): Promise<GetThreadCounterResponse> => {
+  if (!response.ok) throw new TypeError(`Thread counter failed with HTTP ${response.status}`);
   const result = (await response.json()) as {
     data: GetThreadCounterResponse;
   } & ErrorStatusResponse;
   return errorCheck(result, 'Thread counter').data;
 };
-
-// A failed or timed out increment may already have committed. Only retry missing routes.
-const missingRoute = (response: Response): boolean =>
-  response.status === 404 || response.status === 405;
 
 export const getThreadCounter = async ({
   serverURL,
@@ -63,9 +60,7 @@ export const getThreadCounter = async ({
   const query = new URLSearchParams({ path: paths.join(','), type: type.join(','), lang });
   const response = await fetch(`${prefix}thread?${query}`, { signal });
 
-  return readCounters(
-    missingRoute(response) ? await fetch(`${prefix}article?${query}`, { signal }) : response,
-  );
+  return readCounters(response);
 };
 
 export interface UpdateThreadCounterOptions extends BaseAPIOptions {
@@ -107,21 +102,6 @@ export const updateThreadCounter = async ({
     headers: JSON_HEADERS,
     body: JSON.stringify({ path, action }),
   });
-  if (!missingRoute(response)) return readCounters(response);
 
-  const legacy = await fetch(`${prefix}article?lang=${encodeURIComponent(lang)}`, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ path, type, action }),
-  });
-  return readCounters(legacy);
-};
-
-// Keep existing SDK imports working with the unified thread endpoint.
-export { getThreadCounter as getArticleCounter, updateThreadCounter as updateArticleCounter };
-export type {
-  GetThreadCounterOptions as GetArticleCounterOptions,
-  GetThreadCounterResponse as GetArticleCounterResponse,
-  GetThreadCounterResponseItem as GetArticleCounterResponseItem,
-  UpdateThreadCounterOptions as UpdateArticleCounterOptions,
+  return readCounters(response);
 };

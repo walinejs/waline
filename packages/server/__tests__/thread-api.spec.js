@@ -91,10 +91,19 @@ const verifyBackup = async (request, options, thread) => {
   await request('db?table=Counter', row, 'POST', true);
 
   await expect(getThread(options)).resolves.toStrictEqual(thread);
-  await expect(request('article?path=post%3A123&type=time')).resolves.toStrictEqual([{ time: 1 }]);
   await expect(request('thread?path=post%3A123&type=time,reaction8')).resolves.toStrictEqual([
     { time: 1, reaction8: 1 },
   ]);
+};
+
+const verifyRemovedRoutes = async (serverURL) => {
+  for (const route of ['/article', '/api/article']) {
+    const read = await fetch(`${serverURL}${route}?path=/&type=time`);
+    const write = await fetch(`${serverURL}${route}`, { method: 'POST' });
+
+    expect(read.status).toBe(404);
+    expect(write.status).toBe(404);
+  }
 };
 
 describe('thread HTTP API with SQLite', () => {
@@ -167,6 +176,7 @@ describe('thread HTTP API with SQLite', () => {
       expect(feed).toContain(`https://blog.example.org/?waline-comment=${reply.objectId}#/new`);
 
       await verifyBackup(request, options, thread);
+      await verifyRemovedRoutes(serverURL);
     },
   );
 });

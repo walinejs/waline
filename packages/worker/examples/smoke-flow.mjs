@@ -47,7 +47,6 @@ const verifyCounterTypes = async (request) => {
   const params = new URLSearchParams([['path', path], ...types.map((type) => ['type', type])]);
   const values = Object.fromEntries(types.map((type) => [type, Number(type !== 'reaction8')]));
   assert.deepEqual(await request(`/api/thread?${params}`), [values]);
-  assert.equal(await request(`/article?path=${path}`, { raw: true }), 1);
 };
 
 const totp = (secret) => {

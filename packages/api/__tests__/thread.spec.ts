@@ -40,23 +40,23 @@ describe('thread API', () => {
     ]);
   });
 
-  it('retries a missing route on older servers but never replays an ambiguous increment', async () => {
+  it('reports unavailable thread routes without retrying reads or writes', async () => {
     const request = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
-      .mockResolvedValueOnce(Response.json({ errno: 0, data: [{ time: 2 }] }))
-      .mockRejectedValueOnce(new Error('Timeout'));
+      .mockResolvedValueOnce(new Response(null, { status: 405 }));
     vi.stubGlobal('fetch', request);
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
-    const input = { ...options, path: 'a', type: 'time' };
 
-    await expect(updateThreadCounter(input)).resolves.toStrictEqual([{ time: 2 }]);
-    expect(request.mock.calls[1][0]).toBe('https://comments.example.com/api/article?lang=en');
-    expect(request.mock.calls[1][1]?.body).toBe(JSON.stringify({ path: 'a', type: 'time' }));
-    await expect(updateThreadCounter(input)).rejects.toThrow('Timeout');
-    expect(request).toHaveBeenCalledTimes(3);
+    await expect(getThreadCounter({ ...options, paths: ['a'], type: ['time'] })).rejects.toThrow(
+      'HTTP 404',
+    );
+    await expect(updateThreadCounter({ ...options, path: 'a', type: 'time' })).rejects.toThrow(
+      'HTTP 405',
+    );
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it('fetches an opaque identifier as one query parameter', async () => {

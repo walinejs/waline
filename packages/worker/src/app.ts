@@ -284,21 +284,6 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         ),
       ),
     );
-    // Existing clients send the counter type in the POST body and default GET to time.
-    app.on(
-      ['GET', 'POST'],
-      `${prefix}/article`,
-      wrap(
-        run(async ({ core, context }, request) => {
-          context.state.deprecated = deprecated;
-          if (request.req.method === 'POST') {
-            const data = (await body(request)) as Parameters<typeof core.thread.changeCounter>[0];
-            return core.thread.changeCounter(data, context);
-          }
-          return core.thread.getCounters(queries(request), context);
-        }, deprecated),
-      ),
-    );
     app.get(
       `${prefix}/user`,
       wrap(

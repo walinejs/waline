@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import type { WalineModel, WalineModels, Where } from '@waline/core';
-/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
+/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/no-conditional-in-test */
 import { describe, expect, it, vi } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
@@ -250,13 +250,17 @@ describe('createWalineWorker', () => {
     });
   });
 
-  it('keeps deprecated raw response shapes', async () => {
-    const app = createWalineWorker({ models: models() });
-    const response = await app.request('/article?path=/&type=time');
+  it.each(['/article', '/api/article'])(
+    'does not expose counter operations at %s',
+    async (route) => {
+      const app = createWalineWorker({ models: models() });
+      const read = await app.request(`${route}?path=/&type=time`);
+      const write = await app.request(route, { method: 'POST' });
 
-    expect(response.headers.get('deprecation')).toBe('true');
-    expect(await response.json()).toEqual(0);
-  });
+      expect(read.status).toBe(404);
+      expect(write.status).toBe(404);
+    },
+  );
 
   it('enforces secure domains', async () => {
     const app = createWalineWorker({ models: models() });
@@ -535,7 +539,7 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
 };
 
 describe('createD1Models', () => {
-  it('shares thread counters with legacy routes and reserves metadata fields', async () => {
+  it('reads and updates thread counters and reserves metadata fields', async () => {
     const { database, sqlite } = sqliteD1();
     const app = createWalineWorker({ models: createD1Models(database) });
     const change = (type: string, action = 'inc') =>
@@ -548,9 +552,9 @@ describe('createD1Models', () => {
     try {
       expect(await (await change('reaction8')).json()).toMatchObject({ data: [{ reaction8: 1 }] });
 
-      const legacy = await app.request('/api/article?path=post:1&type=reaction8');
+      const counters = await app.request('/api/thread?path=post:1&type=reaction8');
 
-      expect(await legacy.json()).toMatchObject({ data: [{ reaction8: 1 }] });
+      expect(await counters.json()).toMatchObject({ data: [{ reaction8: 1 }] });
       expect(await (await change('reaction8', 'desc')).json()).toMatchObject({
         data: [{ reaction8: 0 }],
       });

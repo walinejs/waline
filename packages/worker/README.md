@@ -166,8 +166,8 @@ administrator request to `PUT /api/thread` with `path` and the new `url`,
 
 Use `GET /api/thread?path=post%3A123&type=time,reaction0` to read counters.
 Send `POST /api/thread?type=reaction0` with `{"path":"post:123","action":"inc"}`
-to increment a counter. Use `desc` to decrement it. The previous article
-routes remain available to older clients.
+to increment a counter. Use `desc` to decrement it. Upgrade the client and
+server together. The article routes have been removed.
 
 ## Other Web Runtime platforms
 
@@ -234,7 +234,7 @@ through the corresponding `@waline/core` service interfaces.
 Keep the existing client and admin URLs pointed at the new server, and set
 `SERVER_URL` to its canonical public URL. Configure `SITE_URL` for legacy
 path-based comment links. Registered page URLs work without `SITE_URL`.
-The edge server also retains the legacy routes without the `/api` prefix.
+Thread operations require the `/api` prefix.
 Existing Node sessions remain valid when the signing key and account IDs are
 preserved. Users whose account IDs change during import need to sign in again.
 

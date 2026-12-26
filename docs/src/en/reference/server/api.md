@@ -86,7 +86,7 @@ POST /api/comment
 
 Use `GET /api/thread?path=post%3A123` to read a discussion's `path` and any registered `url` and `title`. Administrators can send `PUT /api/thread` with a bearer token, the `path` and the `url` or `title` to update.
 
-With `type`, GET returns counters in the requested path order. For example, use `GET /api/thread?path=a,b&type=time,reaction0`. POST selects a single counter through the query string and defaults to `time`. Send `path` and an optional `action` in the request body. The default `inc` increments the counter and `desc` decrements it. Older clients can still use `/api/article`.
+With `type`, GET returns counters in the requested path order. For example, use `GET /api/thread?path=a,b&type=time,reaction0`. POST selects a single counter through the query string and defaults to `time`. Send `path` and an optional `action` in the request body. The default `inc` increments the counter and `desc` decrements it. Upgrade the client and server together. The `/article` and `/api/article` routes have been removed.
 
 ### Get reading statistics
 

@@ -88,7 +88,7 @@ POST /api/comment
 
 使用 `GET /api/thread?path=post%3A123` 获取单个讨论的 `path` 和已登记的 `url`、`title`。管理员可携带 Bearer 令牌，使用 `PUT /api/thread` 提交 `path` 和需要更新的 `url` 或 `title`。
 
-指定 `type` 后，GET 按请求中标识的顺序返回计数数组，例如 `GET /api/thread?path=a,b&type=time,reaction0`。POST 通过查询参数选择单个计数器，默认是阅读量 `time`。请求体中传入 `path` 和可选的 `action`，默认 `inc` 加一，`desc` 减一。旧版客户端仍可使用 `/api/article`。
+指定 `type` 后，GET 按请求中标识的顺序返回计数数组，例如 `GET /api/thread?path=a,b&type=time,reaction0`。POST 通过查询参数选择单个计数器，默认是阅读量 `time`。请求体中传入 `path` 和可选的 `action`，默认 `inc` 加一，`desc` 减一。旧的 `/article` 和 `/api/article` 已移除，请同步升级客户端和服务端。
 
 ### 获取阅读统计数
 
