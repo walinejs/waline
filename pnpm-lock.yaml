@@ -546,8 +546,8 @@ importers:
         specifier: ^15.2.0
         version: 15.2.0
       nodemailer:
-        specifier: ^10.6.10
-        version: 10.6.10
+        specifier: ^11.0.0
+        version: 11.2.0
       nunjucks:
         specifier: ^3.2.4
         version: 3.2.4
@@ -6582,8 +6582,8 @@ packages:
   node-schedule@1.3.3:
     resolution: {integrity: sha512-uF9Ubn6luOPrcAYKfsXWimcJ1tPFtQ8I85wb4T3NgJQrXazEzojcFZVk46ZlLHby3eEJChgkV/0T689IsXh2Gw==}
 
-  nodemailer@10.6.10:
-    resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
+  nodemailer@11.2.0:
+    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
     engines: {node: '>=20.0.0'}
 
   nopt@8.1.0:
@@ -14829,7 +14829,7 @@ snapshots:
       long-timeout: 0.1.1
       sorted-array-functions: 1.3.0
 
-  nodemailer@10.6.10: {}
+  nodemailer@11.2.0: {}
 
   nopt@8.1.0:
     dependencies:
