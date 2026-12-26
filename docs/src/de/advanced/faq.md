@@ -43,11 +43,20 @@ Das Frontend fügt Kommentarlisten und Kommentarfelder ein, indem JS-Skripte in 
 
 Der Server bezieht sich auf den Backend-Dienst, der der im Frontend-Skript konfigurierten `serverURL` entspricht, und seine Aktualisierung wird je nach Bereitstellungsumgebung leicht unterschiedlich sein. Server-Updates erfolgen häufiger.
 
+#### npm
+
+Server v3 verwendet Node.js 26 und den neuen Paketnamen `@waline/server`. Sichern Sie Ihre Datenbank und prüfen Sie die Datenbank- und API-Änderungen in [#4184](https://github.com/walinejs/waline/issues/4184). Führen Sie nach der Veröffentlichung von v3 die folgenden Befehle im Projekt aus.
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+Ersetzen Sie `require('@waline/vercel')` durch `require('@waline/server')` in der Einstiegsdatei. Prüfen Sie die Paketpfade in Startskripten und in der Bundler-Konfiguration. Die Umbenennung selbst erfordert keine Änderungen an der Datenbank, den Umgebungsvariablen (einschließlich `JWT_TOKEN`) oder der `serverURL`.
+
 #### Vercel
 
-Gehen Sie zum entsprechenden GitHub-Repository und ändern Sie die Versionsnummer von `@waline/vercel` in der package.json-Datei auf die neueste.
-
-![vercel](./assets/vercel-update.png)
+Übertragen Sie die aktualisierte `package.json`, die Lockdatei und die Einstiegsdatei gemeinsam in das mit Vercel verknüpfte GitHub-Repository, um eine neue Bereitstellung auszulösen.
 
 #### CloudBase
 

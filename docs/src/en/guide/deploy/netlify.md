@@ -31,7 +31,7 @@ On the details page, the address listed in `Endpoint` is the deployment address 
 
 ## How to update
 
-Go to the GitHub repository and modify the `@waline/vercel` version number in the package.json file to the latest version.
+Follow the [npm migration steps](../../advanced/faq.md#npm) to upgrade to `@waline/server@3`. Commit the updated dependencies, lockfile and entry file, then redeploy.
 
 ## How to modify environment variables
 

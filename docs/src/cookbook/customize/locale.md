@@ -182,7 +182,7 @@ Waline.init({
 
 ## 自定义服务端文字
 
-`@waline/vercel` 提供了 `locales` 选项，你可以通过它自定义文字。
+`@waline/server` 提供了 `locales` 选项，你可以通过它自定义文字。
 
 默认情况下，它会使用内置的多语言文字，并在语言不受支持时，回退到 `en-US` (英语美国)对应的文字。
 
@@ -227,7 +227,7 @@ Waline.init({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

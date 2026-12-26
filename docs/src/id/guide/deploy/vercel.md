@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-Kami merilis paket `@waline/vercel` sebagai paket server, dan deployment Vercel adalah cara yang paling kami rekomendasikan.
+Kami merekomendasikan Vercel untuk deployment server Node.js Waline (`@waline/server`).
 
 <!-- more -->
 

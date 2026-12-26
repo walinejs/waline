@@ -25,7 +25,7 @@ icon: railway
 
 ## 업데이트 방법
 
-해당 GitHub 저장소로 이동하여 package.json 파일에서 `@waline/vercel`의 버전 번호를 최신 버전으로 수정합니다.
+[npm 마이그레이션 절차](../../advanced/faq.md#npm)에 따라 `@waline/server@3`로 업그레이드하세요. 의존성, 잠금 파일, 진입점 파일의 변경 사항을 커밋한 다음 다시 배포하세요.
 
 ## 환경 변수 수정 방법
 

@@ -182,7 +182,7 @@ Waline.init({
 
 ## Personalizza i testi di risposta del server
 
-`@waline/vercel` fornisce l'opzione `locales`, che permette di personalizzare i testi di risposta.
+`@waline/server` fornisce l'opzione `locales`, che permette di personalizzare i testi di risposta.
 
 Per impostazione predefinita usa i testi multilingue integrati e, se la lingua non è supportata, ricade sui testi in `en-US`.
 
@@ -227,7 +227,7 @@ Registration confirm mail send failed, please {%- if isAdmin -%}check your mail 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

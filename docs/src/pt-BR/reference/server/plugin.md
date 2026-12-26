@@ -11,7 +11,7 @@ Um novo atributo `plugins` foi adicionado à configuração inicial do Waline, q
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 const HelloWorldPlugin = require('@waline-plugins/hello-world');
 
 module.exports = Waline({
@@ -23,7 +23,7 @@ Para instalar diretamente o plugin de outras pessoas, você também pode colocar
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 const HelloWorldPlugin = require('@waline-plugins/hello-world');
 
 module.exports = Waline({

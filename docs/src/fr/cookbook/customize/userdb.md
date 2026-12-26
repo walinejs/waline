@@ -10,7 +10,7 @@ Nous pouvons utiliser le [service de base de données personnalisé](./database.
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ Ce qui précède ne garantit que l'absence de problème pour les requêtes sur l
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

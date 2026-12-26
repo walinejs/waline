@@ -43,7 +43,7 @@ Semuanya sudah siap, dan langkah selanjutnya adalah menyaksikan keajaiban. Buka 
 
 ## Cara Memperbarui
 
-Buka repositori GitHub dan ubah nomor versi `@waline/vercel` di file package.json ke versi terbaru.
+Ikuti [langkah migrasi npm](../../advanced/faq.md#npm) untuk beralih ke `@waline/server@3`. Simpan perubahan dependensi, lockfile, dan berkas entri ke repositori, lalu deploy ulang.
 
 ## Cara Mengubah Variabel Lingkungan
 

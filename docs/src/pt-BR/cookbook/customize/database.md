@@ -8,7 +8,7 @@ O Waline classifica as operações de banco de dados em algumas operações bás
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   model: class CustomModel {},

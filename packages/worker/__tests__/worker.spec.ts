@@ -222,10 +222,12 @@ describe('createWalineWorker', () => {
   it('serves dashboard and version headers', async () => {
     const app = createWalineWorker({ models: models(), oauthServices: [] });
     const response = await app.request('/ui/login', {}, { SITE_NAME: 'Test' });
+    const html = await response.text();
 
     expect(response.status).toBe(200);
     expect(response.headers.get('x-waline-version')).toBe(packageJson.version);
-    expect(await response.text()).toContain('Waline Management System');
+    expect(html).toContain('Waline Management System');
+    expect(html).toContain(`window.WALINE_SERVER_PACKAGE = '${packageJson.name}'`);
   });
 
   it('creates and lists comments through the core', async () => {
@@ -464,7 +466,7 @@ describe('createWalineWorker', () => {
     expect(updated.password).toMatch(/^\$2[aby]\$10\$/u);
   });
 
-  it('accepts bcrypt hashes created by @waline/vercel', async () => {
+  it('accepts bcrypt hashes created by @waline/server', async () => {
     const Comment = model<any>();
     const Counter = model<any>();
     const Users = model<any>([

@@ -223,7 +223,7 @@ preserved. Users whose account IDs change during import need to sign in again.
 
 ## Environment bindings
 
-The common `@waline/vercel` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
+The common `@waline/server` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
 
 For site-author comment notifications, configure `DISCORD_WEBHOOK` or both
 `TG_BOT_TOKEN` and `TG_CHAT_ID`. Store the webhook URL and bot token as secrets.

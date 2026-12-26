@@ -4,7 +4,7 @@ info:
   title: Waline API Documentation
   version: 1.0.0
   description: |
-    HTTP API exposed by `@waline/vercel`.
+    HTTP API exposed by `@waline/server`.
 
     Most JSON responses use Waline's `{ errno, errmsg, data }` envelope. A
     bearer token returned by `POST /api/token` can be used for authenticated
