@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 
+const { resolveCommentUrl } = require('@waline/core');
 const nodemailer = require('nodemailer');
 const nunjucks = require('nunjucks');
 
@@ -36,6 +37,23 @@ const resolveServerChanUrl = (sendKey) => {
   return `https://sctapi.ftqq.com/${encodeURIComponent(key)}.send`;
 };
 
+const notificationData = (self, parent) => {
+  const { SITE_NAME, SITE_URL } = process.env;
+  const thread = self.thread || { path: self.url };
+
+  return {
+    self,
+    parent,
+    thread,
+    postName: thread.title || thread.path,
+    site: {
+      name: SITE_NAME || 'Waline',
+      url: SITE_URL,
+      postUrl: self.commentUrl || resolveCommentUrl(thread, self.objectId, SITE_URL) || '',
+    },
+  };
+};
+
 module.exports = class NotifyService extends think.Service {
   constructor(controller) {
     super(controller);
@@ -70,16 +88,8 @@ module.exports = class NotifyService extends think.Service {
       return;
     }
 
-    const { SITE_NAME, SITE_URL, SMTP_USER, SENDER_EMAIL, SENDER_NAME } = process.env;
-    const data = {
-      self,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const { SMTP_USER, SENDER_EMAIL, SENDER_NAME } = process.env;
+    const data = notificationData(self, parent);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(content, data);
@@ -93,7 +103,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async wechat({ title, content }, self, parent) {
-    const { SC_KEY, SITE_NAME, SITE_URL } = process.env;
+    const { SC_KEY } = process.env;
     const sendKey = SC_KEY?.trim();
 
     if (!sendKey) {
@@ -102,23 +112,16 @@ module.exports = class NotifyService extends think.Service {
 
     const url = resolveServerChanUrl(sendKey);
 
-    const data = {
-      self,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData(self, parent);
 
     const contentWechat =
       think.config('SCTemplate') ||
       `{{site.name|safe}} 有新评论啦
-【评论者昵称】：{{self.nick}}
+{% if thread.title %}【文章】：{{thread.title}}
+{% endif %}【评论者昵称】：{{self.nick}}
 【评论者邮箱】：{{self.mail}} 
 【内容】：{{self.comment}}
-【地址】：{{site.postUrl}}`;
+{% if site.postUrl %}【地址】：{{site.postUrl | safe}}{% endif %}`;
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(contentWechat, data);
@@ -139,7 +142,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async qywxAmWechat({ title, content }, self, parent) {
-    const { QYWX_AM, QYWX_PROXY, QYWX_PROXY_PORT, SITE_NAME, SITE_URL } = process.env;
+    const { QYWX_AM, QYWX_PROXY, QYWX_PROXY_PORT } = process.env;
 
     if (!QYWX_AM) {
       return false;
@@ -149,21 +152,8 @@ module.exports = class NotifyService extends think.Service {
     const comment = self.comment
       .replaceAll(/<a href="(?<url>.*?)">(?<text>.*?)<\/a>/gu, '\n[$2] $1\n')
       .replaceAll(/<[^>]+>/gu, '');
-    const postName = self.url;
 
-    const data = {
-      self: {
-        ...self,
-        comment,
-      },
-      postName,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData({ ...self, comment }, parent);
 
     const contentWechat =
       think.config('WXTemplate') ||
@@ -171,7 +161,7 @@ module.exports = class NotifyService extends think.Service {
 【评论者昵称】：{{self.nick}}
 【评论者邮箱】：{{self.mail}} 
 【内容】：{{self.comment}} 
-<a href='{{site.postUrl}}'>查看详情</a>`;
+{% if site.postUrl %}<a href='{{site.postUrl}}'>查看详情</a>{% endif %}`;
 
     title = this.controller.locale(title, data);
     const desp = this.controller.locale(contentWechat, data);
@@ -221,7 +211,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async qq(self, parent) {
-    const { QMSG_KEY, QQ_ID, SITE_NAME, SITE_URL, QMSG_HOST } = process.env;
+    const { QMSG_KEY, QQ_ID, QMSG_HOST } = process.env;
 
     if (!QMSG_KEY) {
       return false;
@@ -231,25 +221,15 @@ module.exports = class NotifyService extends think.Service {
       .replaceAll(/<a href="(?:.*?)">(?:.*?)<\/a>/gu, '')
       .replaceAll(/<[^>]+>/gu, '');
 
-    const data = {
-      self: {
-        ...self,
-        comment,
-      },
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData({ ...self, comment }, parent);
 
     const contentQQ =
       think.config('QQTemplate') ||
       `💬 {{site.name|safe}} 有新评论啦
-{{self.nick}} 评论道：
+{% if thread.title %}《{{thread.title}}》
+{% endif %}{{self.nick}} 评论道：
 {{self.comment}}
-仅供预览评论，请前往上述页面查看完整內容。`;
+{% if site.postUrl %}{{site.postUrl | safe}}{% endif %}`;
 
     const qmsgHost = QMSG_HOST ? QMSG_HOST.replace(/\/$/u, '') : 'https://qmsg.zendee.cn';
 
@@ -277,7 +257,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async telegram(self, parent) {
-    const { TG_BOT_TOKEN, TG_CHAT_ID, SITE_NAME, SITE_URL } = process.env;
+    const { TG_BOT_TOKEN, TG_CHAT_ID } = process.env;
 
     if (!TG_BOT_TOKEN || !TG_CHAT_ID) {
       return false;
@@ -303,7 +283,8 @@ module.exports = class NotifyService extends think.Service {
 
     const contentTG =
       think.config('TGTemplate') ||
-      `💬 *[{{site.name}}]({{site.url}}) 有新评论啦*
+      `💬 *{% if site.url %}[{{site.name}}]({{site.url}}){% else %}{{site.name}}{% endif %} 有新评论啦*{% if thread.title %}
+{{telegramTitle | safe}}{% endif %}
 
 *{{self.nick}}* 回复说：
 
@@ -314,21 +295,15 @@ module.exports = class NotifyService extends think.Service {
 *邮箱：*\`{{self.mail}}\`
 *审核：*{{self.status}}
 
-仅供评论预览，点击[查看完整內容]({{site.postUrl}})`;
+{% if site.postUrl %}仅供评论预览，点击[查看完整內容]({{telegramUrl | safe}}){% endif %}`;
 
-    const data = {
-      self: {
-        ...self,
-        comment,
-        commentLink,
-      },
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData({ ...self, comment, commentLink }, parent);
+    // MarkdownV2 escapes differ between ordinary text and a link destination.
+    data.telegramTitle = data.thread.title?.replaceAll(
+      /[_*[\]()~`>#+\-=|{}.!\\]/gu,
+      String.raw`\$&`,
+    );
+    data.telegramUrl = data.site.postUrl.replaceAll(/[)\\]/gu, String.raw`\$&`);
 
     const resp = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
       method: 'POST',
@@ -355,23 +330,13 @@ module.exports = class NotifyService extends think.Service {
       PUSH_PLUS_CHANNEL: channel,
       PUSH_PLUS_WEBHOOK: webhook,
       PUSH_PLUS_CALLBACKURL: callbackUrl,
-      SITE_NAME,
-      SITE_URL,
     } = process.env;
 
     if (!PUSH_PLUS_KEY) {
       return false;
     }
 
-    const data = {
-      self,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData(self, parent);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(content, data);
@@ -410,30 +375,23 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async discord({ title, content }, self, parent) {
-    const { DISCORD_WEBHOOK, SITE_NAME, SITE_URL } = process.env;
+    const { DISCORD_WEBHOOK } = process.env;
 
     if (!DISCORD_WEBHOOK) {
       return false;
     }
 
-    const data = {
-      self,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData(self, parent);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(
       think.config('DiscordTemplate') ||
-        `💬 {{site.name|safe}} 有新评论啦 
-    【评论者昵称】：{{self.nick}}
-    【评论者邮箱】：{{self.mail}} 
-    【内容】：{{self.comment}} 
-    【地址】：{{site.postUrl}}`,
+        `💬 {{site.name|safe}} 有新评论啦
+{% if thread.title %}【文章】：{{thread.title}}
+{% endif %}【评论者昵称】：{{self.nick}}
+【评论者邮箱】：{{self.mail}}
+【内容】：{{self.comment}}
+{% if site.postUrl %}【地址】：{{site.postUrl | safe}}{% endif %}`,
       data,
     );
 
@@ -444,6 +402,7 @@ module.exports = class NotifyService extends think.Service {
       },
       body: JSON.stringify({
         content: `${title}\n${content}`,
+        allowed_mentions: { parse: [] },
       }),
     }).then((resp) => resp.statusText);
     // Expected return value: No Content
@@ -451,27 +410,24 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async lark({ title, content }, self, parent) {
-    const { LARK_WEBHOOK, LARK_SECRET, SITE_NAME, SITE_URL } = process.env;
+    const { LARK_WEBHOOK, LARK_SECRET } = process.env;
 
     if (!LARK_WEBHOOK) {
       return false;
     }
 
-    self.comment = self.comment.replaceAll(/(?:<[^>]+>)/giu, '');
+    const comment = self.comment.replaceAll(/(?:<[^>]+>)/giu, '');
 
-    const data = {
-      self,
-      parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
-    };
+    const data = notificationData({ ...self, comment }, parent);
 
     content = nunjucks.renderString(
       think.config('LarkTemplate') ||
-        `【网站名称】：{{site.name|safe}} \n【评论者昵称】：{{self.nick}}\n【评论者邮箱】：{{self.mail}}\n【内容】：{{self.comment}}【地址】：{{site.postUrl}}`,
+        `【网站名称】：{{site.name|safe}}
+{% if thread.title %}【文章】：{{thread.title}}
+{% endif %}【评论者昵称】：{{self.nick}}
+【评论者邮箱】：{{self.mail}}
+【内容】：{{self.comment}}
+{% if site.postUrl %}【地址】：{{site.postUrl | safe}}{% endif %}`,
       data,
     );
 

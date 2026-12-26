@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchImmediate } from '@vueuse/core';
-import { updateArticleCounter } from '@waline/api';
+import { updateThreadCounter } from '@waline/api';
 import { ref, computed, onMounted } from 'vue';
 
 import { useStarStorage } from '../../composables';
@@ -86,7 +86,7 @@ const submitScore = async (nextScore: number): Promise<void> => {
 
   try {
     if (hasVoted) {
-      await updateArticleCounter({
+      await updateThreadCounter({
         ...props,
         type: `reaction${prevScore - 1}`,
         action: 'desc',
@@ -100,7 +100,7 @@ const submitScore = async (nextScore: number): Promise<void> => {
     selectedScore.value = nextScore;
     const nextScoreKeyIndex = nextScore - 1;
     starStorage.value[props.path] = nextScoreKeyIndex;
-    await updateArticleCounter({
+    await updateThreadCounter({
       ...props,
       type: `reaction${nextScoreKeyIndex}`,
       action: 'inc',

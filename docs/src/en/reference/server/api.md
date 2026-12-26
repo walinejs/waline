@@ -29,7 +29,7 @@ Scores are computed at query time, before pagination, so existing comments and s
 For existing SQL databases, add an index on `(rid, url, status)` to avoid scanning all comments for every root. The bundled SQL schemas include it for new installations. For example (adjust the table name/prefix to your deployment):
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_Comment (rid, url, status);
+CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 ```
 
 For MongoDB/CloudBase, create the corresponding compound index on `rid`, `url` and `status`.
@@ -82,14 +82,18 @@ POST /api/comment
 | url       | string | Article id for comment              |
 | at        | string | comment nick name which one replied |
 
-## Reading statistics
+## Threads
+
+Use `GET /api/thread?path=post%3A123` to read a discussion's `path` and any registered `url` and `title`. Administrators can send `PUT /api/thread` with a bearer token, the `path` and the `url` or `title` to update.
+
+With `type`, GET returns counters in the requested path order. For example, use `GET /api/thread?path=a,b&type=time,reaction0`. POST selects a single counter through the query string and defaults to `time`. Send `path` and an optional `action` in the request body. The default `inc` increments the counter and `desc` decrements it. Upgrade the client and server together. The `/article` and `/api/article` routes have been removed.
 
 ### Get reading statistics
 
 Get the number of readings corresponding to an article or multiple articles.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parameters**:
@@ -103,7 +107,7 @@ GET /api/article
 Update the reading count of an article.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parameters**:

@@ -29,7 +29,7 @@ GET /api/comment
 已有 SQL 数据库建议新增 `(rid, url, status)` 索引，避免每个主评论都扫描整张表；新部署的 SQL 模板已包含索引。例如（请根据部署调整数据表名称与前缀）：
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_Comment (rid, url, status);
+CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 ```
 
 MongoDB／CloudBase 请建立相同字段顺序的复合索引。
@@ -84,14 +84,18 @@ POST /api/comment
 | url     | string | 评论的文章标识               |
 | at      | string | 该条评论回复的评论的作者昵称 |
 
-## 阅读统计接口
+## 讨论接口
+
+使用 `GET /api/thread?path=post%3A123` 获取单个讨论的 `path` 和已登记的 `url`、`title`。管理员可携带 Bearer 令牌，使用 `PUT /api/thread` 提交 `path` 和需要更新的 `url` 或 `title`。
+
+指定 `type` 后，GET 按请求中标识的顺序返回计数数组，例如 `GET /api/thread?path=a,b&type=time,reaction0`。POST 通过查询参数选择单个计数器，默认是阅读量 `time`。请求体中传入 `path` 和可选的 `action`，默认 `inc` 加一，`desc` 减一。旧的 `/article` 和 `/api/article` 已移除，请同步升级客户端和服务端。
 
 ### 获取阅读统计数
 
 获取某篇文章或者多篇文章对应的阅读数
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **参数**:
@@ -105,7 +109,7 @@ GET /api/article
 更新某篇文章的阅读数
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **参数**:

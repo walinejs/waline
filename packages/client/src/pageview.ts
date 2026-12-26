@@ -1,4 +1,4 @@
-import type { GetArticleCounterResponse } from '@waline/api';
+import type { GetThreadCounterResponse } from '@waline/api';
 import { getPageview, updatePageview } from '@waline/api';
 
 import type { WalineAbort } from './typings/index.js';
@@ -50,7 +50,7 @@ export interface WalinePageviewCountOptions {
 }
 
 const renderVisitorCount = (
-  counts: GetArticleCounterResponse,
+  counts: GetThreadCounterResponse,
   countElements: HTMLElement[],
 ): void => {
   countElements.forEach((element, index) => {

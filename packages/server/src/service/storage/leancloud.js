@@ -1,6 +1,6 @@
 const AV = require('leancloud-storage');
 
-const Base = require('./base.js');
+const { CounterStorage } = require('./counter.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const { POPULARITY, isPopularityOrder, withPopularity } = require('./popularity.js');
 
@@ -16,7 +16,53 @@ if (LEAN_ID && LEAN_KEY && LEAN_MASTER_KEY) {
     serverURL: LEAN_SERVER,
   });
 }
-module.exports = class extends Base {
+
+// LeanCloud manages its own read-only timestamps.
+const leanField = (field) => {
+  if (field === 'created_at') return 'createdAt';
+  if (field === 'updated_at') return 'updatedAt';
+  return field;
+};
+
+const fromLeanCloud = (item) => {
+  const { createdAt, updatedAt, ...row } = item.toJSON();
+  if (createdAt !== undefined) row.created_at = createdAt;
+  if (updatedAt !== undefined) row.updated_at = updatedAt;
+  return row;
+};
+
+module.exports = class extends CounterStorage {
+  async saveCounter(row, mutate, query) {
+    const item = AV.Object.createWithoutData(this.tableName, row.objectId);
+    mutate(item);
+    try {
+      await item.save(null, { query });
+      return true;
+    } catch (err) {
+      // A conditional save is rejected if a concurrent request won the race.
+      if (query && err.code === 305) return false;
+      throw err;
+    }
+  }
+
+  async setThreadFields(row, fields, expected) {
+    const query = Object.keys(expected).length ? new AV.Query(this.tableName) : undefined;
+    for (const [key, value] of Object.entries(expected)) {
+      if (value === undefined) query.doesNotExist(key);
+      else query.equalTo(key, value);
+    }
+    return this.saveCounter(row, (item) => item.set(fields), query);
+  }
+
+  async adjustCounter(row, type, delta) {
+    if (delta > 0 && row[type] === null) {
+      const empty = new AV.Query(this.tableName).equalTo(type, null);
+      if (await this.saveCounter(row, (item) => item.set(type, 1), empty)) return;
+    }
+    const query = delta < 0 ? new AV.Query(this.tableName).greaterThan(type, 0) : undefined;
+    await this.saveCounter(row, (item) => item.increment(type, delta), query);
+  }
+
   parseWhere(className, where) {
     const instance = new AV.Query(className);
 
@@ -24,34 +70,35 @@ module.exports = class extends Base {
       return instance;
     }
 
-    for (const k in where) {
+    for (const key in where) {
+      const k = leanField(key);
       if (k === '_complex') {
         continue;
       }
 
-      if (think.isString(where[k])) {
-        instance.equalTo(k, where[k]);
+      if (think.isString(where[key])) {
+        instance.equalTo(k, where[key]);
         continue;
       }
 
-      if (where[k] === undefined) {
+      if (where[key] === undefined) {
         instance.doesNotExist(k);
       }
 
-      if (Array.isArray(where[k]) && where[k][0]) {
-        const handler = where[k][0].toUpperCase();
+      if (Array.isArray(where[key]) && where[key][0]) {
+        const handler = where[key][0].toUpperCase();
 
         switch (handler) {
           case 'IN': {
-            instance.containedIn(k, where[k][1]);
+            instance.containedIn(k, where[key][1]);
             break;
           }
           case 'NOT IN': {
-            instance.notContainedIn(k, where[k][1]);
+            instance.notContainedIn(k, where[key][1]);
             break;
           }
           case 'LIKE': {
-            const [, likePattern] = where[k];
+            const [, likePattern] = where[key];
             const [first] = likePattern;
             const last = likePattern.slice(-1);
 
@@ -66,11 +113,11 @@ module.exports = class extends Base {
             break;
           }
           case '!=': {
-            instance.notEqualTo(k, where[k][1]);
+            instance.notEqualTo(k, where[key][1]);
             break;
           }
           case '>': {
-            instance.greaterThan(k, where[k][1]);
+            instance.greaterThan(k, where[key][1]);
             break;
           }
           default: {
@@ -109,7 +156,7 @@ module.exports = class extends Base {
   async _select(where, { desc, field, limit, offset, order } = {}) {
     const instance = this.where(this.tableName, where);
 
-    const normalizedOrder = normalizeOrder(order, desc);
+    const normalizedOrder = normalizeOrder(order, desc, leanField);
 
     normalizedOrder.forEach(({ field: orderField, direction }, index) => {
       const method = `${index === 0 ? '' : 'add'}${direction === 'desc' ? 'Descending' : 'Ascending'}`;
@@ -126,7 +173,7 @@ module.exports = class extends Base {
     }
 
     if (field) {
-      instance.select(field);
+      instance.select(field.map(leanField));
     }
 
     const data = await instance.find().catch((err) => {
@@ -137,7 +184,7 @@ module.exports = class extends Base {
       throw err;
     });
 
-    return data.map((item) => item.toJSON());
+    return data.map((item) => fromLeanCloud(item));
   }
 
   async select(where, options = {}) {
@@ -431,7 +478,7 @@ module.exports = class extends Base {
     const Table = AV.Object.extend(this.tableName);
     const instance = new Table();
 
-    const REVERSED_KEYS = new Set(['objectId', 'createdAt', 'updatedAt']);
+    const REVERSED_KEYS = new Set(['objectId', 'created_at', 'updated_at']);
 
     for (const k in data) {
       if (REVERSED_KEYS.has(k)) {
@@ -444,7 +491,7 @@ module.exports = class extends Base {
     const acl = new AV.ACL();
 
     acl.setPublicReadAccess(read);
-    acl.setPublicWriteAccess(write);
+    acl.setPublicWriteAccess(this.tableName === 'Thread' ? false : write);
     instance.setACL(acl);
 
     const resp = await instance.save();
@@ -452,7 +499,7 @@ module.exports = class extends Base {
     // oxlint-disable-next-line no-underscore-dangle
     await this._updateCmtGroupByMailUserIdCache(data, 'add');
 
-    return resp.toJSON();
+    return fromLeanCloud(resp);
   }
 
   async update(data, where) {
@@ -463,9 +510,9 @@ module.exports = class extends Base {
       ret.map(async (item) => {
         const oldStatus = item.get('status');
 
-        const updateData = typeof data === 'function' ? data(item.toJSON()) : data;
+        const updateData = typeof data === 'function' ? data(fromLeanCloud(item)) : data;
 
-        const REVERSED_KEYS = new Set(['createdAt', 'updatedAt']);
+        const REVERSED_KEYS = new Set(['created_at', 'updated_at']);
 
         for (const k in updateData) {
           if (REVERSED_KEYS.has(k)) {
@@ -484,7 +531,7 @@ module.exports = class extends Base {
 
         const resp = await item.save();
 
-        return resp.toJSON();
+        return fromLeanCloud(resp);
       }),
     );
   }

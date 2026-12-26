@@ -48,7 +48,7 @@ const waline = init({
 
 기본 저장 방식을 사용하려면 서버를 업그레이드하세요. Waline은 최상위 댓글의 `anchor` 필드에 앵커를 저장합니다. 클라이언트가 게시글 경로별로 앵커를 페이지 단위로 불러오므로 해당 댓글 페이지를 열기 전에도 강조 표시가 보입니다. 강조 표시를 누르면 `GET /api/comment?path=/article&ids=101,102,103`로 아직 불러오지 않은 최상위 댓글과 공개된 답글을 가져옵니다. 요청당 ID를 최대 100개까지 지정할 수 있습니다.
 
-- **MySQL, TiDB, PostgreSQL, SQLite**의 새 초기화 파일에는 해당 열이 포함됩니다. 기존 데이터베이스에 열이 없다면 테이블 접두사를 맞춘 후 `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;`를 한 번 실행하세요.
+- **MySQL, TiDB, PostgreSQL, SQLite**의 새 초기화 파일에는 해당 열이 포함됩니다. 기존 데이터베이스에 열이 없다면 테이블 접두사를 맞춘 후 `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`를 한 번 실행하세요.
 - **Cloudflare D1**에서는 Wrangler로 `@waline/worker/migrations`에 있는 미적용 마이그레이션을 `0003_comment_anchor.sql`까지 포함해 적용하세요.
 - **MongoDB, CloudBase, LeanCloud, GitHub CSV**는 서버만 업그레이드하면 됩니다.
 

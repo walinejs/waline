@@ -108,13 +108,29 @@ We use Lark Webhook to send its group notifications. The following env variables
 - `SITE_NAME`: Your site name which will be displayed in notification messages.
 - `SITE_URL`: Your site url which will be displayed in notification messages.
 
+## Discussion links
+
+The client sends [`page.url` and `page.title`](../../reference/client/props.md#page) with each new comment. Public submissions can fill missing fields. Page URLs must use HTTP or HTTPS and match `SECURE_DOMAINS`. Without a domain list they must share the origin of `SITE_URL`. If neither is configured, the server ignores public page URLs and still saves the comment.
+
+Administrators can register existing discussions or move pages with `PUT /api/thread`. Include only the fields that need to change. Use an administrator token. If you configured `SECURE_DOMAINS`, use an allowed origin and include the destination hostname in the list.
+
+```sh
+curl -X PUT 'https://comments.example.com/api/thread' \
+  -H "Authorization: Bearer $WALINE_TOKEN" \
+  -H 'Origin: https://example.com' \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
+```
+
+Read the result with `GET /api/thread?path=post%3A123`. Links use `#commentId` on ordinary pages and `?waline-comment=commentId` to preserve hash routes. Registered pages work without `SITE_URL`. Legacy links require both a site-relative path and `SITE_URL`.
+
 ## Notification Template
 
 Waline supports configuring your customized notification templates for each platform separately to achieve stronger customization capabilities and i18n compatibility.
 
 ### Supported variables
 
-The template passes parameters through `self`, `parent` and `site` objects, which contain the following variables respectively:
+Templates can read `self`, `parent`, `thread` and `site`. Use `thread.path` for the discussion identifier, `thread.url` for the registered page address and `thread.title` for the title. Allow for missing page metadata or an empty `site.postUrl` in custom templates.
 
 - `self`: The comment itself
 
@@ -123,7 +139,7 @@ The template passes parameters through `self`, `parent` and `site` objects, whic
   | nick            | Commenter's nickname |
   | mail            | Commenter's email    |
   | link            | Commenter's website  |
-  | url             | Article address      |
+  | url             | Discussion ID        |
   | comment         | Comment content      |
   | browser         | Browser name         |
   | os              | Operate system name  |

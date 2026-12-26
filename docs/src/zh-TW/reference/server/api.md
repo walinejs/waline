@@ -29,7 +29,7 @@ GET /api/comment
 既有 SQL 資料庫建議新增 `(rid, url, status)` 索引，避免每個主留言都掃描整張表；新部署的 SQL 範本已包含索引。例如（請依部署調整資料表名稱與前綴）：
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_Comment (rid, url, status);
+CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 ```
 
 MongoDB／CloudBase 請建立相同欄位順序的複合索引。
@@ -91,7 +91,7 @@ POST /api/comment
 取得某篇文章或多篇文章對應的閱讀數
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **參數**：
@@ -105,7 +105,7 @@ GET /api/article
 更新某篇文章的閱讀數
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **參數**：

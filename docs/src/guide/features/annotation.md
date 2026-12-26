@@ -60,7 +60,7 @@ const waline = init({
 
 推荐升级服务端并使用原生存储。Waline 将锚点保存在根评论的 `anchor` 字段，按文章路径分页读取锚点。即使评论尚未翻到对应页，正文也会显示划线。点击划线时，插件通过 `GET /api/comment?path=/article&ids=101,102,103` 批量获取尚未加载的根评论及其可见回复，每次最多查询 100 个 ID。
 
-- **MySQL、TiDB、PostgreSQL、SQLite** 使用新版初始化文件建库时已包含该字段。已有数据库缺少该字段时，按实际表前缀修改并执行一次 `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;`。
+- **MySQL、TiDB、PostgreSQL、SQLite** 使用新版初始化文件建库时已包含该字段。已有数据库缺少该字段时，按实际表前缀修改并执行一次 `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`。
 - **Cloudflare D1** 使用 Wrangler 应用 `@waline/worker/migrations` 下的待执行迁移，包括 `0003_comment_anchor.sql`。
 - **MongoDB、CloudBase、LeanCloud 和 GitHub CSV** 升级服务端即可，无需执行 SQL。
 

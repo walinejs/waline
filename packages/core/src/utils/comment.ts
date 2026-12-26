@@ -13,6 +13,21 @@ import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
 
+export const commentOrder = (sortBy = 'insertedAt_desc') => {
+  if (!['insertedAt_desc', 'insertedAt_asc', 'like_desc'].includes(sortBy)) {
+    badRequest({ field: 'sortBy' });
+  }
+
+  const field = sortBy === 'like_desc' ? 'popularity' : 'inserted_at';
+  const direction: 'asc' | 'desc' = sortBy === 'insertedAt_asc' ? 'asc' : 'desc';
+
+  return [
+    { field: 'sticky', direction: 'desc' as const, nulls: 'last' as const },
+    { field, direction, nulls: 'last' as const },
+    { field: 'objectId', direction },
+  ];
+};
+
 export const requestedCommentIds = (value: unknown): string[] => {
   if (typeof value !== 'string') return badRequest({ field: 'ids' });
   const ids = value.split(',', 101);
@@ -146,10 +161,10 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
 
     result.like = Number(result.like) || 0;
     if (typeof result.sticky === 'string') result.sticky = Boolean(Number(result.sticky));
-    result.time = new Date(result.insertedAt as Date | string).getTime();
-    if (!ctx.state.deprecated) delete result.insertedAt;
-    delete result.createdAt;
-    delete result.updatedAt;
+    result.time = new Date(result.inserted_at as Date | string).getTime();
+    if (!ctx.state.deprecated) delete result.inserted_at;
+    delete result.created_at;
+    delete result.updated_at;
     if (!admin) delete result.ip;
 
     return result;

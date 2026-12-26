@@ -33,7 +33,7 @@ const listed = await comments.json();
 assert.equal(listed.errno, 0, JSON.stringify(listed));
 assert.ok(Array.isArray(listed.data?.data), 'Comment list does not contain an array.');
 
-const counters = await request(`/api/article?path=${encodeURIComponent(path)}&type=time`);
+const counters = await request(`/api/thread?path=${encodeURIComponent(path)}&type=time`);
 const counted = await counters.json();
 assert.equal(counted.errno, 0, JSON.stringify(counted));
 assert.equal(typeof counted.data?.[0]?.time, 'number');

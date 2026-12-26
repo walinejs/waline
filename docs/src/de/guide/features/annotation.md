@@ -48,7 +48,7 @@ Beim Absenden werden die Auswahl und der umgebende Text gespeichert. Die Auswahl
 
 Aktualisieren Sie den Server für die native Speicherung. Waline speichert den Anker im Feld `anchor` des Hauptkommentars. Der Client lädt die Anker für den Artikelpfad seitenweise. So sind Hervorhebungen schon sichtbar, bevor die entsprechende Kommentarseite geladen ist. Beim Öffnen ruft `GET /api/comment?path=/article&ids=101,102,103` fehlende Hauptkommentare und deren sichtbare Antworten ab, mit bis zu 100 IDs pro Anfrage.
 
-- **MySQL, TiDB, PostgreSQL und SQLite** enthalten die Spalte in den neuen Initialisierungsskripten. Fehlt sie in einer bestehenden Datenbank, passen Sie das Tabellenpräfix an und führen Sie einmal `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` aus.
+- **MySQL, TiDB, PostgreSQL und SQLite** enthalten die Spalte in den neuen Initialisierungsskripten. Fehlt sie in einer bestehenden Datenbank, passen Sie das Tabellenpräfix an und führen Sie einmal `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` aus.
 - **Cloudflare D1** benötigt die ausstehenden Migrationen aus `@waline/worker/migrations` einschließlich `0003_comment_anchor.sql`. Wenden Sie diese mit Wrangler an.
 - **MongoDB, CloudBase, LeanCloud und GitHub CSV** erfordern nur ein Serverupdate.
 

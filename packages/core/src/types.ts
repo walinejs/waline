@@ -48,8 +48,8 @@ export interface WalineModel<T extends object> {
 
 export interface BaseEntity<ID extends string | number = string> {
   objectId: ID;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
+  created_at?: Date | string;
+  updated_at?: Date | string;
 }
 
 export interface WalineUser extends BaseEntity {
@@ -84,11 +84,23 @@ export type WalineCommentAnchor =
       };
     };
 
-export interface WalineComment<Anchor = string | null> extends BaseEntity<string | number> {
+export interface WalineThread {
+  /** The stable identifier stored as Comment.url and Thread.url. */
+  path: string;
+  url?: string;
+  title?: string;
+}
+
+export interface WalineComment<Anchor = string | null, Thread = WalineThread> extends BaseEntity<
+  string | number
+> {
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
   anchor?: Anchor;
   url: string;
+  /** Computed for notifications and responses, never stored with the comment. */
+  thread?: Thread;
+  commentUrl?: string;
   mail?: string;
   nick?: string;
   link?: string;
@@ -100,12 +112,14 @@ export interface WalineComment<Anchor = string | null> extends BaseEntity<string
   status?: string;
   sticky?: boolean | string | number;
   like?: number;
-  insertedAt: Date | string;
+  inserted_at: Date | string;
   [key: string]: unknown;
 }
 
 export interface WalineCounter extends BaseEntity {
   url: string;
+  page_url?: string | null;
+  title?: string | null;
   time?: number;
   reaction0?: number;
   reaction1?: number;
@@ -113,6 +127,9 @@ export interface WalineCounter extends BaseEntity {
   reaction3?: number;
   reaction4?: number;
   reaction5?: number;
+  reaction6?: number;
+  reaction7?: number;
+  reaction8?: number;
   [key: string]: unknown;
 }
 
@@ -142,11 +159,19 @@ export interface WalineModels {
     adjustLike?(id: string, delta: number): Promise<WalineComment | undefined>;
   };
   Counter: WalineModel<WalineCounter> & {
+    /** Atomic upsert by URL, sharing the same unique key as change(). */
+    registerThread?(input: {
+      path: string;
+      page_url?: string;
+      title?: string;
+      overwrite: boolean;
+      updated_at: Date | string;
+    }): Promise<void>;
     change?(input: {
       path: string;
       type: string;
       action: 'inc' | 'desc';
-      updatedAt: Date | string;
+      updated_at: Date | string;
     }): Promise<number | undefined>;
   };
   Users: WalineModel<WalineUser> & {
@@ -160,6 +185,8 @@ export interface WalineModels {
 
 export interface WalineConfig {
   serverUrl?: string;
+  siteUrl?: string;
+  secureDomains?: string | readonly (string | RegExp)[] | null;
   audit?: boolean;
   avatarProxy?: string;
   disableRegion?: boolean;

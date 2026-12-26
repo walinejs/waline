@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import type { WalineModel, WalineModels, Where } from '@waline/core';
-/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
+/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/no-conditional-in-test */
 import { describe, expect, it, vi } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
@@ -252,13 +252,17 @@ describe('createWalineWorker', () => {
     });
   });
 
-  it('keeps deprecated raw response shapes', async () => {
-    const app = createWalineWorker({ models: models() });
-    const response = await app.request('/article?path=/&type=time');
+  it.each(['/article', '/api/article'])(
+    'does not expose counter operations at %s',
+    async (route) => {
+      const app = createWalineWorker({ models: models() });
+      const read = await app.request(`${route}?path=/&type=time`);
+      const write = await app.request(route, { method: 'POST' });
 
-    expect(response.headers.get('deprecation')).toBe('true');
-    expect(await response.json()).toEqual(0);
-  });
+      expect(read.status).toBe(404);
+      expect(write.status).toBe(404);
+    },
+  );
 
   it('enforces secure domains', async () => {
     const app = createWalineWorker({ models: models() });
@@ -537,6 +541,236 @@ const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
 };
 
 describe('createD1Models', () => {
+  it('reads and updates thread counters and reserves metadata fields', async () => {
+    const { database, sqlite } = sqliteD1();
+    const app = createWalineWorker({ models: createD1Models(database) });
+    const change = (type: string, action = 'inc') =>
+      app.request(`/api/thread?type=${type}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: 'post:1', action }),
+      });
+
+    try {
+      expect(await (await change('reaction8')).json()).toMatchObject({ data: [{ reaction8: 1 }] });
+
+      const counters = await app.request('/api/thread?path=post:1&type=reaction8');
+
+      expect(await counters.json()).toMatchObject({ data: [{ reaction8: 1 }] });
+      expect(await (await change('reaction8', 'desc')).json()).toMatchObject({
+        data: [{ reaction8: 0 }],
+      });
+
+      const batch = await app.request('/api/thread?path=post:1,post:2&type=time,reaction8');
+
+      expect(await batch.json()).toMatchObject({
+        data: [
+          { time: 0, reaction8: 0 },
+          { time: 0, reaction8: 0 },
+        ],
+      });
+      expect(await (await change('title')).json()).toMatchObject({
+        errno: 1001,
+        data: { field: 'type' },
+      });
+      expect(await (await change('page_url')).json()).toMatchObject({
+        errno: 1001,
+        data: { field: 'type' },
+      });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('shares an atomic row between registration, pageviews and reactions in either order', async () => {
+    const { database, sqlite } = sqliteD1();
+    const { Counter } = createD1Models(database);
+    const metadata = { page_url: 'https://example.com/post', title: 'First post' };
+    const updated_at = new Date();
+    const register = (path: string, fields: Partial<typeof metadata>) =>
+      Counter.registerThread?.({ path, ...fields, overwrite: false, updated_at });
+    const increment = (path: string, type: string) =>
+      Counter.change?.({ path, type, action: 'inc', updated_at });
+
+    try {
+      await Promise.all([
+        register('post:1', { page_url: metadata.page_url }),
+        increment('post:2', 'time'),
+        register('post:1', { ...metadata, page_url: 'https://example.com/other' }),
+        register('post:2', metadata),
+        register('post:2', { title: 'Replacement' }),
+        ...Array.from({ length: 10 }, () => increment('post:1', 'reaction8')),
+        ...Array.from({ length: 10 }, () => increment('post:2', 'time')),
+      ]);
+
+      await expect(
+        Counter.select({}, { order: [{ field: 'url', direction: 'asc' }] }),
+      ).resolves.toMatchObject([
+        { ...metadata, url: 'post:1', time: 0, reaction8: 10 },
+        { ...metadata, url: 'post:2', time: 11, reaction8: 0 },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('lets only administrators move a discussion and resolves its links without SITE_URL', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const app = createWalineWorker({ models: storage, logger: {} });
+    const env = { JWT_TOKEN: 'test-signing-secret', SECURE_DOMAINS: 'blog.example.test' };
+    const path = 'post:123';
+    const thread = { url: 'https://blog.example.test/post', title: 'A & B' };
+    const url = 'https://blog.example.test/?lang=en#/moved';
+    const headers = { 'content-type': 'application/json', origin: 'https://blog.example.test' };
+    const submit = (payload: object) =>
+      app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ url: path, ...payload }),
+        },
+        env,
+      );
+    const update = (token?: string) =>
+      app.request(
+        '/api/thread',
+        {
+          method: 'PUT',
+          headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ path, url }),
+        },
+        env,
+      );
+
+    try {
+      const created = await submit({ comment: 'Hello!', thread });
+
+      expect(await created.json()).toMatchObject({
+        errno: 0,
+        data: { objectId: '1', thread: { path, ...thread }, commentUrl: `${thread.url}#1` },
+      });
+
+      const reply = await submit({
+        comment: 'Reply',
+        pid: '1',
+        rid: '1',
+        thread: { url, title: 'Replacement' },
+      });
+
+      expect(await reply.json()).toMatchObject({ data: { thread, commentUrl: `${thread.url}#2` } });
+      expect((await update()).status).toBe(401);
+
+      const admin = await storage.Users.add({ email: 'admin@example.test', type: 'administrator' });
+      const token = await createDefaultServices(env).token?.sign(admin.objectId);
+      const moved = await update(token);
+
+      expect(await moved.json()).toMatchObject({
+        errno: 0,
+        data: { path, url, title: thread.title },
+      });
+
+      const fetched = await app.request('/api/thread?path=post%3A123', { headers }, env);
+
+      expect(await fetched.json()).toMatchObject({
+        errno: 0,
+        data: { path, url, title: thread.title },
+      });
+      await expect(storage.Comment.select({ pid: '1' })).resolves.toMatchObject([
+        { objectId: '2', pid: '1', rid: '1', url: path },
+      ]);
+
+      const ignored = await submit({
+        url: 'post:other',
+        comment: 'Unknown destination',
+        thread: { url: 'https://blog.example.test.invalid/', title: 'Untrusted' },
+      });
+
+      expect(await ignored.json()).toMatchObject({ errno: 0 });
+      await expect(storage.Counter.select({ url: 'post:other' })).resolves.toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('batches metadata for RSS and leaves opaque identifiers without a URL unlinked', async () => {
+    const { database, sqlite } = sqliteD1();
+    const storage = createD1Models(database);
+    const app = createWalineWorker({ models: storage });
+    const url = 'post:123';
+
+    try {
+      await storage.Counter.add({
+        url,
+        page_url: 'https://blog.example.test/?lang=en#/moved',
+        title: 'A & B',
+      });
+      await storage.Comment.add({ url, comment: 'One' });
+      await storage.Comment.add({ url, comment: 'Two' });
+      await storage.Comment.add({ url: 'other:456', comment: 'No metadata' });
+      const lookup = vi.spyOn(storage.Counter, 'select');
+      const feed = await app.request(
+        '/api/comment/rss',
+        {},
+        { SITE_URL: 'https://blog.example.test' },
+      );
+      const xml = await feed.text();
+
+      expect(lookup).toHaveBeenCalledTimes(1);
+      expect(xml).toContain('commented on A &amp; B');
+      expect(xml).toContain('https://blog.example.test/?lang=en&amp;waline-comment=2#/moved');
+      expect(xml.match(/<link>/gu)).toHaveLength(3);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('supports an unmigrated counter table alongside the current comment schema', async () => {
+    const { database, sqlite } = sqliteD1();
+    const app = createWalineWorker({ logger: {} });
+    const env = { DB: database, SITE_URL: 'https://example.test' };
+    const submit = (path: string, data: object) =>
+      app.request(
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        },
+        env,
+      );
+
+    try {
+      sqlite.exec(
+        `ALTER TABLE wl_thread DROP COLUMN title;
+         ALTER TABLE wl_thread DROP COLUMN page_url;
+         ALTER TABLE wl_thread RENAME COLUMN created_at TO createdAt;
+         ALTER TABLE wl_thread RENAME COLUMN updated_at TO updatedAt;
+         ALTER TABLE wl_thread RENAME TO wl_Counter;`,
+      );
+      const comment = await submit('/api/comment', {
+        url: '/legacy',
+        comment: 'Hello',
+        thread: { url: 'https://example.test/new' },
+      });
+
+      expect(await comment.json()).toMatchObject({
+        errno: 0,
+        data: { commentUrl: 'https://example.test/legacy#1' },
+      });
+
+      const view = await submit('/api/thread?type=time', { path: '/legacy' });
+      const read = await app.request('/api/thread?path=/legacy&type=time', {}, env);
+
+      expect(await read.json()).toMatchObject({ errno: 0, data: [{ time: 1 }] });
+
+      expect(await view.json()).toMatchObject({ errno: 0, data: [{ time: 1 }] });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('stores anchors independently of the comment and reads only visible replies on the same page', async () => {
     const { database, sqlite } = sqliteD1();
     try {
@@ -630,7 +864,7 @@ describe('createD1Models', () => {
         WITH RECURSIVE ids(id) AS (
           SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 101
         )
-        INSERT INTO wl_Comment (id, user_id, mail, url, comment, pid, rid)
+        INSERT INTO wl_comment (id, user_id, mail, url, comment, pid, rid)
         SELECT id, id, id || '@example.org', '/article', 'Test',
           CASE WHEN id = 101 THEN 100 END, CASE WHEN id = 101 THEN 100 END
         FROM ids
@@ -693,9 +927,48 @@ describe('createD1Models', () => {
         { limit: 10, offset: 2, order: [{ field: 'objectId', direction: 'desc' }] },
       ),
     ).resolves.toEqual([{ objectId: '3', url: '/a', time: 2 }]);
-    expect(calls[0].sql).toContain('FROM "wl_Counter"');
+    expect(calls[0].sql).toContain('FROM "wl_thread"');
     expect(calls[0].sql).toContain('"id" DESC');
     expect(calls[0].values).toEqual(['/a', 10, 2]);
+  });
+
+  it('keeps the model timestamps in snake case across D1 projections, filters and writes', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const { Comment } = createD1Models(database);
+      const time = '2026-01-02T00:00:00.000Z';
+      const created = await Comment.add({ url: '/test', inserted_at: time, created_at: time });
+
+      expect(created).toMatchObject({
+        inserted_at: time,
+        created_at: time,
+        updated_at: expect.any(String),
+      });
+      expect(created).not.toHaveProperty('createdAt');
+
+      const [row] = await Comment.select(
+        { inserted_at: ['>', '2026-01-01'] },
+        { field: ['inserted_at', 'created_at'], desc: 'inserted_at' },
+      );
+
+      expect(row).toStrictEqual({
+        objectId: created.objectId,
+        created_at: time,
+        inserted_at: time,
+      });
+
+      await Comment.update({ inserted_at: '2026-02-01' }, { created_at: time });
+
+      expect(sqlite.prepare('SELECT inserted_at, created_at FROM wl_comment').get()).toMatchObject({
+        inserted_at: '2026-02-01',
+        created_at: time,
+      });
+      await expect(Comment.count({}, { group: ['inserted_at'] })).resolves.toMatchObject([
+        { inserted_at: '2026-02-01', count: 1 },
+      ]);
+    } finally {
+      sqlite.close();
+    }
   });
 
   it('updates matching rows in one D1 request', async () => {

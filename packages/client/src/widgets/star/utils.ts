@@ -1,4 +1,4 @@
-import { getArticleCounter } from '@waline/api';
+import { getThreadCounter } from '@waline/api';
 
 interface FetchReactionOption {
   serverURL: string;
@@ -16,7 +16,7 @@ export const fetchReaction = async ({
 
   const abort = controller.abort.bind(controller);
 
-  const [reactionData] = (await getArticleCounter({
+  const [reactionData] = (await getThreadCounter({
     serverURL,
     lang,
     paths: [path],

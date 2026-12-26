@@ -8,16 +8,16 @@ SET NAMES utf8mb4;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 
-# Dump of table wl_Comment
-DROP TABLE IF EXISTS `wl_Comment`;
+# Dump of table wl_comment
+DROP TABLE IF EXISTS `wl_comment`;
 # ------------------------------------------------------------
 
-CREATE TABLE `wl_Comment` (
+CREATE TABLE `wl_comment` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(11) DEFAULT NULL,
   `comment` text,
   `anchor` text,
-  `insertedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `inserted_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `ip` varchar(100) DEFAULT '',
   `link` varchar(255) DEFAULT NULL,
   `mail` varchar(255) DEFAULT NULL,
@@ -29,26 +29,26 @@ CREATE TABLE `wl_Comment` (
   `like` int(11) DEFAULT NULL,
   `ua` text,
   `url` varchar(255) DEFAULT NULL,
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   INDEX `idx_comment_url` (`url`),
   INDEX `idx_comment_user_id` (`user_id`),
   INDEX `idx_comment_status` (`status`),
   INDEX `idx_comment_pid_rid` (`pid`, `rid`),
   INDEX `idx_comment_rid_url_status` (`rid`, `url`, `status`),
-  INDEX `idx_comment_created_at` (`createdAt`),
-  INDEX `idx_comment_updated_at` (`updatedAt`),
+  INDEX `idx_comment_created_at` (`created_at`),
+  INDEX `idx_comment_updated_at` (`updated_at`),
   INDEX `idx_comment_sticky` (`sticky`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 
-# Dump of table wl_Counter
-DROP TABLE IF EXISTS `wl_Counter`;
+# Dump of table wl_thread
+DROP TABLE IF EXISTS `wl_thread`;
 # ------------------------------------------------------------
 
-CREATE TABLE `wl_Counter` (
+CREATE TABLE `wl_thread` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `time` int(11) DEFAULT NULL,
   `reaction0` int(11) DEFAULT NULL,
@@ -61,21 +61,23 @@ CREATE TABLE `wl_Counter` (
   `reaction7` int(11) DEFAULT NULL,
   `reaction8` int(11) DEFAULT NULL,
   `url` varchar(255) NOT NULL DEFAULT '',
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `page_url` text,
+  `title` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  INDEX `idx_counter_url` (`url`),
-  INDEX `idx_counter_time` (`time`),
-  INDEX `idx_counter_created_at` (`createdAt`)
+  UNIQUE INDEX `idx_thread_url` (`url`),
+  INDEX `idx_thread_time` (`time`),
+  INDEX `idx_thread_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 
-# Dump of table wl_Users
-DROP TABLE IF EXISTS `wl_Users`;
+# Dump of table wl_users
+DROP TABLE IF EXISTS `wl_users`;
 # ------------------------------------------------------------
 
-CREATE TABLE `wl_Users` (
+CREATE TABLE `wl_users` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `display_name` varchar(255) NOT NULL DEFAULT '',
   `email` varchar(255) NOT NULL DEFAULT '',
@@ -93,12 +95,12 @@ CREATE TABLE `wl_Users` (
   `oidc` varchar(255) DEFAULT NULL,
   `huawei` varchar(255) DEFAULT NULL,
   `2fa` varchar(32) DEFAULT NULL,
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE INDEX `idx_user_email` (`email`),
   INDEX `idx_user_type` (`type`),
-  INDEX `idx_user_created_at` (`createdAt`)
+  INDEX `idx_user_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 

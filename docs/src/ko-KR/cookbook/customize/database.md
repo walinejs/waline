@@ -70,9 +70,9 @@ MySQL과 유사하게, `LIKE` 연산에서 `%`의 위치를 통해 퍼지 쿼리
    await model.select({
      url: '/',
      user_id: ['!=', 0],
-     createdAt: ['>', '2023-04-16 00:00:00'],
+     created_at: ['>', '2023-04-16 00:00:00'],
    });
-   // SELECT * FROM Comment WHERE url = '/' AND user_id != 0 AND createdAt > "2023-04-16 00:00:00";
+   // SELECT * FROM Comment WHERE url = '/' AND user_id != 0 AND created_at > "2023-04-16 00:00:00";
    ```
 
 2. IN / NOT IN 쿼리
@@ -104,10 +104,10 @@ MySQL과 유사하게, `LIKE` 연산에서 `%`의 위치를 통해 퍼지 쿼리
    await model.select({
      url: '/',
      user_id: ['!=', 0],
-     createdAt: ['>', '2023-04-16 00:00:00'],
+     created_at: ['>', '2023-04-16 00:00:00'],
      _logic: 'OR',
    });
-   // SELECT * FROM Comment WHERE url = '/' OR user_id != 0 OR createdAt > "2023-04-16 00:00:00";
+   // SELECT * FROM Comment WHERE url = '/' OR user_id != 0 OR created_at > "2023-04-16 00:00:00";
    ```
 
 5. 복합 쿼리
@@ -165,7 +165,7 @@ const CSV_HEADERS = {
     'objectId',
     'user_id',
     'comment',
-    'insertedAt',
+    'inserted_at',
     'ip',
     'link',
     'mail',
@@ -175,10 +175,10 @@ const CSV_HEADERS = {
     'status',
     'ua',
     'url',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
   ],
-  Counter: ['objectId', 'time', 'url', 'createdAt', 'updatedAt'],
+  Counter: ['objectId', 'time', 'url', 'created_at', 'updated_at'],
   Users: [
     'objectId',
     'display_name',
@@ -194,8 +194,8 @@ const CSV_HEADERS = {
     'google',
     'weibo',
     'qq',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
   ],
 };
 
@@ -423,7 +423,7 @@ module.exports = class extends Base {
 
     if (desc) {
       data.sort((a, b) => {
-        if (['insertedAt', 'createdAt', 'updatedAt'].includes(desc)) {
+        if (['inserted_at', 'created_at', 'updated_at'].includes(desc)) {
           const aTime = new Date(a[desc]).getTime();
           const bTime = new Date(b[desc]).getTime();
 

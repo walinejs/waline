@@ -169,13 +169,14 @@ describe('gitHub storage', () => {
       let content = '';
       let sha;
 
-      storage.tableName = 'Counter';
+      storage.tableName = 'Thread';
       storage.basePath = 'data';
       storage.git = {
         get: vi.fn(async () => ({ data: content, sha })),
         set: vi.fn(async (_filename, nextContent) => {
           content = nextContent;
           sha = 'sha';
+          return new Response();
         }),
       };
 
@@ -187,16 +188,16 @@ describe('gitHub storage', () => {
           objectId: added.objectId,
           time: '1',
           url: '/post',
-          createdAt: '',
-          updatedAt: '',
+          created_at: '',
+          updated_at: '',
         },
       ]);
       await expect(storage.select({ objectId: added.objectId })).resolves.toStrictEqual([
         {
           time: 1,
           url: '/post',
-          createdAt: '',
-          updatedAt: '',
+          created_at: '',
+          updated_at: '',
           objectId: added.objectId,
         },
       ]);
@@ -210,8 +211,8 @@ describe('gitHub storage', () => {
           objectId: added.objectId,
           time: '2',
           url: '/post',
-          createdAt: '',
-          updatedAt: '',
+          created_at: '',
+          updated_at: '',
         },
       ]);
     } finally {
@@ -241,10 +242,10 @@ describe('gitHub storage', () => {
             .on('end', () => resolve(rows));
         });
 
-      let content = 'objectId,time,url,createdAt,updatedAt\n,3,/a,,\n,5,/b,,\n';
+      let content = 'objectId,time,url,created_at,updated_at\n,3,/a,,\n,5,/b,,\n';
       let sha = 'sha';
 
-      storage.tableName = 'Counter';
+      storage.tableName = 'Thread';
       storage.basePath = 'data';
       storage.git = {
         get: vi.fn(async () => ({ data: content, sha })),
@@ -264,8 +265,8 @@ describe('gitHub storage', () => {
       });
 
       await expect(readCsv(content)).resolves.toStrictEqual([
-        { objectId: 'legacy-0', time: '4', url: '/a', createdAt: '', updatedAt: '' },
-        { objectId: 'legacy-1', time: '5', url: '/b', createdAt: '', updatedAt: '' },
+        { objectId: 'legacy-0', time: '4', url: '/a', created_at: '', updated_at: '' },
+        { objectId: 'legacy-1', time: '5', url: '/b', created_at: '', updated_at: '' },
       ]);
     } finally {
       globalThis.think = originalThink;

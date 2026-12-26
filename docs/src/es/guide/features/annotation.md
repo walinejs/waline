@@ -48,7 +48,7 @@ Al publicar se guardan la selección y su contexto. El límite es de 1000 unidad
 
 Actualiza el servidor para usar el almacenamiento nativo. Waline guarda el anclaje en el campo `anchor` del comentario principal. El cliente carga los anclajes por páginas para la ruta del artículo, de modo que el texto se resalta antes de llegar a la página de comentarios correspondiente. Al abrir una conversación, `GET /api/comment?path=/article&ids=101,102,103` obtiene los comentarios principales que faltan y sus respuestas visibles, con un máximo de 100 ID por solicitud.
 
-- **MySQL, TiDB, PostgreSQL y SQLite** ya incluyen la columna en los nuevos scripts de inicialización. Si falta en una base de datos existente, ajusta el prefijo de tabla y ejecuta `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` una sola vez.
+- **MySQL, TiDB, PostgreSQL y SQLite** ya incluyen la columna en los nuevos scripts de inicialización. Si falta en una base de datos existente, ajusta el prefijo de tabla y ejecuta `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` una sola vez.
 - **Cloudflare D1** requiere aplicar con Wrangler las migraciones pendientes de `@waline/worker/migrations`, incluida `0003_comment_anchor.sql`.
 - **MongoDB, CloudBase, LeanCloud y GitHub CSV** solo requieren actualizar el servidor.
 

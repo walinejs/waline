@@ -77,7 +77,7 @@ POST /api/comment
 하나 또는 여러 게시글에 해당하는 조회수를 가져옵니다.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **매개변수**:
@@ -91,7 +91,7 @@ GET /api/article
 게시글의 조회수를 업데이트합니다.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **매개변수**:

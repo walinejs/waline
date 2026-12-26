@@ -1,6 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { getCommentEditDraft } from '../src/pages/manage-comments/utils.js';
+import { getCommentEditDraft, getPostUrl } from '../src/pages/manage-comments/utils.js';
+
+describe('comment links', () => {
+  it('uses the resolved deep link without requiring SITE_URL', () => {
+    const commentUrl = 'https://example.com/?waline-comment=42#/post';
+
+    expect(
+      getPostUrl({
+        url: 'post:123',
+        thread: { path: 'post:123', url: 'https://example.com/#/post', title: 'Post' },
+        commentUrl,
+      }),
+    ).toBe(commentUrl);
+  });
+
+  it('only falls back to valid site-relative paths on legacy servers', () => {
+    vi.stubGlobal('window', { SITE_URL: 'https://example.com/blog/' });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
+    expect(getPostUrl({ url: '/post' })).toBe('https://example.com/blog/post');
+    expect(getPostUrl({ url: 'post:123' })).toBeUndefined();
+    expect(getPostUrl({ url: '//other.example' })).toBeUndefined();
+    expect(getPostUrl({ url: 'post:123', commentUrl: 'data:text/plain,unsafe' })).toBeUndefined();
+  });
+});
 
 describe('comment edit drafts', () => {
   it('uses the original markdown when available', () => {

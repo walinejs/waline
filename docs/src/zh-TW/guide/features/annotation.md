@@ -48,7 +48,7 @@ const waline = init({
 
 請先升級伺服器以使用原生儲存。Waline 將錨點存放在根留言的 `anchor` 欄位。用戶端依文章路徑分頁載入錨點，因此即使尚未翻到對應的留言頁面，內文也會顯示畫線。點選畫線處時，外掛會透過 `GET /api/comment?path=/article&ids=101,102,103` 批次取得尚未載入的根留言及其可見回覆，每次最多可查詢 100 個 ID。
 
-- **MySQL、TiDB、PostgreSQL、SQLite** 的新版初始化檔案已包含此欄位。如果現有資料庫缺少此欄位，請依實際的資料表前綴調整並執行一次 `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;`。
+- **MySQL、TiDB、PostgreSQL、SQLite** 的新版初始化檔案已包含此欄位。如果現有資料庫缺少此欄位，請依實際的資料表前綴調整並執行一次 `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`。
 - **Cloudflare D1** 請使用 Wrangler 套用 `@waline/worker/migrations` 中尚未執行的遷移，包括 `0003_comment_anchor.sql`。
 - **MongoDB、CloudBase、LeanCloud 和 GitHub CSV** 只需升級伺服器。
 

@@ -77,7 +77,7 @@ POST /api/comment
 1 つまたは複数の記事に対応する閲覧数を取得します。
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **パラメータ**：
@@ -91,7 +91,7 @@ GET /api/article
 記事の閲覧数を更新します。
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **パラメータ**：

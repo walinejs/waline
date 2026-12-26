@@ -1,4 +1,5 @@
 /* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
+import { fromSqlRow, sqlColumn } from '@waline/core';
 import type {
   CountOptions,
   GroupedCount,
@@ -18,8 +19,7 @@ const identifier = (value: string): string => {
   return `"${value}"`;
 };
 
-const column = (value: string): string =>
-  identifier(value.toLowerCase() === 'objectid' ? 'id' : value);
+const column = (value: string): string => identifier(sqlColumn(value));
 const normalize = (value: unknown): unknown =>
   value instanceof Date ? value.toISOString() : typeof value === 'boolean' ? Number(value) : value;
 
@@ -34,10 +34,8 @@ const parameter = (value: unknown, values: unknown[], key?: string): string => {
   return '?';
 };
 
-const mapRow = <T extends object>(row: Record<string, unknown>): T => {
-  const { id, ...data } = row;
-  return { ...data, objectId: String(id) } as T;
-};
+const mapRow = <T extends object>(row: Record<string, unknown>): T =>
+  ({ ...fromSqlRow(row), objectId: String(row.id) }) as T;
 
 const whereSql = (where: Where<any>, values: unknown[]): string => {
   const clauses: string[] = [];
@@ -90,7 +88,7 @@ class D1Model<T extends object> implements WalineModel<T> {
     tableName: string,
     prefix: string,
   ) {
-    this.table = identifier(`${prefix}${tableName}`);
+    this.table = identifier(`${prefix}${tableName.toLowerCase()}`);
   }
 
   async select(where: Where<T>, options: SelectOptions<T> = {}): Promise<T[]> {
@@ -148,7 +146,9 @@ class D1Model<T extends object> implements WalineModel<T> {
       .prepare(sql)
       .bind(...values)
       .all<GroupedCount>();
-    return groups.length ? (result.results ?? []) : Number(result.results?.[0]?.count ?? 0);
+    return groups.length
+      ? (result.results ?? []).map((row) => fromSqlRow(row) as GroupedCount)
+      : Number(result.results?.[0]?.count ?? 0);
   }
 
   async add(input: Partial<T>): Promise<T> {
@@ -157,8 +157,8 @@ class D1Model<T extends object> implements WalineModel<T> {
     delete data.objectId;
     if (suppliedId !== undefined) data.id = suppliedId;
     const now = new Date().toISOString();
-    data.createdAt ??= now;
-    data.updatedAt ??= now;
+    data.created_at ??= now;
+    data.updated_at ??= now;
     const entries = Object.entries(data).filter(([, value]) => value !== undefined);
     const values: unknown[] = [];
     const placeholders = entries.map(([key, value]) => parameter(value, values, key)).join(', ');
@@ -172,7 +172,7 @@ class D1Model<T extends object> implements WalineModel<T> {
   }
 
   private async updateWhere(data: Partial<T>, where: Where<T>): Promise<T[]> {
-    const entries = Object.entries({ ...data, updatedAt: new Date().toISOString() }).filter(
+    const entries = Object.entries({ ...data, updated_at: new Date().toISOString() }).filter(
       ([key, value]) => key !== 'objectId' && value !== undefined,
     );
     const values: unknown[] = [];
@@ -216,10 +216,10 @@ const createCommentModel = (
 ): WalineModels['Comment'] =>
   Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
     async adjustLike(id: string, delta: number): Promise<WalineComment | undefined> {
-      const table = column(`${prefix}Comment`);
+      const table = column(`${prefix}comment`);
       const row = await database
         .prepare(
-          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updatedAt = ?
+          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updated_at = ?
            WHERE id = ? RETURNING *`,
         )
         .bind(delta, new Date().toISOString(), id)
@@ -232,29 +232,60 @@ const createCommentModel = (
 const createCounterModel = (
   database: Pick<D1Database, 'prepare'>,
   prefix: string,
-): WalineModels['Counter'] =>
-  Object.assign(new D1Model<WalineCounter>(database, 'Counter', prefix), {
+  tableName: 'thread' | 'Counter',
+): Required<WalineModels['Counter']> =>
+  Object.assign(new D1Model<WalineCounter>(database, tableName, prefix), {
+    async registerThread({
+      path,
+      page_url,
+      title,
+      overwrite,
+      updated_at,
+    }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
+      const table = column(`${prefix}${tableName}`);
+      const timestamp = normalize(updated_at);
+      const values: unknown[] = [path, timestamp, timestamp];
+      const urlValue = parameter(page_url ?? null, values);
+      const titleValue = parameter(title ?? null, values);
+      const merge = (name: string): string =>
+        overwrite
+          ? `COALESCE(excluded.${name}, ${name})`
+          : `COALESCE(NULLIF(${name}, ''), excluded.${name})`;
+
+      await database
+        .prepare(
+          `INSERT INTO ${table} (url, created_at, updated_at, page_url, title)
+           VALUES (?, ?, ?, ${urlValue}, ${titleValue})
+           ON CONFLICT(url) DO UPDATE SET
+             page_url = ${merge('page_url')}, title = ${merge('title')}, updated_at = excluded.updated_at
+           WHERE page_url IS NOT ${merge('page_url')} OR title IS NOT ${merge('title')}`,
+        )
+        .bind(...values)
+        .run();
+    },
     async change({
       path,
       type,
       action,
-      updatedAt,
+      updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
-      const table = column(`${prefix}Counter`);
+      const table = column(`${prefix}${tableName}`);
       const field = column(type);
-      const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
+      const created = tableName === 'Counter' ? 'createdAt' : 'created_at';
+      const updated = tableName === 'Counter' ? 'updatedAt' : 'updated_at';
+      const timestamp = updated_at instanceof Date ? updated_at.toISOString() : updated_at;
       const statement =
         action === 'inc'
           ? database
               .prepare(
-                `INSERT INTO ${table} (url, ${field}, createdAt, updatedAt) VALUES (?, 1, ?, ?)
-           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, updatedAt = excluded.updatedAt
+                `INSERT INTO ${table} (url, ${field}, ${created}, ${updated}) VALUES (?, 1, ?, ?)
+           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
            RETURNING ${field} AS value`,
               )
               .bind(path, timestamp, timestamp)
           : database
               .prepare(
-                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, updatedAt = ?
+                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, ${updated} = ?
            WHERE url = ? RETURNING ${field} AS value`,
               )
               .bind(timestamp, path);
@@ -264,22 +295,58 @@ const createCounterModel = (
     },
   });
 
+// Pre-migration D1 databases still have the original unique Counter table.
+// Retry only statements that SQLite could not prepare, never ambiguous failures.
+const createThreadModel = (
+  database: Pick<D1Database, 'prepare'>,
+  prefix: string,
+): WalineModels['Counter'] => {
+  const current = createCounterModel(database, prefix, 'thread');
+  const legacy = (): Required<WalineModels['Counter']> =>
+    createCounterModel(database, prefix, 'Counter');
+  const withLegacy = async <T>(
+    operation: () => Promise<T>,
+    fallback: () => Promise<T>,
+  ): Promise<T> => {
+    try {
+      return await operation();
+    } catch (err) {
+      if (!(err instanceof Error) || !err.message.includes(`no such table: ${prefix}thread`))
+        throw err;
+      return fallback();
+    }
+  };
+  const select = current.select.bind(current);
+  const change = current.change.bind(current);
+  current.select = (where, options): Promise<WalineCounter[]> =>
+    withLegacy(
+      () => select(where, options),
+      () => legacy().select(where, options),
+    );
+  current.change = (input): Promise<number | undefined> =>
+    withLegacy(
+      () => change(input),
+      () => legacy().change(input),
+    );
+  return current;
+};
+
 const createUserModel = (
   database: Pick<D1Database, 'prepare'>,
   prefix: string,
 ): WalineModels['Users'] =>
   Object.assign(new D1Model<WalineUser>(database, 'Users', prefix), {
     async createAccount(data: Partial<WalineUser>, replacePending = false) {
-      const table = column(`${prefix}Users`);
+      const table = column(`${prefix}users`);
       const now = new Date().toISOString();
-      const entries = Object.entries({ ...data, createdAt: now, updatedAt: now }).filter(
+      const entries = Object.entries({ ...data, created_at: now, updated_at: now }).filter(
         ([key, value]) => key !== 'type' && value !== undefined,
       );
       const values: unknown[] = [];
       const names = entries.map(([key]) => column(key));
       const placeholders = entries.map(([, value]) => parameter(value, values));
       const normalType = parameter(data.type ?? 'guest', values);
-      const updates = [...names.filter((name) => name !== '"createdAt"'), 'type']
+      const updates = [...names.filter((name) => name !== '"created_at"'), 'type']
         .map((name) => `${name} = excluded.${name}`)
         .join(', ');
       const conflict = replacePending
@@ -308,10 +375,10 @@ export const createD1Models = (
 ): WalineModels => {
   const prefix = options.tablePrefix ?? 'wl_';
   const get = (name: string): WalineModel<Record<string, unknown>> =>
-    new D1Model(database, name, prefix);
+    new D1Model(database, name === 'Thread' || name === 'Counter' ? 'thread' : name, prefix);
   return {
     Comment: createCommentModel(database, prefix),
-    Counter: createCounterModel(database, prefix),
+    Counter: createThreadModel(database, prefix),
     Users: createUserModel(database, prefix),
     get,
   };

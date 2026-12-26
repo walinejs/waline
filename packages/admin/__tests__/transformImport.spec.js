@@ -53,9 +53,9 @@ describe('wordpress imports', () => {
       {
         objectId: '10',
         comment: 'Hello <strong>world</strong>',
-        insertedAt: '2025-01-02T03:04:05.000Z',
-        createdAt: '2025-01-02T03:04:05.000Z',
-        updatedAt: '2025-01-02T03:04:05.000Z',
+        inserted_at: '2025-01-02T03:04:05.000Z',
+        created_at: '2025-01-02T03:04:05.000Z',
+        updated_at: '2025-01-02T03:04:05.000Z',
         ip: '192.0.2.1',
         link: 'https://ada.example.com',
         mail: 'ada@example.com',
@@ -69,9 +69,9 @@ describe('wordpress imports', () => {
       {
         objectId: '11',
         comment: 'Reply',
-        insertedAt: '2025-01-03T04:05:06.000Z',
-        createdAt: '2025-01-03T04:05:06.000Z',
-        updatedAt: '2025-01-03T04:05:06.000Z',
+        inserted_at: '2025-01-03T04:05:06.000Z',
+        created_at: '2025-01-03T04:05:06.000Z',
+        updated_at: '2025-01-03T04:05:06.000Z',
         ip: '',
         link: '',
         mail: '',
@@ -82,6 +82,19 @@ describe('wordpress imports', () => {
         rid: '10',
         status: 'spam',
       },
+    ]);
+  });
+});
+
+describe('valine imports', () => {
+  it('converts Valine timestamps to Waline backup fields', () => {
+    const iso = '2025-01-02T03:04:05.000Z';
+    const input = JSON.stringify([
+      { insertedAt: { iso }, createdAt: iso, updatedAt: iso, ACL: {} },
+    ]);
+
+    expect(transformImport('valine', input).data.Comment).toStrictEqual([
+      { inserted_at: iso, created_at: iso, updated_at: iso },
     ]);
   });
 });

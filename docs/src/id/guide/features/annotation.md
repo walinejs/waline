@@ -48,7 +48,7 @@ Saat komentar dikirim, Waline menyimpan teks pilihan dan konteks di sekitarnya. 
 
 Perbarui server untuk menggunakan penyimpanan bawaan. Waline menyimpan penanda lokasi di kolom `anchor` pada komentar induk. Klien memuat penanda berdasarkan jalur artikel secara bertahap per halaman. Sorotan muncul sebelum pembaca mencapai halaman komentar terkait. Saat sorotan dibuka, `GET /api/comment?path=/article&ids=101,102,103` mengambil komentar induk yang belum dimuat beserta balasan yang terlihat, maksimal 100 ID per permintaan.
 
-- **MySQL, TiDB, PostgreSQL, dan SQLite** sudah menyertakan kolom ini dalam skrip inisialisasi baru. Jika kolom belum ada di basis data lama, sesuaikan awalan nama tabel lalu jalankan `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` satu kali.
+- **MySQL, TiDB, PostgreSQL, dan SQLite** sudah menyertakan kolom ini dalam skrip inisialisasi baru. Jika kolom belum ada di basis data lama, sesuaikan awalan nama tabel lalu jalankan `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` satu kali.
 - **Cloudflare D1** memerlukan migrasi yang tertunda di `@waline/worker/migrations`, termasuk `0003_comment_anchor.sql`. Terapkan dengan Wrangler.
 - **MongoDB, CloudBase, LeanCloud, dan GitHub CSV** hanya memerlukan pembaruan server.
 

@@ -48,7 +48,7 @@ Ao publicar, o Waline salva a seleção e o texto ao redor. O limite é de 1.000
 
 Atualize o servidor para usar o armazenamento nativo. O Waline salva a âncora no campo `anchor` do comentário principal. O cliente carrega as âncoras por caminho do artigo, uma página por vez. Assim, os destaques aparecem antes que o leitor chegue à página de comentários correspondente. Ao abrir um destaque, `GET /api/comment?path=/article&ids=101,102,103` busca os comentários principais que faltam e suas respostas visíveis, com até 100 IDs por solicitação.
 
-- **MySQL, TiDB, PostgreSQL e SQLite** já incluem a coluna nos novos scripts de inicialização. Se ela faltar em um banco existente, ajuste o prefixo da tabela e execute `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` uma vez.
+- **MySQL, TiDB, PostgreSQL e SQLite** já incluem a coluna nos novos scripts de inicialização. Se ela faltar em um banco existente, ajuste o prefixo da tabela e execute `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` uma vez.
 - **Cloudflare D1** requer que você aplique com o Wrangler as migrações pendentes em `@waline/worker/migrations`, incluindo `0003_comment_anchor.sql`.
 - **MongoDB, CloudBase, LeanCloud e GitHub CSV** exigem apenas a atualização do servidor.
 

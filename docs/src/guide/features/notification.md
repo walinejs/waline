@@ -133,13 +133,29 @@ Discord 通知通过 Discord Webhook 实现，需要配置以下几个环境变�
 - `SITE_NAME`: 网站名称，用于在消息中显示。
 - `SITE_URL`: 网站地址，用于在消息中显示。
 
+## 讨论链接
+
+在客户端设置 [`page.url` 和 `page.title`](../../reference/client/props.md#page) 后，提交评论时可以补齐缺失的页面信息。服务端只接受符合 `SECURE_DOMAINS` 的 HTTP(S) 地址。未配置该项时，公开提交的地址必须与 `SITE_URL` 同源。两项都未配置时，服务端会忽略公开提交的地址，仍然保存评论。
+
+已有讨论可以由管理员通过 `PUT /api/thread` 补录或迁址，只传要修改的字段。下面的命令使用管理员的 Bearer 令牌。配置了 `SECURE_DOMAINS` 时，新域名也要加入允许列表，请从允许的来源发起请求。
+
+```sh
+curl -X PUT 'https://comments.example.com/api/thread' \
+  -H "Authorization: Bearer $WALINE_TOKEN" \
+  -H 'Origin: https://example.com' \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
+```
+
+用 `GET /api/thread?path=post%3A123` 查询已保存的信息。普通页面的评论链接使用 `#评论ID`，哈希路由页面使用 `?waline-comment=评论ID` 保留路由。已登记的地址不依赖 `SITE_URL`。历史讨论只有在标识为站内路径且配置了 `SITE_URL` 时才生成后备链接。
+
 ## 通知模板
 
 Waline 支持为每个平台分别配置您自定义的通知模板，从而实现更强大的自定义能力与多语言兼容性。
 
 ### 支持的变量
 
-模板通过 `self` 、 `parent` 和 `site` 对象传递参数，其中分别包含以下变量:
+模板可以读取 `self`、`parent`、`thread` 和 `site`。其中 `thread.path` 是讨论标识，`thread.url` 和 `thread.title` 分别是登记的页面地址和标题。自定义模板请考虑页面信息或 `site.postUrl` 为空的情况。
 
 - `self`: 该条评论本身
 
@@ -148,7 +164,7 @@ Waline 支持为每个平台分别配置您自定义的通知模板，从而实�
   | nick            | 评论者名     |
   | mail            | 评论者邮箱   |
   | link            | 评论者网址   |
-  | url             | 文章地址     |
+  | url             | 讨论标识     |
   | comment         | 评论内容     |
   | browser         | 浏览器       |
   | os              | 操作系统     |

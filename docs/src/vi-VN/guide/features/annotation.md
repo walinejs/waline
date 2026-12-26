@@ -48,7 +48,7 @@ Khi gửi bình luận, Waline lưu phần được chọn và văn bản xung q
 
 Nâng cấp máy chủ để sử dụng cơ chế lưu trữ tích hợp. Waline lưu điểm neo trong trường `anchor` của bình luận gốc. Máy khách tải các điểm neo theo từng trang dựa trên đường dẫn bài viết. Nhờ đó, người đọc thấy các đoạn được tô sáng trước khi chuyển đến trang bình luận tương ứng. Khi mở một đoạn, `GET /api/comment?path=/article&ids=101,102,103` tải các bình luận gốc còn thiếu và những phản hồi có thể xem được, tối đa 100 ID mỗi yêu cầu.
 
-- **MySQL, TiDB, PostgreSQL và SQLite** đã có cột này trong các tệp khởi tạo mới. Nếu cơ sở dữ liệu hiện có thiếu cột này, hãy chỉnh tiền tố bảng rồi chạy `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` một lần.
+- **MySQL, TiDB, PostgreSQL và SQLite** đã có cột này trong các tệp khởi tạo mới. Nếu cơ sở dữ liệu hiện có thiếu cột này, hãy chỉnh tiền tố bảng rồi chạy `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` một lần.
 - **Cloudflare D1** cần áp dụng các bản di chuyển còn chờ trong `@waline/worker/migrations`, bao gồm `0003_comment_anchor.sql`, bằng Wrangler.
 - **MongoDB, CloudBase, LeanCloud và GitHub CSV** chỉ cần nâng cấp máy chủ.
 

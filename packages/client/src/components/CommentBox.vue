@@ -38,6 +38,7 @@ import {
   parseMarkdown,
   userAgent,
 } from '../utils/index.js';
+import { getThreadMetadata } from '../utils/thread.js';
 import {
   CloseIcon,
   EmojiIcon,
@@ -259,6 +260,8 @@ const submitComment = async (): Promise<void> => {
   };
 
   if (operation.type !== 'edit') {
+    comment.thread = getThreadMetadata(config.value.page);
+
     // https://github.com/walinejs/waline/issues/2163
     if (token) {
       // login user
