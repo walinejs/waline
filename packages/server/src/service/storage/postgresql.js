@@ -1,69 +1,13 @@
 const MySQL = require('./mysql.js');
 const { toSqlOrder } = require('./order.js');
 
-const mapKeys = ({ insertedat, createdat, updatedat, ...item }) => {
-  const mapFields = {
-    insertedAt: insertedat,
-    createdAt: createdat,
-    updatedAt: updatedat,
-  };
-
-  for (const field in mapFields) {
-    if (!mapFields[field]) {
-      continue;
-    }
-
-    item[field] = mapFields[field];
-  }
-
-  return item;
-};
 module.exports = class extends MySQL {
-  mapField(field) {
-    return super.mapField(field).toLowerCase();
-  }
-
   quoteIdentifier(value) {
     return `"${value.replaceAll('"', '""')}"`;
   }
 
   getSqlOrder(order, instance) {
     return toSqlOrder(this.getQueryOrder(order, instance), { nulls: true });
-  }
-
-  model(tableName) {
-    return super.model(tableName.toLowerCase());
-  }
-
-  async select(where, options = {}) {
-    const lowerWhere = {};
-
-    for (const i in where) {
-      lowerWhere[i.toLowerCase()] = where[i];
-    }
-
-    if (Array.isArray(options.field)) {
-      options.field = options.field.map((field) => field.toLowerCase());
-    }
-
-    const data = await super.select(lowerWhere, options);
-
-    return data.map(mapKeys);
-  }
-
-  async add(data) {
-    ['insertedAt', 'createdAt', 'updatedAt']
-      .filter((key) => data[key])
-      .forEach((key) => {
-        const val = data[key];
-
-        data[key.toLowerCase()] =
-          val instanceof Date ? think.datetime(val, 'YYYY-MM-DD HH:mm:ss') : val;
-        // oxlint-disable-next-line typescript/no-dynamic-delete
-        delete data[key];
-      });
-
-    return super.add(data).then(mapKeys);
   }
 
   async count(...args) {

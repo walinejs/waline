@@ -48,7 +48,7 @@ const waline = init({
 
 ネイティブ形式を利用するにはサーバーを更新します。Waline はスレッド先頭のコメントの `anchor` フィールドにアンカーを保存します。クライアントは記事のパスごとにアンカーをページ単位で取得するため、該当するコメントのページを開く前でもハイライトが表示されます。ハイライトを開くと、`GET /api/comment?path=/article&ids=101,102,103` で未取得の親コメントと閲覧可能な返信をまとめて読み込みます。1 回のリクエストで最大 100 件の ID を指定できます。
 
-- **MySQL、TiDB、PostgreSQL、SQLite** の新しい初期化スクリプトにはこの列が含まれます。既存のデータベースに列がない場合はテーブルの接頭辞を合わせて `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` を一度だけ実行します。
+- **MySQL、TiDB、PostgreSQL、SQLite** の新しい初期化スクリプトにはこの列が含まれます。既存のデータベースに列がない場合はテーブルの接頭辞を合わせて `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` を一度だけ実行します。
 - **Cloudflare D1** では Wrangler を使い、`0003_comment_anchor.sql` を含む `@waline/worker/migrations` 内の未適用のマイグレーションを実行します。
 - **MongoDB、CloudBase、LeanCloud、GitHub CSV** はサーバーの更新だけで利用できます。
 

@@ -29,7 +29,7 @@ GET /api/comment
 既有 SQL 資料庫建議新增 `(rid, url, status)` 索引，避免每個主留言都掃描整張表；新部署的 SQL 範本已包含索引。例如（請依部署調整資料表名稱與前綴）：
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_Comment (rid, url, status);
+CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 ```
 
 MongoDB／CloudBase 請建立相同欄位順序的複合索引。

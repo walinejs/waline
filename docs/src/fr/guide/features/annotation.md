@@ -48,7 +48,7 @@ La publication enregistre la sélection et son contexte. La limite est de 1 000 
 
 Mettez le serveur à jour pour utiliser le stockage natif. Waline conserve l’ancre dans le champ `anchor` du commentaire initial. Le client charge les ancres par pages pour le chemin de l’article. Les passages sont donc surlignés avant même que le lecteur atteigne la page de commentaires correspondante. À l’ouverture, `GET /api/comment?path=/article&ids=101,102,103` récupère les commentaires initiaux manquants et leurs réponses visibles, dans la limite de 100 identifiants par requête.
 
-- **MySQL, TiDB, PostgreSQL et SQLite** incluent la colonne dans les nouveaux scripts d’initialisation. Si elle manque dans une base existante, adaptez le préfixe de table et exécutez `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` une seule fois.
+- **MySQL, TiDB, PostgreSQL et SQLite** incluent la colonne dans les nouveaux scripts d’initialisation. Si elle manque dans une base existante, adaptez le préfixe de table et exécutez `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` une seule fois.
 - **Cloudflare D1** nécessite l’application des migrations en attente dans `@waline/worker/migrations`, dont `0003_comment_anchor.sql`, avec Wrangler.
 - **MongoDB, CloudBase, LeanCloud et GitHub CSV** nécessitent uniquement une mise à jour du serveur.
 

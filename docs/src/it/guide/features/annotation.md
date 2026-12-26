@@ -48,7 +48,7 @@ La pubblicazione salva la selezione e il testo circostante. Il limite è di 1000
 
 Aggiorna il server per usare l’archiviazione nativa. Waline salva l’ancoraggio nel campo `anchor` del commento principale. Il client carica gli ancoraggi per percorso dell’articolo, una pagina alla volta. Le evidenziazioni appaiono prima di raggiungere la pagina dei commenti corrispondente. All’apertura, `GET /api/comment?path=/article&ids=101,102,103` recupera i commenti principali mancanti e le risposte visibili, fino a 100 ID per richiesta.
 
-- **MySQL, TiDB, PostgreSQL e SQLite** includono la colonna nei nuovi script di inizializzazione. Se manca in un database esistente, adatta il prefisso della tabella ed esegui `ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;` una sola volta.
+- **MySQL, TiDB, PostgreSQL e SQLite** includono la colonna nei nuovi script di inizializzazione. Se manca in un database esistente, adatta il prefisso della tabella ed esegui `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` una sola volta.
 - **Cloudflare D1** richiede di applicare con Wrangler le migrazioni in sospeso in `@waline/worker/migrations`, inclusa `0003_comment_anchor.sql`.
 - **MongoDB, CloudBase, LeanCloud e GitHub CSV** richiedono solo l’aggiornamento del server.
 

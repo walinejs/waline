@@ -15,11 +15,11 @@ describe('comment anchor storage', () => {
   it('applies the upgrade to existing comments without changing their contents', () => {
     const db = new DatabaseSync(':memory:');
     onTestFinished(() => db.close());
-    db.exec(`CREATE TABLE wl_Comment (id INTEGER PRIMARY KEY, comment TEXT);
-      INSERT INTO wl_Comment (id, comment) VALUES (1, 'existing');`);
-    db.exec('ALTER TABLE wl_Comment ADD COLUMN anchor TEXT;');
+    db.exec(`CREATE TABLE wl_comment (id INTEGER PRIMARY KEY, comment TEXT);
+      INSERT INTO wl_comment (id, comment) VALUES (1, 'existing');`);
+    db.exec('ALTER TABLE wl_comment ADD COLUMN anchor TEXT;');
 
-    expect(db.prepare('SELECT * FROM wl_Comment').get()).toMatchObject({
+    expect(db.prepare('SELECT * FROM wl_comment').get()).toMatchObject({
       id: 1,
       comment: 'existing',
       anchor: null,
@@ -36,7 +36,7 @@ describe('comment anchor storage', () => {
     db.exec(readFileSync(new URL('../../../assets/waline.sqlite.sql', import.meta.url), 'utf8'));
     const anchor = { version: 1, image: { src: '/rain.png', alt: '雨' } };
     db.prepare(
-      `INSERT INTO wl_Comment (id, url, comment, status, rid, anchor) VALUES
+      `INSERT INTO wl_comment (id, url, comment, status, rid, anchor) VALUES
         (1, '/post', 'existing', 'approved', NULL, NULL),
         (2, '/post', 'note', 'approved', NULL, ?),
         (3, '/post', 'hidden', 'spam', NULL, ?),

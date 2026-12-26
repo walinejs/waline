@@ -1,11 +1,19 @@
-const { WalineError } = require('@waline/core');
+const { fromSqlRow, sqlColumn, WalineError } = require('@waline/core');
 const { CounterStorage } = require('./counter.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
+const toSqlRow = (data) =>
+  Object.fromEntries(
+    Object.entries(data).map(([key, value]) => [
+      sqlColumn(key),
+      value instanceof Date ? think.datetime(value) : value,
+    ]),
+  );
+
 class MySQLStorage extends CounterStorage {
   constructor(tableName) {
-    super(tableName === 'Thread' ? 'thread' : tableName);
+    super(tableName.toLowerCase());
   }
 
   async registerThread(input) {
@@ -24,7 +32,7 @@ class MySQLStorage extends CounterStorage {
     const where = this.parseWhere({ objectId: row.objectId, ...expected });
     return this.model(this.tableName)
       .where(where)
-      .update({ ...fields, [this.mapField('updatedAt')]: think.datetime(updatedAt) });
+      .update({ ...fields, updated_at: think.datetime(updatedAt) });
   }
 
   async adjustCounter(row, type, delta, updatedAt) {
@@ -35,16 +43,8 @@ class MySQLStorage extends CounterStorage {
       .where({ id: row.objectId })
       .update({
         [type]: ['exp', expression],
-        [this.mapField('updatedAt')]: think.datetime(updatedAt),
+        [this.tableName === 'Counter' ? 'updatedAt' : 'updated_at']: think.datetime(updatedAt),
       });
-  }
-
-  mapField(field) {
-    return field === 'objectId' ? 'id' : field;
-  }
-
-  getOrder(order, desc) {
-    return normalizeOrder(order, desc, (field) => this.mapField(field));
   }
 
   quoteIdentifier(value) {
@@ -81,10 +81,10 @@ class MySQLStorage extends CounterStorage {
     }
 
     for (const k in filter) {
-      if (k === 'objectId' || k === 'objectid') {
+      if (k === 'objectId') {
         const value = filter[k];
 
-        if (this.tableName === 'Comment' && Array.isArray(value) && value[0] === 'IN') {
+        if (this.tableName === 'comment' && Array.isArray(value) && value[0] === 'IN') {
           // SQL primary keys are integers. Keep an impossible predicate if no IDs
           // survive so the query never falls back to an unfiltered selection.
           const ids = value[1]
@@ -104,22 +104,13 @@ class MySQLStorage extends CounterStorage {
         continue;
       }
 
-      if (filter[k] === undefined) {
-        where[k] = null;
-        continue;
-      }
+      const value = filter[k];
+      if (Array.isArray(value) && value[0] === 'IN' && value[1].length === 0) continue;
 
-      if (Array.isArray(filter[k])) {
-        if (filter[k][0] === 'IN' && filter[k][1].length === 0) {
-          continue;
-        }
-
-        if (think.isDate(filter[k][1])) {
-          filter[k][1] = think.datetime(filter[k][1]);
-        }
-      }
-
-      where[k] = filter[k];
+      where[sqlColumn(k)] =
+        Array.isArray(value) && think.isDate(value[1])
+          ? [value[0], think.datetime(value[1])]
+          : (value ?? null);
     }
 
     return where;
@@ -129,7 +120,7 @@ class MySQLStorage extends CounterStorage {
     const instance = this.model(this.tableName);
 
     instance.where(this.parseWhere(where));
-    const normalizedOrder = this.getOrder(order, desc);
+    const normalizedOrder = normalizeOrder(order, desc, sqlColumn);
 
     if (normalizedOrder.length > 0) {
       instance.order(this.getSqlOrder(normalizedOrder, instance));
@@ -140,7 +131,7 @@ class MySQLStorage extends CounterStorage {
     }
 
     if (field) {
-      instance.field([...field, 'id']);
+      instance.field([...new Set([...field.map(sqlColumn), 'id'])]);
     }
 
     let data;
@@ -157,7 +148,7 @@ class MySQLStorage extends CounterStorage {
       return this.select(where, { desc, field, limit, offset, order });
     }
 
-    return data.map(({ id, ...cmt }) => ({ ...cmt, objectId: id }));
+    return data.map(fromSqlRow);
   }
 
   async count(where = {}, { group } = {}) {
@@ -168,38 +159,31 @@ class MySQLStorage extends CounterStorage {
       return instance.count();
     }
 
-    instance.field([...group, 'COUNT(*) as count'].join(','));
-    instance.group(group);
+    const columns = group.map(sqlColumn);
+    instance.field([...columns, 'COUNT(*) as count'].join(','));
+    instance.group(columns);
 
-    return instance.select();
+    return (await instance.select()).map(fromSqlRow);
   }
 
   async add(data) {
-    if (data.objectId) {
-      data.id = data.objectId;
-      delete data.objectId;
-    }
-    const date = new Date();
+    const now = new Date();
+    const row = { ...data, createdAt: data.createdAt ?? now, updatedAt: data.updatedAt ?? now };
+    const id = await this.model(this.tableName).add(toSqlRow(row));
 
-    data.createdAt ??= date;
-    data.updatedAt ??= date;
-
-    const instance = this.model(this.tableName);
-    const id = await instance.add(data);
-
-    return { ...data, objectId: id };
+    return { ...row, objectId: id };
   }
 
   async update(data, where) {
-    const list = await this.model(this.tableName).where(this.parseWhere(where)).select();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
-        const updateData = typeof data === 'function' ? data(item) : data;
+        const patch = typeof data === 'function' ? data(item) : data;
 
-        await this.model(this.tableName).where({ id: item.id }).update(updateData);
+        await this.model(this.tableName).where({ id: item.objectId }).update(toSqlRow(patch));
 
-        return { ...item, ...updateData };
+        return { ...item, ...patch };
       }),
     );
   }

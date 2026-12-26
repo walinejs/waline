@@ -12,7 +12,9 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## Enable page metadata for existing discussions
 
-The SQL table moves from `wl_Counter` to `wl_thread`. Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
+SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups retain `insertedAt`, `createdAt` and `updatedAt`.
+
+Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
 
 Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
 
@@ -28,7 +30,7 @@ db.Counter.aggregate([
 ]);
 ```
 
-For D1, apply `0004_thread_metadata.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
+For D1, apply `0004_thread_metadata.sql` followed by `0005_sql_names.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
 
 ## MongoDB
 

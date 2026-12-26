@@ -29,6 +29,55 @@ describe('comment ID filtering in SQL', () => {
 });
 
 describe('mysql storage', () => {
+  it.each([
+    ['mysql', () => require('../src/service/storage/mysql.js')],
+    ['postgresql', () => require('../src/service/storage/postgresql.js')],
+    ['sqlite', () => require('../src/service/storage/sqlite.js')],
+    ['tidb', () => require('../src/service/storage/tidb.js')],
+  ])('maps timestamps in both directions for %s', async (_, loadStorage) => {
+    vi.stubGlobal('think', { ...thinkHelper, Service: Object });
+    onTestFinished(() => vi.unstubAllGlobals());
+    const Storage = loadStorage();
+    const storage = new Storage('Comment');
+    const time = '2026-01-02 03:04:05';
+    const record = { id: 12, user_id: 2, inserted_at: time, created_at: time, updated_at: null };
+    const model = {
+      add: vi.fn().mockResolvedValue(12),
+      select: vi.fn().mockResolvedValue([record]),
+      where: vi.fn().mockReturnThis(),
+      update: vi.fn(),
+      field: vi.fn(),
+      order: vi.fn(),
+    };
+    storage.model = () => model;
+    const input = { user_id: 2, insertedAt: time, createdAt: time, updatedAt: time };
+
+    await storage.add(input);
+    const rows = await storage.select(
+      { _complex: { insertedAt: ['>', time] } },
+      { field: ['insertedAt', 'createdAt'], desc: 'insertedAt' },
+    );
+
+    expect(storage.tableName).toBe('comment');
+    expect(model.add).toHaveBeenCalledWith({
+      user_id: 2,
+      inserted_at: time,
+      created_at: time,
+      updated_at: time,
+    });
+    expect(model.where).toHaveBeenCalledWith({ _complex: { inserted_at: ['>', time] } });
+    expect(model.field).toHaveBeenCalledWith(['inserted_at', 'created_at', 'id']);
+    expect(model.order).toHaveBeenCalledWith({ inserted_at: 'DESC' });
+    expect(rows).toStrictEqual([{ ...input, objectId: 12, updatedAt: null }]);
+
+    const updated = await storage.update((item) => ({ updatedAt: item.createdAt }), {
+      objectId: 12,
+    });
+
+    expect(model.update).toHaveBeenCalledWith({ updated_at: time });
+    expect(updated).toStrictEqual([{ ...input, objectId: 12 }]);
+  });
+
   it('does not mutate the caller supplied select fields', async () => {
     const originalThink = globalThis.think;
 
@@ -106,7 +155,7 @@ describe('mysql storage', () => {
 
         expect(sortOrder).toStrictEqual([
           ['COALESCE(`sticky`, 0)', 'DESC'],
-          ['insertedAt', direction.toUpperCase()],
+          ['inserted_at', direction.toUpperCase()],
           ['id', direction.toUpperCase()],
         ]);
         expect(pagination).toStrictEqual([2, 2]);

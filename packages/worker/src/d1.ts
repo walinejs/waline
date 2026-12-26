@@ -1,4 +1,5 @@
 /* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
+import { fromSqlRow, sqlColumn } from '@waline/core';
 import type {
   CountOptions,
   GroupedCount,
@@ -18,8 +19,7 @@ const identifier = (value: string): string => {
   return `"${value}"`;
 };
 
-const column = (value: string): string =>
-  identifier(value.toLowerCase() === 'objectid' ? 'id' : value);
+const column = (value: string): string => identifier(sqlColumn(value));
 const normalize = (value: unknown): unknown =>
   value instanceof Date ? value.toISOString() : typeof value === 'boolean' ? Number(value) : value;
 
@@ -34,10 +34,8 @@ const parameter = (value: unknown, values: unknown[], key?: string): string => {
   return '?';
 };
 
-const mapRow = <T extends object>(row: Record<string, unknown>): T => {
-  const { id, ...data } = row;
-  return { ...data, objectId: String(id) } as T;
-};
+const mapRow = <T extends object>(row: Record<string, unknown>): T =>
+  ({ ...fromSqlRow(row), objectId: String(row.id) }) as T;
 
 const whereSql = (where: Where<any>, values: unknown[]): string => {
   const clauses: string[] = [];
@@ -90,7 +88,7 @@ class D1Model<T extends object> implements WalineModel<T> {
     tableName: string,
     prefix: string,
   ) {
-    this.table = identifier(`${prefix}${tableName}`);
+    this.table = identifier(`${prefix}${tableName.toLowerCase()}`);
   }
 
   async select(where: Where<T>, options: SelectOptions<T> = {}): Promise<T[]> {
@@ -148,7 +146,9 @@ class D1Model<T extends object> implements WalineModel<T> {
       .prepare(sql)
       .bind(...values)
       .all<GroupedCount>();
-    return groups.length ? (result.results ?? []) : Number(result.results?.[0]?.count ?? 0);
+    return groups.length
+      ? (result.results ?? []).map((row) => fromSqlRow(row) as GroupedCount)
+      : Number(result.results?.[0]?.count ?? 0);
   }
 
   async add(input: Partial<T>): Promise<T> {
@@ -216,10 +216,10 @@ const createCommentModel = (
 ): WalineModels['Comment'] =>
   Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
     async adjustLike(id: string, delta: number): Promise<WalineComment | undefined> {
-      const table = column(`${prefix}Comment`);
+      const table = column(`${prefix}comment`);
       const row = await database
         .prepare(
-          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updatedAt = ?
+          `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updated_at = ?
            WHERE id = ? RETURNING *`,
         )
         .bind(delta, new Date().toISOString(), id)
@@ -254,10 +254,10 @@ const createCounterModel = (
 
       await database
         .prepare(
-          `INSERT INTO ${table} (url, createdAt, updatedAt, page_url, title)
+          `INSERT INTO ${table} (url, created_at, updated_at, page_url, title)
            VALUES (?, ?, ?, ${urlValue}, ${titleValue})
            ON CONFLICT(url) DO UPDATE SET
-             page_url = ${merge('page_url')}, title = ${merge('title')}, updatedAt = excluded.updatedAt
+             page_url = ${merge('page_url')}, title = ${merge('title')}, updated_at = excluded.updated_at
            WHERE page_url IS NOT ${merge('page_url')} OR title IS NOT ${merge('title')}`,
         )
         .bind(...values)
@@ -271,19 +271,21 @@ const createCounterModel = (
     }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
       const table = column(`${prefix}${tableName}`);
       const field = column(type);
+      const created = tableName === 'Counter' ? 'createdAt' : 'created_at';
+      const updated = tableName === 'Counter' ? 'updatedAt' : 'updated_at';
       const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
       const statement =
         action === 'inc'
           ? database
               .prepare(
-                `INSERT INTO ${table} (url, ${field}, createdAt, updatedAt) VALUES (?, 1, ?, ?)
-           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, updatedAt = excluded.updatedAt
+                `INSERT INTO ${table} (url, ${field}, ${created}, ${updated}) VALUES (?, 1, ?, ?)
+           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
            RETURNING ${field} AS value`,
               )
               .bind(path, timestamp, timestamp)
           : database
               .prepare(
-                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, updatedAt = ?
+                `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, ${updated} = ?
            WHERE url = ? RETURNING ${field} AS value`,
               )
               .bind(timestamp, path);
@@ -335,7 +337,7 @@ const createUserModel = (
 ): WalineModels['Users'] =>
   Object.assign(new D1Model<WalineUser>(database, 'Users', prefix), {
     async createAccount(data: Partial<WalineUser>, replacePending = false) {
-      const table = column(`${prefix}Users`);
+      const table = column(`${prefix}users`);
       const now = new Date().toISOString();
       const entries = Object.entries({ ...data, createdAt: now, updatedAt: now }).filter(
         ([key, value]) => key !== 'type' && value !== undefined,
@@ -344,7 +346,7 @@ const createUserModel = (
       const names = entries.map(([key]) => column(key));
       const placeholders = entries.map(([, value]) => parameter(value, values));
       const normalType = parameter(data.type ?? 'guest', values);
-      const updates = [...names.filter((name) => name !== '"createdAt"'), 'type']
+      const updates = [...names.filter((name) => name !== '"created_at"'), 'type']
         .map((name) => `${name} = excluded.${name}`)
         .join(', ');
       const conflict = replacePending

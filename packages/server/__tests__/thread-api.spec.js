@@ -41,7 +41,7 @@ const startServer = async () => {
   const main = require('../index.js');
   const server = createServer(main({ oauthUrl: 'data:application/json,{"services":[]}' }));
   const notify = vi.spyOn(require('../src/service/notify.js').prototype, 'run').mockResolvedValue();
-  const user = await globalThis.think.model('Users').add({
+  const user = await globalThis.think.model('users').add({
     type: 'administrator',
     display_name: 'Admin',
     email: 'admin@example.org',
@@ -78,6 +78,15 @@ const verifyBackup = async (request, options, thread) => {
   expect(backup.tables).toStrictEqual(['Comment', 'Thread', 'Users']);
 
   const [row] = backup.data.Thread;
+  const [comment] = backup.data.Comment;
+
+  expect(comment).toMatchObject({
+    insertedAt: expect.anything(),
+    createdAt: expect.anything(),
+    updatedAt: expect.anything(),
+  });
+  expect(comment).not.toHaveProperty('inserted_at');
+  expect(row).not.toHaveProperty('updated_at');
 
   expect(row).toMatchObject({
     url: thread.path,

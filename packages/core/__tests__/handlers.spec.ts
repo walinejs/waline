@@ -350,26 +350,33 @@ describe('discussion metadata', () => {
   const thread = { url: 'https://blog.example.com/hello', title: 'Hello' };
   const input = { url: path, comment: 'Nice!', thread };
 
-  it.each(['page_url', 'Page_Url', 'title', 'TITLE', 'rowid', 'oid'])(
-    'reserves %s for storage without restricting custom numeric counters',
-    async (type) => {
-      const { core, Counter } = setup();
-      const ctx = context();
+  it.each([
+    'page_url',
+    'Page_Url',
+    'title',
+    'TITLE',
+    'rowid',
+    'oid',
+    'created_at',
+    'UPDATED_AT',
+    'inserted_at',
+  ])('reserves %s for storage without restricting custom numeric counters', async (type) => {
+    const { core, Counter } = setup();
+    const ctx = context();
 
-      await expect(core.thread.changeCounter({ path, type }, ctx)).rejects.toMatchObject({
-        status: 400,
-      });
-      await expect(
-        core.thread.getCounters({ path, type: ['time', type] }, ctx),
-      ).rejects.toMatchObject({
-        status: 400,
-      });
-      expect(Counter.select).not.toHaveBeenCalled();
-      await expect(
-        core.thread.changeCounter({ path, type: 'custom_1' }, ctx),
-      ).resolves.toStrictEqual([{ custom_1: 1 }]);
-    },
-  );
+    await expect(core.thread.changeCounter({ path, type }, ctx)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      core.thread.getCounters({ path, type: ['time', type] }, ctx),
+    ).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(Counter.select).not.toHaveBeenCalled();
+    await expect(core.thread.changeCounter({ path, type: 'custom_1' }, ctx)).resolves.toStrictEqual(
+      [{ custom_1: 1 }],
+    );
+  });
 
   it('requires an administrator for updates and checks optional model capabilities', async () => {
     const { core, Counter } = setup();

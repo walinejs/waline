@@ -127,7 +127,7 @@ describe('thread metadata storage', () => {
     ]);
   });
 
-  it('upgrades an existing D1 counter without resetting its ID or counts', () => {
+  it('preserves D1 data and indexes when normalizing SQL names', () => {
     const db = new DatabaseSync(':memory:');
     onTestFinished(() => db.close());
     const migrationSql = (name) =>
@@ -135,7 +135,34 @@ describe('thread metadata storage', () => {
 
     db.exec(migrationSql('0001_initial'));
     db.exec("INSERT INTO wl_Counter (id, url, time, reaction8) VALUES (37, 'post:123', 5, 2)");
+    db.exec("INSERT INTO wl_Comment (id, url, insertedAt) VALUES (23, 'post:123', '2025-03-01')");
+    db.exec(
+      "INSERT INTO wl_Users (id, email, createdAt) VALUES (42, 'me@example.org', '2025-03-02')",
+    );
+    db.exec(migrationSql('0002_comment_popularity'));
+    db.exec(migrationSql('0003_comment_anchor'));
     db.exec(migrationSql('0004_thread_metadata'));
+    db.exec(migrationSql('0005_sql_names'));
+
+    expect(
+      db
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type = 'table' AND name LIKE 'wl_%' ORDER BY name",
+        )
+        .all()
+        .map(({ name }) => name),
+    ).toStrictEqual(['wl_comment', 'wl_thread', 'wl_users']);
+    expect(db.prepare('SELECT id, inserted_at FROM wl_comment').get()).toMatchObject({
+      id: 23,
+      inserted_at: '2025-03-01',
+    });
+    expect(db.prepare('SELECT id, created_at FROM wl_users').get()).toMatchObject({
+      id: 42,
+      created_at: '2025-03-02',
+    });
+    expect(db.prepare('PRAGMA index_list(wl_comment)').all()).toContainEqual(
+      expect.objectContaining({ name: 'wl_comment_rid_url_status' }),
+    );
 
     expect(db.prepare('SELECT * FROM wl_thread').all()).toMatchObject([
       { id: 37, url: path, time: 5, reaction8: 2, page_url: null, title: null },

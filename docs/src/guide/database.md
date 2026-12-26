@@ -12,7 +12,9 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## 为已有讨论启用页面信息
 
-SQL 表从 `wl_Counter` 改名为 `wl_thread`。文档数据库的集合名和新备份中的表名为 `Thread`，导入仍兼容旧备份中的 `Counter`。原有 `url` 字段继续保存讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
+SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份仍使用 `insertedAt`、`createdAt` 和 `updatedAt`。
+
+文档数据库的集合名和新备份中的表名为 `Thread`，导入仍兼容旧备份中的 `Counter`。原有 `url` 字段继续保存讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
 
 先备份并暂停写入。按 `url` 查找重复的 Counter 记录。遇到重复项时，请逐组比对备份和历史统计，确认每个计数器的正确值，再将每组整理为一条记录。直接求和可能重复统计，直接保留某一条也可能丢失数据。
 
@@ -28,7 +30,7 @@ db.Counter.aggregate([
 ]);
 ```
 
-D1 请应用 `0004_thread_metadata.sql`。如果目标表或集合已存在，请先核对两边的数据，避免覆盖。升级完成后可恢复写入。管理员可调用 `PUT /api/thread` 为已有讨论补充或修改页面信息，无需更改 `path`。
+D1 请依次应用 `0004_thread_metadata.sql` 和 `0005_sql_names.sql`。如果目标表或集合已存在，请先核对两边的数据，避免覆盖。升级完成后可恢复写入。管理员可调用 `PUT /api/thread` 为已有讨论补充或修改页面信息，无需更改 `path`。
 
 ## MongoDB
 

@@ -724,7 +724,7 @@ describe('createD1Models', () => {
     }
   });
 
-  it('keeps comments and pageviews working before the thread migration', async () => {
+  it('supports an unmigrated counter table alongside the current comment schema', async () => {
     const { database, sqlite } = sqliteD1();
     const app = createWalineWorker({ logger: {} });
     const env = { DB: database, SITE_URL: 'https://example.test' };
@@ -741,7 +741,11 @@ describe('createD1Models', () => {
 
     try {
       sqlite.exec(
-        'ALTER TABLE wl_thread DROP COLUMN title; ALTER TABLE wl_thread DROP COLUMN page_url; ALTER TABLE wl_thread RENAME TO wl_Counter;',
+        `ALTER TABLE wl_thread DROP COLUMN title;
+         ALTER TABLE wl_thread DROP COLUMN page_url;
+         ALTER TABLE wl_thread RENAME COLUMN created_at TO createdAt;
+         ALTER TABLE wl_thread RENAME COLUMN updated_at TO updatedAt;
+         ALTER TABLE wl_thread RENAME TO wl_Counter;`,
       );
       const comment = await submit('/api/comment', {
         url: '/legacy',
@@ -858,7 +862,7 @@ describe('createD1Models', () => {
         WITH RECURSIVE ids(id) AS (
           SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 101
         )
-        INSERT INTO wl_Comment (id, user_id, mail, url, comment, pid, rid)
+        INSERT INTO wl_comment (id, user_id, mail, url, comment, pid, rid)
         SELECT id, id, id || '@example.org', '/article', 'Test',
           CASE WHEN id = 101 THEN 100 END, CASE WHEN id = 101 THEN 100 END
         FROM ids
@@ -924,6 +928,41 @@ describe('createD1Models', () => {
     expect(calls[0].sql).toContain('FROM "wl_thread"');
     expect(calls[0].sql).toContain('"id" DESC');
     expect(calls[0].values).toEqual(['/a', 10, 2]);
+  });
+
+  it('keeps the model timestamps in camel case across D1 projections, filters and writes', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      const { Comment } = createD1Models(database);
+      const time = '2026-01-02T00:00:00.000Z';
+      const created = await Comment.add({ url: '/test', insertedAt: time, createdAt: time });
+
+      expect(created).toMatchObject({
+        insertedAt: time,
+        createdAt: time,
+        updatedAt: expect.any(String),
+      });
+      expect(created).not.toHaveProperty('created_at');
+
+      const [row] = await Comment.select(
+        { insertedAt: ['>', '2026-01-01'] },
+        { field: ['insertedAt', 'createdAt'], desc: 'insertedAt' },
+      );
+
+      expect(row).toStrictEqual({ objectId: created.objectId, createdAt: time, insertedAt: time });
+
+      await Comment.update({ insertedAt: '2026-02-01' }, { createdAt: time });
+
+      expect(sqlite.prepare('SELECT inserted_at, created_at FROM wl_comment').get()).toMatchObject({
+        inserted_at: '2026-02-01',
+        created_at: time,
+      });
+      await expect(Comment.count({}, { group: ['insertedAt'] })).resolves.toMatchObject([
+        { insertedAt: '2026-02-01', count: 1 },
+      ]);
+    } finally {
+      sqlite.close();
+    }
   });
 
   it('updates matching rows in one D1 request', async () => {

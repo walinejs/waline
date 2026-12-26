@@ -6,7 +6,7 @@ CREATE TABLE wl_comment (
   user_id int DEFAULT NULL,
   comment text,
   anchor text,
-  insertedAt timestamp(0) without time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  inserted_at timestamp(0) without time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ip varchar(100) DEFAULT '',
   link varchar(255) DEFAULT NULL,
   mail varchar(255) DEFAULT NULL,
@@ -18,8 +18,8 @@ CREATE TABLE wl_comment (
   "like" int DEFAULT NULL,
   ua text,
   url varchar(255) DEFAULT NULL,
-  createdAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
-  updatedAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ;
 
@@ -44,8 +44,8 @@ CREATE TABLE wl_thread (
   page_url text,
   title text,
   UNIQUE (url),
-  createdAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
-  updatedAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ;
 
@@ -70,7 +70,7 @@ CREATE TABLE wl_users (
   oidc varchar(255) DEFAULT NULL,
   huawei varchar(255) DEFAULT NULL,
   "2fa" varchar(32) DEFAULT NULL,
-  createdAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
-  updatedAt timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ;
