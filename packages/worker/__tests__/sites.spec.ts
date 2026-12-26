@@ -1,0 +1,383 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { createD1Models, createWalineWorker } from '../src/index.js';
+import { migrate, sqliteD1 } from './migrations.js';
+
+const token = 'eyJhbGciOiJIUzI1NiJ9.MQ.5nmcq-6OwpUppIhsGSMulQFlrGv3j0wW1x40ja5H8pM';
+
+describe('multi-site D1 upgrade', () => {
+  it('preserves existing sessions, comment trees, counters and site associations on retry', async () => {
+    const { database, sqlite } = sqliteD1((db) => {
+      migrate(db, 0, 3);
+      db.exec(`
+        INSERT INTO wl_Users (id, email, type, password) VALUES (1, 'admin@example.org', 'administrator', 'existing-hash');
+        INSERT INTO wl_Comment (id, user_id, url, comment, rid, pid, status, anchor) VALUES
+          (7, '1', '/same', 'root', NULL, NULL, 'approved', '{"version":1}'),
+          (9, '1', '/same', 'reply', '7', '7', 'waiting', NULL),
+          (33, '1', '/deleted', 'deleted', NULL, NULL, 'approved', NULL);
+        DELETE FROM wl_Comment WHERE id = 33;
+        INSERT INTO wl_Counter (id, url, time, reaction4) VALUES (42, '/same', 8, 2);
+      `);
+      migrate(db, 3);
+    });
+    try {
+      const app = createWalineWorker();
+      const env = {
+        DB: database,
+        SITE_NAME: 'Old site',
+        SITE_URL: 'https://old.example.org',
+        JWT_TOKEN: 'test-signing-secret',
+      };
+      const response = await app.request(
+        '/api/site',
+        { headers: { authorization: `Bearer ${token}` } },
+        env,
+      );
+
+      await expect(response.json()).resolves.toMatchObject({
+        errno: 0,
+        data: [{ site_id: 'default', name: env.SITE_NAME, url: env.SITE_URL }],
+      });
+
+      const counts = await app.request('/api/article?path=/same&type=time&type=reaction4', {}, env);
+
+      await expect(counts.json()).resolves.toStrictEqual({
+        errno: 0,
+        data: [{ time: 8, reaction4: 2 }],
+      });
+
+      sqlite.exec(`
+        INSERT INTO wl_Site (site_id, name) VALUES ('other', 'Other');
+        INSERT INTO wl_Comment (site_id, url, comment) VALUES ('other', '/same', 'new');
+        INSERT INTO wl_Counter (site_id, url, time, page_url, title)
+        VALUES ('other', '/same', 3, 'https://other.example.org/page', 'Another page');
+      `);
+      migrate(sqlite, 3, 4);
+
+      const { Comment, Counter, Users, Site } = createD1Models(database);
+
+      await expect(Users.select({})).resolves.toMatchObject([
+        { objectId: '1', type: 'administrator', password: 'existing-hash' },
+      ]);
+      await expect(Site?.count()).resolves.toBe(2);
+      await expect(Comment.adjustLike?.('7', 10, 'other')).resolves.toBeUndefined();
+      await expect(Comment.select({}, { desc: 'objectId' })).resolves.toMatchObject([
+        { objectId: '34', site_id: 'other', comment: 'new' },
+        {
+          objectId: '9',
+          site_id: 'default',
+          rid: '7',
+          pid: '7',
+          status: 'waiting',
+          comment: 'reply',
+        },
+        {
+          objectId: '7',
+          site_id: 'default',
+          user_id: '1',
+          anchor: '{"version":1}',
+          comment: 'root',
+        },
+      ]);
+      await expect(Counter.select({}, { desc: 'objectId' })).resolves.toMatchObject([
+        {
+          site_id: 'other',
+          time: 3,
+          page_url: 'https://other.example.org/page',
+          title: 'Another page',
+        },
+        { site_id: 'default', objectId: '42', time: 8, reaction4: 2 },
+      ]);
+      await expect(Counter.add({ site_id: 'other', url: '/same' })).rejects.toThrow(/UNIQUE/u);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('stops before discarding custom columns in a nonstandard D1 schema', () => {
+    const sqlite = new DatabaseSync(':memory:');
+    try {
+      migrate(sqlite, 0, 3);
+      sqlite.exec(`
+        ALTER TABLE wl_Counter ADD COLUMN custom_value INTEGER;
+        INSERT INTO wl_Counter (url, custom_value) VALUES ('/same', 42);
+      `);
+
+      expect(() => migrate(sqlite, 3, 4)).toThrow(/custom_columns_require_manual_migration/u);
+      expect(sqlite.prepare('SELECT custom_value FROM wl_Counter').get()).toMatchObject({
+        custom_value: 42,
+      });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('stops on duplicate historical counter paths before replacing either live table', () => {
+    const sqlite = new DatabaseSync(':memory:');
+    try {
+      migrate(sqlite, 0, 3);
+      sqlite.exec(`
+        ALTER TABLE wl_Counter RENAME TO old_Counter;
+        CREATE TABLE wl_Counter AS SELECT * FROM old_Counter;
+        INSERT INTO wl_Counter (id, url, time) VALUES (1, '/same', 4), (2, '/same', 7);
+        BEGIN;
+      `);
+
+      expect(() => migrate(sqlite, 3, 4)).toThrow(/UNIQUE/u);
+
+      sqlite.exec('ROLLBACK');
+
+      expect(sqlite.prepare('SELECT time FROM wl_Counter ORDER BY id').all()).toMatchObject([
+        { time: 4 },
+        { time: 7 },
+      ]);
+      expect(
+        sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name = 'wl_Site'").get(),
+      ).toBeUndefined();
+
+      sqlite.exec("UPDATE wl_Counter SET url = '/different' WHERE id = 2");
+
+      expect(() => migrate(sqlite, 3, 4)).not.toThrow();
+    } finally {
+      sqlite.close();
+    }
+  });
+});
+
+const site = { site_id: 'blog', name: 'Blog', url: 'https://blog.example.org' };
+
+type RequestApi = (path: string, method?: string, data?: object) => Promise<unknown>;
+type Emit = (type: string, data: unknown) => Promise<void>;
+
+const setup = async (): Promise<{
+  request: RequestApi;
+  admin: RequestApi;
+  feed: (path: string) => Promise<string>;
+  emit: Emit;
+}> => {
+  const { database, sqlite } = sqliteD1();
+  onTestFinished(() => sqlite.close());
+  sqlite.exec(
+    "INSERT INTO wl_Users (id, email, type) VALUES (1, 'admin@example.org', 'administrator')",
+  );
+  const emit = vi.fn<Emit>().mockResolvedValue(undefined);
+  const app = createWalineWorker({ services: { webhook: { emit } } });
+  const env = {
+    DB: database,
+    JWT_TOKEN: 'test-signing-secret',
+    SITE_URL: 'https://old.example.org',
+  };
+  const request = async (
+    path: string,
+    method = 'GET',
+    data?: object,
+    admin = false,
+  ): Promise<unknown> => {
+    const response = await app.request(
+      path,
+      {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(admin ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: data ? JSON.stringify(data) : undefined,
+      },
+      env,
+    );
+
+    return response.json();
+  };
+  const admin: RequestApi = (path, method, data) => request(path, method, data, true);
+  const feed = async (path: string): Promise<string> => (await app.request(path, {}, env)).text();
+  await admin('/api/site', 'POST', site);
+
+  return { request, admin, feed, emit };
+};
+
+describe('multi-site Worker routes', () => {
+  it('requires a global administrator and keeps the public site ID stable', async () => {
+    const { request, admin } = await setup();
+
+    await expect(request('/api/site')).resolves.toMatchObject({ errno: 401 });
+    await expect(request('/api/site', 'POST', site)).resolves.toMatchObject({ errno: 401 });
+    await expect(request('/api/site?siteId=blog', 'PUT', { name: 'No' })).resolves.toMatchObject({
+      errno: 401,
+    });
+    await expect(
+      admin('/api/site?siteId=blog', 'PUT', { site_id: 'other', name: 'No' }),
+    ).resolves.toMatchObject({ errno: 1001 });
+    await expect(admin('/api/site?siteId=blog', 'PUT', { name: 'Renamed' })).resolves.toMatchObject(
+      {
+        errno: 0,
+        data: { ...site, name: 'Renamed' },
+      },
+    );
+    await expect(admin('/api/site')).resolves.toMatchObject({
+      errno: 0,
+      data: [{ site_id: 'default' }, { ...site, name: 'Renamed' }],
+    });
+  });
+
+  it.each(['siteId=', 'siteId=invalid!', 'siteId=unknown', 'siteId=blog&siteId=default'])(
+    'rejects %s without falling back to the default site',
+    async (query) => {
+      const { request } = await setup();
+
+      await expect(request(`/api/comment?path=/same&${query}`)).resolves.toMatchObject({
+        errno: 1001,
+      });
+      await expect(request(`/api/comment/rss?${query}`)).resolves.toMatchObject({ errno: 1001 });
+      await expect(request(`/article?${query}`, 'POST', { path: '/same' })).resolves.toMatchObject({
+        errno: 1001,
+      });
+      await expect(request('/api/article?path=/same')).resolves.toStrictEqual({
+        errno: 0,
+        data: [{ time: 0 }],
+      });
+    },
+  );
+
+  it('scopes duplicate checks, public and admin lists, reply targets, likes and deletion', async () => {
+    const { request, admin } = await setup();
+    const comment = { url: '/same', nick: 'Guest', comment: 'Repeated text' };
+
+    await expect(request('/api/comment', 'POST', comment)).resolves.toMatchObject({
+      errno: 0,
+      data: { objectId: '1' },
+    });
+    await expect(request('/api/comment?siteId=blog', 'POST', comment)).resolves.toMatchObject({
+      errno: 0,
+      data: { objectId: '2' },
+    });
+    await expect(admin('/api/comment?siteId=blog&path=/same')).resolves.toMatchObject({
+      errno: 0,
+      data: { count: 1, data: [{ objectId: '2' }] },
+    });
+    await expect(admin('/api/comment?siteId=blog&type=list')).resolves.toMatchObject({
+      errno: 0,
+      data: { data: [{ objectId: '2' }] },
+    });
+    await expect(
+      request('/api/comment?siteId=blog', 'POST', {
+        ...comment,
+        pid: '1',
+        rid: '1',
+        comment: 'Cross-site',
+      }),
+    ).resolves.toMatchObject({ errno: 1001 });
+    await expect(request('/comment/1?siteId=blog', 'PUT', { like: true })).resolves.toMatchObject({
+      errno: 1001,
+    });
+    await expect(admin('/api/comment/1?siteId=blog', 'DELETE')).resolves.toMatchObject({
+      errno: 1001,
+    });
+    await expect(request('/api/comment?type=recent')).resolves.toMatchObject({
+      errno: 0,
+      data: [{ objectId: '1', like: 0 }],
+    });
+  });
+
+  it('uses the selected site and discussion for both RSS and webhook events', async () => {
+    const { request, feed, emit } = await setup();
+    const thread = { title: 'Blog & news', url: 'https://blog.example.org/other' };
+    const data = { url: 'opaque', nick: 'Guest' };
+    await request('/api/comment', 'POST', { ...data, comment: 'Default text' });
+    await request('/api/comment?siteId=blog', 'POST', { ...data, thread, comment: 'Blog text' });
+    const xml = await feed('/api/comment/rss?siteId=blog&path=opaque');
+
+    expect(xml).toContain('Blog Comments for Blog &amp; news');
+    expect(xml).toContain('https://blog.example.org/other#2');
+    expect(xml).toContain('Blog text');
+    expect(xml).not.toContain('Default text');
+    await expect(feed('/comment/rss')).resolves.not.toContain('Blog text');
+    expect(emit).toHaveBeenLastCalledWith(
+      'new_comment',
+      expect.objectContaining({
+        site: expect.objectContaining(site),
+        thread: expect.objectContaining(thread),
+        comment: expect.objectContaining({ site_id: 'blog' }),
+      }),
+    );
+  });
+
+  it('keeps a large reply feed scoped within the D1 parameter limit', async () => {
+    const { database, sqlite } = sqliteD1();
+    onTestFinished(() => sqlite.close());
+    sqlite.exec(`
+      INSERT INTO wl_Site (site_id, name) VALUES ('blog', 'Blog');
+      WITH RECURSIVE ids(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 110
+      )
+      INSERT INTO wl_Comment (id, site_id, mail, url, comment)
+      SELECT id, 'blog', 'parent@example.org', '/same', 'Post' FROM ids;
+      INSERT INTO wl_Comment (site_id, url, comment, pid, rid) VALUES
+        ('blog', '/same', 'Blog reply', '110', '110'),
+        ('default', '/same', 'Other reply', '110', '110');
+    `);
+    const response = await createWalineWorker().request(
+      '/api/comment/rss?siteId=blog&email=parent@example.org',
+      {},
+      { DB: database },
+    );
+    const xml = await response.text();
+
+    expect(xml).toContain('Blog reply');
+    expect(xml).not.toContain('Other reply');
+  });
+
+  it('upserts metadata, reactions and pageviews by site and path and preserves them in backups', async () => {
+    const { request, admin } = await setup();
+    const path = '/same';
+    const blog = { path, title: 'Blog', url: 'https://blog.example.org/content' };
+    await Promise.all([
+      admin('/api/thread?siteId=blog', 'PUT', blog),
+      admin('/api/thread', 'PUT', { path, title: 'Default' }),
+      request('/api/article', 'POST', { path }),
+      request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1' }),
+      request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1' }),
+      request('/api/article?siteId=blog', 'POST', { path }),
+      request('/api/article?siteId=blog', 'POST', { path }),
+    ]);
+    await request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1', action: 'desc' });
+
+    await expect(
+      request('/api/article?siteId=blog', 'POST', { path, site_id: 'default' }),
+    ).resolves.toMatchObject({ errno: 1001 });
+    await expect(
+      request('/api/article?path=/same&type=time&type=reaction1'),
+    ).resolves.toStrictEqual({ errno: 0, data: [{ time: 1, reaction1: 0 }] });
+    await expect(
+      request('/api/article?siteId=blog&path=/same&type=time&type=reaction1'),
+    ).resolves.toStrictEqual({ errno: 0, data: [{ time: 2, reaction1: 1 }] });
+    await expect(request('/api/thread?path=/same')).resolves.toStrictEqual({
+      errno: 0,
+      data: { path, title: 'Default' },
+    });
+    await expect(request('/api/thread?siteId=blog&path=/same')).resolves.toStrictEqual({
+      errno: 0,
+      data: blog,
+    });
+    await expect(admin('/api/db?siteId=blog')).resolves.toMatchObject({
+      errno: 0,
+      data: {
+        version: 2,
+        data: {
+          Site: [site],
+          Counter: [
+            {
+              site_id: 'blog',
+              url: path,
+              time: 2,
+              reaction1: 1,
+              page_url: blog.url,
+              title: 'Blog',
+            },
+          ],
+        },
+      },
+    });
+  });
+});

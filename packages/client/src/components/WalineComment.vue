@@ -3,9 +3,10 @@
 
 import { useStyleTag, watchImmediate } from '@vueuse/core';
 import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@waline/api';
-import { deleteComment, getComment, updateComment } from '@waline/api';
+import { deleteComment, getComment, getCommentRssUrl, updateComment } from '@waline/api';
 import {
   computed,
+  nextTick,
   onMounted,
   onUnmounted,
   provide,
@@ -15,7 +16,7 @@ import {
   watch,
 } from 'vue';
 
-import { useLikeStorage, useUserInfo } from '../composables/index.js';
+import { likeStorageKey, useLikeStorage, useUserInfo } from '../composables/index.js';
 import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
 import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
@@ -32,7 +33,7 @@ import { LoadingIcon, RssIcon } from './Icons.js';
 const props = defineProps<WalineProps>();
 
 const userInfo = useUserInfo();
-const likeStorage = useLikeStorage();
+const likeStorage = useLikeStorage(() => props.siteId);
 
 const status = ref<'loading' | 'success' | 'error'>('loading');
 
@@ -45,6 +46,7 @@ const config = computed(() => getConfig(props as WalineProps));
 const commentSortingRef = ref(config.value.commentSorting);
 
 const data = ref<WalineRootComment[]>([]);
+const cards = useTemplateRef<HTMLElement>('cards');
 const layer = useTemplateRef<InstanceType<typeof AnnotationLayer>>('annotations');
 interface EditorState {
   reply: WalineComment | null;
@@ -73,8 +75,26 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 
 let abort: (() => void) | null = null;
 
+// Hash routers own the fragment, so these links carry the comment ID in the query.
+const locateComment = async (roots: WalineRootComment[]): Promise<void> => {
+  const id = new URLSearchParams(location.search).get('waline-comment');
+  if (
+    !id ||
+    !roots.some(
+      (item) =>
+        String(item.objectId) === id ||
+        item.children?.some((child) => String(child.objectId) === id),
+    )
+  ) {
+    return;
+  }
+  await nextTick();
+  const element = cards.value?.querySelector(`#${CSS.escape(id)}`);
+  element?.scrollIntoView({ block: 'center' });
+};
+
 const getCommentData = (pageNumber: number): void => {
-  const { serverURL, path, pageSize } = config.value;
+  const { serverURL, siteId, path, pageSize } = config.value;
   const controller = new AbortController();
 
   status.value = 'loading';
@@ -83,6 +103,7 @@ const getCommentData = (pageNumber: number): void => {
 
   getComment({
     serverURL,
+    siteId,
     lang: config.value.lang,
     path,
     pageSize,
@@ -100,6 +121,7 @@ const getCommentData = (pageNumber: number): void => {
       data.value.push(...resp.data);
       page.value = pageNumber;
       totalPages.value = resp.totalPages;
+      void locateComment(resp.data);
     })
     // oxlint-disable-next-line promise/prefer-await-to-callbacks
     .catch((err: unknown) => {
@@ -130,8 +152,21 @@ const onSortByChange = (item: WalineCommentSorting): void => {
   }
 };
 
-const onSubmit: CommentSubmitHandler = ({ operation, comment, path, serverURL, anchor }) => {
-  if (path !== config.value.path || serverURL !== config.value.serverURL) return;
+const onSubmit: CommentSubmitHandler = ({
+  operation,
+  comment,
+  path,
+  serverURL,
+  siteId,
+  anchor,
+}) => {
+  if (
+    path !== config.value.path ||
+    serverURL !== config.value.serverURL ||
+    siteId !== config.value.siteId
+  ) {
+    return;
+  }
 
   const { annotation } = config.value;
   if (annotation && (!('rid' in comment) || !comment.rid)) {
@@ -159,11 +194,12 @@ const onStatusChange = async ({
 
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, siteId, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
+      siteId,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -181,11 +217,12 @@ const onSticky = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, siteId, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
+      siteId,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -205,17 +242,24 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, lang, path } = config.value;
+  const { serverURL, siteId, lang, path } = config.value;
 
   try {
     await deleteComment({
       serverURL,
+      siteId,
       lang,
       token: userInfo.value.token,
       objectId,
     });
 
-    if (path !== config.value.path || serverURL !== config.value.serverURL) return;
+    if (
+      path !== config.value.path ||
+      serverURL !== config.value.serverURL ||
+      siteId !== config.value.siteId
+    ) {
+      return;
+    }
 
     // Root deletion cascades to the whole thread, reply deletion to its direct children.
     let removed = layer.value?.remove(comment) ?? 0;
@@ -235,19 +279,21 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 const onLike = async (comment: WalineComment): Promise<void> => {
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, siteId, lang } = config.value;
   const { objectId } = comment;
   const hasLiked = likeStorage.value.includes(objectId);
 
   try {
     await updateComment({
       serverURL,
+      siteId,
       lang,
       objectId,
       token: userInfo.value.token,
       comment: { like: !hasLiked },
     });
 
+    if (siteId !== config.value.siteId) return;
     if (hasLiked) {
       likeStorage.value = likeStorage.value.filter((id) => id !== objectId);
     } else {
@@ -300,10 +346,11 @@ watch(
   },
 );
 provide(configKey, config);
+provide(likeStorageKey, likeStorage);
 
 onMounted(async () => {
   watchImmediate(
-    () => [props.serverURL, props.path, props.annotation],
+    () => [props.serverURL, props.siteId, props.path, props.annotation],
     () => {
       resetPanel();
       listEditor.reply = null;
@@ -352,7 +399,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div data-waline :dir="dir">
+  <div :key="config.siteId" data-waline :dir="dir">
     <div v-if="actionError" class="wl-operation" role="alert">
       <span v-text="actionError" />
     </div>
@@ -418,7 +465,7 @@ onUnmounted(() => {
       </ul>
     </div>
 
-    <div class="wl-cards">
+    <div ref="cards" class="wl-cards">
       <CommentCard
         v-for="comment in data"
         :key="comment.objectId"
@@ -450,7 +497,13 @@ onUnmounted(() => {
     <div class="wl-meta-foot" v-if="data.length || status !== 'loading'">
       <div v-if="!config.noRss" class="wl-rss">
         <a
-          :href="`${config.serverURL}/api/comment/rss?path=${encodeURIComponent(config.path)}`"
+          :href="
+            getCommentRssUrl({
+              serverURL: config.serverURL,
+              siteId: config.siteId,
+              path: config.path,
+            })
+          "
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="i18n.subPostComment"
@@ -460,7 +513,7 @@ onUnmounted(() => {
         </a>
 
         <a
-          :href="`${config.serverURL}/api/comment/rss`"
+          :href="getCommentRssUrl({ serverURL: config.serverURL, siteId: config.siteId })"
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="i18n.subSiteComment"

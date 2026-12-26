@@ -12,6 +12,9 @@ export interface WalineRecentCommentsOptions {
    */
   serverURL: string;
 
+  /** Public site identifier. Omit to use the default site. */
+  siteId?: string;
+
   /**
    * 获取最新评论的数量
    *
@@ -55,6 +58,7 @@ export interface WalineRecentCommentsResult {
 export const RecentComments = ({
   el,
   serverURL,
+  siteId,
   count,
   lang = navigator.language,
 }: WalineRecentCommentsOptions): Promise<WalineRecentCommentsResult> => {
@@ -64,6 +68,7 @@ export const RecentComments = ({
 
   return getRecentComment({
     serverURL,
+    siteId,
     count,
     lang,
     signal: controller.signal,
@@ -81,7 +86,7 @@ export const RecentComments = ({
         link.textContent = comment.nick;
 
         try {
-          const target = new URL(comment.url, document.baseURI);
+          const target = new URL(comment.thread?.url ?? comment.url, document.baseURI);
           if (target.protocol === 'http:' || target.protocol === 'https:') {
             link.href = target.href;
           }

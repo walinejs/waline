@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 
+const { resolveCommentUrl } = require('@waline/core');
 const nodemailer = require('nodemailer');
 const nunjucks = require('nunjucks');
 
@@ -37,10 +38,12 @@ const resolveServerChanUrl = (sendKey) => {
 };
 
 module.exports = class NotifyService extends think.Service {
-  constructor(controller) {
+  constructor(controller, site, thread) {
     super(controller);
 
     this.controller = controller;
+    this.site = site;
+    this.thread = thread;
     const { SMTP_USER, SMTP_PASS, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_SERVICE } = process.env;
 
     if (SMTP_HOST || SMTP_SERVICE) {
@@ -59,6 +62,17 @@ module.exports = class NotifyService extends think.Service {
     }
   }
 
+  siteInfo(comment) {
+    const url = this.site?.url || process.env.SITE_URL;
+
+    return {
+      site_id: this.site?.site_id || 'default',
+      name: this.site?.name || process.env.SITE_NAME,
+      url,
+      postUrl: resolveCommentUrl(url, comment, this.thread),
+    };
+  }
+
   async sleep(second) {
     return new Promise((resolve) => {
       setTimeout(resolve, second * 1000);
@@ -70,15 +84,12 @@ module.exports = class NotifyService extends think.Service {
       return;
     }
 
-    const { SITE_NAME, SITE_URL, SMTP_USER, SENDER_EMAIL, SENDER_NAME } = process.env;
+    const { SMTP_USER, SENDER_EMAIL, SENDER_NAME } = process.env;
     const data = {
       self,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     title = this.controller.locale(title, data);
@@ -93,7 +104,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async wechat({ title, content }, self, parent) {
-    const { SC_KEY, SITE_NAME, SITE_URL } = process.env;
+    const { SC_KEY } = process.env;
     const sendKey = SC_KEY?.trim();
 
     if (!sendKey) {
@@ -105,11 +116,8 @@ module.exports = class NotifyService extends think.Service {
     const data = {
       self,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     const contentWechat =
@@ -139,7 +147,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async qywxAmWechat({ title, content }, self, parent) {
-    const { QYWX_AM, QYWX_PROXY, QYWX_PROXY_PORT, SITE_NAME, SITE_URL } = process.env;
+    const { QYWX_AM, QYWX_PROXY, QYWX_PROXY_PORT } = process.env;
 
     if (!QYWX_AM) {
       return false;
@@ -149,7 +157,7 @@ module.exports = class NotifyService extends think.Service {
     const comment = self.comment
       .replaceAll(/<a href="(?<url>.*?)">(?<text>.*?)<\/a>/gu, '\n[$2] $1\n')
       .replaceAll(/<[^>]+>/gu, '');
-    const postName = self.url;
+    const postName = this.thread?.title || self.url;
 
     const data = {
       self: {
@@ -158,11 +166,8 @@ module.exports = class NotifyService extends think.Service {
       },
       postName,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     const contentWechat =
@@ -221,7 +226,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async qq(self, parent) {
-    const { QMSG_KEY, QQ_ID, SITE_NAME, SITE_URL, QMSG_HOST } = process.env;
+    const { QMSG_KEY, QQ_ID, QMSG_HOST } = process.env;
 
     if (!QMSG_KEY) {
       return false;
@@ -237,11 +242,8 @@ module.exports = class NotifyService extends think.Service {
         comment,
       },
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     const contentQQ =
@@ -277,7 +279,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async telegram(self, parent) {
-    const { TG_BOT_TOKEN, TG_CHAT_ID, SITE_NAME, SITE_URL } = process.env;
+    const { TG_BOT_TOKEN, TG_CHAT_ID } = process.env;
 
     if (!TG_BOT_TOKEN || !TG_CHAT_ID) {
       return false;
@@ -323,11 +325,8 @@ module.exports = class NotifyService extends think.Service {
         commentLink,
       },
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     const resp = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
@@ -355,8 +354,6 @@ module.exports = class NotifyService extends think.Service {
       PUSH_PLUS_CHANNEL: channel,
       PUSH_PLUS_WEBHOOK: webhook,
       PUSH_PLUS_CALLBACKURL: callbackUrl,
-      SITE_NAME,
-      SITE_URL,
     } = process.env;
 
     if (!PUSH_PLUS_KEY) {
@@ -366,11 +363,8 @@ module.exports = class NotifyService extends think.Service {
     const data = {
       self,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     title = this.controller.locale(title, data);
@@ -410,7 +404,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async discord({ title, content }, self, parent) {
-    const { DISCORD_WEBHOOK, SITE_NAME, SITE_URL } = process.env;
+    const { DISCORD_WEBHOOK } = process.env;
 
     if (!DISCORD_WEBHOOK) {
       return false;
@@ -419,11 +413,8 @@ module.exports = class NotifyService extends think.Service {
     const data = {
       self,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     title = this.controller.locale(title, data);
@@ -451,7 +442,7 @@ module.exports = class NotifyService extends think.Service {
   }
 
   async lark({ title, content }, self, parent) {
-    const { LARK_WEBHOOK, LARK_SECRET, SITE_NAME, SITE_URL } = process.env;
+    const { LARK_WEBHOOK, LARK_SECRET } = process.env;
 
     if (!LARK_WEBHOOK) {
       return false;
@@ -462,11 +453,8 @@ module.exports = class NotifyService extends think.Service {
     const data = {
       self,
       parent,
-      site: {
-        name: SITE_NAME,
-        url: SITE_URL,
-        postUrl: `${SITE_URL}${self.url}#${self.objectId}`,
-      },
+      site: this.siteInfo(self),
+      thread: this.thread,
     };
 
     content = nunjucks.renderString(

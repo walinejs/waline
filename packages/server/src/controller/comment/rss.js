@@ -1,22 +1,10 @@
+const { getThreads, resolveCommentUrl } = require('@waline/core');
 const RSS = require('rss');
 const BaseRest = require('../rest.js');
 const { getMarkdownParser } = require('../../service/markdown/index.js');
 const { think } = require('thinkjs');
 
 const markdownParser = getMarkdownParser(think.config('markdown'));
-
-const isHttpUrl = (value) => /^(?:https?:)?\/\//iu.test(value);
-
-const buildAbsoluteUrl = (baseUrl, path) => {
-  if (!path) return baseUrl || '';
-  if (isHttpUrl(path)) return path;
-  if (!baseUrl) return path;
-
-  const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-
-  return `${normalizedBase}${normalizedPath}`;
-};
 
 const buildRssXml = ({ title, link, description, items }) => {
   const channelLink = link || '';
@@ -48,18 +36,23 @@ const setRssResponse = (ctx, xml) => {
 };
 
 module.exports = class extends BaseRest {
-  constructor(ctx) {
-    super(ctx);
-    this.modelInstance = this.getModel('Comment');
+  getAction() {
+    return this.runCore(
+      async (core, ctx) => {
+        const { models, site } = await core.site.scope({}, ctx);
+        return this.renderFeed(models, site);
+      },
+      { raw: true },
+    );
   }
 
-  async getAction() {
+  async renderFeed(models, site) {
     const { path, email, user_id: userId, count } = this.get();
     const limit = Number.isFinite(Number(count)) ? Number(count) : 20;
     const safeLimit = Math.min(Math.max(limit, 1), 50);
 
-    const siteUrl = process.env.SITE_URL || this.ctx.serverURL;
-    const siteName = process.env.SITE_NAME || 'Waline';
+    const siteUrl = site.url || process.env.SITE_URL || this.ctx.serverURL;
+    const siteName = site.name || process.env.SITE_NAME || 'Waline';
 
     const where = {
       status: ['NOT IN', ['waiting', 'spam']],
@@ -84,7 +77,7 @@ module.exports = class extends BaseRest {
         parentWhere.user_id = userId;
       }
 
-      const parents = await this.modelInstance.select(parentWhere, {});
+      const parents = await models.Comment.select(parentWhere, {});
       const parentIds = parents.map(({ objectId }) => objectId).filter(Boolean);
 
       if (parentIds.length === 0) {
@@ -103,18 +96,21 @@ module.exports = class extends BaseRest {
       where.pid = ['IN', parentIds];
     }
 
-    const comments = await this.modelInstance.select(where, {
+    const comments = await models.Comment.select(where, {
       desc: 'insertedAt',
       limit: safeLimit,
       field: ['comment', 'insertedAt', 'link', 'nick', 'url', 'user_id'],
     });
 
-    const userModel = this.getModel('Users');
+    const threads = await getThreads(
+      models.Counter,
+      comments.map(({ url }) => url),
+    );
     const userIds = [...new Set(comments.map(({ user_id }) => user_id).filter(Boolean))];
     let users = [];
 
     if (userIds.length > 0) {
-      users = await userModel.select(
+      users = await models.Users.select(
         { objectId: ['IN', userIds] },
         { field: ['display_name', 'url'] },
       );
@@ -124,13 +120,14 @@ module.exports = class extends BaseRest {
     const items = comments.map((comment) => {
       const user = users.find(({ objectId }) => objectId === comment.user_id);
       const nick = user?.display_name || comment.nick || 'Anonymous';
-      const commentUrl = buildAbsoluteUrl(siteUrl, comment.url);
-      const itemLink = commentUrl ? `${commentUrl}#${comment.objectId}` : '';
+      const thread = threads.get(comment.url);
+      const label = thread?.title || comment.url;
+      const itemLink = resolveCommentUrl(siteUrl, comment, thread);
       const description = md(comment.comment || '');
 
       return {
-        title: `${nick} commented${comment.url ? ` on ${comment.url}` : ''}`,
-        link: itemLink || commentUrl,
+        title: `${nick} commented${label ? ` on ${label}` : ''}`,
+        link: itemLink,
         guid: comment.objectId,
         pubDate: new Date(comment.insertedAt).toUTCString(),
         description,
@@ -138,7 +135,7 @@ module.exports = class extends BaseRest {
     });
 
     const title = path
-      ? `${siteName} Comments for ${path}`
+      ? `${siteName} Comments for ${threads.get(path)?.title || path}`
       : email || userId
         ? `${siteName} Reply Comments`
         : `${siteName} Recent Comments`;

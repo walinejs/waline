@@ -1,6 +1,7 @@
 const AV = require('leancloud-storage');
 
 const Base = require('./base.js');
+const { checkCounters, requireSiteIndexes } = require('./sites.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const { POPULARITY, isPopularityOrder, withPopularity } = require('./popularity.js');
 
@@ -17,6 +18,31 @@ if (LEAN_ID && LEAN_KEY && LEAN_MASTER_KEY) {
   });
 }
 module.exports = class extends Base {
+  async requireMultiSite() {
+    requireSiteIndexes();
+  }
+
+  async migrate() {
+    if ((await this.select({ site_id: 'default' })).length) return;
+
+    const Storage = this.constructor;
+    const counters = new Storage('Counter');
+    checkCounters(await counters.select({}, { field: ['site_id', 'url'] }));
+    for (const name of ['Comment', 'Counter']) {
+      const missing = this.where(name, { site_id: undefined }).limit(100);
+
+      while (true) {
+        const rows = await missing.find().catch((err) => {
+          if (err.code === 101) return [];
+          throw err;
+        });
+        if (!rows.length) break;
+        for (const row of rows) row.set('site_id', 'default');
+        await AV.Object.saveAll(rows);
+      }
+    }
+  }
+
   parseWhere(className, where) {
     const instance = new AV.Query(className);
 
@@ -146,11 +172,12 @@ module.exports = class extends Base {
     if (isPopularityOrder(order)) {
       // The legacy LeanCloud backend has no joins. Read only ranking metadata,
       // then fetch the selected page's comments rather than all comment bodies.
+      const scope = where.site_id ? { site_id: where.site_id } : {};
       const [roots, replies] = await Promise.all([
-        this.select(where, { field: ['url', 'like', 'sticky'] }),
+        this.select(where, { field: ['site_id', 'url', 'like', 'sticky'] }),
         this.select(
-          { url: where.url, status: ['NOT IN', ['waiting', 'spam']] },
-          { field: ['url', 'rid', 'like'] },
+          { ...scope, url: where.url, status: ['NOT IN', ['waiting', 'spam']] },
+          { field: ['site_id', 'url', 'rid', 'like'] },
         ),
       ]);
       const ids = withPopularity(roots, replies)
@@ -169,7 +196,7 @@ module.exports = class extends Base {
         .map(({ objectId }) => objectId);
 
       if (!ids.length) return [];
-      const rows = await this.select({ objectId: ['IN', ids] }, { field: options.field });
+      const rows = await this.select({ ...scope, objectId: ['IN', ids] }, { field: options.field });
       const byId = new Map(rows.map((row) => [row.objectId, row]));
 
       return ids.map((id) => byId.get(id)).filter(Boolean);
@@ -198,116 +225,6 @@ module.exports = class extends Base {
     return data;
   }
 
-  async _getCmtGroupByMailUserIdCache(key, where) {
-    if (
-      this.tableName !== 'Comment' ||
-      key !== 'user_id_mail' ||
-      !think.isArray(think.config('levels'))
-    ) {
-      return [];
-    }
-
-    const cacheTableName = `cache_group_count_${key}`;
-    const currentTableName = this.tableName;
-
-    this.tableName = cacheTableName;
-    const cacheData = await this.select({ _complex: where._complex });
-
-    this.tableName = currentTableName;
-
-    return cacheData;
-  }
-
-  async _setCmtGroupByMailUserIdCache(key, data) {
-    if (
-      this.tableName !== 'Comment' ||
-      key !== 'user_id_mail' ||
-      !think.isArray(think.config('levels'))
-    ) {
-      return;
-    }
-
-    const cacheTableName = `cache_group_count_${key}`;
-    const currentTableName = this.tableName;
-
-    this.tableName = cacheTableName;
-
-    await think.promiseAllQueue(
-      data.map((item) => {
-        if (item.user_id && !think.isString(item.user_id)) {
-          item.user_id = item.user_id.toString();
-        }
-
-        return this.add(item);
-      }),
-      1,
-    );
-    this.tableName = currentTableName;
-  }
-
-  async _updateCmtGroupByMailUserIdCache(data, method) {
-    if (this.tableName !== 'Comment' || !think.isArray(think.config('levels'))) {
-      return;
-    }
-
-    if (!data.user_id && !data.mail) {
-      return;
-    }
-
-    const cacheTableName = `cache_group_count_user_id_mail`;
-    const cacheData = await this.select({
-      _complex: {
-        _logic: 'or',
-        user_id: think.isObject(data.user_id) ? data.user_id.toString() : data.user_id,
-        mail: data.mail,
-      },
-    });
-
-    if (think.isEmpty(data)) {
-      return;
-    }
-
-    let [{ count }] = cacheData;
-
-    switch (method) {
-      case 'add': {
-        if (data.status === 'approved') {
-          count += 1;
-        }
-
-        break;
-      }
-      case 'udpate_status': {
-        if (data.status === 'approved') {
-          count += 1;
-        } else {
-          count -= 1;
-        }
-
-        break;
-      }
-      case 'delete': {
-        count -= 1;
-        break;
-      }
-      default: {
-        break;
-      }
-    }
-
-    const currentTableName = this.tableName;
-
-    this.tableName = cacheTableName;
-    await this.update({ count }, { objectId: cacheData[0].objectId }).catch((err) => {
-      if (err.code === 101) {
-        return;
-      }
-
-      throw err;
-    });
-    this.tableName = currentTableName;
-  }
-
   async count(where = {}, options = {}) {
     const instance = this.where(this.tableName, where);
 
@@ -321,110 +238,19 @@ module.exports = class extends Base {
       });
     }
 
-    // get group count cache by group field where data
-    // oxlint-disable-next-line no-underscore-dangle
-    const cacheData = await this._getCmtGroupByMailUserIdCache(options.group.join('_'), where);
+    // The old user/mail cache was global, including across sites. Count
+    // projected fields only after applying all visibility and site predicates.
+    const rows = await this.select(where, { field: options.group });
+    const groups = new Map();
 
-    // For reply counts the OR predicate describes visibility, not the group key.
-    // Apply it to the projected rows before counting, even for signed-in users.
-    if (!where._complex || (options.group.length === 1 && options.group[0] === 'rid')) {
-      if (cacheData.length > 0) {
-        return cacheData;
-      }
+    for (const row of rows) {
+      const values = options.group.map((field) => [field, row[field]]);
+      const key = JSON.stringify(values);
 
-      const counts = await this.select(where, { field: options.group });
-      const countsMap = {};
-
-      for (const count of counts) {
-        const key = options.group.map((item) => count[item] ?? undefined).join('_');
-
-        if (!countsMap[key]) {
-          countsMap[key] = {};
-
-          for (const field of options.group) {
-            countsMap[key][field] = count[field];
-          }
-
-          countsMap[key].count = 0;
-        }
-        countsMap[key].count += 1;
-      }
-
-      const ret = Object.values(countsMap);
-
-      // cache data
-      // oxlint-disable-next-line no-underscore-dangle
-      await this._setCmtGroupByMailUserIdCache(options.group.join('_'), ret);
-
-      return ret;
+      if (!groups.has(key)) groups.set(key, { ...Object.fromEntries(values), count: 0 });
+      groups.get(key).count += 1;
     }
-
-    const cacheDataMap = {};
-
-    for (const item of cacheData) {
-      const key = options.group.map((item) => item[item] ?? undefined).join('_');
-
-      cacheDataMap[key] = item;
-    }
-
-    const counts = [];
-    const countsPromise = [];
-
-    for (let i = 0; i < options.group.length; i++) {
-      const groupName = options.group[i];
-
-      if (!where._complex || !Array.isArray(where._complex[groupName])) {
-        continue;
-      }
-
-      const groupFlatValue = {};
-
-      options.group.slice(0, i).forEach((group) => {
-        groupFlatValue[group] = undefined;
-      });
-
-      for (const item of where._complex[groupName][1]) {
-        const cacheKey = options.group
-          .map(
-            (item) =>
-              ({
-                ...groupFlatValue,
-                [groupName]: item,
-              })[item] ?? undefined,
-          )
-          .join('_');
-
-        if (cacheDataMap[cacheKey]) {
-          continue;
-        }
-
-        const groupWhere = {
-          ...where,
-          ...groupFlatValue,
-          _complex: undefined,
-          [groupName]: item,
-        };
-        const countPromise = this.count(groupWhere, {
-          ...options,
-          group: undefined,
-        }).then((num) => {
-          counts.push({
-            ...groupFlatValue,
-            [groupName]: item,
-            count: num,
-          });
-        });
-
-        countsPromise.push(countPromise);
-      }
-    }
-
-    await think.promiseAllQueue(countsPromise, 1);
-    // cache data
-    // oxlint-disable-next-line no-underscore-dangle
-    await this._setCmtGroupByMailUserIdCache(options.group.join('_'), counts);
-
-    return [...cacheData, ...counts];
+    return [...groups.values()];
   }
 
   async add(data, { access: { read = true, write = true } = { read: true, write: true } } = {}) {
@@ -443,14 +269,11 @@ module.exports = class extends Base {
 
     const acl = new AV.ACL();
 
-    acl.setPublicReadAccess(read);
-    acl.setPublicWriteAccess(write);
+    acl.setPublicReadAccess(this.tableName !== 'Site' && read);
+    acl.setPublicWriteAccess(this.tableName !== 'Site' && write);
     instance.setACL(acl);
 
     const resp = await instance.save();
-
-    // oxlint-disable-next-line no-underscore-dangle
-    await this._updateCmtGroupByMailUserIdCache(data, 'add');
 
     return resp.toJSON();
   }
@@ -461,8 +284,6 @@ module.exports = class extends Base {
 
     return Promise.all(
       ret.map(async (item) => {
-        const oldStatus = item.get('status');
-
         const updateData = typeof data === 'function' ? data(item.toJSON()) : data;
 
         const REVERSED_KEYS = new Set(['createdAt', 'updatedAt']);
@@ -475,13 +296,6 @@ module.exports = class extends Base {
           item.set(k, updateData[k]);
         }
 
-        const newStatus = item.get('status');
-
-        if (newStatus && oldStatus !== newStatus) {
-          // oxlint-disable-next-line no-underscore-dangle
-          await this._updateCmtGroupByMailUserIdCache(data, 'update_status');
-        }
-
         const resp = await item.save();
 
         return resp.toJSON();
@@ -490,12 +304,14 @@ module.exports = class extends Base {
   }
 
   async delete(where) {
-    const instance = this.where(this.tableName, where);
-    const data = await instance.find();
+    const instance = this.where(this.tableName, where).limit(100);
 
-    // oxlint-disable-next-line no-underscore-dangle
-    await this._updateCmtGroupByMailUserIdCache(data, 'delete');
+    while (true) {
+      const rows = await instance.find();
 
-    return AV.Object.destroyAll(data);
+      if (!rows.length) return;
+      await AV.Object.destroyAll(rows);
+      if (rows.length < 100) return;
+    }
   }
 };

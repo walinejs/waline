@@ -1,6 +1,6 @@
 import type { WalineComment } from './typings.js';
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { errorCheck, getFetchPrefix } from './utils.js';
+import { errorCheck, getFetchPrefix, siteQuery } from './utils.js';
 
 export interface GetUserListOptions extends BaseAPIOptions {
   /**
@@ -31,13 +31,17 @@ export interface GetUserListResponse extends ErrorStatusResponse {
 
 export const getUserList = ({
   serverURL,
+  siteId,
   signal,
   pageSize,
   lang,
 }: GetUserListOptions): Promise<WalineUser[]> =>
-  fetch(`${getFetchPrefix(serverURL)}user?pageSize=${pageSize}&lang=${lang}`, {
-    signal,
-  })
+  fetch(
+    `${getFetchPrefix(serverURL)}user?pageSize=${pageSize}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      signal,
+    },
+  )
     .then((resp) => resp.json() as Promise<GetUserListResponse>)
     .then((resp) => errorCheck(resp, 'user list'))
     .then((resp) => resp.data);

@@ -3,6 +3,8 @@ import type { GroupedCount, WalineContext, WalineUser } from '../types.js';
 import { isAdmin, requireAdmin, requireUser } from '../utils/auth.js';
 import { createAvatarFormatter } from '../utils/avatar.js';
 import type { CoreRuntime } from '../utils/runtime.js';
+import { siteScope } from '../utils/site.js';
+import type { SiteInput } from '../utils/site.js';
 import {
   emailString,
   levelFor,
@@ -27,10 +29,11 @@ export const createUserHandler = (runtime: CoreRuntime) => {
       )[0];
     },
 
-    async list(input: { page?: number; pageSize?: number }, ctx: WalineContext) {
+    async list(input: SiteInput & { page?: number; pageSize?: number }, ctx: WalineContext) {
+      const { models: scoped } = await siteScope(runtime, ctx, input);
       if (!isAdmin(ctx)) {
         const pageSize = positiveInt(input.pageSize, 20, 50);
-        const counts = (await models.Comment.count(
+        const counts = (await scoped.Comment.count(
           { status: ['NOT IN', ['waiting', 'spam']] },
           { group: ['user_id', 'mail'] },
         )) as GroupedCount[];
@@ -55,7 +58,7 @@ export const createUserHandler = (runtime: CoreRuntime) => {
               label: account.label,
             });
           } else if (typeof item.mail === 'string') {
-            const [lastComment] = await models.Comment.select({ mail: item.mail }, { limit: 1 });
+            const [lastComment] = await scoped.Comment.select({ mail: item.mail }, { limit: 1 });
             if (!lastComment) continue;
             Object.assign(entry, {
               nick: lastComment.nick,

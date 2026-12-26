@@ -6,5 +6,6 @@ export * from './login.js';
 export * from './pageview.js';
 export * from './pow.js';
 export * from './recentComment.js';
+export * from './thread.js';
 export * from './user.js';
 export type * from './typings.js';

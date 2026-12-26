@@ -8,12 +8,25 @@ SET NAMES utf8mb4;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 
+DROP TABLE IF EXISTS `wl_Site`;
+CREATE TABLE `wl_Site` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `url` text,
+  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `wl_site_identity` (`site_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 # Dump of table wl_Comment
 DROP TABLE IF EXISTS `wl_Comment`;
 # ------------------------------------------------------------
 
 CREATE TABLE `wl_Comment` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL DEFAULT 'default',
   `user_id` int(11) DEFAULT NULL,
   `comment` text,
   `anchor` text,
@@ -32,11 +45,11 @@ CREATE TABLE `wl_Comment` (
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  INDEX `idx_comment_url` (`url`),
+  INDEX `wl_comment_site_url` (`site_id`, `url`),
   INDEX `idx_comment_user_id` (`user_id`),
   INDEX `idx_comment_status` (`status`),
   INDEX `idx_comment_pid_rid` (`pid`, `rid`),
-  INDEX `idx_comment_rid_url_status` (`rid`, `url`, `status`),
+  INDEX `wl_comment_site_thread` (`site_id`, `rid`, `url`, `status`),
   INDEX `idx_comment_created_at` (`createdAt`),
   INDEX `idx_comment_updated_at` (`updatedAt`),
   INDEX `idx_comment_sticky` (`sticky`)
@@ -50,6 +63,9 @@ DROP TABLE IF EXISTS `wl_Counter`;
 
 CREATE TABLE `wl_Counter` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `site_id` varchar(64) NOT NULL DEFAULT 'default',
+  `page_url` text,
+  `title` text,
   `time` int(11) DEFAULT NULL,
   `reaction0` int(11) DEFAULT NULL,
   `reaction1` int(11) DEFAULT NULL,
@@ -64,7 +80,7 @@ CREATE TABLE `wl_Counter` (
   `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  INDEX `idx_counter_url` (`url`),
+  UNIQUE INDEX `wl_counter_site_url` (`site_id`, `url`),
   INDEX `idx_counter_time` (`time`),
   INDEX `idx_counter_created_at` (`createdAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -69,6 +69,7 @@ module.exports = class extends think.Controller {
 
   getCoreContext() {
     return {
+      siteId: this.get('siteId'),
       headers: this.ctx.req.headers,
       state: this.ctx.state,
       ip: this.ctx.ip,

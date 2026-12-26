@@ -70,7 +70,7 @@ const config = inject(configKey)!;
 const panel = inject(annotationKey, null);
 const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
 const captcha = useTemplateRef<HTMLElement>('captcha');
-const editor = useEditor(props.edit, Boolean(panel));
+const editor = useEditor(props.edit, Boolean(panel), config.value.siteId);
 let unmounted = false;
 let powController: AbortController | undefined;
 
@@ -239,6 +239,9 @@ const submitComment = async (): Promise<void> => {
 
   const {
     serverURL,
+    siteId,
+    pageUrl,
+    pageTitle,
     lang,
     login,
     wordLimit,
@@ -259,12 +262,15 @@ const submitComment = async (): Promise<void> => {
   };
 
   if (operation.type !== 'edit') {
+    if (pageUrl !== undefined || pageTitle !== undefined) {
+      comment.thread = { url: pageUrl, title: pageTitle };
+    }
     // https://github.com/walinejs/waline/issues/2163
     if (token) {
       // login user
       comment.nick = userInfo.value.display_name;
       comment.mail = userInfo.value.email;
-      comment.link = userInfo.value.url;
+      comment.link = userInfo.value.url ?? '';
     } else {
       if (login === 'force') {
         return;
@@ -360,6 +366,7 @@ const submitComment = async (): Promise<void> => {
 
     const options = {
       serverURL,
+      siteId,
       lang,
       token,
       comment,
@@ -394,6 +401,7 @@ const submitComment = async (): Promise<void> => {
       comment: response.data!,
       path,
       serverURL,
+      siteId,
       ...(anchor ? { anchor } : {}),
     });
 

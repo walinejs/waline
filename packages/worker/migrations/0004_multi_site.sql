@@ -1,0 +1,97 @@
+-- Apply as a single Wrangler migration. Copy counters before dropping the
+-- legacy UNIQUE(url) table so duplicate identifiers abort the upgrade.
+CREATE TABLE "wl_Counter_multi" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+  "site_id" TEXT NOT NULL DEFAULT 'default',
+  "url" TEXT NOT NULL,
+  "time" INTEGER DEFAULT 0,
+  "reaction0" INTEGER DEFAULT 0,
+  "reaction1" INTEGER DEFAULT 0,
+  "reaction2" INTEGER DEFAULT 0,
+  "reaction3" INTEGER DEFAULT 0,
+  "reaction4" INTEGER DEFAULT 0,
+  "reaction5" INTEGER DEFAULT 0,
+  "reaction6" INTEGER DEFAULT 0,
+  "reaction7" INTEGER DEFAULT 0,
+  "reaction8" INTEGER DEFAULT 0,
+  "page_url" TEXT,
+  "title" TEXT,
+  "createdAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE ("site_id", "url")
+);
+
+-- SQLite keeps the first column with a given name in a subquery. The
+-- trailing defaults apply only to old schemas, preserving sites on retry.
+INSERT INTO "wl_Counter_multi"
+SELECT "id", "site_id", "url", "time", "reaction0", "reaction1", "reaction2",
+       "reaction3", "reaction4", "reaction5", "reaction6", "reaction7", "reaction8",
+       "page_url", "title", "createdAt", "updatedAt"
+FROM (SELECT *, 'default' AS "site_id", NULL AS "page_url", NULL AS "title" FROM "wl_Counter");
+
+CREATE TABLE "wl_Comment_multi" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+  "site_id" TEXT NOT NULL DEFAULT 'default',
+  "user_id" TEXT,
+  "comment" TEXT,
+  "insertedAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  "ip" TEXT,
+  "link" TEXT,
+  "mail" TEXT,
+  "nick" TEXT,
+  "rid" TEXT,
+  "pid" TEXT,
+  "sticky" INTEGER,
+  "status" TEXT NOT NULL DEFAULT 'approved',
+  "like" INTEGER DEFAULT 0,
+  "ua" TEXT,
+  "url" TEXT,
+  "createdAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  "anchor" TEXT
+);
+
+INSERT INTO "wl_Comment_multi"
+SELECT "id", "site_id", "user_id", "comment", "insertedAt", "ip", "link", "mail",
+       "nick", "rid", "pid", "sticky", "status", "like", "ua", "url", "createdAt",
+       "updatedAt", "anchor"
+FROM (SELECT *, 'default' AS "site_id" FROM "wl_Comment");
+
+-- Stop before replacing a customized table if the copy would lose columns.
+CREATE TABLE "wl_Site_upgrade_check" (
+  "name" TEXT CONSTRAINT "custom_columns_require_manual_migration" CHECK (0)
+);
+INSERT INTO "wl_Site_upgrade_check"
+SELECT lower(name) FROM pragma_table_info('wl_Counter')
+EXCEPT SELECT lower(name) FROM pragma_table_info('wl_Counter_multi');
+INSERT INTO "wl_Site_upgrade_check"
+SELECT lower(name) FROM pragma_table_info('wl_Comment')
+EXCEPT SELECT lower(name) FROM pragma_table_info('wl_Comment_multi');
+DROP TABLE "wl_Site_upgrade_check";
+
+-- Do not reuse IDs from deleted rows after rebuilding the tables.
+UPDATE sqlite_sequence SET seq = MAX(seq, COALESCE((
+  SELECT prior.seq FROM sqlite_sequence AS prior
+  WHERE prior.name || '_multi' = sqlite_sequence.name
+), 0)) WHERE name IN ('wl_Counter_multi', 'wl_Comment_multi');
+
+DROP TABLE "wl_Counter";
+ALTER TABLE "wl_Counter_multi" RENAME TO "wl_Counter";
+DROP TABLE "wl_Comment";
+ALTER TABLE "wl_Comment_multi" RENAME TO "wl_Comment";
+
+CREATE INDEX "wl_comment_url" ON "wl_Comment" ("site_id", "url");
+CREATE INDEX "wl_comment_rid_url_status" ON "wl_Comment" ("site_id", "rid", "url", "status");
+CREATE INDEX "wl_comment_status" ON "wl_Comment" ("site_id", "status");
+CREATE INDEX "wl_comment_user" ON "wl_Comment" ("site_id", "user_id");
+CREATE INDEX "wl_comment_mail" ON "wl_Comment" ("site_id", "mail");
+
+-- Core initializes the default site's name and URL from the Worker bindings.
+CREATE TABLE IF NOT EXISTS "wl_Site" (
+  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+  "site_id" TEXT NOT NULL UNIQUE,
+  "name" TEXT NOT NULL,
+  "url" TEXT,
+  "createdAt" TEXT DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TEXT DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,4 +1,5 @@
 const MySQL = require('./mysql.js');
+const { migrateSites } = require('./sql-sites.js');
 const { toSqlOrder } = require('./order.js');
 
 const mapKeys = ({ insertedat, createdat, updatedat, ...item }) => {
@@ -19,8 +20,12 @@ const mapKeys = ({ insertedat, createdat, updatedat, ...item }) => {
   return item;
 };
 module.exports = class extends MySQL {
-  mapOrderField(field) {
-    return super.mapOrderField(field).toLowerCase();
+  migrate() {
+    return migrateSites(this, 'postgresql');
+  }
+
+  mapField(field) {
+    return super.mapField(field).toLowerCase();
   }
 
   quoteIdentifier(value) {
@@ -49,21 +54,6 @@ module.exports = class extends MySQL {
     const data = await super.select(lowerWhere, options);
 
     return data.map(mapKeys);
-  }
-
-  async add(data) {
-    ['insertedAt', 'createdAt', 'updatedAt']
-      .filter((key) => data[key])
-      .forEach((key) => {
-        const val = data[key];
-
-        data[key.toLowerCase()] =
-          val instanceof Date ? think.datetime(val, 'YYYY-MM-DD HH:mm:ss') : val;
-        // oxlint-disable-next-line typescript/no-dynamic-delete
-        delete data[key];
-      });
-
-    return super.add(data).then(mapKeys);
   }
 
   async count(...args) {

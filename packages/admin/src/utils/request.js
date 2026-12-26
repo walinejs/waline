@@ -1,6 +1,5 @@
 import I18n from '../i18n.js';
-
-const getBasename = () => location.pathname.match(/(.*)\/ui(?:\/|$)/u)?.[1] ?? '';
+import { getAdminLoginUrl } from './login-redirect.js';
 
 const isLoginPage = () => location.pathname.includes('/ui/login');
 
@@ -15,10 +14,7 @@ const redirectToLogin = () => {
     return;
   }
 
-  const basename = getBasename();
-  const redirectPath = location.pathname.replace(basename, '') || '/';
-
-  location.href = `${basename}/ui/login?redirect=${encodeURIComponent(redirectPath)}`;
+  location.href = getAdminLoginUrl(location);
 };
 
 const unauthorizedError = () => {
@@ -57,7 +53,9 @@ export default async function request(url, opts = {}) {
   const baseUrl = window.serverURL || (location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/');
 
   const joiner = options.url.includes('?') ? '&' : '?';
-  const resp = await fetch(`${baseUrl}${options.url}${joiner}lang=${I18n.language}`, options);
+  const query = new URLSearchParams({ lang: I18n.language });
+  if (options.siteId !== undefined) query.set('siteId', options.siteId);
+  const resp = await fetch(`${baseUrl}${options.url}${joiner}${query}`, options);
 
   if (!resp.ok) {
     if (resp.status === 401) {
@@ -72,7 +70,9 @@ export default async function request(url, opts = {}) {
       // ignore
     }
 
-    throw new Error(`${resp.status}: ${result?.errmsg ?? resp.statusText}`);
+    const error = new Error(`${resp.status}: ${result?.errmsg ?? resp.statusText}`);
+    error.status = resp.status;
+    throw error;
   }
 
   const result = await resp.json();
@@ -88,5 +88,5 @@ export default async function request(url, opts = {}) {
   // oxlint-disable-next-line no-underscore-dangle
   const __version = resp.headers.get('x-waline-version');
 
-  return { __version, ...result.data };
+  return Array.isArray(result.data) ? result.data : { __version, ...result.data };
 }

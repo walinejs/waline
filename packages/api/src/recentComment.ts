@@ -1,6 +1,6 @@
 import type { BaseWalineResponseComment } from './typings.js';
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { errorCheck, getFetchPrefix } from './utils.js';
+import { errorCheck, getFetchPrefix, siteQuery } from './utils.js';
 
 export interface GetRecentCommentOptions extends BaseAPIOptions {
   /**
@@ -36,6 +36,7 @@ export interface RecentCommentData extends BaseWalineResponseComment {
 
 export const getRecentComment = ({
   serverURL,
+  siteId,
   lang,
   count,
   signal,
@@ -45,10 +46,13 @@ export const getRecentComment = ({
 
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  return fetch(`${getFetchPrefix(serverURL)}comment?type=recent&count=${count}&lang=${lang}`, {
-    signal,
-    headers,
-  })
+  return fetch(
+    `${getFetchPrefix(serverURL)}comment?type=recent&count=${count}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      signal,
+      headers,
+    },
+  )
     .then((resp) => resp.json() as Promise<{ data: RecentCommentData[] } & ErrorStatusResponse>)
     .then((data) => errorCheck(data, 'Get recent comments').data);
 };

@@ -1,14 +1,12 @@
-import { DatabaseSync } from 'node:sqlite';
-
 import type { WalineModel, WalineModels, Where } from '@waline/core';
-/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, typescript/no-unnecessary-type-parameters, typescript/no-unsafe-argument, typescript/no-unnecessary-type-assertion, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
+/* oxlint-disable eslint/curly, eslint/class-methods-use-this, typescript/explicit-function-return-type, typescript/strict-boolean-expressions, typescript/no-unsafe-call, typescript/require-await, vitest/prefer-describe-function-title, vitest/prefer-expect-resolves, vitest/prefer-strict-equal, vitest/prefer-to-be, vitest/no-conditional-in-test */
 import { describe, expect, it, vi } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { createD1Models, createWalineWorker } from '../src/index.js';
 import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js';
 import { createDefaultServices } from '../src/services.js';
-import { migrate } from './migrations.js';
+import { sqliteD1 } from './migrations.js';
 
 type Row = Record<string, any> & { objectId: string };
 
@@ -204,6 +202,14 @@ describe('createWalineWorker', () => {
     const listed = await app.request('/api/comment?path=/moderation', {}, env);
 
     expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
+  });
+
+  it('keeps the selected site when redirecting to the dashboard', async () => {
+    const app = createWalineWorker({ oauthServices: [] });
+    const response = await app.request('/ui?siteId=blog&path=%2Fsame');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/ui/?siteId=blog&path=%2Fsame');
   });
 
   it('uses the configured canonical API URL in the dashboard', async () => {
@@ -495,47 +501,6 @@ describe('createWalineWorker', () => {
   });
 });
 
-const sqliteD1 = (): { database: D1Database; sqlite: DatabaseSync } => {
-  const sqlite = new DatabaseSync(':memory:');
-  migrate(sqlite);
-  const database: D1Database = {
-    prepare(sql) {
-      const statement = sqlite.prepare(sql);
-      let values: unknown[] = [];
-      return {
-        bind(...input) {
-          if (input.length > 100) throw new Error('Too many D1 parameters');
-          values = input;
-          return this;
-        },
-        async all<T>() {
-          return { success: true, results: statement.all(...(values as any[])) as T[] };
-        },
-        async first<T>() {
-          return (statement.get(...(values as any[])) as T | undefined) ?? null;
-        },
-        async run<T>() {
-          const result = statement.run(...(values as any[]));
-          return {
-            success: true,
-            meta: {
-              changes: Number(result.changes),
-              last_row_id: Number(result.lastInsertRowid),
-            },
-          } as D1Result<T>;
-        },
-      };
-    },
-    async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
-      return Promise.all(statements.map((statement) => statement.run<T>()));
-    },
-    async exec(sql) {
-      sqlite.exec(sql);
-    },
-  };
-  return { database, sqlite };
-};
-
 describe('createD1Models', () => {
   it('stores anchors independently of the comment and reads only visible replies on the same page', async () => {
     const { database, sqlite } = sqliteD1();
@@ -796,9 +761,21 @@ describe('createD1Models', () => {
       pid: first.objectId,
       like: 100,
     });
-
+    await storage.Comment.add({
+      site_id: 'other',
+      url: '/rank',
+      comment: 'Unrelated imported reply',
+      rid: first.objectId,
+      pid: first.objectId,
+      like: 200,
+    });
     const app = createWalineWorker({ models: storage });
-    const ranked = await app.request('/api/comment?path=/rank&sortBy=like_desc&pageSize=1');
+    const env = { SITE_URL: 'https://example.com', SITE_NAME: 'Example' };
+    const ranked = await app.request(
+      '/api/comment?path=/rank&sortBy=like_desc&pageSize=1',
+      {},
+      env,
+    );
 
     expect(await ranked.json()).toMatchObject({
       errno: 0,
@@ -806,11 +783,7 @@ describe('createD1Models', () => {
     });
 
     await storage.Comment.update({ mail: 'parent@example.com' }, { objectId: second.objectId });
-    const feed = await app.request(
-      '/api/comment/rss?email=parent@example.com&count=1',
-      {},
-      { SITE_URL: 'https://example.com', SITE_NAME: 'Example' },
-    );
+    const feed = await app.request('/api/comment/rss?email=parent@example.com&count=1', {}, env);
     const xml = await feed.text();
 
     expect(feed.status).toBe(200);

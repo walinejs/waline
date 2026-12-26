@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { getAdminLoginUrl } from '../utils/login-redirect.js';
+
 export default function Access(props) {
   const user = useSelector((state) => state.user);
 
@@ -8,11 +10,8 @@ export default function Access(props) {
     const meta = props.meta ?? {};
     const basename = props.basename ?? '';
     const emptyUser = !user?.objectId;
-    const currentPath = location.pathname.replace(basename, '') || '/';
-    const redirectPath = currentPath.startsWith('/') ? currentPath : `/${currentPath}`;
-
     if (emptyUser) {
-      location.href = `${basename}/ui/login?redirect=${redirectPath}`;
+      location.href = getAdminLoginUrl(location);
       return;
     }
 
@@ -23,5 +22,5 @@ export default function Access(props) {
     }
   }, [user, props.meta, props.basename]);
 
-  return user ? props.children : null;
+  return user && (!props.meta?.auth || props.meta.auth === user.type) ? props.children : null;
 }

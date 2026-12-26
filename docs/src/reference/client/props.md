@@ -10,6 +10,14 @@ icon: config
 
 Waline 的服务端地址。
 
+## siteId
+
+可选字符串，默认使用 `default`。多个网站共用服务端时，填写[后台注册的站点标识](../../guide/features/multi-site.md)。同一个 `path` 的评论和计数按站点隔离。
+
+## pageUrl 和 pageTitle
+
+可选字符串。提交评论时用来补全页面网址和标题。网址须与该站点登记的网址同源。切换文章时，请同步更新这两个选项。
+
 ## path
 
 - 类型: `string`

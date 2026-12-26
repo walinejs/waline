@@ -22,7 +22,7 @@ const transport = vi.fn<typeof fetch>();
 const notify = vi.fn<typeof window.alert>();
 const root = document.createElement('div');
 
-const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous'): App => {
+const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): App => {
   const userInfo = getUserInfoRef();
   userInfo.value = mode === 'anonymous' ? {} : user;
   vi.stubGlobal('fetch', transport);
@@ -38,6 +38,7 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous'): App => {
     lang: 'en',
     emoji: [],
     pow: mode !== 'edit',
+    ...options,
   });
   app.provide(
     configKey,
@@ -65,6 +66,24 @@ const submit = async (): Promise<void> => {
 };
 
 describe('comment submission', () => {
+  it('submits explicit page metadata with a site-scoped comment', async () => {
+    mountEditor('signed-in', {
+      siteId: 'blog',
+      pageUrl: 'https://example.org/post',
+      pageTitle: 'Post',
+    });
+    transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 1 } }));
+    await submit();
+
+    const [[url, init]] = transport.mock.calls;
+
+    expect(new URL(new Request(url).url).searchParams.get('siteId')).toBe('blog');
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      url: '/',
+      thread: { url: 'https://example.org/post', title: 'Post' },
+    });
+  });
+
   it('reports a failed edit after unmounting even with PoW disabled', async () => {
     const app = mountEditor('edit');
     const pending = Promise.withResolvers<Response>();

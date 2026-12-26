@@ -22,13 +22,18 @@ export const restoreCommentRelationships = async (comments, idMaps, onProgress) 
       if (mappedId) body[field] = mappedId;
     }
 
-    if (Object.keys(body).length > 0) updates.push({ objectId, body });
+    if (Object.keys(body).length > 0) updates.push({ objectId, body, siteId: comment.site_id });
   }
 
   let completed = 0;
-  for (const { objectId, body } of updates) {
+  for (const { objectId, body, siteId } of updates) {
     // oxlint-disable-next-line no-await-in-loop
-    await request({ url: `db?table=Comment&objectId=${objectId}`, method: 'PUT', body });
+    await request({
+      url: `db?table=Comment&objectId=${encodeURIComponent(objectId)}`,
+      method: 'PUT',
+      ...(siteId === undefined ? {} : { siteId }),
+      body,
+    });
     completed += 1;
     onProgress(completed, updates.length);
   }

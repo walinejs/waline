@@ -27,12 +27,24 @@ export interface WalineEmojiConfig {
   map: WalineEmojiMaps;
 }
 
-export interface WalineConfig extends Required<
-  Omit<
-    WalineProps,
-    'emoji' | 'imageUploader' | 'highlighter' | 'texRenderer' | 'wordLimit' | 'reaction' | 'search'
-  >
-> {
+export interface WalineConfig
+  extends
+    Required<
+      Omit<
+        WalineProps,
+        | 'siteId'
+        | 'pageUrl'
+        | 'pageTitle'
+        | 'emoji'
+        | 'imageUploader'
+        | 'highlighter'
+        | 'texRenderer'
+        | 'wordLimit'
+        | 'reaction'
+        | 'search'
+      >
+    >,
+    Pick<WalineProps, 'siteId' | 'pageUrl' | 'pageTitle'> {
   locale: WalineLocale;
   wordLimit: [number, number] | false;
   emoji: (WalineEmojiInfo | WalineEmojiPresets)[] | null;

@@ -45,6 +45,9 @@ describe('comment list by ID', () => {
         id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER, status TEXT,
         comment TEXT, nick TEXT, mail TEXT, insertedAt DATETIME DEFAULT CURRENT_TIMESTAMP, anchor TEXT
       )`);
+      await model.execute(
+        'CREATE TABLE wl_Counter (id INTEGER PRIMARY KEY, url TEXT, time INTEGER)',
+      );
       const note = {
         url: path,
         rid: null,

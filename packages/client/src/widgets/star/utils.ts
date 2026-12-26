@@ -2,12 +2,16 @@ import { getArticleCounter } from '@waline/api';
 
 interface FetchReactionOption {
   serverURL: string;
+
+  /** Public site identifier. Omit to use the default site. */
+  siteId?: string;
   path: string;
   lang: string;
 }
 
 export const fetchReaction = async ({
   serverURL,
+  siteId,
   lang,
   path,
 }: FetchReactionOption): Promise<{ value: number[]; abort: () => void }> => {
@@ -18,6 +22,7 @@ export const fetchReaction = async ({
 
   const [reactionData] = (await getArticleCounter({
     serverURL,
+    siteId,
     lang,
     paths: [path],
     type: Array.from({ length: 5 }, (_, index) => `reaction${index}`),

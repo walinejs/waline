@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { LANGUAGE_OPTIONS } from '../locales/index.js';
 import { buildAvatar } from '../pages/manage-comments/utils.js';
@@ -10,6 +10,7 @@ import { buildAvatar } from '../pages/manage-comments/utils.js';
 export default function Header() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const user = useSelector((state) => state.user);
   const { t, i18n } = useTranslation();
   const [latestVersion, setLatestVersion] = useState(null);
@@ -51,8 +52,11 @@ export default function Header() {
 
   const siteName = window.SITE_NAME || 'Waline';
 
+  const siteId = params.get('siteId');
+  const siteQuery = siteId === null ? '' : `?siteId=${encodeURIComponent(siteId)}`;
   const navItems = [
-    { to: '/ui', label: t('comment') },
+    { to: `/ui/${siteQuery}`, label: t('comment') },
+    { to: `/ui/sites${siteQuery}`, label: t('site') },
     { to: '/ui/user', label: t('user') },
     { to: '/ui/migration', label: t('migration') },
   ];

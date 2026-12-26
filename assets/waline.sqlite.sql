@@ -1,6 +1,15 @@
 BEGIN TRANSACTION;
+CREATE TABLE IF NOT EXISTS "wl_Site" (
+	"id"	INTEGER PRIMARY KEY AUTOINCREMENT,
+	"site_id"	TEXT NOT NULL UNIQUE,
+	"name"	TEXT NOT NULL,
+	"url"	TEXT,
+	"createdAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
+	"updatedAt"	DATETIME DEFAULT (datetime('now', 'localtime'))
+);
 CREATE TABLE IF NOT EXISTS "wl_Comment" (
 	"id"	INTEGER,
+	"site_id"	TEXT NOT NULL DEFAULT 'default',
 	"user_id"	INTEGER,
 	"comment"	TEXT,
 	"anchor"	TEXT,
@@ -20,9 +29,13 @@ CREATE TABLE IF NOT EXISTS "wl_Comment" (
 	"updatedAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE INDEX IF NOT EXISTS "idx_comment_rid_url_status" ON "wl_Comment" ("rid", "url", "status");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_url" ON "wl_Comment" ("site_id", "url");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_thread" ON "wl_Comment" ("site_id", "rid", "url", "status");
 CREATE TABLE IF NOT EXISTS "wl_Counter" (
 	"id"	INTEGER,
+	"site_id"	TEXT NOT NULL DEFAULT 'default',
+	"page_url"	TEXT,
+	"title"	TEXT,
 	"time"	INTEGER,
 	"reaction0"	INTEGER,
 	"reaction1"	INTEGER,
@@ -38,6 +51,7 @@ CREATE TABLE IF NOT EXISTS "wl_Counter" (
 	"updatedAt"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS "wl_counter_site_url" ON "wl_Counter" ("site_id", "url");
 CREATE TABLE IF NOT EXISTS "wl_Users" (
 	"id"	INTEGER,
 	"display_name"	TEXT NOT NULL DEFAULT "",

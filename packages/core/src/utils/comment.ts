@@ -5,6 +5,7 @@ import type {
   WalineComment,
   WalineContext,
   WalineModel,
+  WalineModels,
   WalineUser,
   Where,
 } from '../types.js';
@@ -12,6 +13,7 @@ import { readAnchor } from './anchor.js';
 import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
+import { levelFor } from './validation.js';
 
 export const requestedCommentIds = (value: unknown): string[] => {
   if (typeof value !== 'string') return badRequest({ field: 'ids' });
@@ -23,8 +25,8 @@ export const requestedCommentIds = (value: unknown): string[] => {
   return [...new Set(ids)];
 };
 
-// D1 accepts 100 parameters. Reserve four for path, moderation status and viewer.
-const batchSize = 96;
+// D1 accepts 100 parameters. Reserve five for site, path, moderation status and viewer.
+const batchSize = 95;
 
 export const selectBatches = async <Key, Row>(
   keys: Key[],
@@ -153,5 +155,121 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     if (!admin) delete result.ip;
 
     return result;
+  };
+};
+
+export const optionalReplyId = (
+  value: unknown,
+  field: 'pid' | 'rid',
+): string | number | undefined => {
+  if (value === undefined || value === '') return;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
+
+  return badRequest({ field, rule: 'stringOrPositiveInteger' });
+};
+
+export const replyTarget = async (
+  model: WalineModels['Comment'],
+  url: string,
+  pid: unknown,
+  rid: unknown,
+) => {
+  const parentId = optionalReplyId(pid, 'pid');
+  const rootId = optionalReplyId(rid, 'rid');
+  if (!parentId && !rootId) return;
+
+  const objectId = parentId ?? rootId;
+  const [parent] = await model.select({ objectId, url });
+  if (!parent || parent.url !== url || String(parent.objectId) !== String(objectId)) {
+    return badRequest({ field: 'pid' });
+  }
+  // Missing reply references are null in SQL and empty strings in CSV.
+  const expected = parent.rid === '' ? parent.objectId : (parent.rid ?? parent.objectId);
+
+  if (rootId && String(rootId) !== String(expected)) badRequest({ field: 'rid' });
+  if (parent.rid) {
+    const [root] = await model.select({ objectId: parent.rid, url });
+    if (
+      !root ||
+      root.url !== url ||
+      String(root.objectId) !== String(expected) ||
+      root.pid ||
+      root.rid
+    ) {
+      badRequest({ field: 'rid' });
+    }
+  }
+
+  return { parent, rootId: expected };
+};
+
+export const createThreadFormatter = (runtime: CoreRuntime) => {
+  const { config } = runtime;
+  const formatComment = createCommentFormatter(runtime);
+  return async (
+    models: WalineModels,
+    roots: WalineComment[],
+    where: Where<WalineComment>,
+    ctx: WalineContext,
+  ) => {
+    if (!roots.length) return { data: [], count: 0 };
+    const rootIds = roots.map(({ objectId }) => objectId);
+    const children = await selectBatches(rootIds, (batch) =>
+      models.Comment.select({ ...where, rid: ['IN', batch] }),
+    );
+    const ids = [
+      ...new Set(
+        [...roots, ...children]
+          .map(({ user_id }) => user_id)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const users = await selectBatches(ids, (batch) =>
+      models.Users.select({ objectId: ['IN', batch] }),
+    );
+    const comments = [...roots, ...children];
+
+    if (Array.isArray(config.levels)) {
+      const mails = [...new Set(comments.map(({ mail }) => mail).filter(Boolean))] as string[];
+      const counts = await countByAuthor(models.Comment, ids, mails);
+
+      for (const comment of comments) {
+        const count = counts.find((item) =>
+          comment.user_id ? item.user_id === comment.user_id : item.mail === comment.mail,
+        )?.count;
+        comment.level = levelFor(config.levels, count ?? 0);
+      }
+    }
+
+    const data = await Promise.all(
+      roots.map(async (root) => {
+        const item = await formatComment(root, ctx, users);
+        const formattedChildren = await Promise.all(
+          children
+            .filter(({ rid }) => rid === root.objectId)
+            .map((child) => formatComment(child, ctx, users)),
+        );
+        item.children = formattedChildren;
+        const map = new Map([
+          [item.objectId, item],
+          ...formattedChildren.map((child) => [child.objectId, child] as const),
+        ]);
+
+        for (const child of formattedChildren) {
+          const parent = child.pid === undefined ? undefined : map.get(child.pid);
+          if (parent) {
+            child.reply_user = {
+              nick: parent.nick,
+              link: parent.link,
+              avatar: parent.avatar,
+            };
+          }
+        }
+
+        return item;
+      }),
+    );
+    return { data, count: comments.length };
   };
 };

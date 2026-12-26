@@ -2,6 +2,7 @@ import cls from 'classnames';
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router';
 
 import Header from '../../components/Header.jsx';
 import Paginator from '../../components/Paginator.jsx';
@@ -13,7 +14,8 @@ import {
 } from '../../services/comment.js';
 import { buildAvatar, formatDate, getCommentEditDraft, getPostUrl } from './utils.js';
 
-export default function ManageComments() {
+export default function ManageComments({ site, selector }) {
+  const siteId = site.site_id;
   const { t } = useTranslation();
   const keywordRef = useRef(null);
   const replyTextAreaRef = useRef(null);
@@ -76,6 +78,7 @@ export default function ManageComments() {
       try {
         const data = await getCommentList({
           page: list.page,
+          siteId,
           filter,
           signal: controller.signal,
         });
@@ -93,7 +96,7 @@ export default function ManageComments() {
     void loadComments();
 
     return () => controller.abort();
-  }, [filter, list.page]);
+  }, [filter, list.page, siteId]);
 
   const createActions = (comment) =>
     [
@@ -104,7 +107,7 @@ export default function ManageComments() {
         disable: comment && comment.status === 'approved',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'approved' });
+            await updateComment(comment.objectId, { status: 'approved' }, siteId);
             setList((current) => {
               const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
               let { waitingCount, spamCount } = current;
@@ -116,7 +119,7 @@ export default function ManageComments() {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'approved' })),
+              commentIds.map((objectId) => updateComment(objectId, { status: 'approved' }, siteId)),
             );
             refreshComments();
           }
@@ -129,7 +132,7 @@ export default function ManageComments() {
         disable: comment && comment.status === 'waiting',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'waiting' });
+            await updateComment(comment.objectId, { status: 'waiting' }, siteId);
             setList((current) => {
               const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
               const spamCount =
@@ -139,7 +142,7 @@ export default function ManageComments() {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'waiting' })),
+              commentIds.map((objectId) => updateComment(objectId, { status: 'waiting' }, siteId)),
             );
             refreshComments();
           }
@@ -152,7 +155,7 @@ export default function ManageComments() {
         disable: comment && comment.status === 'spam',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'spam' });
+            await updateComment(comment.objectId, { status: 'spam' }, siteId);
             setList((current) => ({
               ...current,
               data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
@@ -160,7 +163,7 @@ export default function ManageComments() {
             }));
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'spam' })),
+              commentIds.map((objectId) => updateComment(objectId, { status: 'spam' }, siteId)),
             );
             refreshComments();
           }
@@ -175,7 +178,7 @@ export default function ManageComments() {
 
           const sticky = !comment.sticky;
 
-          await updateComment(comment.objectId, { sticky: sticky ? 1 : 0 });
+          await updateComment(comment.objectId, { sticky: sticky ? 1 : 0 }, siteId);
           setList((current) => ({
             ...current,
             data: current.data.map((cmt) =>
@@ -224,13 +227,13 @@ export default function ManageComments() {
           }
 
           if (comment) {
-            await deleteComment(comment.objectId);
+            await deleteComment(comment.objectId, siteId);
             setList((current) => ({
               ...current,
               data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
             }));
           } else {
-            await Promise.all(commentIds.map((id) => deleteComment(id)));
+            await Promise.all(commentIds.map((id) => deleteComment(id, siteId)));
             refreshComments();
           }
         },
@@ -247,17 +250,20 @@ export default function ManageComments() {
     const { display_name, email, url: link } = user;
 
     try {
-      await replyComment({
-        nick: display_name,
-        mail: email,
-        ua: navigator.userAgent,
-        link,
-        url,
-        comment,
-        pid,
-        rid: rid ?? pid,
-        at,
-      });
+      await replyComment(
+        {
+          nick: display_name,
+          mail: email,
+          ua: navigator.userAgent,
+          link: link ?? '',
+          url,
+          comment,
+          pid,
+          rid: rid || pid,
+          at: at ?? undefined,
+        },
+        siteId,
+      );
     } catch {
       alert(t('reply failed'));
       return;
@@ -269,7 +275,7 @@ export default function ManageComments() {
   const onEditComment = async (idx) => {
     const comment = list.data[idx];
     const draft = { ...editCommentRef.current };
-    const updated = await updateComment(comment.objectId, draft);
+    const updated = await updateComment(comment.objectId, draft, siteId);
 
     setList(({ data, ...rest }) => ({
       ...rest,
@@ -288,7 +294,10 @@ export default function ManageComments() {
       <div className="main">
         <div className="body container">
           <div className="typecho-page-title">
-            <h2>{t('manage comments')}</h2>
+            <div className="waline-site-bar">
+              <h2>{t('manage comments')}</h2>
+              {selector}
+            </div>
           </div>
           <main className="row typecho-page-main">
             <div className="col-mb-12 typecho-list">
@@ -410,6 +419,7 @@ export default function ManageComments() {
                             ip,
                             addr,
                             url,
+                            thread,
                             status,
                             rid,
                             pid,
@@ -568,9 +578,20 @@ export default function ManageComments() {
                               <td style={{ verticalalign: 'top' }} className="comment-body">
                                 <div className="comment-date">
                                   {formatDate(insertedAt ?? time)} {t('at')}{' '}
-                                  <a href={getPostUrl(url)} target="_blank" rel="noreferrer">
-                                    {url}
-                                  </a>
+                                  <a
+                                    href={getPostUrl(url, site.url, thread)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {thread?.title ?? url}
+                                  </a>{' '}
+                                  {siteId && (
+                                    <Link
+                                      to={`/ui/sites?${new URLSearchParams({ siteId, path: url })}`}
+                                    >
+                                      {t('page data')}
+                                    </Link>
+                                  )}
                                 </div>
                                 <div
                                   className="comment-content"

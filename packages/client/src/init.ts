@@ -1,5 +1,5 @@
 import type { App } from 'vue';
-import { createApp, h, reactive, watchEffect } from 'vue';
+import { createApp, h, onWatcherCleanup, reactive, watchEffect } from 'vue';
 
 import { commentCount } from './comment.js';
 import Waline from './components/WalineComment.vue';
@@ -62,22 +62,28 @@ export const init = ({
   const updateCommentCount = (): void => {
     // oxlint-disable-next-line typescript/strict-boolean-expressions
     if (state.comment) {
-      commentCount({
-        serverURL: props.serverURL,
-        path: state.path,
-        ...(isString(state.comment) ? { selector: state.comment } : {}),
-      });
+      onWatcherCleanup(
+        commentCount({
+          serverURL: props.serverURL,
+          siteId: props.siteId,
+          path: state.path,
+          ...(isString(state.comment) ? { selector: state.comment } : {}),
+        }),
+      );
     }
   };
 
   const updatePageviewCount = (): void => {
     // oxlint-disable-next-line typescript/strict-boolean-expressions
     if (state.pageview) {
-      pageviewCount({
-        serverURL: props.serverURL,
-        path: state.path,
-        ...(isString(state.pageview) ? { selector: state.pageview } : {}),
-      });
+      onWatcherCleanup(
+        pageviewCount({
+          serverURL: props.serverURL,
+          siteId: props.siteId,
+          path: state.path,
+          ...(isString(state.pageview) ? { selector: state.pageview } : {}),
+        }),
+      );
     }
   };
 
@@ -100,6 +106,16 @@ export const init = ({
       path = window.location.pathname,
       ...newProps
     }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
+      if (
+        path !== state.path ||
+        ('siteId' in newProps && newProps.siteId !== props.siteId) ||
+        ('serverURL' in newProps && newProps.serverURL !== props.serverURL)
+      ) {
+        // Page metadata belongs to one discussion, even when a SPA reuses the instance.
+        props.pageUrl = undefined;
+        props.pageTitle = undefined;
+      }
+
       Object.entries(newProps).forEach(([key, value]) => {
         // @ts-expect-error: index signature
         props[key] = value;

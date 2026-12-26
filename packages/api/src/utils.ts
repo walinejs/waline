@@ -1,4 +1,7 @@
 export interface BaseAPIOptions {
+  /** Public site identifier. Omit to use the default site. */
+  siteId?: string;
+
   /**
    * Waline 服务端地址
    *
@@ -36,6 +39,10 @@ export const JSON_HEADERS: Record<string, string> = {
 
 export const getFetchPrefix = (serverURL: string): string =>
   `${serverURL.replace(/\/?$/u, '/')}api/`;
+
+// Even an explicitly empty ID must reach the server for validation.
+export const siteQuery = (siteId?: string): string =>
+  siteId === undefined ? '' : `&siteId=${encodeURIComponent(siteId)}`;
 
 export const errorCheck = <T extends ErrorStatusResponse>(data: T, name = ''): T => {
   if (typeof data === 'object' && data.errno) {

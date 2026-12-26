@@ -9,6 +9,9 @@ waline:
   # Waline server address url, you should set this to your own link
   serverURL: https://waline.vercel.app
 
+  # Optional public site identifier registered in the Waline dashboard
+  # siteId: my-blog
+
   # If false, disable the comment
   comment: true
 

@@ -1,6 +1,12 @@
 import type { WalineComment, WalineCommentData, WalineRootComment } from './typings.js';
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { JSON_HEADERS, errorCheck, getFetchPrefix, requestCommentPage } from './utils.js';
+import {
+  JSON_HEADERS,
+  errorCheck,
+  getFetchPrefix,
+  requestCommentPage,
+  siteQuery,
+} from './utils.js';
 
 interface CommentQuery extends BaseAPIOptions {
   /**
@@ -115,6 +121,7 @@ const encodeIds = (ids: readonly (string | number)[]): string => {
 
 export const getComment = async ({
   serverURL,
+  siteId,
   lang,
   path,
   ids,
@@ -130,7 +137,7 @@ export const getComment = async ({
       : `ids=${encodeIds(ids)}&lang=${encodeURIComponent(lang)}`;
 
   return requestCommentPage(
-    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}`,
+    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}${siteQuery(siteId)}`,
     { signal, token },
     'comment',
   );
@@ -163,6 +170,7 @@ export interface AddCommentResponse extends ErrorStatusResponse {
 
 export const addComment = ({
   serverURL,
+  siteId,
   lang,
   token,
   comment,
@@ -173,11 +181,14 @@ export const addComment = ({
 
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  return fetch(`${getFetchPrefix(serverURL)}comment?lang=${lang}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(comment),
-  }).then((resp) => resp.json() as Promise<AddCommentResponse>);
+  return fetch(
+    `${getFetchPrefix(serverURL)}comment?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(comment),
+    },
+  ).then((resp) => resp.json() as Promise<AddCommentResponse>);
 };
 
 export interface DeleteCommentOptions extends BaseAPIOptions {
@@ -202,20 +213,24 @@ export interface DeleteCommentResponse extends ErrorStatusResponse {
 
 export const deleteComment = ({
   serverURL,
+  siteId,
   lang,
   token,
   objectId,
 }: DeleteCommentOptions): Promise<DeleteCommentResponse> =>
-  fetch(`${getFetchPrefix(serverURL)}comment/${objectId}?lang=${lang}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
+  fetch(
+    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
-  })
+  )
     .then((resp) => resp.json() as Promise<DeleteCommentResponse>)
     .then((resp) => errorCheck(resp, 'Delete comment'));
 
-interface UpdateWalineCommentData extends Partial<WalineCommentData> {
+interface UpdateWalineCommentData extends Partial<Omit<WalineCommentData, 'thread'>> {
   /**
    * 点赞还是取消点赞
    *
@@ -273,18 +288,39 @@ export interface UpdateCommentResponse extends ErrorStatusResponse {
 
 export const updateComment = ({
   serverURL,
+  siteId,
   lang,
   token,
   objectId,
   comment,
 }: UpdateCommentOptions): Promise<UpdateCommentResponse> =>
-  fetch(`${getFetchPrefix(serverURL)}comment/${objectId}?lang=${lang}`, {
-    method: 'PUT',
-    headers: {
-      ...JSON_HEADERS,
-      Authorization: `Bearer ${token}`,
+  fetch(
+    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    {
+      method: 'PUT',
+      headers: {
+        ...JSON_HEADERS,
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(comment),
     },
-    body: JSON.stringify(comment),
-  })
+  )
     .then((resp) => resp.json() as Promise<UpdateCommentResponse>)
     .then((resp) => errorCheck(resp, 'Update comment'));
+
+export const getCommentRssUrl = ({
+  serverURL,
+  siteId,
+  path,
+  userId,
+}: Pick<BaseAPIOptions, 'serverURL' | 'siteId'> & {
+  path?: string;
+  userId?: string | number;
+}): string => {
+  const query = new URLSearchParams();
+  if (path !== undefined) query.set('path', path);
+  if (userId !== undefined) query.set('user_id', String(userId));
+  if (siteId !== undefined) query.set('siteId', siteId);
+
+  return `${getFetchPrefix(serverURL)}comment/rss${query.size ? `?${query}` : ''}`;
+};

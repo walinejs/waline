@@ -185,6 +185,7 @@ describe('gitHub storage', () => {
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
           objectId: added.objectId,
+          site_id: 'default',
           time: '1',
           url: '/post',
           createdAt: '',
@@ -198,6 +199,7 @@ describe('gitHub storage', () => {
           createdAt: '',
           updatedAt: '',
           objectId: added.objectId,
+          site_id: 'default',
         },
       ]);
 
@@ -208,6 +210,7 @@ describe('gitHub storage', () => {
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
           objectId: added.objectId,
+          site_id: 'default',
           time: '2',
           url: '/post',
           createdAt: '',
@@ -264,8 +267,22 @@ describe('gitHub storage', () => {
       });
 
       await expect(readCsv(content)).resolves.toStrictEqual([
-        { objectId: 'legacy-0', time: '4', url: '/a', createdAt: '', updatedAt: '' },
-        { objectId: 'legacy-1', time: '5', url: '/b', createdAt: '', updatedAt: '' },
+        {
+          objectId: 'legacy-0',
+          site_id: 'default',
+          time: '4',
+          url: '/a',
+          createdAt: '',
+          updatedAt: '',
+        },
+        {
+          objectId: 'legacy-1',
+          site_id: 'default',
+          time: '5',
+          url: '/b',
+          createdAt: '',
+          updatedAt: '',
+        },
       ]);
     } finally {
       globalThis.think = originalThink;

@@ -10,6 +10,14 @@ icon: config
 
 Waline server address url
 
+## siteId
+
+Optional string. Defaults to `default`. If your server hosts [multiple sites](../../guide/features/multi-site.md), use the ID registered in the dashboard. Comments and counters for a given `path` are independent on each site.
+
+## pageUrl and pageTitle
+
+Optional strings. When posting a comment, the client sends these values to fill missing page details. The URL must have the same origin as the registered site. Refresh both options when navigating to another article.
+
 ## path
 
 - Type: `string`

@@ -3,12 +3,14 @@ import { Provider } from 'react-redux';
 import { Route, BrowserRouter as Router, Routes } from 'react-router';
 
 import Access from './components/Access.jsx';
+import SiteScope from './components/SiteScope.jsx';
 import Forgot from './pages/forgot/index.jsx';
 import Login from './pages/login/index.jsx';
 import ManageComments from './pages/manage-comments/index.jsx';
 import Migration from './pages/migration/index.jsx';
 import Profile from './pages/profile/index.jsx';
 import Register from './pages/register/index.jsx';
+import Sites from './pages/sites/index.jsx';
 import User from './pages/user/index.jsx';
 import { store } from './store/index.js';
 
@@ -24,7 +26,16 @@ export default function App() {
             exact
             element={
               <Access meta={{ auth: 'administrator' }} basename={basePath}>
-                <ManageComments />
+                <SiteScope page={ManageComments} allowLegacy />
+              </Access>
+            }
+          />
+          <Route
+            path="/ui/sites"
+            exact
+            element={
+              <Access meta={{ auth: 'administrator' }} basename={basePath}>
+                <SiteScope page={Sites} />
               </Access>
             }
           />

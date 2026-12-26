@@ -1,11 +1,52 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
 const Base = require('./base.js');
+const { duplicateCounter } = require('./sites.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 module.exports = class extends Base {
+  async migrate() {
+    const site = this.mongo('Site');
+    const comment = this.mongo('Comment');
+    const counter = this.mongo('Counter');
+
+    await site.db().socket.autoRelease(async (connection) => {
+      const sites = connection.collection(site.tableName);
+      const counters = connection.collection(counter.tableName);
+      const comments = connection.collection(comment.tableName);
+
+      if (await sites.findOne({ site_id: 'default' })) return;
+      const duplicate = await counters
+        .aggregate([
+          {
+            $group: {
+              _id: { site: { $ifNull: ['$site_id', 'default'] }, url: '$url' },
+              count: { $sum: 1 },
+            },
+          },
+          { $match: { count: { $gt: 1 } } },
+          { $limit: 1 },
+        ])
+        .next();
+
+      if (duplicate) throw duplicateCounter();
+      for (const collection of [comments, counters]) {
+        await collection.updateMany({ site_id: null }, { $set: { site_id: 'default' } });
+      }
+      await sites.createIndex({ site_id: 1 }, { unique: true });
+      await comments.createIndex({ site_id: 1, url: 1 });
+      await comments.createIndex({ site_id: 1, rid: 1, url: 1, status: 1 });
+      await counters.createIndex({ site_id: 1, url: 1 }, { unique: true });
+      for (const index of await counters.indexes()) {
+        if (index.unique && index.key.url && Object.keys(index.key).length === 1) {
+          await counters.dropIndex(index.name);
+        }
+      }
+    });
+  }
+
   parseWhere(where) {
     if (think.isEmpty(where)) {
       return {};
@@ -121,12 +162,18 @@ module.exports = class extends Base {
         {
           $lookup: {
             from: instance.tableName,
-            let: { root: { $toString: '$_id' }, url: '$url' },
+            let: { root: { $toString: '$_id' }, url: '$url', site: '$site_id' },
             pipeline: [
               {
                 $match: {
                   status: { $nin: ['waiting', 'spam'] },
-                  $expr: { $and: [{ $eq: ['$rid', '$$root'] }, { $eq: ['$url', '$$url'] }] },
+                  $expr: {
+                    $and: [
+                      { $eq: ['$rid', '$$root'] },
+                      { $eq: ['$url', '$$url'] },
+                      { $eq: ['$site_id', '$$site'] },
+                    ],
+                  },
                 },
               },
               { $group: { _id: null, score: { $sum: { $add: [1, { $ifNull: ['$like', 0] }] } } } },
@@ -214,6 +261,10 @@ module.exports = class extends Base {
   }
 
   async add(data) {
+    if (this.tableName === 'Site') {
+      data.createdAt ??= new Date();
+      data.updatedAt ??= data.createdAt;
+    }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
       data._id = data.objectId;
@@ -227,17 +278,14 @@ module.exports = class extends Base {
   }
 
   async update(data, where) {
-    const instance = this.mongo(this.tableName);
-
-    this.where(instance, where);
-    const list = await instance.select();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
         const updateData = typeof data === 'function' ? data(item) : data;
         const instance = this.mongo(this.tableName);
 
-        this.where(instance, where);
+        this.where(instance, { ...where, objectId: item.objectId });
         await instance.update(updateData);
 
         return { ...item, ...updateData };

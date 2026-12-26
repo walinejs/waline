@@ -84,7 +84,20 @@ export type WalineCommentAnchor =
       };
     };
 
+export interface WalineSite extends BaseEntity<string | number> {
+  site_id: string;
+  name: string;
+  url?: string;
+}
+
+export interface WalineThread {
+  path: string;
+  url?: string;
+  title?: string;
+}
+
 export interface WalineComment<Anchor = string | null> extends BaseEntity<string | number> {
+  site_id?: string;
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
   anchor?: Anchor;
@@ -105,6 +118,9 @@ export interface WalineComment<Anchor = string | null> extends BaseEntity<string
 }
 
 export interface WalineCounter extends BaseEntity {
+  site_id?: string;
+  page_url?: string;
+  title?: string;
   url: string;
   time?: number;
   reaction0?: number;
@@ -113,6 +129,9 @@ export interface WalineCounter extends BaseEntity {
   reaction3?: number;
   reaction4?: number;
   reaction5?: number;
+  reaction6?: number;
+  reaction7?: number;
+  reaction8?: number;
   [key: string]: unknown;
 }
 
@@ -122,6 +141,8 @@ export interface OAuthServiceInfo {
 }
 
 export interface WalineContext {
+  /** Site selected by the host, typically from the siteId query parameter. */
+  siteId?: string;
   headers: Record<string, string | undefined>;
   state: {
     userInfo?: WalineUser;
@@ -138,11 +159,26 @@ export interface WalineContext {
 }
 
 export interface WalineModels {
+  /** Omit only for legacy, single-site storage. */
+  Site?: WalineModel<WalineSite> & {
+    /** Finish the native storage upgrade before reading or creating any site. */
+    prepare?(): Promise<void>;
+    requireMultiSite?(): Promise<void>;
+  };
   Comment: WalineModel<WalineComment> & {
-    adjustLike?(id: string, delta: number): Promise<WalineComment | undefined>;
+    adjustLike?(id: string, delta: number, siteId?: string): Promise<WalineComment | undefined>;
   };
   Counter: WalineModel<WalineCounter> & {
+    registerThread?(input: {
+      siteId?: string;
+      path: string;
+      page_url?: string;
+      title?: string;
+      overwrite: boolean;
+      updatedAt: Date | string;
+    }): Promise<void>;
     change?(input: {
+      siteId?: string;
       path: string;
       type: string;
       action: 'inc' | 'desc';
@@ -159,6 +195,8 @@ export interface WalineModels {
 }
 
 export interface WalineConfig {
+  siteName?: string;
+  siteUrl?: string;
   serverUrl?: string;
   audit?: boolean;
   avatarProxy?: string;
@@ -205,6 +243,8 @@ export interface WalineServices {
       comment: Partial<WalineComment<WalineCommentAnchor | string | null>>,
       parent?: Partial<WalineComment<WalineCommentAnchor | string | null>>,
       approved?: boolean,
+      site?: WalineSite,
+      thread?: WalineThread,
     ): Promise<void>;
     passwordReset?(user: WalineUser, url: string): Promise<void>;
     verification?(user: WalineUser, url: string): Promise<void>;

@@ -18,19 +18,24 @@ describe('vercel edge example', () => {
     vi.stubEnv('CLOUDFLARE_D1_DATABASE_ID', 'example-database');
     vi.stubEnv('CLOUDFLARE_D1_API_TOKEN', 'test-only-d1-token');
 
-    const fetchD1 = vi.fn<typeof fetch>(() =>
-      Promise.resolve(Response.json({ success: true, result: [{ success: true, results: [] }] })),
-    );
+    const reply = (results: unknown[]): Response =>
+      Response.json({ success: true, result: [{ success: true, results }] });
+    const fetchD1 = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(reply([{ id: 2, site_id: 'blog', name: 'Blog' }]))
+      .mockResolvedValueOnce(reply([]));
     vi.stubGlobal('fetch', fetchD1);
 
     try {
       const { default: handler } = await import('../examples/vercel/api/waline.js');
       const response = await handler(
-        new Request('https://waline.example/api/waline?__waline_path=api/article&path=/&type=time'),
+        new Request(
+          'https://waline.example/api/waline?__waline_path=api/article&path=/&type=time&siteId=blog',
+        ),
       );
 
       await expect(response.json()).resolves.toStrictEqual({ errno: 0, data: [{ time: 0 }] });
-      expect(fetchD1).toHaveBeenCalledTimes(1);
+      expect(fetchD1).toHaveBeenCalledTimes(2);
 
       const [[endpoint, init]] = fetchD1.mock.calls;
 
@@ -40,7 +45,12 @@ describe('vercel edge example', () => {
         ),
       );
       expect(init?.headers).toMatchObject({ authorization: 'Bearer test-only-d1-token' });
-      expect(init?.body).toContain('"params":["/"]');
+      expect(parseQuery(init).params).toStrictEqual(['blog']);
+
+      const counter = parseQuery(fetchD1.mock.calls[1][1]);
+
+      expect(counter.sql).toContain('"wl_Counter"');
+      expect(counter.params).toStrictEqual(['/', 'blog']);
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

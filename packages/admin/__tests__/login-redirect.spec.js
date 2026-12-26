@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAdminRedirect } from '../src/utils/login-redirect.js';
+import { getAdminLoginUrl, getAdminRedirect } from '../src/utils/login-redirect.js';
 
 const origin = 'https://example.com';
 
 describe('admin login return path', () => {
+  it('preserves site and discussion selection without forwarding credentials', () => {
+    const login = getAdminLoginUrl({
+      pathname: '/prefix/ui/sites',
+      search: '?siteId=blog&token=secret&path=%2Fhello%3Fkey%3Dvalue',
+    });
+    const target = new URL(login, origin);
+
+    expect(target.pathname).toBe('/prefix/ui/login');
+    expect(target.searchParams.get('redirect')).toBe(
+      '/ui/sites?siteId=blog&path=%2Fhello%3Fkey%3Dvalue',
+    );
+  });
+
   it('keeps a router-relative admin path for deployments under a prefix', () => {
     expect(getAdminRedirect('/ui/profile?tab=settings#account', origin)).toBe(
       '/ui/profile?tab=settings#account',
