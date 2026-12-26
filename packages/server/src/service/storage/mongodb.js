@@ -6,16 +6,16 @@ const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 module.exports = class extends CounterStorage {
-  async setThreadFields(row, fields, expected, updatedAt) {
+  async setThreadFields(row, fields, expected, updated_at) {
     const where = { url: row.url };
     for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
     return this.mongo(this.tableName)
       .where(where)
       .limit(1)
-      .update({ $set: { ...fields, updatedAt } });
+      .update({ $set: { ...fields, updated_at } });
   }
 
-  async adjustCounter(row, type, delta, updatedAt) {
+  async adjustCounter(row, type, delta, updated_at) {
     const instance = this.mongo(this.tableName);
     // Imported counters may contain SQL nulls or numeric strings from CSV.
     const value = {
@@ -26,7 +26,7 @@ module.exports = class extends CounterStorage {
         {
           $set: {
             [type]: { $max: [0, { $add: [value, delta] }] },
-            updatedAt,
+            updated_at,
           },
         },
       ]),

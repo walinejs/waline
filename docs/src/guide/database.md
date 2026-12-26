@@ -12,7 +12,7 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## 为已有讨论启用页面信息
 
-SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份仍使用 `insertedAt`、`createdAt` 和 `updatedAt`。
+SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份也使用相同的时间字段名。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。LeanCloud 的系统字段由适配器转换。
 
 文档数据库的集合名和新备份中的表名为 `Thread`，导入仍兼容旧备份中的 `Counter`。原有 `url` 字段继续保存讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
 

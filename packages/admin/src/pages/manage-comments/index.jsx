@@ -416,7 +416,7 @@ export default function ManageComments() {
                             pid,
                             sticky,
                             time,
-                            insertedAt,
+                            inserted_at,
                             orig,
                           },
                           idx,
@@ -568,7 +568,7 @@ export default function ManageComments() {
                               </td>
                               <td style={{ verticalalign: 'top' }} className="comment-body">
                                 <div className="comment-date">
-                                  {formatDate(insertedAt ?? time)} {t('at')}{' '}
+                                  {formatDate(inserted_at ?? time)} {t('at')}{' '}
                                   <PostLink comment={list.data[idx]} />
                                 </div>
                                 <div

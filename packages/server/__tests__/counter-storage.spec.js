@@ -10,9 +10,9 @@ const thinkHelper = require('think-helper');
 const asset = (name) => new URL(`../../../assets/${name}`, import.meta.url);
 const setup = readFileSync(asset('waline.sqlite.sql'), 'utf8');
 const path = 'post:123';
-const updatedAt = new Date();
-const meta = { path, page_url: 'https://example.org/first', title: "It's a title", updatedAt };
-const hit = { path, action: 'inc', type: 'time', updatedAt };
+const updated_at = new Date();
+const meta = { path, page_url: 'https://example.org/first', title: "It's a title", updated_at };
+const hit = { path, action: 'inc', type: 'time', updated_at };
 
 const load = (loadStorage) => {
   vi.stubGlobal('think', { ...thinkHelper, Service: Object });
@@ -76,7 +76,7 @@ describe('thread metadata storage', () => {
       path,
       page_url: 'https://example.org/new',
       overwrite: true,
-      updatedAt,
+      updated_at,
     });
     await counter.registerThread(meta);
 
@@ -91,7 +91,7 @@ describe('thread metadata storage', () => {
 
     await expect(counter.change(hit)).resolves.toBe(1);
 
-    await counter.registerThread({ path, title: 'Saved', updatedAt });
+    await counter.registerThread({ path, title: 'Saved', updated_at });
     await counter.registerThread(meta);
 
     await expect(counter.select({ url: path })).resolves.toMatchObject([
@@ -191,7 +191,7 @@ describe('thread metadata storage', () => {
       counter.change({ ...hit, type: 'reaction8' }),
     ]);
     await counter.registerThread({ ...meta, title: 'Ignore' });
-    await counter.registerThread({ path, title: 'Edited', overwrite: true, updatedAt });
+    await counter.registerThread({ path, title: 'Edited', overwrite: true, updated_at });
 
     await expect(counter.select({})).resolves.toMatchObject([
       { url: 'other', custom: '3', time: 10 },

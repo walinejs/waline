@@ -12,7 +12,7 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## Enable page metadata for existing discussions
 
-SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups retain `insertedAt`, `createdAt` and `updatedAt`.
+SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. The LeanCloud adapter translates provider-managed timestamps.
 
 Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
 

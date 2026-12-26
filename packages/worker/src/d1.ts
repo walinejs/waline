@@ -157,8 +157,8 @@ class D1Model<T extends object> implements WalineModel<T> {
     delete data.objectId;
     if (suppliedId !== undefined) data.id = suppliedId;
     const now = new Date().toISOString();
-    data.createdAt ??= now;
-    data.updatedAt ??= now;
+    data.created_at ??= now;
+    data.updated_at ??= now;
     const entries = Object.entries(data).filter(([, value]) => value !== undefined);
     const values: unknown[] = [];
     const placeholders = entries.map(([key, value]) => parameter(value, values, key)).join(', ');
@@ -172,7 +172,7 @@ class D1Model<T extends object> implements WalineModel<T> {
   }
 
   private async updateWhere(data: Partial<T>, where: Where<T>): Promise<T[]> {
-    const entries = Object.entries({ ...data, updatedAt: new Date().toISOString() }).filter(
+    const entries = Object.entries({ ...data, updated_at: new Date().toISOString() }).filter(
       ([key, value]) => key !== 'objectId' && value !== undefined,
     );
     const values: unknown[] = [];
@@ -240,10 +240,10 @@ const createCounterModel = (
       page_url,
       title,
       overwrite,
-      updatedAt,
+      updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
       const table = column(`${prefix}${tableName}`);
-      const timestamp = normalize(updatedAt);
+      const timestamp = normalize(updated_at);
       const values: unknown[] = [path, timestamp, timestamp];
       const urlValue = parameter(page_url ?? null, values);
       const titleValue = parameter(title ?? null, values);
@@ -267,13 +267,13 @@ const createCounterModel = (
       path,
       type,
       action,
-      updatedAt,
+      updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
       const table = column(`${prefix}${tableName}`);
       const field = column(type);
       const created = tableName === 'Counter' ? 'createdAt' : 'created_at';
       const updated = tableName === 'Counter' ? 'updatedAt' : 'updated_at';
-      const timestamp = updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt;
+      const timestamp = updated_at instanceof Date ? updated_at.toISOString() : updated_at;
       const statement =
         action === 'inc'
           ? database
@@ -339,7 +339,7 @@ const createUserModel = (
     async createAccount(data: Partial<WalineUser>, replacePending = false) {
       const table = column(`${prefix}users`);
       const now = new Date().toISOString();
-      const entries = Object.entries({ ...data, createdAt: now, updatedAt: now }).filter(
+      const entries = Object.entries({ ...data, created_at: now, updated_at: now }).filter(
         ([key, value]) => key !== 'type' && value !== undefined,
       );
       const values: unknown[] = [];

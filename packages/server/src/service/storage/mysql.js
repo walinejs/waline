@@ -28,14 +28,14 @@ class MySQLStorage extends CounterStorage {
     return super.registerThread(input);
   }
 
-  async setThreadFields(row, fields, expected, updatedAt) {
+  async setThreadFields(row, fields, expected, updated_at) {
     const where = this.parseWhere({ objectId: row.objectId, ...expected });
     return this.model(this.tableName)
       .where(where)
-      .update({ ...fields, updated_at: think.datetime(updatedAt) });
+      .update({ ...fields, updated_at: think.datetime(updated_at) });
   }
 
-  async adjustCounter(row, type, delta, updatedAt) {
+  async adjustCounter(row, type, delta, updated_at) {
     const field = this.quoteIdentifier(type);
     const expression =
       delta > 0 ? `COALESCE(${field}, 0) + 1` : `COALESCE(NULLIF(${field}, 0), 1) - 1`;
@@ -43,7 +43,7 @@ class MySQLStorage extends CounterStorage {
       .where({ id: row.objectId })
       .update({
         [type]: ['exp', expression],
-        [this.tableName === 'Counter' ? 'updatedAt' : 'updated_at']: think.datetime(updatedAt),
+        [this.tableName === 'Counter' ? 'updatedAt' : 'updated_at']: think.datetime(updated_at),
       });
   }
 
@@ -168,7 +168,7 @@ class MySQLStorage extends CounterStorage {
 
   async add(data) {
     const now = new Date();
-    const row = { ...data, createdAt: data.createdAt ?? now, updatedAt: data.updatedAt ?? now };
+    const row = { ...data, created_at: data.created_at ?? now, updated_at: data.updated_at ?? now };
     const id = await this.model(this.tableName).add(toSqlRow(row));
 
     return { ...row, objectId: id };

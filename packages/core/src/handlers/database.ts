@@ -52,8 +52,8 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
     requiredRecord(input.data, 'data');
     const {
       objectId: _objectId,
-      createdAt: _createdAt,
-      updatedAt: _updatedAt,
+      created_at: _createdAt,
+      updated_at: _updatedAt,
       ...data
     } = input.data;
 

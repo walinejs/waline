@@ -16,6 +16,21 @@ if (LEAN_ID && LEAN_KEY && LEAN_MASTER_KEY) {
     serverURL: LEAN_SERVER,
   });
 }
+
+// LeanCloud manages its own read-only timestamps.
+const leanField = (field) => {
+  if (field === 'created_at') return 'createdAt';
+  if (field === 'updated_at') return 'updatedAt';
+  return field;
+};
+
+const fromLeanCloud = (item) => {
+  const { createdAt, updatedAt, ...row } = item.toJSON();
+  if (createdAt !== undefined) row.created_at = createdAt;
+  if (updatedAt !== undefined) row.updated_at = updatedAt;
+  return row;
+};
+
 module.exports = class extends CounterStorage {
   async saveCounter(row, mutate, query) {
     const item = AV.Object.createWithoutData(this.tableName, row.objectId);
@@ -55,34 +70,35 @@ module.exports = class extends CounterStorage {
       return instance;
     }
 
-    for (const k in where) {
+    for (const key in where) {
+      const k = leanField(key);
       if (k === '_complex') {
         continue;
       }
 
-      if (think.isString(where[k])) {
-        instance.equalTo(k, where[k]);
+      if (think.isString(where[key])) {
+        instance.equalTo(k, where[key]);
         continue;
       }
 
-      if (where[k] === undefined) {
+      if (where[key] === undefined) {
         instance.doesNotExist(k);
       }
 
-      if (Array.isArray(where[k]) && where[k][0]) {
-        const handler = where[k][0].toUpperCase();
+      if (Array.isArray(where[key]) && where[key][0]) {
+        const handler = where[key][0].toUpperCase();
 
         switch (handler) {
           case 'IN': {
-            instance.containedIn(k, where[k][1]);
+            instance.containedIn(k, where[key][1]);
             break;
           }
           case 'NOT IN': {
-            instance.notContainedIn(k, where[k][1]);
+            instance.notContainedIn(k, where[key][1]);
             break;
           }
           case 'LIKE': {
-            const [, likePattern] = where[k];
+            const [, likePattern] = where[key];
             const [first] = likePattern;
             const last = likePattern.slice(-1);
 
@@ -97,11 +113,11 @@ module.exports = class extends CounterStorage {
             break;
           }
           case '!=': {
-            instance.notEqualTo(k, where[k][1]);
+            instance.notEqualTo(k, where[key][1]);
             break;
           }
           case '>': {
-            instance.greaterThan(k, where[k][1]);
+            instance.greaterThan(k, where[key][1]);
             break;
           }
           default: {
@@ -140,7 +156,7 @@ module.exports = class extends CounterStorage {
   async _select(where, { desc, field, limit, offset, order } = {}) {
     const instance = this.where(this.tableName, where);
 
-    const normalizedOrder = normalizeOrder(order, desc);
+    const normalizedOrder = normalizeOrder(order, desc, leanField);
 
     normalizedOrder.forEach(({ field: orderField, direction }, index) => {
       const method = `${index === 0 ? '' : 'add'}${direction === 'desc' ? 'Descending' : 'Ascending'}`;
@@ -157,7 +173,7 @@ module.exports = class extends CounterStorage {
     }
 
     if (field) {
-      instance.select(field);
+      instance.select(field.map(leanField));
     }
 
     const data = await instance.find().catch((err) => {
@@ -168,7 +184,7 @@ module.exports = class extends CounterStorage {
       throw err;
     });
 
-    return data.map((item) => item.toJSON());
+    return data.map((item) => fromLeanCloud(item));
   }
 
   async select(where, options = {}) {
@@ -462,7 +478,7 @@ module.exports = class extends CounterStorage {
     const Table = AV.Object.extend(this.tableName);
     const instance = new Table();
 
-    const REVERSED_KEYS = new Set(['objectId', 'createdAt', 'updatedAt']);
+    const REVERSED_KEYS = new Set(['objectId', 'created_at', 'updated_at']);
 
     for (const k in data) {
       if (REVERSED_KEYS.has(k)) {
@@ -483,7 +499,7 @@ module.exports = class extends CounterStorage {
     // oxlint-disable-next-line no-underscore-dangle
     await this._updateCmtGroupByMailUserIdCache(data, 'add');
 
-    return resp.toJSON();
+    return fromLeanCloud(resp);
   }
 
   async update(data, where) {
@@ -494,9 +510,9 @@ module.exports = class extends CounterStorage {
       ret.map(async (item) => {
         const oldStatus = item.get('status');
 
-        const updateData = typeof data === 'function' ? data(item.toJSON()) : data;
+        const updateData = typeof data === 'function' ? data(fromLeanCloud(item)) : data;
 
-        const REVERSED_KEYS = new Set(['createdAt', 'updatedAt']);
+        const REVERSED_KEYS = new Set(['created_at', 'updated_at']);
 
         for (const k in updateData) {
           if (REVERSED_KEYS.has(k)) {
@@ -515,7 +531,7 @@ module.exports = class extends CounterStorage {
 
         const resp = await item.save();
 
-        return resp.toJSON();
+        return fromLeanCloud(resp);
       }),
     );
   }

@@ -69,7 +69,7 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
     if (!['inc', 'desc'].includes(action)) badRequest({ field: 'action' });
 
     if (models.Counter.change) {
-      const value = await models.Counter.change({ path, type, action, updatedAt: now() });
+      const value = await models.Counter.change({ path, type, action, updated_at: now() });
       if (value === undefined) return [0];
 
       return [{ [type]: value }];
@@ -88,7 +88,7 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
     const updated = await models.Counter.update(
       (item) => ({
         [type]: action === 'desc' ? (Number(item[type]) || 1) - 1 : (Number(item[type]) || 0) + 1,
-        updatedAt: now(),
+        updated_at: now(),
       }),
       { objectId: ['IN', rows.map(({ objectId }) => objectId)] },
     );

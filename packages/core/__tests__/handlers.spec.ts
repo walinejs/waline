@@ -243,7 +243,7 @@ describe('core utilities', () => {
       objectId: 'c',
       comment: 'x',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       ua: userAgent,
     };
     const runtime: any = {
@@ -277,7 +277,7 @@ describe('core utilities', () => {
     });
 
     await expect(
-      sparseAgent({ objectId: 'c', comment: 'x', url: '/', insertedAt: new Date() }, context()),
+      sparseAgent({ objectId: 'c', comment: 'x', url: '/', inserted_at: new Date() }, context()),
     ).resolves.toHaveProperty('browser', '');
   });
 
@@ -444,7 +444,7 @@ describe('discussion metadata', () => {
       page_url: thread.url,
       title: thread.title,
       overwrite: false,
-      updatedAt: expect.any(Date),
+      updated_at: expect.any(Date),
     });
   });
 
@@ -481,7 +481,7 @@ describe('discussion metadata', () => {
   it('batches distinct identifiers for recent and admin lists and shares one thread per page', async () => {
     const { core, Comment, Counter } = setup();
     Counter.rows.push({ objectId: 'a', url: path, page_url: thread.url, title: thread.title });
-    const row = { url: path, comment: 'One', insertedAt: new Date() };
+    const row = { url: path, comment: 'One', inserted_at: new Date() };
     Comment.rows.push(
       { ...row, objectId: '1' },
       { ...row, objectId: '2', rid: '1', pid: '1' },
@@ -714,7 +714,7 @@ describe('verification, oauth and database handlers', () => {
       {
         table: 'Any',
         objectId: extra.rows[0].objectId,
-        data: { objectId: 'drop', createdAt: 1, updatedAt: 2, value: 2 },
+        data: { objectId: 'drop', created_at: 1, updated_at: 2, value: 2 },
       },
       context(administrator),
     );
@@ -745,7 +745,7 @@ describe('user handler', () => {
         mail: guest.email,
         user_id: guest.objectId,
         status: 'approved',
-        insertedAt: new Date(),
+        inserted_at: new Date(),
       },
       {
         objectId: 'c2',
@@ -754,7 +754,7 @@ describe('user handler', () => {
         mail: guest.email,
         user_id: guest.objectId,
         status: 'approved',
-        insertedAt: new Date(),
+        inserted_at: new Date(),
       },
       {
         objectId: 'c3',
@@ -763,7 +763,7 @@ describe('user handler', () => {
         mail: 'anon@example.com',
         nick: 'Anon',
         status: 'approved',
-        insertedAt: new Date(),
+        inserted_at: new Date(),
       },
     );
 
@@ -1121,7 +1121,7 @@ describe('comment anchors', () => {
 
   const withThreads = () => {
     const { core, Comment, services } = setup();
-    const row = { ...input, insertedAt: new Date() };
+    const row = { ...input, inserted_at: new Date() };
     const anchored = { ...row, anchor: JSON.stringify(text) };
     const reply = { ...row, rid: 'a', pid: 'a' };
     Comment.rows.push(
@@ -1159,7 +1159,7 @@ describe('comment anchors', () => {
 
   it('keeps reply counts accurate across batches on a full page with numeric IDs', async () => {
     const { core, Comment } = setup();
-    const row = { ...input, insertedAt: new Date() };
+    const row = { ...input, inserted_at: new Date() };
     const anchor = JSON.stringify({ version: 1, image: { src: 'https://example.org/a', alt: '' } });
     for (let id = 1; id <= 100; id += 1) {
       Comment.rows.push({ ...row, objectId: id, anchor });
@@ -1235,7 +1235,7 @@ describe('comment anchors', () => {
 
   it('matches CSV IDs against numeric storage IDs and custom string IDs', async () => {
     const { core, Comment } = setup();
-    const row = { ...input, insertedAt: new Date() };
+    const row = { ...input, inserted_at: new Date() };
     const custom = 'c + 1&x=字#';
     Comment.select.mockResolvedValueOnce([
       { ...row, objectId: 101 },
@@ -1273,7 +1273,7 @@ describe('comment anchors', () => {
 
   it('skips corrupt imported anchors and validates query parameters', async () => {
     const { core, Comment } = setup();
-    Comment.rows.push({ ...input, objectId: 'a', insertedAt: new Date(), anchor: '{' });
+    Comment.rows.push({ ...input, objectId: 'a', inserted_at: new Date(), anchor: '{' });
     const { anchors } = await core.comment.anchors({ path }, context());
     const {
       data: [thread],
@@ -1303,7 +1303,7 @@ describe('comment handler', () => {
         nick: 'Guest',
         user_id: guest.objectId,
         status: 'approved',
-        insertedAt: '2026-01-01',
+        inserted_at: '2026-01-01',
         ua: 'ua',
         ip: '1.1.1.1',
         sticky: '1',
@@ -1318,7 +1318,7 @@ describe('comment handler', () => {
         pid: 'root',
         rid: 'root',
         status: 'approved',
-        insertedAt: '2026-01-02',
+        inserted_at: '2026-01-02',
         ip: '2.2.2.2',
       },
       {
@@ -1328,9 +1328,15 @@ describe('comment handler', () => {
         mail: guest.email,
         user_id: guest.objectId,
         status: 'waiting',
-        insertedAt: '2026-01-03',
+        inserted_at: '2026-01-03',
       },
-      { objectId: 'spam', comment: 'spam', url: '/post', status: 'spam', insertedAt: '2026-01-04' },
+      {
+        objectId: 'spam',
+        comment: 'spam',
+        url: '/post',
+        status: 'spam',
+        inserted_at: '2026-01-04',
+      },
     );
   };
 
@@ -1366,8 +1372,8 @@ describe('comment handler', () => {
 
     const orphan = setup();
     orphan.Comment.rows.push(
-      { objectId: 'r', comment: 'r', url: '/o', insertedAt: new Date() },
-      { objectId: 'o', comment: 'o', url: '/o', rid: 'r', pid: 'missing', insertedAt: new Date() },
+      { objectId: 'r', comment: 'r', url: '/o', inserted_at: new Date() },
+      { objectId: 'o', comment: 'o', url: '/o', rid: 'r', pid: 'missing', inserted_at: new Date() },
     );
 
     await expect(orphan.core.comment.list({ path: '/o' }, context())).resolves.toHaveProperty(
@@ -1382,7 +1388,7 @@ describe('comment handler', () => {
       url: '/id',
       user_id: guest.objectId,
       status: 'approved',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
     });
 
     await expect(onlyId.core.comment.list({ path: '/id' }, context())).resolves.toHaveProperty(
@@ -1397,7 +1403,7 @@ describe('comment handler', () => {
       url: '/mail',
       mail: guest.email,
       status: 'approved',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
     });
 
     await expect(onlyMail.core.comment.list({ path: '/mail' }, context())).resolves.toHaveProperty(
@@ -1452,7 +1458,7 @@ describe('comment handler', () => {
         objectId: 'c',
         comment: 'x',
         url: '/post',
-        insertedAt: new Date(),
+        inserted_at: new Date(),
         ua,
         browser: 'Stored browser',
         os: 'Stored OS',
@@ -1480,7 +1486,7 @@ describe('comment handler', () => {
 
   it('normalizes CSV count URLs without changing array or legacy inputs', async () => {
     const { core, Comment } = setup();
-    const comment = { comment: 'test', insertedAt: new Date() };
+    const comment = { comment: 'test', inserted_at: new Date() };
     Comment.rows.push(
       { ...comment, objectId: 'approved', url: '/post', status: 'approved' },
       { ...comment, objectId: 'waiting', url: '/post', status: 'waiting', user_id: guest.objectId },
@@ -1512,7 +1518,7 @@ describe('comment handler', () => {
     { rootId: 'root', parentId: 'parent', name: 'string IDs' },
   ])('creates and lists replies using $name', async ({ rootId, parentId }) => {
     const { core, Comment } = setup();
-    const post = { url: '/post', status: 'approved', insertedAt: new Date() };
+    const post = { url: '/post', status: 'approved', inserted_at: new Date() };
     Comment.rows.push(
       { ...post, objectId: rootId, comment: 'root', nick: 'Root' },
       { ...post, objectId: parentId, pid: rootId, rid: rootId, comment: 'parent', nick: 'Parent' },
@@ -1620,7 +1626,7 @@ describe('comment handler', () => {
       objectId: 'duplicate',
       comment: 'same',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       ip: 'other',
     });
 
@@ -1633,7 +1639,7 @@ describe('comment handler', () => {
       objectId: 'recent',
       comment: 'other',
       url: '/',
-      insertedAt: new Date('2026-01-01T00:00:00Z'),
+      inserted_at: new Date('2026-01-01T00:00:00Z'),
       ip: '127.0.0.1',
     });
 
@@ -1769,7 +1775,7 @@ describe('comment handler', () => {
       url: '/',
       status: 'waiting',
       pid: 'missing',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
     });
     noParent.Comment.update.mockResolvedValueOnce([
       { ...noParent.Comment.rows[0], status: 'approved' },
@@ -1783,7 +1789,7 @@ describe('comment handler', () => {
       objectId: 'c',
       comment: 'x',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       user_id: guest.objectId,
     });
 
@@ -1804,7 +1810,7 @@ describe('comment handler', () => {
       objectId: 'c',
       comment: 'x',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       user_id: guest.objectId,
     });
 
@@ -1816,7 +1822,7 @@ describe('comment handler', () => {
       objectId: 'admin-delete',
       comment: 'x',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
     });
     await env.core.comment.remove({ objectId: 'admin-delete' }, context(administrator));
   });
@@ -1900,7 +1906,7 @@ describe('hidden comment likes', () => {
       const env = setup();
       env.Comment.rows.push({
         objectId: 'hidden',
-        insertedAt: '2026-01-01',
+        inserted_at: '2026-01-01',
         comment: 'secret',
         url: '/post',
         status,
@@ -1938,7 +1944,7 @@ describe('public comment like compatibility', () => {
       objectId: 'public',
       comment: 'visible',
       url: '/post',
-      insertedAt: '2026-01-01',
+      inserted_at: '2026-01-01',
       status,
       like: 0,
     });

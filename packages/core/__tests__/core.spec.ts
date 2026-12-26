@@ -87,7 +87,7 @@ describe('waline core', () => {
       objectId: 'c1',
       comment: 'test',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       user_id: 'owner',
     });
     const request = ctx();

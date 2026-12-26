@@ -31,11 +31,11 @@ class CounterStorage extends Base {
     }
   }
 
-  async change({ path, type, action, updatedAt }) {
+  async change({ path, type, action, updated_at }) {
     const row = await this.getCounter(path, action === 'inc');
     if (!row) return;
     const delta = action === 'inc' ? 1 : -1;
-    await this.adjustCounter(row, type, delta, updatedAt);
+    await this.adjustCounter(row, type, delta, updated_at);
     const [updated] = await this.select({ url: path });
     return Number(updated?.[type]) || 0;
   }
@@ -52,7 +52,7 @@ class CounterStorage extends Base {
       if (!input.overwrite) {
         for (const field of Object.keys(patch)) expected[field] = row[field];
       }
-      return this.setThreadFields(row, patch, expected, input.updatedAt);
+      return this.setThreadFields(row, patch, expected, input.updated_at);
     };
     const applied = await apply(fields);
     if (!applied && !input.overwrite && fields.page_url && fields.title) {

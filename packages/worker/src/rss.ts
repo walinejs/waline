@@ -59,7 +59,7 @@ export const renderFeed = async ({
     where.pid = ['IN', parents.map(({ objectId }) => String(objectId))];
   }
 
-  const comments = await models.Comment.select(where, { desc: 'insertedAt', limit });
+  const comments = await models.Comment.select(where, { desc: 'inserted_at', limit });
   const ids = [...new Set(comments.flatMap(({ user_id }) => (user_id ? [user_id] : [])))];
   const [threads, users] = await Promise.all([
     lookup(path ? [path] : comments.map((comment) => comment.url)),
@@ -87,7 +87,7 @@ export const renderFeed = async ({
       <title>${escapeXml(itemTitle)}</title>
       <description>${escapeXml(description)}</description>
       ${link ? `<link>${escapeXml(link)}</link>` : ''}
-      <pubDate>${new Date(comment.insertedAt).toUTCString()}</pubDate>
+      <pubDate>${new Date(comment.inserted_at).toUTCString()}</pubDate>
     </item>`;
     }),
   );

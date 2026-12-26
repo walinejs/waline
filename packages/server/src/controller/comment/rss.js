@@ -92,9 +92,9 @@ module.exports = class extends BaseRest {
     }
 
     const comments = await this.modelInstance.select(where, {
-      desc: 'insertedAt',
+      desc: 'inserted_at',
       limit: safeLimit,
-      field: ['comment', 'insertedAt', 'link', 'nick', 'url', 'user_id'],
+      field: ['comment', 'inserted_at', 'link', 'nick', 'url', 'user_id'],
     });
 
     const userModel = this.getModel('Users');
@@ -117,7 +117,7 @@ module.exports = class extends BaseRest {
         title: `${nick} commented${name ? ` on ${name}` : ''}`,
         link: resolveCommentUrl(thread, comment.objectId, process.env.SITE_URL),
         guid: comment.objectId,
-        pubDate: new Date(comment.insertedAt).toUTCString(),
+        pubDate: new Date(comment.inserted_at).toUTCString(),
         description,
       };
     });

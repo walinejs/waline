@@ -584,11 +584,11 @@ describe('createD1Models', () => {
     const { database, sqlite } = sqliteD1();
     const { Counter } = createD1Models(database);
     const metadata = { page_url: 'https://example.com/post', title: 'First post' };
-    const updatedAt = new Date();
+    const updated_at = new Date();
     const register = (path: string, fields: Partial<typeof metadata>) =>
-      Counter.registerThread?.({ path, ...fields, overwrite: false, updatedAt });
+      Counter.registerThread?.({ path, ...fields, overwrite: false, updated_at });
     const increment = (path: string, type: string) =>
-      Counter.change?.({ path, type, action: 'inc', updatedAt });
+      Counter.change?.({ path, type, action: 'inc', updated_at });
 
     try {
       await Promise.all([
@@ -930,35 +930,39 @@ describe('createD1Models', () => {
     expect(calls[0].values).toEqual(['/a', 10, 2]);
   });
 
-  it('keeps the model timestamps in camel case across D1 projections, filters and writes', async () => {
+  it('keeps the model timestamps in snake case across D1 projections, filters and writes', async () => {
     const { database, sqlite } = sqliteD1();
     try {
       const { Comment } = createD1Models(database);
       const time = '2026-01-02T00:00:00.000Z';
-      const created = await Comment.add({ url: '/test', insertedAt: time, createdAt: time });
+      const created = await Comment.add({ url: '/test', inserted_at: time, created_at: time });
 
       expect(created).toMatchObject({
-        insertedAt: time,
-        createdAt: time,
-        updatedAt: expect.any(String),
+        inserted_at: time,
+        created_at: time,
+        updated_at: expect.any(String),
       });
-      expect(created).not.toHaveProperty('created_at');
+      expect(created).not.toHaveProperty('createdAt');
 
       const [row] = await Comment.select(
-        { insertedAt: ['>', '2026-01-01'] },
-        { field: ['insertedAt', 'createdAt'], desc: 'insertedAt' },
+        { inserted_at: ['>', '2026-01-01'] },
+        { field: ['inserted_at', 'created_at'], desc: 'inserted_at' },
       );
 
-      expect(row).toStrictEqual({ objectId: created.objectId, createdAt: time, insertedAt: time });
+      expect(row).toStrictEqual({
+        objectId: created.objectId,
+        created_at: time,
+        inserted_at: time,
+      });
 
-      await Comment.update({ insertedAt: '2026-02-01' }, { createdAt: time });
+      await Comment.update({ inserted_at: '2026-02-01' }, { created_at: time });
 
       expect(sqlite.prepare('SELECT inserted_at, created_at FROM wl_comment').get()).toMatchObject({
         inserted_at: '2026-02-01',
         created_at: time,
       });
-      await expect(Comment.count({}, { group: ['insertedAt'] })).resolves.toMatchObject([
-        { insertedAt: '2026-02-01', count: 1 },
+      await expect(Comment.count({}, { group: ['inserted_at'] })).resolves.toMatchObject([
+        { inserted_at: '2026-02-01', count: 1 },
       ]);
     } finally {
       sqlite.close();

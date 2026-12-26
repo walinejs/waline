@@ -81,12 +81,18 @@ const verifyBackup = async (request, options, thread) => {
   const [comment] = backup.data.Comment;
 
   expect(comment).toMatchObject({
-    insertedAt: expect.anything(),
-    createdAt: expect.anything(),
-    updatedAt: expect.anything(),
+    inserted_at: expect.anything(),
+    created_at: expect.anything(),
+    updated_at: expect.anything(),
   });
-  expect(comment).not.toHaveProperty('inserted_at');
-  expect(row).not.toHaveProperty('updated_at');
+
+  for (const record of [comment, row, backup.data.Users[0]]) {
+    expect(record).toHaveProperty('created_at');
+    expect(record).toHaveProperty('updated_at');
+    expect(record).not.toHaveProperty('insertedAt');
+    expect(record).not.toHaveProperty('createdAt');
+    expect(record).not.toHaveProperty('updatedAt');
+  }
 
   expect(row).toMatchObject({
     url: thread.path,

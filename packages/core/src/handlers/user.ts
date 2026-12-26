@@ -75,7 +75,7 @@ export const createUserHandler = (runtime: CoreRuntime) => {
       const data = await models.Users.select(
         {},
         {
-          desc: 'createdAt',
+          desc: 'created_at',
           limit: pageSize,
           offset: (page - 1) * pageSize,
         },

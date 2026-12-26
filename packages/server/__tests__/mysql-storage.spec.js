@@ -34,7 +34,7 @@ describe('mysql storage', () => {
     ['postgresql', () => require('../src/service/storage/postgresql.js')],
     ['sqlite', () => require('../src/service/storage/sqlite.js')],
     ['tidb', () => require('../src/service/storage/tidb.js')],
-  ])('maps timestamps in both directions for %s', async (_, loadStorage) => {
+  ])('uses snake_case timestamps for %s', async (_, loadStorage) => {
     vi.stubGlobal('think', { ...thinkHelper, Service: Object });
     onTestFinished(() => vi.unstubAllGlobals());
     const Storage = loadStorage();
@@ -50,12 +50,12 @@ describe('mysql storage', () => {
       order: vi.fn(),
     };
     storage.model = () => model;
-    const input = { user_id: 2, insertedAt: time, createdAt: time, updatedAt: time };
+    const input = { user_id: 2, inserted_at: time, created_at: time, updated_at: time };
 
     await storage.add(input);
     const rows = await storage.select(
-      { _complex: { insertedAt: ['>', time] } },
-      { field: ['insertedAt', 'createdAt'], desc: 'insertedAt' },
+      { _complex: { inserted_at: ['>', time] } },
+      { field: ['inserted_at', 'created_at'], desc: 'inserted_at' },
     );
 
     expect(storage.tableName).toBe('comment');
@@ -68,9 +68,9 @@ describe('mysql storage', () => {
     expect(model.where).toHaveBeenCalledWith({ _complex: { inserted_at: ['>', time] } });
     expect(model.field).toHaveBeenCalledWith(['inserted_at', 'created_at', 'id']);
     expect(model.order).toHaveBeenCalledWith({ inserted_at: 'DESC' });
-    expect(rows).toStrictEqual([{ ...input, objectId: 12, updatedAt: null }]);
+    expect(rows).toStrictEqual([{ ...input, objectId: 12, updated_at: null }]);
 
-    const updated = await storage.update((item) => ({ updatedAt: item.createdAt }), {
+    const updated = await storage.update((item) => ({ updated_at: item.created_at }), {
       objectId: 12,
     });
 
@@ -148,7 +148,7 @@ describe('mysql storage', () => {
 
         const order = [
           { field: 'sticky', direction: 'desc', nulls: 'last' },
-          { field: 'insertedAt', direction, nulls: 'last' },
+          { field: 'inserted_at', direction, nulls: 'last' },
           { field: 'objectId', direction },
         ];
         await storage.select({ rid: undefined }, { order, offset: 2, limit: 2 });

@@ -108,6 +108,7 @@ export interface BaseWalineResponseComment {
 
   /** Timestamp of the comment */
   time: number;
+  inserted_at?: string;
 
   /** Content of comment */
   comment: string;

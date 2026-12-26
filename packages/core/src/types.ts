@@ -48,8 +48,8 @@ export interface WalineModel<T extends object> {
 
 export interface BaseEntity<ID extends string | number = string> {
   objectId: ID;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
+  created_at?: Date | string;
+  updated_at?: Date | string;
 }
 
 export interface WalineUser extends BaseEntity {
@@ -112,7 +112,7 @@ export interface WalineComment<Anchor = string | null, Thread = WalineThread> ex
   status?: string;
   sticky?: boolean | string | number;
   like?: number;
-  insertedAt: Date | string;
+  inserted_at: Date | string;
   [key: string]: unknown;
 }
 
@@ -165,13 +165,13 @@ export interface WalineModels {
       page_url?: string;
       title?: string;
       overwrite: boolean;
-      updatedAt: Date | string;
+      updated_at: Date | string;
     }): Promise<void>;
     change?(input: {
       path: string;
       type: string;
       action: 'inc' | 'desc';
-      updatedAt: Date | string;
+      updated_at: Date | string;
     }): Promise<number | undefined>;
   };
   Users: WalineModel<WalineUser> & {

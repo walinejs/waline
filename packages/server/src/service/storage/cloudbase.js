@@ -31,25 +31,25 @@ module.exports = class extends CounterStorage {
     return result.updated;
   }
 
-  async setThreadFields(row, fields, expected, updatedAt) {
+  async setThreadFields(row, fields, expected, updated_at) {
     const where = { _id: row.objectId };
     for (const [key, value] of Object.entries(expected)) {
       where[key] = value === undefined ? _.exists(false) : _.eq(value);
     }
-    return this.updateCounter(where, { ...fields, updatedAt });
+    return this.updateCounter(where, { ...fields, updated_at });
   }
 
-  async adjustCounter(row, type, delta, updatedAt) {
+  async adjustCounter(row, type, delta, updated_at) {
     const where = { _id: row.objectId };
     if (delta < 0) where[type] = _.gt(0);
     if (delta > 0 && row[type] === null) {
       const updated = await this.updateCounter(
         { ...where, [type]: _.eq(null) },
-        { [type]: 1, updatedAt },
+        { [type]: 1, updated_at },
       );
       if (updated) return;
     }
-    await this.updateCounter(where, { [type]: _.inc(delta), updatedAt });
+    await this.updateCounter(where, { [type]: _.inc(delta), updated_at });
   }
 
   async collection(tableName) {

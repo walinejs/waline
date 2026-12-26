@@ -160,7 +160,7 @@ unique key. Adding all counts can double-count overlapping histories.
 
 Apply `0005_sql_names.sql` next to normalize table names to `wl_comment` and
 `wl_users` and timestamp columns to `inserted_at`, `created_at` and `updated_at`.
-The API and backup formats keep their camelCase timestamp fields.
+API responses and backups use the same snake_case timestamp fields.
 
 Set `SECURE_DOMAINS` to accept page URLs from the listed hosts. Without a
 domain list, URLs submitted with comments must share the origin of `SITE_URL`.

@@ -15,7 +15,7 @@ const {
   withoutPopularity,
 } = require('./popularity.js');
 
-const DATE_FIELDS = new Set(['insertedAt', 'createdAt', 'updatedAt']);
+const DATE_FIELDS = new Set(['inserted_at', 'created_at', 'updated_at']);
 const CSV_CHUNK_SIZE = 64 * 1024;
 
 // fast-csv checks the entire incoming chunk against its buffer limit before splitting rows.
@@ -32,7 +32,7 @@ const CSV_HEADERS = {
     'objectId',
     'user_id',
     'comment',
-    'insertedAt',
+    'inserted_at',
     'ip',
     'link',
     'mail',
@@ -42,11 +42,11 @@ const CSV_HEADERS = {
     'status',
     'ua',
     'url',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
     'anchor',
   ],
-  Thread: ['objectId', 'time', 'url', 'createdAt', 'updatedAt'],
+  Thread: ['objectId', 'time', 'url', 'created_at', 'updated_at'],
   Users: [
     'objectId',
     'display_name',
@@ -63,8 +63,8 @@ const CSV_HEADERS = {
     'weibo',
     'qq',
     'oidc',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
   ],
 };
 
@@ -200,7 +200,7 @@ module.exports = class GithubStorage extends Base {
     return this.git.set(filename, csv, { sha });
   }
 
-  async writeCounter({ path, updatedAt }, create, patch) {
+  async writeCounter({ path, updated_at }, create, patch) {
     // The GitHub Contents API compares the file SHA on every write. Retry
     // conflicts against a fresh snapshot, including simultaneous creation.
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -212,14 +212,14 @@ module.exports = class GithubStorage extends Base {
         row = {
           url: path,
           objectId: Math.random().toString(36).slice(2, 15),
-          createdAt: updatedAt,
+          created_at: updated_at,
         };
         rows.push(row);
       }
 
       const fields = patch(row, exists);
       if (!Object.keys(fields).length) return row;
-      Object.assign(row, fields, { updatedAt });
+      Object.assign(row, fields, { updated_at });
       const response = await this.save(this.tableName, rows, rows.sha);
       if (response.ok) return row;
       if (response.status !== 409 && (rows.sha || response.status !== 422)) {
@@ -420,7 +420,7 @@ module.exports = class GithubStorage extends Base {
   ) {
     if (this.tableName === 'Thread') {
       return this.writeCounter(
-        { path: data.url, updatedAt: data.updatedAt },
+        { path: data.url, updated_at: data.updated_at },
         true,
         (_row, exists) => {
           if (exists) throw new Error('Duplicate Thread.url in import.');

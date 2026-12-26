@@ -11,6 +11,7 @@ import type {
 import { readAnchor, serializeAnchor } from '../utils/anchor.js';
 import { currentUser, isAdmin, requireAdmin, requireUser } from '../utils/auth.js';
 import {
+  commentOrder,
   countByAuthor,
   createCommentFormatter,
   requestedCommentIds,
@@ -136,23 +137,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 10, 100);
-      const sortBy = input.sortBy ?? 'insertedAt_desc';
-
-      if (!['insertedAt_desc', 'insertedAt_asc', 'like_desc'].includes(sortBy)) {
-        badRequest({ field: 'sortBy' });
-      }
-
-      const [sortField, direction] = sortBy.split('_') as ['insertedAt' | 'like', 'asc' | 'desc'];
+      const order = commentOrder(input.sortBy);
       const [total, roots, rootCount] = await Promise.all([
         models.Comment.count(where) as Promise<number>,
         models.Comment.select(rootWhere, {
           limit: pageSize,
           offset: Math.max((page - 1) * pageSize, 0),
-          order: [
-            { field: 'sticky', direction: 'desc', nulls: 'last' },
-            { field: sortField === 'like' ? 'popularity' : sortField, direction, nulls: 'last' },
-            { field: 'objectId', direction },
-          ],
+          order,
         }),
         models.Comment.count(rootWhere) as Promise<number>,
       ]);
@@ -216,7 +207,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
           }
         : { status: ['NOT IN', ['waiting', 'spam']] };
       const rows = await models.Comment.select(where, {
-        desc: 'insertedAt',
+        desc: 'inserted_at',
         limit: count,
       });
       const ids = [
@@ -256,7 +247,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         models.Comment.count({ status: 'spam' }) as Promise<number>,
         models.Comment.count({ status: 'waiting' }) as Promise<number>,
         models.Comment.select(where, {
-          desc: 'insertedAt',
+          desc: 'inserted_at',
           limit: pageSize,
           offset: Math.max((page - 1) * pageSize, 0),
         }),
@@ -351,7 +342,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         ua: input.ua,
         url,
         ip: ctx.ip,
-        insertedAt: now(),
+        inserted_at: now(),
         user_id: current?.objectId,
       };
       if (input.anchor !== undefined) data.anchor = serializeAnchor(input.anchor);
@@ -380,7 +371,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         if (ctx.ip) {
           const recent = await models.Comment.select({
             ip: ctx.ip,
-            insertedAt: ['>', new Date(now().getTime() - (config.ipQps ?? 60) * 1000)],
+            inserted_at: ['>', new Date(now().getTime() - (config.ipQps ?? 60) * 1000)],
           });
           if (recent.length) {
             throw new WalineError('COMMENT_TOO_FAST', 400, 'Comment too fast!');

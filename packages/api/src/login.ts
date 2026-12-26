@@ -2,6 +2,9 @@
 import type { BaseAPIOptions } from './utils.js';
 
 export interface UserInfo {
+  created_at?: string;
+  updated_at?: string;
+
   /**
    * 显示姓名
    *

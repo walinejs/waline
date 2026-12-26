@@ -44,7 +44,7 @@ const registerCommentThread = async (
     page_url: pageUrl,
     title,
     overwrite: false,
-    updatedAt: now(),
+    updated_at: now(),
   });
 };
 
@@ -123,7 +123,7 @@ export const createThreadHandler = (runtime: CoreRuntime) => {
         page_url: pageUrl,
         title,
         overwrite: true,
-        updatedAt: now(),
+        updated_at: now(),
       });
 
       return get({ path }, ctx);

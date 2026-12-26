@@ -1066,7 +1066,7 @@ components:
         os:
           type: string
           description: Operating system derived from the User-Agent. With DISABLE_USERAGENT=true, only administrators receive this field.
-        insertedAt:
+        inserted_at:
           type: string
           format: date-time
         time:
@@ -1321,6 +1321,12 @@ components:
     User:
       type: object
       properties:
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
         objectId:
           oneOf:
             - type: string
