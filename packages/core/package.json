@@ -37,7 +37,7 @@
     "prepublishOnly": "pnpm run clean && pnpm run build"
   },
   "devDependencies": {
-    "tsdown": "0.23.12",
+    "tsdown": "0.23.13",
     "typescript": "catalog:"
   },
   "engines": {
