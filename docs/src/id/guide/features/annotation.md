@@ -50,7 +50,7 @@ Perbarui server untuk menggunakan penyimpanan bawaan. Waline menyimpan penanda l
 
 - **MySQL, TiDB, PostgreSQL, dan SQLite** sudah menyertakan kolom ini dalam skrip inisialisasi baru. Jika kolom belum ada di basis data lama, sesuaikan awalan nama tabel lalu jalankan `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` satu kali.
 - **Cloudflare D1** memerlukan migrasi yang tertunda di `@waline/worker/migrations`, termasuk `0003_comment_anchor.sql`. Terapkan dengan Wrangler.
-- **MongoDB, CloudBase, LeanCloud, dan GitHub CSV** hanya memerlukan pembaruan server.
+- **MongoDB, CloudBase, dan GitHub CSV** hanya memerlukan pembaruan server.
 
 `'native'` memerlukan API penanda lokasi. Mode `'auto'` mencoba penyimpanan bawaan terlebih dahulu dan hanya beralih ke Markdown jika server lama berhasil mengembalikan daftar komentar biasa. Kesalahan jaringan atau basis data tidak memicu peralihan.
 

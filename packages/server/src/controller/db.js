@@ -10,14 +10,9 @@ module.exports = class DBController extends BaseRest {
     const data = this.post();
     const storage = this.config('storage');
 
-    if (storage === 'leancloud' || storage === 'mysql') {
-      for (const field of ['inserted_at', 'created_at', 'updated_at']) {
-        if (data[field]) data[field] = new Date(data[field]);
-      }
-    }
     if (storage === 'mysql') {
       for (const field of ['inserted_at', 'created_at', 'updated_at']) {
-        if (data[field]) data[field] = think.datetime(data[field], 'YYYY-MM-DD HH:mm:ss');
+        if (data[field]) data[field] = think.datetime(new Date(data[field]), 'YYYY-MM-DD HH:mm:ss');
       }
     }
 

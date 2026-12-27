@@ -50,7 +50,7 @@ Nâng cấp máy chủ để sử dụng cơ chế lưu trữ tích hợp. Walin
 
 - **MySQL, TiDB, PostgreSQL và SQLite** đã có cột này trong các tệp khởi tạo mới. Nếu cơ sở dữ liệu hiện có thiếu cột này, hãy chỉnh tiền tố bảng rồi chạy `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` một lần.
 - **Cloudflare D1** cần áp dụng các bản di chuyển còn chờ trong `@waline/worker/migrations`, bao gồm `0003_comment_anchor.sql`, bằng Wrangler.
-- **MongoDB, CloudBase, LeanCloud và GitHub CSV** chỉ cần nâng cấp máy chủ.
+- **MongoDB, CloudBase và GitHub CSV** chỉ cần nâng cấp máy chủ.
 
 `'native'` yêu cầu API điểm neo. Chế độ `'auto'` thử cơ chế lưu trữ tích hợp trước và chỉ chuyển sang Markdown khi máy chủ cũ trả về thành công một danh sách bình luận thông thường. Lỗi mạng hoặc cơ sở dữ liệu không làm thay đổi chế độ.
 

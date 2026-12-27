@@ -50,7 +50,7 @@ const waline = init({
 
 - **MySQL、TiDB、PostgreSQL、SQLite** の新しい初期化スクリプトにはこの列が含まれます。既存のデータベースに列がない場合はテーブルの接頭辞を合わせて `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` を一度だけ実行します。
 - **Cloudflare D1** では Wrangler を使い、`0003_comment_anchor.sql` を含む `@waline/worker/migrations` 内の未適用のマイグレーションを実行します。
-- **MongoDB、CloudBase、LeanCloud、GitHub CSV** はサーバーの更新だけで利用できます。
+- **MongoDB、CloudBase、GitHub CSV** はサーバーの更新だけで利用できます。
 
 `'native'` にはアンカー API が必要です。`'auto'` はまずネイティブ形式を試し、旧サーバーが通常のコメント一覧を正常に返した場合に限って Markdown に切り替わります。ネットワークやデータベースのエラーでは切り替わりません。
 

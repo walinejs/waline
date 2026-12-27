@@ -50,7 +50,7 @@ const waline = init({
 
 - **MySQL, TiDB, PostgreSQL и SQLite** уже содержат нужный столбец в новых скриптах инициализации. Если в существующей базе его нет, исправьте префикс таблицы и один раз выполните `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`.
 - **Cloudflare D1** требует применения всех ожидающих миграций из `@waline/worker/migrations`, включая `0003_comment_anchor.sql`. Используйте Wrangler.
-- **MongoDB, CloudBase, LeanCloud и GitHub CSV** требуют только обновления сервера.
+- **MongoDB, CloudBase и GitHub CSV** требуют только обновления сервера.
 
 Для `'native'` нужен API привязок. В режиме `'auto'` клиент сначала пробует встроенное хранение и переходит на Markdown, только если старый сервер успешно вернул обычный список комментариев. Ошибки сети и базы данных не вызывают переключения.
 

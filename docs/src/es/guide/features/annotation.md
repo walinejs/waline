@@ -50,7 +50,7 @@ Actualiza el servidor para usar el almacenamiento nativo. Waline guarda el ancla
 
 - **MySQL, TiDB, PostgreSQL y SQLite** ya incluyen la columna en los nuevos scripts de inicialización. Si falta en una base de datos existente, ajusta el prefijo de tabla y ejecuta `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` una sola vez.
 - **Cloudflare D1** requiere aplicar con Wrangler las migraciones pendientes de `@waline/worker/migrations`, incluida `0003_comment_anchor.sql`.
-- **MongoDB, CloudBase, LeanCloud y GitHub CSV** solo requieren actualizar el servidor.
+- **MongoDB, CloudBase y GitHub CSV** solo requieren actualizar el servidor.
 
 `'native'` requiere la API de anclajes. El modo `'auto'` prueba primero el almacenamiento nativo y solo cambia a Markdown si un servidor antiguo devuelve correctamente una lista normal de comentarios. Los errores de red o de base de datos no provocan el cambio.
 

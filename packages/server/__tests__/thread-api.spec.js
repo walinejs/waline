@@ -21,14 +21,7 @@ const startServer = async () => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
-  for (const key of [
-    'LEAN_KEY',
-    'MONGO_DB',
-    'MONGO_URI',
-    'PG_DB',
-    'POSTGRES_DATABASE',
-    'SITE_URL',
-  ]) {
+  for (const key of ['MONGO_DB', 'MONGO_URI', 'PG_DB', 'POSTGRES_DATABASE', 'SITE_URL']) {
     vi.stubEnv(key, undefined);
   }
   vi.stubEnv('SQLITE_PATH', dir);

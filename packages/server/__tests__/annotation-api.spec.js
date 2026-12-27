@@ -16,7 +16,7 @@ describe('comment list by ID', () => {
     async () => {
       vi.stubEnv('SQLITE_PATH', ':memory:');
       vi.stubEnv('SQLITE_PREFIX', 'wl_');
-      for (const key of ['LEAN_KEY', 'MONGO_DB', 'MONGO_URI', 'PG_DB', 'POSTGRES_DATABASE']) {
+      for (const key of ['MONGO_DB', 'MONGO_URI', 'PG_DB', 'POSTGRES_DATABASE']) {
         vi.stubEnv(key, undefined);
       }
       vi.stubEnv('JWT_TOKEN', 'test-jwt-secret');

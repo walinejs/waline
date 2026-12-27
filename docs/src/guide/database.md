@@ -12,7 +12,7 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## 为已有讨论启用页面信息
 
-SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份也使用相同的时间字段名。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。LeanCloud 的系统字段由适配器转换。
+SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份也使用相同的时间字段名。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。此版本已移除 LeanCloud 存储支持，升级前请先将数据迁移到其他数据库。
 
 文档数据库的集合名和新备份中的表名为 `Thread`，导入仍兼容旧备份中的 `Counter`。原有 `url` 字段继续保存讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
 
@@ -20,7 +20,7 @@ SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`
 
 - **MySQL、TiDB、PostgreSQL 和 SQLite** 的新建库脚本已包含所需字段和唯一索引。已有数据库请等待下一大版本的统一迁移指南，请勿直接运行初始化脚本。
 - **MongoDB** 可通过下方聚合查询查重。确认没有重复项后，先执行 `db.Counter.renameCollection("Thread")`，再执行 `db.Thread.createIndex({ url: 1 }, { unique: true })`。Waline 在插入新 Thread 记录时也会尝试创建这个索引。
-- **CloudBase 和 LeanCloud** 需要先把 `Counter` 集合迁移到 `Thread`，保留原标识和计数，核对记录后在控制台为 `Thread.url` 建立唯一索引，确保并发首次写入只创建一条记录。若开启了字段限制，请允许可选字符串字段 `page_url` 和 `title`。将集合的写权限限制为服务端。
+- **CloudBase** 需要先把 `Counter` 集合迁移到 `Thread`，保留原标识和计数，核对记录后在控制台为 `Thread.url` 建立唯一索引，确保并发首次写入只创建一条记录。若开启了字段限制，请允许可选字符串字段 `page_url` 和 `title`。将集合的写权限限制为服务端。
 - **GitHub** 请先核对重复标识，再将 `Counter.csv` 改名为 `Thread.csv`。写入时会自动补齐需要的列。
 
 ```js

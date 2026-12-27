@@ -50,7 +50,7 @@ const waline = init({
 
 - **MySQL, TiDB, PostgreSQL, SQLite**의 새 초기화 파일에는 해당 열이 포함됩니다. 기존 데이터베이스에 열이 없다면 테이블 접두사를 맞춘 후 `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`를 한 번 실행하세요.
 - **Cloudflare D1**에서는 Wrangler로 `@waline/worker/migrations`에 있는 미적용 마이그레이션을 `0003_comment_anchor.sql`까지 포함해 적용하세요.
-- **MongoDB, CloudBase, LeanCloud, GitHub CSV**는 서버만 업그레이드하면 됩니다.
+- **MongoDB, CloudBase, GitHub CSV**는 서버만 업그레이드하면 됩니다.
 
 `'native'`에는 앵커 API가 필요합니다. `'auto'`는 기본 저장 방식을 먼저 시도하고 이전 서버가 일반 댓글 목록을 정상적으로 반환할 때만 Markdown으로 전환합니다. 네트워크나 데이터베이스 오류로는 전환되지 않습니다.
 

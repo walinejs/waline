@@ -77,25 +77,4 @@ describe('comment anchor storage', () => {
       storage.select({ objectId: ['IN', ['none', '1x', '01', '1.0']] }),
     ).resolves.toStrictEqual([]);
   });
-
-  it('keeps signed-in visibility predicates when grouping LeanCloud replies', async () => {
-    vi.stubGlobal('think', { ...helper, Service: Object });
-    onTestFinished(() => vi.unstubAllGlobals());
-    const Storage = require('../src/service/storage/leancloud.js');
-    const storage = new Storage('Comment');
-    const select = vi
-      .spyOn(storage, 'select')
-      .mockResolvedValue([{ rid: 'a' }, { rid: 'b' }, { rid: 'a' }]);
-    const where = {
-      rid: ['IN', ['a', 'b']],
-      url: '/post',
-      _complex: { _logic: 'or', status: ['NOT IN', ['waiting', 'spam']], user_id: 'u' },
-    };
-
-    await expect(storage.count(where, { group: ['rid'] })).resolves.toStrictEqual([
-      { rid: 'a', count: 2 },
-      { rid: 'b', count: 1 },
-    ]);
-    expect(select).toHaveBeenCalledExactlyOnceWith(where, { field: ['rid'] });
-  });
 });

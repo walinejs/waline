@@ -50,7 +50,7 @@ Aktualisieren Sie den Server für die native Speicherung. Waline speichert den A
 
 - **MySQL, TiDB, PostgreSQL und SQLite** enthalten die Spalte in den neuen Initialisierungsskripten. Fehlt sie in einer bestehenden Datenbank, passen Sie das Tabellenpräfix an und führen Sie einmal `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` aus.
 - **Cloudflare D1** benötigt die ausstehenden Migrationen aus `@waline/worker/migrations` einschließlich `0003_comment_anchor.sql`. Wenden Sie diese mit Wrangler an.
-- **MongoDB, CloudBase, LeanCloud und GitHub CSV** erfordern nur ein Serverupdate.
+- **MongoDB, CloudBase und GitHub CSV** erfordern nur ein Serverupdate.
 
 `'native'` setzt die Anker-API voraus. `'auto'` verwendet zunächst die native Speicherung und wechselt nur dann zu Markdown, wenn ein älterer Server erfolgreich eine normale Kommentarliste zurückgibt. Netzwerk- und Datenbankfehler lösen keinen Wechsel aus.
 

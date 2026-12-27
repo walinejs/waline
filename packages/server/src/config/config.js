@@ -1,6 +1,5 @@
 const {
   JWT_TOKEN,
-  LEAN_KEY,
   MYSQL_DB,
   MYSQL_PASSWORD,
   TIDB_DB,
@@ -54,10 +53,7 @@ const {
 let storage = null;
 let jwtKey = JWT_TOKEN;
 
-if (LEAN_KEY) {
-  storage = 'leancloud';
-  jwtKey ||= LEAN_KEY;
-} else if (MONGO_DB || MONGO_URI) {
+if (MONGO_DB || MONGO_URI) {
   storage = 'mongodb';
   jwtKey ||= MONGO_PASSWORD;
   if (MONGO_URI && !jwtKey) {

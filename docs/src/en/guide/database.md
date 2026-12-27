@@ -12,7 +12,7 @@ You only need to configure environment variables, and Waline will automatically 
 
 ## Enable page metadata for existing discussions
 
-SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. The LeanCloud adapter translates provider-managed timestamps.
+SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
 
 Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
 
@@ -20,7 +20,7 @@ Back up your database and pause writes. Check for duplicate Counter records grou
 
 - **MySQL, TiDB, PostgreSQL and SQLite** include the columns and unique index in new installations. For existing databases, wait for the migration guide for the next major release. Do not run initialization scripts against an existing database.
 - **MongoDB** users can check for duplicates with the aggregation below. Once the result is empty, run `db.Counter.renameCollection("Thread")` followed by `db.Thread.createIndex({ url: 1 }, { unique: true })`. Waline also attempts to create this index when inserting a new Thread record.
-- **CloudBase and LeanCloud** require migrating the `Counter` collection to `Thread` with the same identifiers and counts. Verify the records and create a unique index on `Thread.url` in the provider console so concurrent first writes create only one record. If you enforce a schema, allow optional strings for `page_url` and `title`. Restrict collection writes to the server.
+- **CloudBase** requires migrating the `Counter` collection to `Thread` with the same identifiers and counts. Verify the records and create a unique index on `Thread.url` in the provider console so concurrent first writes create only one record. If you enforce a schema, allow optional strings for `page_url` and `title`. Restrict collection writes to the server.
 - **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Waline adds the necessary columns on write.
 
 ```js

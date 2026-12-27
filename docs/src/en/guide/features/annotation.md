@@ -50,7 +50,7 @@ For native storage, upgrade the server. Waline stores the anchor in the root com
 
 - **MySQL, TiDB, PostgreSQL and SQLite** include the column in the new initialization files. For an existing database without the column, adjust the table prefix and run `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` once.
 - **Cloudflare D1** users should apply pending migrations from `@waline/worker/migrations` with Wrangler, including `0003_comment_anchor.sql`.
-- **MongoDB, CloudBase, LeanCloud and GitHub CSV** only require a server upgrade.
+- **MongoDB, CloudBase and GitHub CSV** only require a server upgrade.
 
 `'native'` requires the anchor API. The default `'auto'` mode tries native storage first and switches to Markdown only if an older server successfully returns a regular comment list. Network and database errors do not trigger a switch.
 

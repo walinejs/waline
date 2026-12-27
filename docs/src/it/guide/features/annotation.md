@@ -50,7 +50,7 @@ Aggiorna il server per usare l’archiviazione nativa. Waline salva l’ancoragg
 
 - **MySQL, TiDB, PostgreSQL e SQLite** includono la colonna nei nuovi script di inizializzazione. Se manca in un database esistente, adatta il prefisso della tabella ed esegui `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;` una sola volta.
 - **Cloudflare D1** richiede di applicare con Wrangler le migrazioni in sospeso in `@waline/worker/migrations`, inclusa `0003_comment_anchor.sql`.
-- **MongoDB, CloudBase, LeanCloud e GitHub CSV** richiedono solo l’aggiornamento del server.
+- **MongoDB, CloudBase e GitHub CSV** richiedono solo l’aggiornamento del server.
 
 `'native'` richiede l’API degli ancoraggi. La modalità `'auto'` prova prima l’archiviazione nativa e passa a Markdown solo se un vecchio server restituisce correttamente un normale elenco di commenti. Gli errori di rete o del database non provocano il passaggio.
 

@@ -6,7 +6,6 @@ const require = createRequire(import.meta.url);
 
 const loadConfig = (env) => {
   const variables = {
-    LEAN_KEY: undefined,
     MONGO_URI: undefined,
     MONGO_DB: undefined,
     MONGO_PASSWORD: undefined,

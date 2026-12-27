@@ -62,7 +62,7 @@ const waline = init({
 
 - **MySQL、TiDB、PostgreSQL、SQLite** 使用新版初始化文件建库时已包含该字段。已有数据库缺少该字段时，按实际表前缀修改并执行一次 `ALTER TABLE wl_comment ADD COLUMN anchor TEXT;`。
 - **Cloudflare D1** 使用 Wrangler 应用 `@waline/worker/migrations` 下的待执行迁移，包括 `0003_comment_anchor.sql`。
-- **MongoDB、CloudBase、LeanCloud 和 GitHub CSV** 升级服务端即可，无需执行 SQL。
+- **MongoDB、CloudBase 和 GitHub CSV** 升级服务端即可，无需执行 SQL。
 
 `'native'` 要求服务端支持锚点接口。`'auto'` 优先使用原生存储，仅当旧服务端成功返回普通评论列表时才切换到 Markdown 兼容模式。网络或数据库错误不会触发切换。
 
