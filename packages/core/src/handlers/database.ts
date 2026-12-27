@@ -14,7 +14,7 @@ import type { SiteInput } from '../utils/site.js';
 import { requiredCapability, requiredString, requiredRecord } from '../utils/validation.js';
 import { httpUrl, registerSite } from './site.js';
 
-interface TableInput extends SiteInput {
+export interface TableInput extends SiteInput {
   table: string;
   data: Record<string, unknown>;
 }
