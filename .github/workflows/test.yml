@@ -36,6 +36,13 @@ jobs:
       - name: Core package installation
         run: bash scripts/check-core-package.sh "$RUNNER_TEMP/waline-core"
 
+      - name: Server package smoke test
+        if: matrix.node-version == 26
+        run: |
+          stage=$(mktemp -d)
+          node scripts/publish-server.js --dry-run --skip-build --pack-destination "$stage"
+          node scripts/check-server-package.mjs "$stage"/waline-server-*.tgz
+
       - name: Vercel Edge Demo Test
         if: matrix.node-version == 22 || matrix.node-version == 26
         run: |

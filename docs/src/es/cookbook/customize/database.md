@@ -8,7 +8,7 @@ Waline clasifica las operaciones de base de datos en varias operaciones como CRU
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   model: class CustomModel {},

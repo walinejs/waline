@@ -43,11 +43,20 @@ Frontend menyisipkan daftar komentar dan kotak komentar dengan menyertakan skrip
 
 Server mengacu pada layanan backend yang sesuai dengan `serverURL` yang dikonfigurasi dalam skrip frontend, dan pembaruannya akan sedikit berbeda tergantung pada lingkungan deployment yang berbeda. Pembaruan server akan lebih sering.
 
+#### npm
+
+Server v3 menggunakan Node.js 26 dan nama paket baru `@waline/server`. Cadangkan basis data dan tinjau perubahan basis data serta API di [#4184](https://github.com/walinejs/waline/issues/4184). Setelah v3 dirilis, jalankan perintah berikut dalam proyek deployment Anda.
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+Ganti `require('@waline/vercel')` dengan `require('@waline/server')` di berkas entri. Periksa jalur paket dalam skrip startup dan konfigurasi bundler. Perubahan nama saja tidak mengharuskan Anda mengubah basis data, variabel lingkungan (termasuk `JWT_TOKEN`), atau `serverURL`.
+
 #### Vercel
 
-Pergi ke repositori GitHub yang sesuai dan ubah nomor versi `@waline/vercel` dalam file package.json ke yang terbaru.
-
-![vercel](./assets/vercel-update.png)
+Kirim `package.json`, lockfile, dan berkas entri yang sudah diperbarui bersama-sama ke repositori GitHub yang terhubung ke Vercel untuk memicu deployment baru.
 
 #### CloudBase
 

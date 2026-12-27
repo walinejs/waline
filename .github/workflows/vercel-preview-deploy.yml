@@ -109,106 +109,15 @@ jobs:
             -e 's#__WALINE_PREVIEW_COMMIT_URL__#${{ github.server_url }}/${{ github.repository }}/commit/${{ github.event.pull_request.head.sha }}#g' \
             packages/server/__tests__/fixtures/vercel/index.html
 
-          # Pack the server from the current PR checkout and install that local tarball in the fixture.
-          echo "========================================="
-          echo "Step 1: Packing @waline/vercel..."
-          echo "========================================="
-          pnpm --dir packages/core pack --pack-destination ../../packages/server/__tests__/fixtures/vercel
-          pnpm --dir packages/server pack --pack-destination ../../packages/server/__tests__/fixtures/vercel
-          PACK_EXIT_CODE=$?
-          if [ $PACK_EXIT_CODE -ne 0 ]; then
-            echo "ERROR: pnpm pack failed with exit code $PACK_EXIT_CODE"
-            exit $PACK_EXIT_CODE
-          fi
-
-          echo ""
-          echo "========================================="
-          echo "Step 2: Checking for .tgz file..."
-          TGZ_FILE=$(ls ./packages/server/__tests__/fixtures/vercel/waline-vercel-*.tgz | head -n 1)
-          if [ -z "$TGZ_FILE" ]; then
-            echo "ERROR: No .tgz file found in ./packages/server/__tests__/fixtures/vercel"
-            exit 1
-          fi
-          echo "Found .tgz file: $TGZ_FILE"
-          echo "========================================="
-          ls -lah packages/server/__tests__/fixtures/vercel/
-
-          TGZ_FILES=$(find packages/server/__tests__/fixtures/vercel -maxdepth 1 -name "waline-vercel-*.tgz" -type f)
-          if [ -z "$TGZ_FILES" ]; then
-            echo "ERROR: No .tgz file found in packages/server/__tests__/fixtures/vercel/"
-            exit 1
-          fi
-          echo "Found tarball(s):"
-          echo "$TGZ_FILES"
-
-          TGZ_FILE=$(ls -t packages/server/__tests__/fixtures/vercel/waline-vercel-*.tgz | head -1)
-          TGZ_SIZE=$(stat -f%z "$TGZ_FILE" 2>/dev/null || stat -c%s "$TGZ_FILE")
-          echo "Tarball size: $TGZ_SIZE bytes"
-
-          if [ $TGZ_SIZE -lt 100 ]; then
-            echo "ERROR: Tarball size is suspiciously small ($TGZ_SIZE bytes)"
-            echo "Tarball content:"
-            cat "$TGZ_FILE"
-            exit 1
-          fi
-
-          echo ""
-          echo "========================================="
-          echo "Step 3: Validating tar format..."
-          echo "========================================="
-          file "$TGZ_FILE"
-
-          tar -tzf "$TGZ_FILE" > /tmp/tar_list.txt 2>&1
-          TAR_EXIT_CODE=$?
-          if [ $TAR_EXIT_CODE -ne 0 ]; then
-            echo "ERROR: Invalid tar format! Exit code: $TAR_EXIT_CODE"
-            echo "tar output:"
-            cat /tmp/tar_list.txt
-            echo ""
-            echo "First 500 bytes of tarball:"
-            xxd -l 500 "$TGZ_FILE"
-            exit 1
-          fi
-
-          echo "Tarball is valid. First 20 entries:"
-          head -20 /tmp/tar_list.txt
-
-          echo ""
-          echo "========================================="
-          echo "Step 4: Renaming tarball..."
-          echo "========================================="
-          mv "$TGZ_FILE" packages/server/__tests__/fixtures/vercel/waline-vercel-current-pr.tgz
-          CORE_TGZ_FILE=$(ls ./packages/server/__tests__/fixtures/vercel/waline-core-*.tgz | head -n 1)
-          mv "$CORE_TGZ_FILE" packages/server/__tests__/fixtures/vercel/waline-core-current-pr.tgz
-          # Validate both runtime entry points before deploying the packed core.
-          tar -tzf packages/server/__tests__/fixtures/vercel/waline-core-current-pr.tgz > /tmp/core_tar_list.txt
-          for entry in package/dist/index.cjs package/dist/index.js; do
-            if ! grep -Fxq "$entry" /tmp/core_tar_list.txt; then
-              echo "ERROR: @waline/core tarball is missing $entry" >&2
-              cat /tmp/core_tar_list.txt
-              exit 1
-            fi
+          # Deploy the same bundled Core and server entry points as the npm package.
+          fixture=packages/server/__tests__/fixtures/vercel
+          stage=$(mktemp -d)
+          node scripts/publish-server.js --dry-run --skip-build --pack-destination "$stage"
+          mv "$stage"/waline-server-*.tgz "$fixture/waline-server-current-pr.tgz"
+          tar -tzf "$fixture/waline-server-current-pr.tgz" > "$stage/files"
+          for entry in index.js vanilla.js node_modules/@waline/core/dist/index.{cjs,js}; do
+            grep -Fx "package/$entry" "$stage/files"
           done
-          ls -lah packages/server/__tests__/fixtures/vercel/waline-vercel-current-pr.tgz
-
-          echo ""
-          echo "========================================="
-          echo "Step 5: Creating package.json..."
-          echo "========================================="
-          printf '{"private":true,"dependencies":{"@waline/core":"file:./waline-core-current-pr.tgz","@waline/vercel":"file:./waline-vercel-current-pr.tgz"}}\n' > packages/server/__tests__/fixtures/vercel/package.json
-          cat packages/server/__tests__/fixtures/vercel/package.json
-
-          echo ""
-          echo "========================================="
-          echo "Step 6: Updating index.cjs..."
-          echo "========================================="
-          sed -i "s#require('../../..')#require('./node_modules/@waline/vercel')#" packages/server/__tests__/fixtures/vercel/index.cjs
-          cat packages/server/__tests__/fixtures/vercel/index.cjs
-
-          echo ""
-          echo "========================================="
-          echo "Build preview artifacts completed successfully!"
-          echo "========================================="
 
       - name: Link Vercel project
         run: |

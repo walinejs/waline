@@ -25,7 +25,7 @@ At last you can click <kbd>Deployments</kbd> - <kbd>Domains</kbd> to get server 
 
 ## How to Update
 
-Go to the corresponding GitHub repository and modify the version number of `@waline/vercel` in the package.json file to the latest.
+Follow the [npm migration steps](../../advanced/faq.md#npm) to upgrade to `@waline/server@3`. Commit the updated dependencies, lockfile and entry file, then redeploy.
 
 ## How to Modify Environment Variables
 

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "dependencies": {
+    "@waline/server": "file:./waline-server-current-pr.tgz"
+  },
+  "engines": {
+    "node": "26.x"
+  }
+}

@@ -43,11 +43,20 @@ Il frontend inserisce la lista dei commenti e il modulo dei commenti includendo 
 
 Il server è il servizio backend corrispondente al `serverURL` configurato nello script del frontend, e il suo aggiornamento varia leggermente a seconda dell'ambiente di deploy. Gli aggiornamenti del server sono più frequenti.
 
+#### npm
+
+La versione 3 del server usa Node.js 26 e il nuovo nome del pacchetto `@waline/server`. Esegui un backup del database e consulta le modifiche al database e alle API in [#4184](https://github.com/walinejs/waline/issues/4184). Dopo la pubblicazione della versione 3, esegui questi comandi nel progetto di distribuzione.
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+Sostituisci `require('@waline/vercel')` con `require('@waline/server')` nel file di ingresso. Controlla i percorsi del pacchetto negli script di avvio e nella configurazione del bundler. Il solo cambio di nome non richiede modifiche al database, alle variabili di ambiente (inclusa `JWT_TOKEN`) o a `serverURL`.
+
 #### Vercel
 
-Vai nella repository GitHub corrispondente e modifica il numero di versione di `@waline/vercel` nel file package.json con quello più recente.
-
-![vercel](./assets/vercel-update.png)
+Invia insieme il file `package.json`, il lockfile e il file di ingresso aggiornati al repository GitHub collegato a Vercel per avviare una nuova distribuzione.
 
 #### CloudBase
 

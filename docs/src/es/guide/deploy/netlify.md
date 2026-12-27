@@ -31,7 +31,7 @@ En la página de detalles, la dirección que aparece en `Endpoint` es la direcci
 
 ## Cómo actualizar
 
-Ve al repositorio de GitHub y cambia el número de versión de `@waline/vercel` en el archivo package.json a la última versión.
+Sigue los [pasos de migración de npm](../../advanced/faq.md#npm) para actualizar a `@waline/server@3`. Guarda los cambios en las dependencias, el archivo de bloqueo y el archivo de entrada en el repositorio y vuelve a desplegar el proyecto.
 
 ## Cómo modificar las variables de entorno
 

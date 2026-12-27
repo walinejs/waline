@@ -43,7 +43,7 @@ Mọi thứ đã sẵn sàng, bước tiếp theo là chứng kiến điều k�
 
 ## Cách cập nhật
 
-Vào kho lưu trữ GitHub và sửa số phiên bản của `@waline/vercel` trong tệp package.json thành phiên bản mới nhất.
+Làm theo [các bước chuyển đổi với npm](../../advanced/faq.md#npm) để nâng cấp lên `@waline/server@3`. Lưu các thay đổi về phụ thuộc, tệp khóa và tệp đầu vào vào kho mã, sau đó triển khai lại.
 
 ## Cách sửa biến môi trường
 

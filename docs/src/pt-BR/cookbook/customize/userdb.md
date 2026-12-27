@@ -10,7 +10,7 @@ Podemos usar o [serviço de banco de dados personalizado](./database.md) para im
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ O acima garante apenas que não haja problemas na consulta ao banco de dados, ma
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

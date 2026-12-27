@@ -10,7 +10,7 @@ Kita dapat menggunakan [layanan database kustom](./database.md) untuk mewujudkan
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ Di atas hanya dapat memastikan tidak ada masalah dengan kueri database, tetapi t
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

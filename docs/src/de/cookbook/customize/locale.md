@@ -182,7 +182,7 @@ Waline.init({
 
 ## Server-Antworttext anpassen
 
-`@waline/vercel` bietet eine Option `locales`, mit der Sie den Antworttext anpassen können.
+`@waline/server` bietet eine Option `locales`, mit der Sie den Antworttext anpassen können.
 
 Standardmäßig werden die integrierten mehrsprachigen Texte verwendet, und es wird auf die Sprachtexte `en-US` zurückgegriffen, wenn die Sprache nicht unterstützt wird.
 
@@ -227,7 +227,7 @@ Registration confirm mail send failed, please {%- if isAdmin -%}check your mail 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

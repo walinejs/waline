@@ -8,7 +8,7 @@ Waline은 데이터베이스 작업을 CURD와 같은 여러 작업으로 분류
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   model: class CustomModel {},

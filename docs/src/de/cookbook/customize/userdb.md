@@ -10,7 +10,7 @@ Wir können den [benutzerdefinierten Datenbankdienst](./database.md) verwenden, 
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -78,7 +78,7 @@ Das oben Genannte kann nur sicherstellen, dass es kein Problem mit der Abfrage d
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

@@ -8,7 +8,7 @@ Waline classifies database operations into several operations such as CURD, and 
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   model: class CustomModel {},

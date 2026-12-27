@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-Abbiamo pubblicato il pacchetto `@waline/vercel` come pacchetto del server: la distribuzione su Vercel è anche il nostro metodo più consigliato.
+Consigliamo di distribuire il server Node.js di Waline (`@waline/server`) su Vercel.
 
 <!-- more -->
 

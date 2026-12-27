@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
-    "@waline/vercel": "latest"
+    "@waline/server": "^3.0.0"
+  },
+  "engines": {
+    "node": "26.x"
   }
 }

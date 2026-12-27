@@ -1,4 +1,4 @@
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   plugins: [],

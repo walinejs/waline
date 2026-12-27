@@ -40,7 +40,7 @@ report `CAPABILITY_UNAVAILABLE`.
 
 ## Publishing
 
-Releases are independent of `@waline/vercel` and `@waline/worker`.
+Releases are independent of `@waline/server` and `@waline/worker`.
 The wrappers continue to bundle their own copy of Core.
 
 Before the first release, confirm the Core license notice: this package declares MIT,

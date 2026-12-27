@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-Nous avons publié le paquet `@waline/vercel` en tant que paquet serveur ; le déploiement sur Vercel est également notre méthode la plus recommandée.
+Nous recommandons de déployer le serveur Node.js de Waline (`@waline/server`) sur Vercel.
 
 <!-- more -->
 

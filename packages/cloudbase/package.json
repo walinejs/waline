@@ -14,7 +14,7 @@
   },
   "main": "index.js",
   "dependencies": {
-    "@waline/vercel": "workspace:*",
+    "@waline/server": "workspace:*",
     "thinkjs": "4.0.0"
   }
 }

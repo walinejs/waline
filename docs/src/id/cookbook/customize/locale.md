@@ -182,7 +182,7 @@ Waline.init({
 
 ## Kustomisasi teks respons server
 
-`@waline/vercel` menyediakan opsi `locales` yang memungkinkan Anda mengkustomisasi teks respons.
+`@waline/server` menyediakan opsi `locales` yang memungkinkan Anda mengkustomisasi teks respons.
 
 Secara default, opsi ini menggunakan teks multibahasa bawaan, dan akan kembali ke teks bahasa `en-US` jika bahasa tidak didukung.
 
@@ -227,7 +227,7 @@ Registration confirm mail send failed, please {%- if isAdmin -%}check your mail 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

@@ -1,3 +1,5 @@
+import server from '../packages/server/package.json' with { type: 'json' };
+
 const baseURL = process.env.VERCEL_PREVIEW_URL;
 
 const path = `/vercel-preview-e2e-${process.env.GITHUB_SHA}`;
@@ -7,27 +9,22 @@ if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
   headers['x-vercel-protection-bypass'] = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 }
 
-const listBefore = await fetch(`${baseURL}/api/comment?path=${encodeURIComponent(path)}`, {
+const response = await fetch(`${baseURL}/api/comment?path=${encodeURIComponent(path)}`, {
   headers,
 });
 
-console.log('List before:', await listBefore.json());
+if (response.status !== 200) {
+  throw new Error(`Preview returned HTTP ${response.status}`);
+}
 
-// const post = await fetch(`${baseURL}/api/comment`, {
-//   method: 'POST',
-//   headers: {
-//     'content-type': 'application/json',
-//   },
-//   body: JSON.stringify({
-//     nick: 'Vercel Preview Tester',
-//     mail: 'vercel-preview@example.com',
-//     link: 'https://example.com',
-//     comment: 'Hello from Vercel Preview',
-//     url: path,
-//     ua: 'github-actions',
-//   }),
-// });
-// const listAfter = await fetch(`${baseURL}/api/comment?path=${encodeURIComponent(path)}`);
+const version = response.headers.get('x-waline-version');
 
-// oxlint-disable-next-line unicorn/require-module-specifiers
-export {};
+if (version !== server.version) {
+  throw new Error(`Expected ${server.name}@${server.version} in preview, received ${version}`);
+}
+
+const { errno, errmsg } = await response.json();
+
+if (errno !== 0) {
+  throw new Error(`Preview comment request failed (${errno}): ${errmsg}`);
+}

@@ -43,11 +43,20 @@ Phía giao diện chèn danh sách bình luận và ô bình luận bằng cách
 
 Máy chủ là dịch vụ backend tương ứng với `serverURL` được cấu hình trong script phía giao diện, và việc cập nhật sẽ hơi khác nhau tùy môi trường triển khai. Bản cập nhật máy chủ sẽ thường xuyên hơn.
 
+#### npm
+
+Máy chủ v3 dùng Node.js 26 và tên gói mới `@waline/server`. Trước khi nâng cấp, hãy sao lưu cơ sở dữ liệu và xem các thay đổi về cơ sở dữ liệu và API trong [#4184](https://github.com/walinejs/waline/issues/4184). Sau khi v3 được phát hành, hãy chạy các lệnh sau trong dự án triển khai.
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+Thay `require('@waline/vercel')` bằng `require('@waline/server')` trong tệp đầu vào. Kiểm tra đường dẫn gói trong các tập lệnh khởi động và cấu hình trình đóng gói. Việc đổi tên gói không yêu cầu thay đổi cơ sở dữ liệu, biến môi trường (bao gồm `JWT_TOKEN`) hoặc `serverURL`.
+
 #### Vercel
 
-Truy cập kho GitHub tương ứng và sửa số phiên bản của `@waline/vercel` trong tệp package.json thành mới nhất.
-
-![vercel](./assets/vercel-update.png)
+Đẩy đồng thời `package.json`, tệp khóa phụ thuộc và tệp đầu vào đã cập nhật lên kho GitHub được liên kết với Vercel để bắt đầu triển khai lại.
 
 #### CloudBase
 

@@ -8,7 +8,7 @@ Waline 透過將資料庫操作歸類為 CURD 等幾個操作，所有的上層�
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 
 module.exports = Application({
   model: class CustomModel {},

@@ -458,7 +458,7 @@ importers:
 
   packages/cloudbase:
     dependencies:
-      '@waline/vercel':
+      '@waline/server':
         specifier: workspace:*
         version: link:../server
       thinkjs:
