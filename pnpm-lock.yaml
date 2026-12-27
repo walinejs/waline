@@ -285,8 +285,8 @@ importers:
         specifier: 13.0.1
         version: 13.0.1(postcss@8.5.35)(stylelint@18.2.0)
       tsdown:
-        specifier: 0.23.12
-        version: 0.23.12(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1)
+        specifier: 0.23.13
+        version: 0.23.13(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -468,8 +468,8 @@ importers:
   packages/core:
     devDependencies:
       tsdown:
-        specifier: 0.23.12
-        version: 0.23.12(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1)
+        specifier: 0.23.13
+        version: 0.23.13(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -8001,14 +8001,14 @@ packages:
       unrun:
         optional: true
 
-  tsdown@0.23.12:
-    resolution: {integrity: sha512-WTzOcIIaQJtrJEgclNUz9pIzBrUZOtb5qjX+0cK+WibMETdwd5GybihvTJkWpqRwtRYB1E6vBs8jCCowKCMCIQ==}
+  tsdown@0.23.13:
+    resolution: {integrity: sha512-7xwZtXbEtvHYRJw72asmg1y3Z4Yv+4g6j6ASt4lfudkyHYOBAXno7AgXxVZZtDV1VP2AesKEKpBsi3UE3rUgrg==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
       '@arethetypeswrong/core': ^0.18.1
-      '@tsdown/css': 0.23.12
-      '@tsdown/exe': 0.23.12
+      '@tsdown/css': 0.23.13
+      '@tsdown/exe': 0.23.13
       '@vitejs/devtools': '*'
       publint: ^0.3.8
       tsx: '*'
@@ -16472,7 +16472,7 @@ snapshots:
       - tsrs
       - vue-tsc
 
-  tsdown@0.23.12(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1):
+  tsdown@0.23.13(publint@0.3.25)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1):
     dependencies:
       cac: 7.1.1
       defu: 6.1.7
