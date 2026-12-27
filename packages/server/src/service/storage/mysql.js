@@ -3,8 +3,6 @@ const { CounterStorage } = require('./counter.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
-const { migrateSites } = require('./sql-sites.js');
-
 const toSqlRow = (data) =>
   Object.fromEntries(
     Object.entries(data).map(([key, value]) => [
@@ -14,10 +12,6 @@ const toSqlRow = (data) =>
   );
 
 class MySQLStorage extends CounterStorage {
-  migrate() {
-    return migrateSites(this, 'mysql');
-  }
-
   constructor(tableName) {
     super(tableName.toLowerCase());
   }

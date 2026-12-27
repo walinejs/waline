@@ -33,11 +33,13 @@ init({
 
 ## 升级已有部署
 
-**升级前请备份整个数据库并暂停旧版本写入。** 首次访问站点数据时，服务端使用 `SITE_NAME` 和 `SITE_URL` 初始化 `default`，历史评论及计数归入该站点，保留原有 ID、回复、审核状态和计数。用户表和登录密钥无需修改。新安装同样从默认站点开始。
+**升级前请备份整个数据库并暂停写入。** 即使只使用一个站点，也要在启动新版服务端前完成迁移。服务端处理请求时不会改表、创建索引或回填历史记录。未迁移的数据库可能导致请求失败或旧评论无法显示。
 
-- Node 的 MySQL、TiDB、PostgreSQL、SQLite 和 MongoDB 适配器自动升级表或集合与索引。升级账号需要修改表结构和索引的权限。文档数据库和 GitHub CSV 文件需先[调整集合名及时间字段](../database.md)。若同站点有多条相同 `url` 的计数记录，升级会停止。请先在备份中核对各条记录，手动消除重复后重试，避免遗漏或重复统计。
-- Cloudflare D1 需按顺序应用 Worker 的迁移，包含 `0006_multi_site.sql`，再部署新版 Worker。使用自定义表前缀时，迁移文件和 Worker 必须一致。
-- CloudBase 由服务端补全历史记录。先访问默认站点，再在控制台给 `Site.site_id` 和 `Thread(site_id, url)` 创建唯一索引，移除仅约束 `Thread.url` 的旧唯一索引，为 `Comment` 添加 `(site_id, url)` 和 `(site_id, rid, url, status)` 索引。确认完成后设置 `WALINE_SITE_INDEXES_READY=true`，重新部署以启用其他站点。只使用默认站点无需设置此变量。
+- 按[数据库命名要求](../database.md)准备表或集合。创建 `Site` 并确保 `site_id` 唯一。将历史 `Comment` 和 `Thread` 记录的 `site_id` 设为 `default`，保留原有 ID、回复关系、审核状态和计数。保留用户账号和登录密钥。
+- 对于 SQL 和文档数据库，先核对并处理同一站点内重复的讨论标识，再将 `Thread.url` 的单列唯一约束替换为 `(site_id, url)` 联合唯一约束。为 `Comment` 添加 `(site_id, url)` 和 `(site_id, rid, url, status)` 索引。CloudBase 用户确认索引就绪后再设置 `WALINE_SITE_INDEXES_READY=true`。
+- Cloudflare D1 请在部署前按顺序应用 Worker 迁移，包含 `0006_multi_site.sql`。如使用自定义表前缀，请确保迁移文件和 Worker 配置一致。
+
+数据库就绪后，如果尚无 `default` 站点记录，服务端会在首次访问时使用 `SITE_NAME` 和 `SITE_URL` 创建该记录。
 
 升级后，先检查原有评论、浏览量和管理员登录，再注册新站点。**写入其他站点的数据后，直接降级会让旧服务端混合读取各站的数据。** 如需回退，请恢复升级前的备份。
 

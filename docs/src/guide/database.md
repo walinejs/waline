@@ -20,10 +20,10 @@ SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`
 
 先备份并暂停写入。按 `url` 查找重复的 Counter 记录。遇到重复项时，请逐组比对备份和历史统计，确认每个计数器的正确值，再将每组整理为一条记录。直接求和可能重复统计，直接保留某一条也可能丢失数据。
 
-- **MySQL、TiDB、PostgreSQL 和 SQLite** 首次访问时升级。切勿对现有数据库执行初始化脚本。
-- **MongoDB** 请先查重，再执行 `db.Counter.renameCollection("Thread")`。首次访问时服务端会创建复合唯一索引。
+- **MySQL、TiDB、PostgreSQL 和 SQLite** 请在部署前完成表结构升级。切勿对现有数据库执行初始化脚本。
+- **MongoDB** 请先查重，再执行 `db.Counter.renameCollection("Thread")`。启动服务前请准备好[站点字段和索引](./features/multi-site.md)。
 - **CloudBase** 请先将 `Counter` 迁移至 `Thread`，再[配置站点索引](./features/multi-site.md)。
-- **GitHub** 请先核对重复标识，再将 `Counter.csv` 改名为 `Thread.csv`。写入时会自动补齐需要的列。
+- **GitHub** 请先核对重复标识，再将 `Counter.csv` 改名为 `Thread.csv`。给 `Comment.csv` 和 `Thread.csv` 添加 `site_id` 列，将已有记录设为 `default`。
 
 ```js
 db.Counter.aggregate([

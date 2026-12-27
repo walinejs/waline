@@ -27,8 +27,6 @@ const csvChunks = async function* (source) {
   }
 };
 
-const { checkCounters } = require('./sites.js');
-
 const CSV_HEADERS = {
   Site: ['objectId', 'site_id', 'name', 'url', 'created_at', 'updated_at'],
   Comment: [
@@ -138,20 +136,6 @@ module.exports = class GithubStorage extends Base {
     this.basePath = GITHUB_PATH || '';
   }
 
-  async migrate() {
-    if ((await this.select({ site_id: 'default' })).length) return;
-    for (const table of ['Thread', 'Comment']) {
-      const rows = await this.collection(table);
-
-      if (table === 'Thread') checkCounters(rows);
-      if (rows.some((row) => !row.site_id)) {
-        for (const row of rows) row.site_id ||= 'default';
-        const result = await this.save(table, rows, rows.sha);
-        if (!result.ok) throw new Error(`Unable to migrate ${table}`);
-      }
-    }
-  }
-
   async collection(tableName) {
     const filename = path.join(this.basePath, `${tableName}.csv`);
     const file = await this.git.get(filename);
@@ -203,7 +187,6 @@ module.exports = class GithubStorage extends Base {
       // Include fields added to any row, including custom numeric counters.
       const keys = new Set(CSV_HEADERS[tableName]);
       for (const row of rows) {
-        row.site_id ||= 'default';
         for (const key of Object.keys(row)) keys.add(key);
       }
       headers = [...keys];

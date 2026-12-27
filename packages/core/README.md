@@ -21,9 +21,9 @@ request. Users and authentication are global.
 
 Legacy custom stores can omit `models.Site` to serve only `default`. To opt in,
 implement the Site model, backfill `site_id` on existing comments and counters,
-and enforce uniqueness on `Site.site_id` and `Counter(site_id, url)`. Use
-`Site.prepare()` if the store must finish a migration before serving traffic.
-It must be safe to retry and should reject on unresolved duplicate counters.
+and enforce uniqueness on `Site.site_id` and `Counter(site_id, url)`.
+Complete schema changes and reconcile duplicate counters before starting
+the new server. Core does not migrate storage on request.
 Include the site in custom popularity joins, caches and atomic operations
 (`adjustLike`, `change` and `registerThread`). The Counter fields `page_url`
 and `title` are optional page details. Back up your store before upgrading.

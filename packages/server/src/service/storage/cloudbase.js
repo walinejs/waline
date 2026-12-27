@@ -2,7 +2,6 @@ const { createHash } = require('node:crypto');
 
 const cloudbase = require('@cloudbase/node-sdk');
 
-const { checkCounters, requireSiteIndexes } = require('./sites.js');
 const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
@@ -26,25 +25,13 @@ const collections = {};
 
 module.exports = class extends CounterStorage {
   async requireMultiSite() {
-    requireSiteIndexes();
-  }
-
-  async migrate() {
-    if ((await this.select({ site_id: 'default' })).length) return;
-
-    const Storage = this.constructor;
-    const counters = new Storage('Thread');
-    checkCounters(await counters.select({}, { field: ['site_id', 'url'] }));
-    for (const name of ['Comment', 'Thread']) {
-      const collection = await this.collection(name);
-      const missing = { site_id: _.exists(false) };
-
-      await collection.where(missing).update({ site_id: 'default' });
-      const { total } = await collection.where(missing).count();
-
-      if (total) throw new Error(`Incomplete ${name} site migration. Retry to resume.`);
+    if (process.env.WALINE_SITE_INDEXES_READY !== 'true') {
+      throw new Error(
+        'Create the Site and Thread unique indexes before setting WALINE_SITE_INDEXES_READY=true',
+      );
     }
   }
+
   async updateCounter(where, data) {
     const collection = await this.collection(this.tableName);
     const result = await collection.where(where).update(data);

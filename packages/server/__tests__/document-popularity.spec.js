@@ -74,36 +74,21 @@ describe('document-store popularity', () => {
   };
 
   it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
-    'backfills legacy MongoDB data before replacing the unique URL index',
+    'isolates MongoDB writes with preconfigured site and thread indexes',
     async () => {
       const { db, mongo } = await connect();
       const Storage = require('../src/service/storage/mongodb.js');
       const site = new Storage('Site');
-      const counter = new Storage('Counter');
-      const counters = db.collection('Counter');
-      const comments = db.collection('Comment');
-
+      const counter = new Storage('Thread');
       site.mongo = mongo;
       counter.mongo = mongo;
-      await comments.insertOne({ url: '/post', status: 'waiting' });
-      await counters.insertMany([
-        { url: '/post', time: 12 },
-        { url: '/post', time: 1 },
-      ]);
-
-      await expect(site.prepare()).rejects.toThrow('Duplicate Counter');
-
-      await counters.deleteOne({ time: 1 });
-      await counters.createIndex({ url: 1 }, { unique: true });
-      await site.prepare();
-      await site.migrate();
+      await db.collection('Site').createIndex({ site_id: 1 }, { unique: true });
+      await db.collection('Thread').createIndex({ site_id: 1, url: 1 }, { unique: true });
+      await counter.add({ site_id: 'default', url: '/post', time: 12 });
       await site.add({ site_id: 'default', name: 'Old' });
       await counter.add({ site_id: 'second', url: '/post', time: 15 });
       await counter.update({ time: 5 }, { site_id: 'second', url: '/post' });
 
-      await expect(comments.findOne({ site_id: 'default' })).resolves.toMatchObject({
-        status: 'waiting',
-      });
       await expect(counter.select({ site_id: 'default' })).resolves.toMatchObject([{ time: 12 }]);
       await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([{ time: 5 }]);
       await expect(counter.add({ site_id: 'second', url: '/post' })).rejects.toThrow(/duplicate/iu);

@@ -166,8 +166,7 @@ export interface WalineContext {
 export interface WalineModels {
   /** Omit only for legacy, single-site storage. */
   Site?: WalineModel<WalineSite> & {
-    /** Finish the native storage upgrade before reading or creating any site. */
-    prepare?(): Promise<void>;
+    /** Reject additional sites until the storage is ready for them. */
     requireMultiSite?(): Promise<void>;
   };
   Comment: WalineModel<WalineComment> & {

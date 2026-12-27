@@ -237,6 +237,7 @@ describe('thread metadata storage', () => {
         await db.dropDatabase();
         await socket.close();
       });
+      await db.collection('Thread').createIndex({ site_id: 1, url: 1 }, { unique: true });
       const rows = await race(counter);
 
       expect(rows).toHaveLength(1);

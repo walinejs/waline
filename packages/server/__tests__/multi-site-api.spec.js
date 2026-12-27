@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
@@ -31,31 +32,29 @@ const startServer = async () => {
 
   const main = require('../index.js');
   const server = createServer(main({ oauthUrl: 'data:application/json,{"services":[]}' }));
-  const db = globalThis.think.model('Comment');
+  const db = globalThis.think.model('comment');
 
   expect(db.config.path).toBe(':memory:');
 
-  await db.execute(`CREATE TABLE wl_Comment (
-    id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER, user_id INTEGER, status TEXT,
-    comment TEXT, nick TEXT, mail TEXT, insertedAt DATETIME, anchor TEXT, sticky INTEGER,
-    ip TEXT, link TEXT, ua TEXT, "like" INTEGER, createdAt DATETIME, updatedAt DATETIME
-  )`);
-  await db.execute(`CREATE TABLE wl_Counter (
-    id INTEGER PRIMARY KEY, url TEXT UNIQUE, time INTEGER, reaction1 INTEGER,
-    createdAt DATETIME, updatedAt DATETIME
-  )`);
-  await db.execute(`CREATE TABLE wl_Users (
-    id INTEGER PRIMARY KEY, email TEXT, display_name TEXT, url TEXT, avatar TEXT, label TEXT,
-    "2fa" TEXT, type TEXT, password TEXT
-  )`);
-  await db.execute(
-    "INSERT INTO wl_Comment (id, url, comment, status, insertedAt) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
+  const schema = readFileSync(
+    new URL('../../../assets/waline.sqlite.sql', import.meta.url),
+    'utf8',
   );
-  await db.execute("INSERT INTO wl_Counter (id, url, time, reaction1) VALUES (4, '/post', 11, 3)");
+  const socket = db.db().query.socket('SELECT');
+  const connection = await socket.getConnection();
+  try {
+    connection.exec(schema);
+  } finally {
+    socket.releaseConnection(connection);
+  }
+  await db.execute(
+    "INSERT INTO wl_comment (id, url, comment, status, inserted_at) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
+  );
+  await db.execute("INSERT INTO wl_thread (id, url, time, reaction1) VALUES (4, '/post', 11, 3)");
   const { PasswordHash } = require('phpass');
   const password = new PasswordHash().hashPassword('test-password');
   await db.execute(
-    `INSERT INTO wl_Users (id, type, email, password) VALUES (9, 'administrator', 'admin@example.org', '${password}')`,
+    `INSERT INTO wl_users (id, type, email, password) VALUES (9, 'administrator', 'admin@example.org', '${password}')`,
   );
   const token = require('jsonwebtoken').sign('9', 'test-secret');
 
@@ -85,7 +84,7 @@ const startServer = async () => {
   return { serverURL, token, request };
 };
 
-const checkUpgrade = async ({ request, token, options, site }) => {
+const checkDefaultSite = async ({ request, token, options, site }) => {
   await expect(getComment(options)).resolves.toMatchObject({ data: [{ objectId: 7 }] });
   await expect(request('site')).resolves.toMatchObject({
     errno: 0,
@@ -176,7 +175,7 @@ const checkBackup = async ({ request, options, second }) => {
 
 describe('multi-site Node API', () => {
   it(
-    'isolates the same path after upgrading a single-site SQLite installation',
+    'isolates the same path on a prepared database with existing default site data',
     { timeout: 30000 },
     async () => {
       const { serverURL, token, request } = await startServer();
@@ -188,7 +187,7 @@ describe('multi-site Node API', () => {
 
       expect.hasAssertions();
 
-      await checkUpgrade(fixture);
+      await checkDefaultSite(fixture);
       await checkComments(fixture);
       await checkCountersAndFeed(fixture);
       await checkBackup(fixture);

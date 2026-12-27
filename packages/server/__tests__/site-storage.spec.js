@@ -16,98 +16,29 @@ const setup = () => {
   });
 };
 
-const legacy = async (prefix, unique = '') => {
-  setup();
-  const Storage = require('../src/service/storage/sqlite.js');
-  const { sqlite } = require('../src/config/adapter.js').model;
-  const create = (name) => {
-    const storage = new Storage(name);
-    storage.model = (table) => new Model(table, { ...sqlite, path: ':memory:', prefix });
-    return storage;
-  };
-  const site = create('Site');
-  const db = site.model('Site');
+describe('site storage', () => {
+  it('leaves an unprepared SQLite database unchanged on first access', async () => {
+    setup();
+    const Storage = require('../src/service/storage/sqlite.js');
+    const { sqlite } = require('../src/config/adapter.js').model;
+    const site = new Storage('Site');
+    site.model = (table) => new Model(table, { ...sqlite, path: ':memory:', prefix: 'old_' });
+    const db = site.model('site');
+    await db.execute('CREATE TABLE old_Counter (url TEXT, time INTEGER)');
+    await db.execute("INSERT INTO old_Counter VALUES ('/post', 5), ('/post', 7)");
+    const schema = 'SELECT name, sql FROM sqlite_master ORDER BY name';
+    const before = await db.query(schema);
+    const { createWalineCore } = require('@waline/core');
+    const core = createWalineCore({ models: { Site: site } });
 
-  await db.execute(`CREATE TABLE ${prefix}Comment (
-    id INTEGER PRIMARY KEY, url TEXT, status TEXT, pid INTEGER, rid INTEGER, comment TEXT
-  )`);
-  await db.execute(`CREATE TABLE ${prefix}Counter (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT ${unique}, time INTEGER, reaction1 INTEGER
-  )`);
-  await db.execute(
-    `CREATE TABLE ${prefix}Users (id INTEGER PRIMARY KEY, type TEXT, password TEXT)`,
-  );
-  await db.execute(`INSERT INTO ${prefix}Users VALUES (10, 'administrator', 'unchanged')`);
-  await db.execute(`INSERT INTO ${prefix}Comment VALUES
-    (9, '/a', 'approved', NULL, NULL, 'post'), (17, '/a', 'waiting', 9, 9, 'reply')`);
-  await db.execute(`INSERT INTO ${prefix}Counter VALUES (38, '/a', 88, 7), (50, '/gone', 0, 0)`);
-  await db.execute(`DELETE FROM ${prefix}Counter WHERE id = 50`);
-
-  if (prefix === 'external_') {
-    await db.execute(`CREATE UNIQUE INDEX old_url ON ${prefix}Counter(url)`);
-  }
-
-  return { db, site, comment: create('Comment'), counter: create('Thread') };
-};
-
-describe('site storage upgrades', () => {
-  it.each([
-    ['inline_', 'UNIQUE'],
-    ['external_', ''],
-  ])(
-    'replaces a URL-only constraint on %sCounter and preserves history',
-    async (prefix, unique) => {
-      const { db, site, comment, counter } = await legacy(prefix, unique);
-
-      await site.migrate();
-      await site.add({ site_id: 'default', name: 'Old site' });
-      await site.add({ site_id: 'second', name: 'New site' });
-      await counter.add({ site_id: 'second', url: '/a', title: 'Another', time: 2 });
-      await site.migrate();
-      const updated_at = new Date(2021, 0, 1, 12, 30, 0);
-
-      await expect(
-        site.update({ updated_at, name: 'Edited' }, { site_id: 'second' }),
-      ).resolves.toMatchObject([{ objectId: 2, name: 'Edited' }]);
-      await expect(site.select({ site_id: 'second' })).resolves.toMatchObject([
-        { objectId: 2, updated_at: '2021-01-01 12:30:00', created_at: expect.any(String) },
-      ]);
-      await expect(comment.select({ site_id: 'default' })).resolves.toMatchObject([
-        { objectId: 9, comment: 'post' },
-        { objectId: 17, comment: 'reply', status: 'waiting', rid: 9, pid: 9 },
-      ]);
-      await expect(db.query(`SELECT * FROM ${prefix}Users`)).resolves.toStrictEqual([
-        { id: 10, type: 'administrator', password: 'unchanged' },
-      ]);
-
-      await counter.update({ title: 'Original' }, { site_id: 'default', url: '/a' });
-
-      await expect(counter.select({ site_id: 'default' })).resolves.toMatchObject([
-        { objectId: 38, time: 88, reaction1: 7, title: 'Original' },
-      ]);
-      await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([
-        { objectId: 51, time: 2, title: 'Another' },
-      ]);
-      await expect(counter.add({ site_id: 'second', url: '/a' })).rejects.toThrow(/unique/iu);
-      await expect(site.add({ site_id: 'second', name: 'Duplicate' })).rejects.toThrow(/unique/iu);
-    },
-  );
-
-  it('blocks on duplicates and lets concurrent requests retry a failed upgrade', async () => {
-    const { site, db, counter } = await legacy('conflict_');
-
-    await db.execute("INSERT INTO conflict_Counter VALUES (44, '/a', 4, 1)");
-
-    await expect(site.prepare()).rejects.toThrow('Duplicate Counter');
-    await expect(db.query('SELECT id,time FROM conflict_Counter')).resolves.toStrictEqual([
-      { id: 38, time: 88 },
-      { id: 44, time: 4 },
+    await expect(core.site.resolve({}, { headers: {}, state: {} })).rejects.toThrow(
+      /no such table/iu,
+    );
+    await expect(db.query(schema)).resolves.toStrictEqual(before);
+    await expect(db.query('SELECT time FROM old_Counter ORDER BY time')).resolves.toStrictEqual([
+      { time: 5 },
+      { time: 7 },
     ]);
-
-    await db.execute("UPDATE conflict_Counter SET url = '/b' WHERE id = 44");
-    await Promise.all([site.prepare(), site.prepare()]);
-
-    await expect(counter.select({ site_id: 'default' })).resolves.toHaveLength(2);
   });
 
   it('starts fresh with matching SQLite script and database constraints', () => {
@@ -132,13 +63,13 @@ describe('site storage upgrades', () => {
     expect(() => db.exec("INSERT INTO wl_thread (url) VALUES ('/post')")).toThrow(/unique/iu);
   });
 
-  it('backfills GitHub CSVs, preserving page metadata and reactions on later rows', async () => {
+  it('keeps page metadata and reactions separate in prepared GitHub CSVs', async () => {
     setup();
     const Storage = require('../src/service/storage/github.js');
     const files = new Map([
       ['Site.csv', 'objectId,site_id,name,url'],
-      ['Thread.csv', 'objectId,time,url,reaction1\na,88,/post,5'],
-      ['Comment.csv', 'objectId,comment,url\nb,hello,/post'],
+      ['Thread.csv', 'objectId,site_id,time,url,reaction1\na,default,88,/post,5'],
+      ['Comment.csv', 'objectId,site_id,comment,url\nb,default,hello,/post'],
     ]);
     const create = (table) => {
       const storage = new Storage(table);
@@ -154,12 +85,10 @@ describe('site storage upgrades', () => {
     const site = create('Site');
     const counter = create('Thread');
 
-    await site.migrate();
     await site.add({ site_id: 'default', name: 'Initial' });
     await site.add({ site_id: 'second', name: 'Second' });
     await counter.add({ site_id: 'second', url: '/post', title: 'Page', reaction1: 1 });
     await counter.update({ page_url: 'https://second.test/' }, { site_id: 'second' });
-    await site.migrate();
 
     await expect(site.select({})).resolves.toHaveLength(2);
     await expect(create('Comment').select({ site_id: 'default' })).resolves.toMatchObject([

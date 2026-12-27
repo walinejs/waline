@@ -20,10 +20,10 @@ Document stores and new backups use `Thread`. Imports also accept `Counter` from
 
 Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
 
-- **MySQL, TiDB, PostgreSQL and SQLite** upgrade on first access. Do not run initialization scripts on existing databases.
-- **MongoDB** users should check for duplicates, then run `db.Counter.renameCollection("Thread")`. Waline creates the composite unique index on first access.
+- **MySQL, TiDB, PostgreSQL and SQLite** require a schema upgrade before deployment. Do not run initialization scripts on existing databases.
+- **MongoDB** users should check for duplicates, then run `db.Counter.renameCollection("Thread")`. Prepare the [site fields and indexes](./features/multi-site.md) before starting Waline.
 - **CloudBase** requires moving `Counter` to `Thread` and [setting up the site indexes](./features/multi-site.md).
-- **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Waline adds the necessary columns on write.
+- **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Add a `site_id` column to both `Comment.csv` and `Thread.csv` and set it to `default` for existing rows.
 
 ```js
 db.Counter.aggregate([

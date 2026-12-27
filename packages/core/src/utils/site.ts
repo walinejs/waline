@@ -43,7 +43,6 @@ export const resolveSite = async (runtime: CoreRuntime, id: string): Promise<Wal
   const { Site } = runtime.models;
   const where = { site_id: id };
   if (Site) {
-    await Site.prepare?.();
     if (id !== defaultSiteId) await Site.requireMultiSite?.();
     const [site] = await Site.select(where);
     if (site?.site_id === id) return site;

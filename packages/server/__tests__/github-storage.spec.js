@@ -272,7 +272,6 @@ describe('gitHub storage', () => {
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
           objectId: 'legacy-0',
-          site_id: 'default',
           time: '4',
           url: '/a',
           created_at: '',
@@ -280,7 +279,6 @@ describe('gitHub storage', () => {
         },
         {
           objectId: 'legacy-1',
-          site_id: 'default',
           time: '5',
           url: '/b',
           created_at: '',

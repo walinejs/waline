@@ -33,11 +33,13 @@ The discussion key `path` can be an opaque value such as `post:123`. Optionally 
 
 ## Upgrade an existing deployment
 
-**Back up the entire database and stop older servers from writing before upgrading.** On first access, Waline initializes `default` using `SITE_NAME` and `SITE_URL`. Existing comments and counters belong to this site, keeping their IDs, reply links, moderation state and counts. Keep the Users table and signing key unchanged. Fresh installations also start with the default site.
+**Back up the database and stop writes before upgrading.** Complete the migration before starting the new server, even for a single site. Requests do not alter the schema, create indexes or backfill historical records. An unprepared database may return errors or hide existing comments.
 
-- The Node adapters for MySQL, TiDB, PostgreSQL, SQLite and MongoDB upgrade the schema and indexes automatically. Grant the migration account permission to change the schema and indexes. For document stores and GitHub CSV files, [rename the collections and timestamp fields](../database.md) first. If the same site has duplicate counter URLs, the upgrade stops. Review the original counts against your backup, reconcile the duplicates manually and retry.
-- For Cloudflare D1, apply the Worker migrations in order through `0006_multi_site.sql` before deploying the updated Worker. Use the same table prefix in the migrations and Worker.
-- On CloudBase, open the default site first to backfill historical records. In the provider console, add unique indexes on `Site.site_id` and `Thread(site_id, url)`. Remove the old unique index on `Thread.url` alone. Add indexes on `Comment(site_id, url)` and `Comment(site_id, rid, url, status)`. Once complete, set `WALINE_SITE_INDEXES_READY=true` and redeploy to enable additional sites. Single-site installations can leave the setting unset.
+- Follow the [database naming requirements](../database.md). Create `Site` with a unique `site_id`. Set `site_id` to `default` on existing `Comment` and `Thread` records, preserving IDs, replies, moderation status and counts. Keep user accounts and the signing key unchanged.
+- For SQL and document databases, reconcile duplicate discussion identifiers within each site before replacing the unique constraint on `Thread.url` with one on `(site_id, url)`. Index `Comment` by `(site_id, url)` and `(site_id, rid, url, status)`. On CloudBase, set `WALINE_SITE_INDEXES_READY=true` only after configuring the indexes.
+- For Cloudflare D1, apply the Worker migrations in order through `0006_multi_site.sql` before deployment. Use the same table prefix in the migrations and Worker.
+
+Once storage is ready, Waline creates the `default` site record from `SITE_NAME` and `SITE_URL` on first access if it is missing.
 
 Check historical comments, counters and administrator sign-in before registering another site. **An older server can mix data from different sites after the first write to a new site.** To roll back, restore the backup taken before the upgrade.
 

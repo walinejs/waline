@@ -1,12 +1,7 @@
 const MySQL = require('./mysql.js');
-const { migrateSites } = require('./sql-sites.js');
 const { toSqlOrder } = require('./order.js');
 
 module.exports = class extends MySQL {
-  migrate() {
-    return migrateSites(this, 'postgresql');
-  }
-
   quoteIdentifier(value) {
     return `"${value.replaceAll('"', '""')}"`;
   }

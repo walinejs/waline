@@ -1,51 +1,11 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
-const { duplicateCounter } = require('./sites.js');
 const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
 module.exports = class extends CounterStorage {
-  async migrate() {
-    const site = this.mongo('Site');
-    const comment = this.mongo('Comment');
-    const counter = this.mongo('Thread');
-
-    await site.db().socket.autoRelease(async (connection) => {
-      const sites = connection.collection(site.tableName);
-      const counters = connection.collection(counter.tableName);
-      const comments = connection.collection(comment.tableName);
-
-      if (await sites.findOne({ site_id: 'default' })) return;
-      const duplicate = await counters
-        .aggregate([
-          {
-            $group: {
-              _id: { site: { $ifNull: ['$site_id', 'default'] }, url: '$url' },
-              count: { $sum: 1 },
-            },
-          },
-          { $match: { count: { $gt: 1 } } },
-          { $limit: 1 },
-        ])
-        .next();
-
-      if (duplicate) throw duplicateCounter();
-      for (const collection of [comments, counters]) {
-        await collection.updateMany({ site_id: null }, { $set: { site_id: 'default' } });
-      }
-      await sites.createIndex({ site_id: 1 }, { unique: true });
-      await comments.createIndex({ site_id: 1, url: 1 });
-      await comments.createIndex({ site_id: 1, rid: 1, url: 1, status: 1 });
-      await counters.createIndex({ site_id: 1, url: 1 }, { unique: true });
-      for (const index of await counters.indexes()) {
-        if (index.unique && index.key.url && Object.keys(index.key).length === 1) {
-          await counters.dropIndex(index.name);
-        }
-      }
-    });
-  }
   async setThreadFields(row, fields, expected, updated_at) {
     const where = { url: row.url, site_id: row.site_id };
     for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
@@ -299,11 +259,7 @@ module.exports = class extends CounterStorage {
 
     const instance = this.mongo(this.tableName);
 
-    if (this.tableName === 'Thread' && !data.site_id) {
-      // Direct adapter consumers may write without a Core site context.
-      data.site_id = 'default';
-      await instance.createIndex({ site_id: 1, url: 1 }, { unique: true });
-    }
+    if (this.tableName === 'Thread') data.site_id ??= 'default';
     const id = await instance.add(data);
 
     return { ...data, objectId: id.toString() };
