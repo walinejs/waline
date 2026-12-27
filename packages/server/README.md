@@ -33,6 +33,8 @@ The full environment variable reference is available at <https://waline.js.org/r
 
 Waline supports [Akismet](https://akismet.com/) spam protection. It is enabled by default with a shared public key; set `AKISMET_KEY` to `false` to disable it, or to your own key to use your account.
 
+Set `VPNDETECTION_KEY` to a free [VPNDetection](https://vpndetection.io/?utm_source=github&utm_medium=referral&utm_campaign=integration-waline) key to hold anonymous comments sent through a VPN or Tor for review.
+
 ## Deploy
 
 [![Deploy button](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwalinejs%2Fwaline%2Ftree%2Fmain%2Fexample)

@@ -175,7 +175,7 @@ export default (request: Request) => app.fetch(request, { JWT_TOKEN: process.env
 
 `models`, `config`, `services`, `hooks`, and `logger` can be values or per-request resolver functions. Resolvers receive `{ bindings, context, request }`.
 
-The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, Turnstile/reCAPTCHA and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking and `WEBHOOK` to send Waline events.
+The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, Turnstile/reCAPTCHA and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking, `VPNDETECTION_KEY` to hold anonymous comments sent through a VPN or Tor for review, and `WEBHOOK` to send Waline events.
 Markdown renders with raw HTML disabled and supports `MARKDOWN_CONFIG`,
 `MARKDOWN_EMOJI`, `MARKDOWN_SUB`, `MARKDOWN_SUP`, and `MARKDOWN_TEX`.
 Use `MARKDOWN_TEX=false` to disable math rendering. The bundled edge renderer

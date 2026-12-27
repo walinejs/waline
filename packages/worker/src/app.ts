@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
-import { createPow, createWalineCore, WalineError } from '@waline/core';
+import { createPow, createVpnDetection, createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
   OAuthServiceInfo,
@@ -165,6 +165,8 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     services = coreOptions.services ?? {};
     const pow = createPow(bindings);
     if (pow) services = { ...services, pow };
+    const vpn = createVpnDetection(bindings);
+    if (vpn) services = { ...services, vpn };
     const core = createWalineCore({ ...coreOptions, services });
     const authorization = context.req.header('authorization');
     const stateToken = queries(context).state;

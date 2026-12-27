@@ -71,10 +71,14 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中进�
 | `POW_SECRET`          |                | 匿名评论工作量证明的签名密钥，仅供服务端使用。留空时关闭。                                   |
 | `POW_MAX`             | `256`          | 候选答案数量（1–4096）。                                                                     |
 | `POW_TTL`             | `120`          | 挑战有效期，单位为秒（1–86400）。                                                            |
+| `VPNDETECTION_KEY`    |                | VPNDetection API key。通过 VPN 或 Tor 发布的匿名评论需要审核后才能显示。留空时关闭。         |
+| `VPNDETECTION_REVIEW` | `vpn,tor`      | 哪些评论需要审核：`vpn`、`tor` 或两者，用逗号分隔。                                          |
 
 `POW_MAX` 和 `POW_TTL` 留空时使用默认值。到期时间向上取整到整秒，实际有效期可能比配置值多出不到一秒。
 
 可用 `openssl rand -hex 32` 生成随机密钥，所有实例使用相同的值。启用 `POW_SECRET` 时请同步为所有客户端配置 `pow: true`。如果还配置了验证码，匿名评论需要同时通过两项验证。
+
+`VPNDETECTION_KEY` 使用[免费的 key](https://app.vpndetection.io/auth/signup?utm_source=github&utm_medium=referral&utm_campaign=integration-waline) 即可。对于本会直接发布的匿名评论，其 IP 地址会发送至 `api.vpndetection.io`（[服务条款](https://vpndetection.io/terms?utm_source=github&utm_medium=referral&utm_campaign=integration-waline)、[隐私政策](https://vpndetection.io/privacy?utm_source=github&utm_medium=referral&utm_campaign=integration-waline)），评论的其他内容不会发送。查询失败时评论照常发布。很多读者平时就在使用 VPN，如果待审核的评论过多，可将 `VPNDETECTION_REVIEW` 设为 `tor`。
 
 已使用的证明仅记录在当前进程或 Worker 隔离实例中。有效期内，同一证明可能在其他实例或重启后被重复使用。建议保留频率限制。
 

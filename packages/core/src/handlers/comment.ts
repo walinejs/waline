@@ -398,6 +398,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         ) {
           data.status = 'spam';
         }
+        if (data.status === 'approved' && !current && ctx.ip && services.vpn) {
+          // The comment is published when the lookup fails.
+          const review = await services.vpn.check(ctx.ip).catch((err: unknown) => {
+            logger.error('VPN lookup failed', err);
+            return false;
+          });
+          if (review) data.status = 'waiting';
+        }
       }
 
       const rejected = await hook('preSave', data, undefined, ctx);

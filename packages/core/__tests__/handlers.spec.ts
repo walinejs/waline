@@ -1411,6 +1411,32 @@ describe('comment handler', () => {
     expect(options.logger?.error).not.toHaveBeenCalled();
   });
 
+  it('holds an anonymous comment sent through a VPN until it is reviewed', async () => {
+    const { options, services, Comment } = setup();
+    const vpn = { check: vi.fn(async () => true) };
+    const core = createWalineCore({ ...options, services: { ...services, vpn } });
+    const post = (last: number, user?: WalineUser) =>
+      core.comment.create(
+        { comment: `comment ${last}`, url: '/' },
+        { ...context(user), ip: `203.0.113.${last}` },
+      );
+
+    await post(1);
+    vpn.check.mockResolvedValueOnce(false);
+    await post(2);
+    vpn.check.mockRejectedValueOnce(new Error('timeout'));
+    await post(3);
+    await post(4, guest);
+
+    expect(Comment.rows.map(({ status }) => status)).toStrictEqual([
+      'waiting',
+      'approved',
+      'approved',
+      'approved',
+    ]);
+    expect(vpn.check.mock.calls).toStrictEqual([['203.0.113.1'], ['203.0.113.2'], ['203.0.113.3']]);
+  });
+
   it('covers comment creation filters and effects', async () => {
     const env = setup();
     env.Users.rows.push({ ...guest }, { ...administrator });

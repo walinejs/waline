@@ -1,4 +1,5 @@
 import type { PowService } from './pow.js';
+import type { VpnService } from './vpndetection.js';
 
 export type Scalar = string | number | boolean | Date | null | undefined;
 export type Operator = 'IN' | 'NOT IN' | '>' | '>=' | '<' | '<=' | '!=' | 'LIKE';
@@ -191,6 +192,7 @@ export interface WalineServices {
   pow?: PowService;
   captcha?: { verify(input: unknown, ctx: WalineContext): Promise<boolean> };
   spam?: { check(comment: Partial<WalineComment>, ctx: WalineContext): Promise<boolean> };
+  vpn?: VpnService;
   markdown?: { render(value: string): Promise<string> | string };
   avatar?: { stringify(value: Partial<WalineComment> | WalineUser): Promise<string> | string };
   region?: { lookup(ip: string, depth: number): Promise<string> | string };

@@ -113,6 +113,34 @@ describe('createWalineWorker', () => {
     expect((await post(proof)).status).toBe(403);
   });
 
+  it('holds comments sent through a VPN when VPNDETECTION_KEY is set', async () => {
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ is_vpn: true, is_tor: false }));
+    const store = models();
+    const app = createWalineWorker({ models: store });
+
+    try {
+      await app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' },
+          body: JSON.stringify({ nick: 'Guest', url: '/vpn', comment: 'Hello' }),
+        },
+        { VPNDETECTION_KEY: 'test-key', AKISMET_KEY: 'false', DISABLE_REGION: 'true' },
+      );
+
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        'https://api.vpndetection.io/203.0.113.7',
+        expect.anything(),
+      );
+      expect(await store.Comment.select({})).toMatchObject([{ status: 'waiting' }]);
+    } finally {
+      request.mockRestore();
+    }
+  });
+
   it('requires configured captcha approval for registration and login', async () => {
     const verify = vi
       .fn<(input: unknown, context: object) => Promise<boolean>>()

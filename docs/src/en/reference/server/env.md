@@ -84,10 +84,14 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 | `POW_SECRET`          |                | Server-only signing secret for anonymous comment proof of work. Leave unset to disable.                                  |
 | `POW_MAX`             | `256`          | Number of candidate answers (1–4096).                                                                                    |
 | `POW_TTL`             | `120`          | Challenge lifetime in seconds (1–86400).                                                                                 |
+| `VPNDETECTION_KEY`    |                | VPNDetection API key. Anonymous comments sent through a VPN or Tor wait for approval. Leave unset to disable.            |
+| `VPNDETECTION_REVIEW` | `vpn,tor`      | Which comments wait: `vpn`, `tor` or both, separated by a comma.                                                         |
 
 Blank values for `POW_MAX` and `POW_TTL` use the defaults. Expiration times round up to the next whole second, so a challenge may last up to 999 milliseconds longer than configured.
 
 Generate a random secret (for example, with `openssl rand -hex 32`) and use the same value on all instances. Set `pow: true` on every client when enabling `POW_SECRET`. If a CAPTCHA is also configured, both checks must pass.
+
+`VPNDETECTION_KEY` takes a [free key](https://app.vpndetection.io/auth/signup?utm_source=github&utm_medium=referral&utm_campaign=integration-waline). The IP address of each anonymous comment that would be published right away is sent to `api.vpndetection.io` ([terms](https://vpndetection.io/terms?utm_source=github&utm_medium=referral&utm_campaign=integration-waline), [privacy policy](https://vpndetection.io/privacy?utm_source=github&utm_medium=referral&utm_campaign=integration-waline)), and nothing else about the comment is. If the lookup fails, the comment is published as usual. Plenty of readers use a VPN every day, so set `VPNDETECTION_REVIEW` to `tor` if too many comments end up waiting.
 
 Replay protection is local to each process or Worker isolate. A proof may be reused on another instance or after a restart until it expires. Keep rate limiting enabled.
 

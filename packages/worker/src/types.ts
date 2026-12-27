@@ -57,6 +57,8 @@ export interface WalineWorkerBindings {
   IPQPS?: string;
   LIKE_INC_MAX?: string;
   AKISMET_KEY?: string;
+  VPNDETECTION_KEY?: string;
+  VPNDETECTION_REVIEW?: string;
   WEBHOOK?: string;
   RESEND_API_KEY?: string;
   MAIL_SUBJECT?: string;
