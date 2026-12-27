@@ -26,13 +26,14 @@ module.exports = class extends think.Service {
     return createWalineCore({
       models: {
         Comment: model('Comment'),
-        Counter: model('Counter'),
+        Counter: model('Thread'),
         Users: model('Users'),
         get: model,
       },
       config: {
         ...controller.config(),
         serverUrl: process.env.SERVER_URL,
+        siteUrl: process.env.SITE_URL,
         forceLogin: process.env.LOGIN === 'force',
         ipQps: Number(process.env.IPQPS || 60),
         likeIncMax: Number(controller.config('likeIncMax') || 1),

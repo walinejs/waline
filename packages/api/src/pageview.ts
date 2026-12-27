@@ -1,5 +1,5 @@
-import type { GetArticleCounterResponse } from './articleCounter.js';
-import { getArticleCounter, updateArticleCounter } from './articleCounter.js';
+import type { GetThreadCounterResponse } from './threadCounter.js';
+import { getThreadCounter, updateThreadCounter } from './threadCounter.js';
 import type { BaseAPIOptions } from './utils.js';
 
 interface GetPageviewOptions extends BaseAPIOptions {
@@ -23,8 +23,8 @@ export const getPageview = ({
   lang,
   paths,
   signal,
-}: GetPageviewOptions): Promise<GetArticleCounterResponse> =>
-  getArticleCounter({
+}: GetPageviewOptions): Promise<GetThreadCounterResponse> =>
+  getThreadCounter({
     serverURL,
     lang,
     paths,
@@ -41,10 +41,8 @@ export interface UpdatePageviewOptions extends BaseAPIOptions {
   path: string;
 }
 
-export const updatePageview = (
-  options: UpdatePageviewOptions,
-): Promise<GetArticleCounterResponse> =>
-  updateArticleCounter({
+export const updatePageview = (options: UpdatePageviewOptions): Promise<GetThreadCounterResponse> =>
+  updateThreadCounter({
     ...options,
     type: 'time',
     action: 'inc',

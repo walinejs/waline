@@ -2,12 +2,12 @@ CREATE DATABASE `waline`;
 
 USE waline;
 
-CREATE TABLE `wl_Comment` (
+CREATE TABLE `wl_comment` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int DEFAULT NULL,
   `comment` text,
   `anchor` text,
-  `insertedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `inserted_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `ip` varchar(100) DEFAULT '',
   `link` varchar(255) DEFAULT NULL,
   `mail` varchar(255) DEFAULT NULL,
@@ -19,12 +19,12 @@ CREATE TABLE `wl_Comment` (
   `like` int DEFAULT NULL,
   `ua` text,
   `url` varchar(255) DEFAULT NULL,
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) CHARSET=utf8mb4;
 
-CREATE TABLE `wl_Counter` (
+CREATE TABLE `wl_thread` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `time` int DEFAULT NULL,
   `reaction0` int DEFAULT NULL,
@@ -37,12 +37,15 @@ CREATE TABLE `wl_Counter` (
   `reaction7` int DEFAULT NULL,
   `reaction8` int DEFAULT NULL,
   `url` varchar(255) NOT NULL DEFAULT '',
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `page_url` text,
+  `title` text,
+  UNIQUE INDEX `idx_thread_url` (`url`),
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) CHARSET=utf8mb4;
 
-CREATE TABLE `wl_Users` (
+CREATE TABLE `wl_users` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `display_name` varchar(255) NOT NULL DEFAULT '',
   `email` varchar(255) NOT NULL DEFAULT '',
@@ -59,7 +62,7 @@ CREATE TABLE `wl_Users` (
   `qq` varchar(255) DEFAULT NULL,
   `oidc` varchar(255) DEFAULT NULL,
   `2fa` varchar(32) DEFAULT NULL,
-  `createdAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) CHARSET=utf8mb4;

@@ -16,14 +16,13 @@ const parseValine = (input) => {
   const data = parseJSONLines(input);
   const comments = Array.isArray(data) ? data : data.results;
 
-  comments.forEach((comment) => {
-    comment.insertedAt = comment.insertedAt?.iso ?? comment.insertedAt;
-    comment.createdAt = comment.createdAt?.iso ?? comment.createdAt;
-    comment.updatedAt = comment.updatedAt?.iso ?? comment.updatedAt;
-    delete comment.ACL;
-  });
-
-  return comments;
+  return comments.map(({ ACL: _acl, insertedAt, createdAt, updatedAt, ...comment }) =>
+    Object.assign(comment, {
+      inserted_at: insertedAt?.iso ?? insertedAt,
+      created_at: createdAt?.iso ?? createdAt,
+      updated_at: updatedAt?.iso ?? updatedAt,
+    }),
+  );
 };
 
 const transformDisqus = (input) => {
@@ -66,9 +65,9 @@ const transformDisqus = (input) => {
     return {
       objectId,
       comment: post.querySelector('message')?.textContent ?? '',
-      insertedAt: createdAt,
-      createdAt,
-      updatedAt: createdAt,
+      inserted_at: createdAt,
+      created_at: createdAt,
+      updated_at: createdAt,
       ip: '',
       link: '',
       mail: '',
@@ -92,9 +91,9 @@ const transformTwikoo = (input) =>
       return {
         objectId: typeof _id === 'string' ? _id : _id?.$oid,
         comment,
-        insertedAt: createdAt,
-        createdAt,
-        updatedAt,
+        inserted_at: createdAt,
+        created_at: createdAt,
+        updated_at: updatedAt,
         ip,
         link,
         mail,
@@ -149,9 +148,9 @@ const transformArtalk = (input) => {
       const comment = {
         objectId: id,
         comment: content,
-        insertedAt: createdAt,
-        createdAt,
-        updatedAt: createdAt,
+        inserted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
         ip,
         link,
         mail: email,
@@ -195,9 +194,9 @@ const transformCommento = (input) => {
       const comment = {
         objectId: commentHex,
         comment: html || markdown,
-        insertedAt: creationDate,
-        createdAt: creationDate,
-        updatedAt: creationDate,
+        inserted_at: creationDate,
+        created_at: creationDate,
+        updated_at: creationDate,
         ip: '',
         link: commenter.link,
         mail: commenter.mail,
@@ -247,9 +246,9 @@ const transformWordPress = (input) => {
       return {
         objectId: getText('wp:comment_id'),
         comment: getText('wp:comment_content'),
-        insertedAt: createdAt,
-        createdAt,
-        updatedAt: createdAt,
+        inserted_at: createdAt,
+        created_at: createdAt,
+        updated_at: createdAt,
         ip: getText('wp:comment_author_IP'),
         link: getText('wp:comment_author_url'),
         mail: getText('wp:comment_author_email'),

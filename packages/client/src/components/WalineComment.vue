@@ -37,7 +37,7 @@ const likeStorage = useLikeStorage();
 const status = ref<'loading' | 'success' | 'error'>('loading');
 
 const count = ref(0);
-const page = ref(1);
+const currentPage = ref(1);
 const totalPages = ref(0);
 
 const config = computed(() => getConfig(props as WalineProps));
@@ -98,7 +98,7 @@ const getCommentData = (pageNumber: number): void => {
       status.value = 'success';
       count.value = resp.count;
       data.value.push(...resp.data);
-      page.value = pageNumber;
+      currentPage.value = pageNumber;
       totalPages.value = resp.totalPages;
     })
     // oxlint-disable-next-line promise/prefer-await-to-callbacks
@@ -114,7 +114,7 @@ const getCommentData = (pageNumber: number): void => {
 };
 
 const loadMore = (): void => {
-  getCommentData(page.value + 1);
+  getCommentData(currentPage.value + 1);
 };
 
 const refreshComments = (): void => {
@@ -443,7 +443,7 @@ onUnmounted(() => {
     <div v-else-if="!data.length" class="wl-empty" v-text="i18n.sofa" />
 
     <!-- Load more button -->
-    <div v-else-if="page < totalPages" class="wl-operation">
+    <div v-else-if="currentPage < totalPages" class="wl-operation">
       <button type="button" class="wl-btn" @click="loadMore" v-text="i18n.more" />
     </div>
 

@@ -77,7 +77,7 @@ POST /api/comment
 Mendapatkan jumlah pembacaan yang sesuai untuk satu artikel atau beberapa artikel.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parameter**:
@@ -91,7 +91,7 @@ GET /api/article
 Memperbarui jumlah pembacaan sebuah artikel.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parameter**:

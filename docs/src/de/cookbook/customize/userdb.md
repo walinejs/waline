@@ -46,8 +46,8 @@ type UserFields =
   | 'weibo'
   | 'qq'
   | '2fa'
-  | 'createdAt'
-  | 'updatedAt';
+  | 'created_at'
+  | 'updated_at';
 type UserData = Record<UserFields, strNum>;
 type UsersWhere = Record<UserFields, strNum | ['IN', strNum[]]>;
 interface UsersOptions {

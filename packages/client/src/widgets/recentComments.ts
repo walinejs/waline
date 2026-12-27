@@ -79,10 +79,18 @@ export const RecentComments = ({
         const link = document.createElement('a');
         item.className = 'wl-recent-item';
         link.textContent = comment.nick;
+        if (comment.thread?.title) link.title = comment.thread.title;
 
         try {
-          const target = new URL(comment.url, document.baseURI);
-          if (target.protocol === 'http:' || target.protocol === 'https:') {
+          // Older servers only returned `url`. A bare identifier is not a relative link.
+          const resolved = comment.commentUrl ?? comment.thread?.url;
+          const legacy = !comment.thread && /^(?:https?:\/\/|\/|\.\.?\/|#)/iu.test(comment.url);
+          const target = resolved
+            ? new URL(resolved)
+            : legacy
+              ? new URL(comment.url, document.baseURI)
+              : undefined;
+          if (target && (target.protocol === 'http:' || target.protocol === 'https:')) {
             link.href = target.href;
           }
         } catch {

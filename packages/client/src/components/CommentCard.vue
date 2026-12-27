@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core';
 import type { WalineComment, WalineCommentStatus } from '@waline/api';
-import { computed, inject } from 'vue';
+import { computed, inject, onMounted, useTemplateRef } from 'vue';
 
 import { useLikeStorage, useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
@@ -73,10 +73,25 @@ const isOwner = computed(() => comment.user_id && userInfo.value.objectId === co
 const isReplyingCurrent = computed(() => comment.objectId === reply?.objectId);
 
 const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
+
+const card = useTemplateRef<HTMLDivElement>('card');
+
+onMounted(() => {
+  if (inPanel) return;
+
+  // Async comments may appear after the browser has already tried to follow the fragment.
+  const id = String(comment.objectId);
+  if (
+    location.hash === `#${encodeURIComponent(id)}` ||
+    new URLSearchParams(location.search).get('waline-comment') === id
+  ) {
+    card.value?.scrollIntoView();
+  }
+});
 </script>
 
 <template>
-  <div :id="inPanel ? undefined : comment.objectId.toString()" class="wl-card-item">
+  <div ref="card" :id="inPanel ? undefined : comment.objectId.toString()" class="wl-card-item">
     <div class="wl-user" aria-hidden="true">
       <img v-if="comment.avatar" class="wl-user-avatar" :src="comment.avatar" alt="" />
 

@@ -126,18 +126,5 @@ export default function Header() {
         />
       </div>
     ) : null,
-    user?.type && (!user.storage || user.storage === 'leancloud') ? (
-      <div className="upgrade-tips clear-fix" key="leancloud-warning">
-        <Trans
-          i18nKey="leancloud warning"
-          defaults="<a href='https://github.com/orgs/walinejs/discussions/3370' target='_blank'>Leancloud will cease external services soon</a>. If you are using it, please migration your comment data as soon as possible."
-          components={{
-            // oxlint-disable-next-line id-length, jsx-a11y/anchor-is-valid, jsx-a11y/anchor-has-content
-            a: <a />,
-          }}
-          transKeepBasicHtmlNodesFor={['a']}
-        />
-      </div>
-    ) : null,
   ];
 }

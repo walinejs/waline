@@ -24,8 +24,8 @@ tags:
     description: User registration, authentication and profile management.
   - name: Site
     description: Administrator-only data import, export and maintenance.
-  - name: Article
-    description: Public article counter endpoints.
+  - name: Thread
+    description: Discussion metadata and numeric counters.
   - name: OAuth
     description: OAuth provider callback.
 
@@ -86,7 +86,7 @@ paths:
             enum: [list, count, recent, anchors]
         - name: path
           in: query
-          description: Article path. Required for `anchors` and the default list.
+          description: Stable discussion identifier. Required for `anchors` and the default list.
           schema:
             type: string
         - name: ids
@@ -112,7 +112,7 @@ paths:
           example: ['101', '102', '103']
         - name: url
           in: query
-          description: Comma-separated article paths used by count mode. An empty value returns the site total.
+          description: Comma-separated discussion identifiers used by count mode. An empty value returns the site total.
           schema:
             type: string
         - name: page
@@ -268,7 +268,7 @@ paths:
       parameters:
         - name: path
           in: query
-          description: Article path.
+          description: Stable discussion identifier.
           schema:
             type: string
         - name: email
@@ -608,49 +608,102 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
-  /api/article:
+  /api/thread:
     get:
-      operationId: getArticleCounter
-      tags: [Article]
-      summary: Get article counters
+      operationId: getThread
+      tags: [Thread]
+      summary: Read discussion metadata or counters
+      description: Omit type for a single discussion's metadata. Supply type to query numeric
+        counters for one or more comma-separated paths in request order.
       security: []
       parameters:
-        - $ref: '#/components/parameters/Lang'
         - name: path
           in: query
-          description: One or more comma-separated article paths. Omit to return 0.
+          required: true
+          description: The same stable identifier as the comment's `url`.
           schema:
             type: string
+            minLength: 1
+          example: 'post:123'
         - name: type
           in: query
-          description: Comma-separated counter types. Defaults to `time`.
+          description: Comma-separated counter names such as time,reaction0.
           schema:
             type: string
       responses:
         '200':
-          description: Counter values for the requested paths.
+          description: Metadata without type, or an array of counter values with type.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ArticleCounterResponse'
+                oneOf:
+                  - $ref: '#/components/schemas/ThreadResponse'
+                  - $ref: '#/components/schemas/ThreadCounterResponse'
+        '400':
+          description: Invalid path or counter name.
+        '403':
+          description: The request origin is outside the configured secure domains.
     post:
-      operationId: updateArticleCounter
-      tags: [Article]
-      summary: Update an article counter
+      operationId: updateThreadCounter
+      tags: [Thread]
+      summary: Update a numeric discussion counter
       security: []
+      parameters:
+        - name: type
+          in: query
+          description: Numeric counter name. Metadata fields are reserved.
+          schema:
+            type: string
+            default: time
+          example: reaction0
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ArticleCounterUpdate'
+              $ref: '#/components/schemas/ThreadCounterUpdate'
       responses:
         '200':
           description: Updated counter values.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ArticleCounterResponse'
+                $ref: '#/components/schemas/ThreadCounterResponse'
+        '400':
+          description: Invalid counter name, path or action.
+
+    put:
+      operationId: updateThread
+      tags: [Thread]
+      summary: Register or change a discussion's page metadata
+      description: |
+        Requires an administrator token. Supply a URL, title or both. Omitted
+        fields, comments and numeric counters are preserved. If SECURE_DOMAINS
+        is configured, the page hostname must match an allowed domain.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Thread'
+                - type: object
+                  anyOf:
+                    - required: [url]
+                    - required: [title]
+            example:
+              path: 'post:123'
+              url: https://example.com/posts/hello.html
+              title: Hello World
+      responses:
+        '200':
+          $ref: '#/components/responses/Thread'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/token/2fa:
     get:
@@ -796,12 +849,18 @@ components:
       name: table
       in: query
       required: true
-      description: Storage table name.
+      description: Storage table name. Counter is accepted for older backups.
       schema:
         type: string
-        enum: [Comment, Counter, Users]
+        enum: [Comment, Thread, Counter, Users]
 
   responses:
+    Thread:
+      description: The discussion identifier and its registered page metadata.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ThreadResponse'
     Success:
       description: Operation completed successfully.
       content:
@@ -932,6 +991,29 @@ components:
                         type: integer
                         description: Number of visible replies, excluding the root.
                         minimum: 0
+    ThreadMetadata:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 4096
+          description: Absolute HTTP or HTTPS page URL without credentials.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Plain text page title.
+    Thread:
+      allOf:
+        - $ref: '#/components/schemas/ThreadMetadata'
+        - type: object
+          required: [path]
+          properties:
+            path:
+              type: string
+              minLength: 1
+              description: Stable discussion identifier.
     Comment:
       type: object
       required: [objectId]
@@ -969,6 +1051,13 @@ components:
           $ref: '#/components/schemas/CommentAnchor'
         url:
           type: string
+          description: Stable discussion identifier.
+        thread:
+          $ref: '#/components/schemas/Thread'
+        commentUrl:
+          type: string
+          format: uri
+          description: Link to this comment when the page can be resolved.
         avatar:
           type: string
         browser:
@@ -977,7 +1066,7 @@ components:
         os:
           type: string
           description: Operating system derived from the User-Agent. With DISABLE_USERAGENT=true, only administrators receive this field.
-        insertedAt:
+        inserted_at:
           type: string
           format: date-time
         time:
@@ -1000,13 +1089,21 @@ components:
           items:
             $ref: '#/components/schemas/Comment'
       additionalProperties: true
-    ArticleCounter:
+    ThreadResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/Thread'
+    ThreadCounter:
       type: object
       description: Counter values keyed by counter type.
       additionalProperties:
         type: integer
 
-    ArticleCounterResponse:
+    ThreadCounterResponse:
       allOf:
         - $ref: '#/components/schemas/SuccessResponse'
         - type: object
@@ -1019,17 +1116,14 @@ components:
                   items:
                     oneOf:
                       - type: integer
-                      - $ref: '#/components/schemas/ArticleCounter'
+                      - $ref: '#/components/schemas/ThreadCounter'
 
-    ArticleCounterUpdate:
+    ThreadCounterUpdate:
       type: object
       required: [path]
       properties:
         path:
           type: string
-        type:
-          type: string
-          default: time
         action:
           type: string
           enum: [inc, desc]
@@ -1093,6 +1187,14 @@ components:
           description: Root comments only. Omit both pid and rid when supplying an anchor.
         url:
           type: string
+          description: Stable discussion identifier, such as `post:123`.
+        thread:
+          $ref: '#/components/schemas/ThreadMetadata'
+          description: |
+            Optional metadata to fill missing fields. Public submissions cannot
+            overwrite registered values. Page URLs must match SECURE_DOMAINS or,
+            when no list is configured, the origin of SITE_URL. Untrusted
+            metadata is ignored without rejecting the comment.
         ua:
           type: string
         pid:
@@ -1145,6 +1247,8 @@ components:
       type: object
       required: [page, totalPages, pageSize, count, data]
       properties:
+        thread:
+          $ref: '#/components/schemas/Thread'
         page:
           type: integer
         totalPages:
@@ -1217,6 +1321,12 @@ components:
     User:
       type: object
       properties:
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
         objectId:
           oneOf:
             - type: string

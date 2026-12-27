@@ -3,10 +3,16 @@ import { requireAdmin } from '../utils/auth.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { requiredCapability, requiredString, requiredRecord } from '../utils/validation.js';
 
+// Backups made before Thread used the table name Counter.
+const getModel = (models: CoreRuntime['models'], table: string) =>
+  table === 'Thread' || table === 'Counter'
+    ? models.Counter
+    : requiredCapability(models.get?.(table), `model:${table}`);
+
 export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
   async export(_input: object, ctx: WalineContext) {
     requireAdmin(ctx);
-    const [Comment, Counter, Users] = await Promise.all([
+    const [Comment, Thread, Users] = await Promise.all([
       models.Comment.select({}),
       models.Counter.select({}),
       models.Users.select({}),
@@ -16,15 +22,15 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
       type: 'waline',
       version: 1,
       time: now().getTime(),
-      tables: ['Comment', 'Counter', 'Users'],
-      data: { Comment, Counter, Users },
+      tables: ['Comment', 'Thread', 'Users'],
+      data: { Comment, Thread, Users },
     };
   },
 
   async import(input: { table: string; data: Record<string, unknown> }, ctx: WalineContext) {
     requireAdmin(ctx);
     requiredString(input.table, 'table');
-    const model = requiredCapability(models.get?.(input.table), `model:${input.table}`);
+    const model = getModel(models, input.table);
     requiredRecord(input.data, 'data');
     const { objectId: _objectId, ...data } = input.data;
 
@@ -41,13 +47,13 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
   ) {
     requireAdmin(ctx);
     requiredString(input.table, 'table');
-    const model = requiredCapability(models.get?.(input.table), `model:${input.table}`);
+    const model = getModel(models, input.table);
     requiredString(input.objectId, 'objectId');
     requiredRecord(input.data, 'data');
     const {
       objectId: _objectId,
-      createdAt: _createdAt,
-      updatedAt: _updatedAt,
+      created_at: _createdAt,
+      updated_at: _updatedAt,
       ...data
     } = input.data;
 
@@ -57,7 +63,7 @@ export const createDatabaseHandler = ({ models, now }: CoreRuntime) => ({
   async clear(input: { table: string }, ctx: WalineContext) {
     requireAdmin(ctx);
     requiredString(input.table, 'table');
-    const model = requiredCapability(models.get?.(input.table), `model:${input.table}`);
+    const model = getModel(models, input.table);
 
     return model.delete({});
   },

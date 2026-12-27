@@ -16,7 +16,7 @@ describe('comment list by ID', () => {
     async () => {
       vi.stubEnv('SQLITE_PATH', ':memory:');
       vi.stubEnv('SQLITE_PREFIX', 'wl_');
-      for (const key of ['LEAN_KEY', 'MONGO_DB', 'MONGO_URI', 'PG_DB', 'POSTGRES_DATABASE']) {
+      for (const key of ['MONGO_DB', 'MONGO_URI', 'PG_DB', 'POSTGRES_DATABASE']) {
         vi.stubEnv(key, undefined);
       }
       vi.stubEnv('JWT_TOKEN', 'test-jwt-secret');
@@ -37,13 +37,13 @@ describe('comment list by ID', () => {
       };
       const main = require('../index.js');
       const server = createServer(main({ oauthUrl }));
-      const model = globalThis.think.model('Comment');
+      const model = globalThis.think.model('comment');
 
       expect(model.config.path).toBe(':memory:');
 
-      await model.execute(`CREATE TABLE wl_Comment (
+      await model.execute(`CREATE TABLE wl_comment (
         id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER, status TEXT,
-        comment TEXT, nick TEXT, mail TEXT, insertedAt DATETIME DEFAULT CURRENT_TIMESTAMP, anchor TEXT
+        comment TEXT, nick TEXT, mail TEXT, inserted_at DATETIME DEFAULT CURRENT_TIMESTAMP, anchor TEXT
       )`);
       const note = {
         url: path,

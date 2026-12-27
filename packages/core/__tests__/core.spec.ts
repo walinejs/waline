@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { createWalineCore } from '../src/index.js';
 import type { WalineContext, WalineModel, WalineError } from '../src/index.js';
 
-const ctx = (deprecated = false): WalineContext => ({
+const ctx = (): WalineContext => ({
   headers: {},
-  state: { deprecated },
+  state: {},
   ip: '127.0.0.1',
 });
 
@@ -58,14 +58,18 @@ const setup = () => {
 };
 
 describe('waline core', () => {
-  it('keeps counter compatibility shapes', async () => {
+  it('returns thread counters as arrays', async () => {
     const { core } = setup();
 
-    await expect(core.counter.get({ path: ['/'], type: ['time'] }, ctx())).resolves.toEqual([
+    await expect(core.thread.getCounters({ path: ['/'], type: ['time'] }, ctx())).resolves.toEqual([
       { time: 0 },
     ]);
-    await expect(core.counter.update({ path: '/', type: 'time' }, ctx(true))).resolves.toBe(1);
-    await expect(core.counter.get({ path: ['/'], type: ['time'] }, ctx(true))).resolves.toBe(1);
+    await expect(
+      core.thread.changeCounter({ path: '/', type: 'time' }, ctx()),
+    ).resolves.toStrictEqual([{ time: 1 }]);
+    await expect(
+      core.thread.getCounters({ path: ['/'], type: ['time'] }, ctx()),
+    ).resolves.toStrictEqual([{ time: 1 }]);
   });
 
   it('validates required comment fields without framework state', async () => {
@@ -83,7 +87,7 @@ describe('waline core', () => {
       objectId: 'c1',
       comment: 'test',
       url: '/',
-      insertedAt: new Date(),
+      inserted_at: new Date(),
       user_id: 'owner',
     });
     const request = ctx();

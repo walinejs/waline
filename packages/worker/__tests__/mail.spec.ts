@@ -315,6 +315,42 @@ describe('edge comment notifications', () => {
     }
   });
 
+  it('uses registered titles and links in replies and push messages without SITE_URL', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+    const thread = {
+      path: 'post:42',
+      url: 'https://blog.example.test/post?x=1&y=2',
+      title: 'A & B',
+    };
+
+    try {
+      await createMailService({
+        DISCORD_WEBHOOK: discord,
+        DISCORD_TEMPLATE: '{{thread.title}} | {{thread.url}} | {{site.postUrl}}',
+        RESEND_API_KEY: 'test-mail-key',
+        SENDER_EMAIL: 'waline@example.test',
+        MAIL_SUBJECT: 'Reply on {{thread.title}}',
+        MAIL_TEMPLATE: '<a href="{{site.postUrl}}">{{thread.title}}</a>',
+      })?.send(
+        { ...comment, url: thread.path, objectId: '7', thread },
+        { mail: 'parent@example.test' },
+      );
+
+      expect(transport.mock.calls[0]?.[1]?.body).toContain(
+        `A & B | ${thread.url} | ${thread.url}#7`,
+      );
+
+      const mail = transport.mock.calls[1]?.[1]?.body;
+
+      expect(mail).toContain('"subject":"Reply on A & B"');
+      expect(mail).toContain(`Comment from Guest on A & B:\\n\\nHello\\n\\n${thread.url}#7`);
+      expect(mail).toContain('https://blog.example.test/post?x=1&amp;y=2#7');
+      expect(mail).toContain('A &amp; B');
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it('passes notification templates and their context to a custom renderer', async () => {
     const template = '{% if self.nick %}New comment{% endif %}';
     const render = vi.fn<NotificationTemplateRenderer>().mockReturnValue('Rendered comment');

@@ -26,11 +26,11 @@ const setup = () => {
   const storage = new Storage('Comment');
   const db = new DatabaseSync(':memory:');
   databases.push(db);
-  db.exec(`CREATE TABLE waline_Comment (
+  db.exec(`CREATE TABLE waline_comment (
     id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER,
-    status TEXT, sticky INTEGER, like INTEGER, insertedAt TEXT
+    status TEXT, sticky INTEGER, like INTEGER, inserted_at TEXT
   )`);
-  const insert = db.prepare('INSERT INTO waline_Comment VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const insert = db.prepare('INSERT INTO waline_comment VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
   for (const row of [
     [1, '/post', null, null, 'approved', null, 10, '2026-01-01'],
     [2, '/post', null, null, 'approved', null, 0, '2026-01-02'],
@@ -98,7 +98,7 @@ describe('comment popularity in SQLite', () => {
   it('keeps hidden replies out of popularity even for their author and administrators', async () => {
     const { storage, db } = setup();
     db.exec(
-      "ALTER TABLE waline_Comment ADD user_id TEXT; UPDATE waline_Comment SET user_id = 'u1' WHERE id = 22",
+      "ALTER TABLE waline_comment ADD user_id TEXT; UPDATE waline_comment SET user_id = 'u1' WHERE id = 22",
     );
     storage.count = async (filter) => (await storage.select(filter)).length;
     const core = createWalineCore({
@@ -124,20 +124,20 @@ describe('comment popularity in SQLite', () => {
 
     await expect(ids()).resolves.toStrictEqual([4, 2, 3, 1, 5]);
 
-    db.exec("UPDATE waline_Comment SET status = 'waiting' WHERE id = 21");
+    db.exec("UPDATE waline_comment SET status = 'waiting' WHERE id = 21");
 
     await expect(ids()).resolves.toStrictEqual([4, 3, 1, 2, 5]);
 
-    db.exec('UPDATE waline_Comment SET like = 20 WHERE id = 1');
+    db.exec('UPDATE waline_comment SET like = 20 WHERE id = 1');
 
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 2, 5]);
 
-    db.exec('DELETE FROM waline_Comment WHERE id = 20');
+    db.exec('DELETE FROM waline_comment WHERE id = 20');
 
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 5, 2]);
 
     db.exec(
-      "INSERT INTO waline_Comment VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
+      "INSERT INTO waline_comment VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
     );
 
     await expect(ids()).resolves.toStrictEqual([4, 2, 1, 3, 5]);
@@ -168,7 +168,7 @@ describe('comment popularity in PostgreSQL', () => {
         const Storage = require('../src/service/storage/postgresql.js');
         const storage = new Storage('Comment');
         storage.model = (name) => {
-          const model = new Model(name.toLowerCase(), { prefix: 'wl_', handle: Object });
+          const model = new Model(name, { prefix: 'wl_', handle: Object });
           model.db = () => ({
             select: async (options) =>
               (await client.query(new PgParser().buildSelectSql(options))).rows,

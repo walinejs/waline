@@ -77,7 +77,7 @@ POST /api/comment
 Anzahl der Lesevorgänge für einen oder mehrere Artikel abrufen.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parameter**:
@@ -91,7 +91,7 @@ GET /api/article
 Lesezählung eines Artikels aktualisieren.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parameter**:

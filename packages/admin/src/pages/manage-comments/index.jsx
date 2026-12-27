@@ -11,7 +11,8 @@ import {
   replyComment,
   updateComment,
 } from '../../services/comment.js';
-import { buildAvatar, formatDate, getCommentEditDraft, getPostUrl } from './utils.js';
+import PostLink from './PostLink.jsx';
+import { buildAvatar, formatDate, getCommentEditDraft } from './utils.js';
 
 export default function ManageComments() {
   const { t } = useTranslation();
@@ -415,7 +416,7 @@ export default function ManageComments() {
                             pid,
                             sticky,
                             time,
-                            insertedAt,
+                            inserted_at,
                             orig,
                           },
                           idx,
@@ -567,10 +568,8 @@ export default function ManageComments() {
                               </td>
                               <td style={{ verticalalign: 'top' }} className="comment-body">
                                 <div className="comment-date">
-                                  {formatDate(insertedAt ?? time)} {t('at')}{' '}
-                                  <a href={getPostUrl(url)} target="_blank" rel="noreferrer">
-                                    {url}
-                                  </a>
+                                  {formatDate(inserted_at ?? time)} {t('at')}{' '}
+                                  <PostLink comment={list.data[idx]} />
                                 </div>
                                 <div
                                   className="comment-content"

@@ -43,16 +43,15 @@ The rename alone requires no change to your database, environment variables (inc
 
 Waline supports multiple storage services. Configure **one** of the following storage backends:
 
-| Storage                | Required environment variables                                                   |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| PostgreSQL             | `PG_DB` (or `POSTGRES_DATABASE`), `PG_USER`, `PG_PASSWORD`, `PG_HOST`, `PG_PORT` |
-| MySQL                  | `MYSQL_DB`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_HOST`, `MYSQL_PORT`           |
-| SQLite                 | `SQLITE_PATH`                                                                    |
-| TiDB                   | `TIDB_DB`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_HOST`, `TIDB_PORT`                |
-| MongoDB 4.4 or later   | `MONGO_URI` with a database name, or `MONGO_DB` with connection settings         |
-| CloudBase              | `TCB_ENV` (and optionally `TCB_ID`, `TCB_KEY`, `TENCENTCLOUD_SECRETKEY`)         |
-| GitHub                 | `GITHUB_TOKEN`, `GITHUB_REPO`, and optionally `GITHUB_PATH`                      |
-| LeanCloud (deprecated) | `LEAN_ID`, `LEAN_KEY`, `LEAN_MASTER_KEY`                                         |
+| Storage              | Required environment variables                                                   |
+| -------------------- | -------------------------------------------------------------------------------- |
+| PostgreSQL           | `PG_DB` (or `POSTGRES_DATABASE`), `PG_USER`, `PG_PASSWORD`, `PG_HOST`, `PG_PORT` |
+| MySQL                | `MYSQL_DB`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_HOST`, `MYSQL_PORT`           |
+| SQLite               | `SQLITE_PATH`                                                                    |
+| TiDB                 | `TIDB_DB`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_HOST`, `TIDB_PORT`                |
+| MongoDB 4.4 or later | `MONGO_URI` with a database name, or `MONGO_DB` with connection settings         |
+| CloudBase            | `TCB_ENV` (and optionally `TCB_ID`, `TCB_KEY`, `TENCENTCLOUD_SECRETKEY`)         |
+| GitHub               | `GITHUB_TOKEN`, `GITHUB_REPO`, and optionally `GITHUB_PATH`                      |
 
 Set `JWT_TOKEN` to a random string for signing login tokens. It is required for SQLite and for MongoDB without `MONGO_PASSWORD`, even when the URI contains a password. We recommend setting it for all deployments.
 

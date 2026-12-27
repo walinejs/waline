@@ -11,7 +11,29 @@ export const buildAvatar = (email = '', avatar = '') => {
   return `https://seccdn.libravatar.org/avatar/${md5(normalizedEmail)}`;
 };
 
-export const getPostUrl = (url) => (window.SITE_URL ?? '') + url;
+export const getPostUrl = ({ commentUrl, thread, url }) => {
+  let target = commentUrl ?? thread?.url;
+
+  // Older servers only returned the identifier. Only a site-relative path is usable here.
+  if (!target && !thread && window.SITE_URL && /^\/(?![\\/])/u.test(url)) {
+    target = window.SITE_URL.replace(/\/$/u, '') + url;
+  }
+  if (!target) return;
+
+  try {
+    const page = new URL(target);
+
+    if (
+      (page.protocol === 'https:' || page.protocol === 'http:') &&
+      !page.username &&
+      !page.password
+    ) {
+      return page.href;
+    }
+  } catch {
+    // Show the identifier without a link when the address cannot be parsed.
+  }
+};
 
 const padZero = (num) => (num < 10 ? `0${num}` : num);
 

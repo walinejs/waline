@@ -27,9 +27,9 @@ export interface GetRecentCommentOptions extends BaseAPIOptions {
 
 export interface RecentCommentData extends BaseWalineResponseComment {
   /**
-   * Page url where comment locales
+   * Discussion identifier
    *
-   * 评论所在页面地址
+   * 评论所属的讨论标识
    */
   url: string;
 }

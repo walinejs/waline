@@ -51,8 +51,6 @@ body:
     attributes:
       label: Where your comment data store? | 数据存储在哪里？
       options:
-        - LeanCloud(https://leancloud.app)
-        - LeanCloud(https://leancloud.cn)
         - CloudBase
         - MongoDB
         - MySQL

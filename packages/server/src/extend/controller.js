@@ -41,7 +41,8 @@ module.exports = {
     const { storage, customModel } = this.config();
 
     if (typeof customModel === 'function') {
-      const modelInstance = customModel(modelName, this);
+      const modelInstance =
+        customModel(modelName, this) || (modelName === 'Thread' && customModel('Counter', this));
 
       if (modelInstance) {
         return modelInstance;

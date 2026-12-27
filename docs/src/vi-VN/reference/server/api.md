@@ -77,7 +77,7 @@ POST /api/comment
 Lấy số lượt đọc tương ứng của một hoặc nhiều bài viết.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Tham số**:
@@ -91,7 +91,7 @@ GET /api/article
 Cập nhật số lượt đọc của một bài viết.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Tham số**:

@@ -1,11 +1,38 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
-const Base = require('./base.js');
+const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
-module.exports = class extends Base {
+module.exports = class extends CounterStorage {
+  async setThreadFields(row, fields, expected, updated_at) {
+    const where = { url: row.url };
+    for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
+    return this.mongo(this.tableName)
+      .where(where)
+      .limit(1)
+      .update({ $set: { ...fields, updated_at } });
+  }
+
+  async adjustCounter(row, type, delta, updated_at) {
+    const instance = this.mongo(this.tableName);
+    // Imported counters may contain SQL nulls or numeric strings from CSV.
+    const value = {
+      $convert: { input: `$${type}`, to: 'double', onNull: 0, onError: 0 },
+    };
+    await instance.db().socket.autoRelease((db) =>
+      db.collection(instance.tableName).updateOne({ url: row.url }, [
+        {
+          $set: {
+            [type]: { $max: [0, { $add: [value, delta] }] },
+            updated_at,
+          },
+        },
+      ]),
+    );
+  }
+
   parseWhere(where) {
     if (think.isEmpty(where)) {
       return {};
@@ -221,6 +248,9 @@ module.exports = class extends Base {
     }
 
     const instance = this.mongo(this.tableName);
+    if (this.tableName === 'Thread') {
+      await instance.createIndex({ url: 1 }, { unique: true });
+    }
     const id = await instance.add(data);
 
     return { ...data, objectId: id.toString() };

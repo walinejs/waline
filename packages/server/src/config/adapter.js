@@ -139,6 +139,9 @@ const model = {
 
   sqlite: {
     handle: Sqlite,
+    // A synchronous SQLite write can finish before ThinkJS clears its previous
+    // SELECT, causing a read after the write to receive the old counter.
+    debounce: false,
     path: SQLITE_PATH,
     database: SQLITE_DB || 'waline',
     connectionLimit: 1,

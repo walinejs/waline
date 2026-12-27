@@ -51,45 +51,6 @@ describe('document-store popularity', () => {
     expect(comments[1]).not.toHaveProperty('__waline_popularity');
   });
 
-  it('loads only ranking metadata and the selected page on legacy LeanCloud', async () => {
-    globalThis.think = { ...helper, Service: Object };
-    const Storage = require('../src/service/storage/leancloud.js');
-    const GithubStorage = require('../src/service/storage/github.js');
-    const storage = new Storage('Comment');
-    const comments = rows().map(({ _id, ...row }) => ({
-      ...row,
-      id: _id,
-      objectId: _id,
-      comment: `body ${_id}`,
-    }));
-    const calls = [];
-    // oxlint-disable-next-line no-underscore-dangle
-    storage._select = async (where, options) => {
-      calls.push({ where, options });
-      const selected = GithubStorage.prototype.where.call(
-        storage,
-        comments,
-        Object.fromEntries(
-          Object.entries(where).map(([key, value]) => [key === 'objectId' ? 'id' : key, value]),
-        ),
-      );
-      return selected.map((row) =>
-        options.field
-          ? Object.fromEntries(['objectId', ...options.field].map((field) => [field, row[field]]))
-          : row,
-      );
-    };
-    storage.parseWhere = GithubStorage.prototype.parseWhere;
-    const page = await storage.select(filter, { order, offset: 1, limit: 2 });
-
-    expect(page.map((row) => row.objectId)).toStrictEqual(['2', '1']);
-    expect(page[0].comment).toBe('body 2');
-    expect(
-      calls.slice(0, 2).every(({ options }) => options.field && !options.field.includes('comment')),
-    ).toBe(true);
-    expect(calls[2].where).toStrictEqual({ objectId: ['IN', ['2', '1']] });
-  });
-
   const connect = async () => {
     const database = `waline_popularity_${Date.now()}`;
     const config = { uri: process.env.WALINE_TEST_MONGODB_URL, database };

@@ -1,4 +1,5 @@
-import type { WalineServices } from '@waline/core';
+import { resolveCommentUrl } from '@waline/core';
+import type { WalineServices, WalineThread } from '@waline/core';
 
 import type { NotificationTemplateRenderer, WalineWorkerBindings } from './types.js';
 
@@ -195,7 +196,7 @@ const renderMailTemplate = (
   html: boolean,
 ): string =>
   template.replaceAll(
-    /\{\{\s*(?<scope>self|parent|site)\.(?<key>[a-zA-Z_][\w]*)\s*(?:\|\s*safe\s*)?\}\}/gu,
+    /\{\{\s*(?<scope>self|parent|site|thread)\.(?<key>[a-zA-Z_][\w]*)\s*(?:\|\s*safe\s*)?\}\}/gu,
     (_match, scope: string, key: string) => {
       const fields = data[scope] as Record<string, unknown> | undefined;
       const value = fields && Object.hasOwn(fields, key) ? fields[key] : undefined;
@@ -218,32 +219,48 @@ const commentContent = (comment: Parameters<Notification['send']>[0]): string =>
 const isAuthorNotificationDisabled = (value?: string): boolean =>
   typeof value === 'string' && !['', '0', 'false'].includes(value.toLowerCase());
 
-interface CommentNotification {
-  comment: Parameters<Notification['send']>[0];
+interface CommentNotification extends Record<string, object | undefined> {
+  self: Parameters<Notification['send']>[0];
   parent: Parameters<Notification['send']>[1];
-  body: string;
+  thread: WalineThread;
+  site: { name: string; url?: string; postUrl: string };
 }
+
+const createCommentNotification = (
+  comment: CommentNotification['self'],
+  parent: CommentNotification['parent'],
+  siteName: string,
+  siteUrl?: string,
+): { data: CommentNotification; body: string } => {
+  const content = commentContent(comment);
+  const { nick = 'Anonymous', objectId } = comment;
+  const thread = comment.thread ?? { path: comment.url ?? '' };
+  const link =
+    comment.commentUrl ??
+    (objectId === undefined ? undefined : resolveCommentUrl(thread, objectId, siteUrl));
+  const page = thread.title ? ` on ${thread.title}` : '';
+  const body = `Comment from ${nick}${page}:\n\n${content}${link ? `\n\n${link}` : ''}`;
+  return {
+    body,
+    data: {
+      self: { ...comment, comment: content },
+      parent,
+      thread,
+      site: { name: siteName, url: siteUrl, postUrl: link ?? '' },
+    },
+  };
+};
 
 const notifyChannels = async (
   bindings: WalineWorkerBindings,
-  { comment, parent, body }: CommentNotification,
+  data: CommentNotification,
+  body: string,
   renderTemplate: NotificationTemplateRenderer,
 ): Promise<boolean[]> => {
   const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
-  const siteName = bindings.SITE_NAME ?? 'Waline';
+  const { name: siteName, postUrl: link } = data.site;
   const channels: Promise<boolean>[] = [];
-  const path = comment.url ?? '';
-  const link =
-    bindings.SITE_URL && path.startsWith('/') && !path.startsWith('//')
-      ? `${bindings.SITE_URL.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
-      : '';
-  const message = `[${siteName}] ${body}${link ? `\n\n${link}` : ''}`;
-
-  const data = {
-    self: { ...comment, comment: commentContent(comment) },
-    parent,
-    site: { name: siteName, url: bindings.SITE_URL, postUrl: link },
-  };
+  const message = `[${siteName}] ${body}`;
   const render = (template: string | undefined, fallback: string, html = false): string =>
     template ? (renderTemplate(template, data, html) ?? fallback) : fallback;
   const title = render(bindings.MAIL_SUBJECT_ADMIN, `[${siteName}] New comment`);
@@ -325,34 +342,6 @@ const notifyChannels = async (
 
 type SendMail = (to: string, subject: string, text: string, html?: string) => Promise<void>;
 
-const createCommentDelivery = (
-  bindings: WalineWorkerBindings,
-  send: SendMail,
-  renderTemplate: NotificationTemplateRenderer,
-  { comment, parent, body }: CommentNotification,
-): ((to: string, subject: string, template?: string) => Promise<void>) => {
-  const siteName = bindings.SITE_NAME ?? 'Waline';
-  const path = comment.url ?? '';
-  const siteUrl = bindings.SITE_URL ?? '';
-  const postUrl =
-    siteUrl && path.startsWith('/') && !path.startsWith('//')
-      ? `${siteUrl.replace(/\/$/u, '')}${path}#${comment.objectId ?? ''}`
-      : '';
-  const data = {
-    self: { ...comment, comment: commentContent(comment) },
-    parent,
-    site: { name: siteName, url: siteUrl, postUrl },
-  };
-  return async (to, subject, template) => {
-    await send(
-      to,
-      renderTemplate(subject, data, false) ?? subject,
-      body,
-      template ? renderTemplate(template, data, true) : undefined,
-    );
-  };
-};
-
 const resendSender =
   (apiKey: string | undefined, from: string | undefined): SendMail =>
   async (to, subject, text, html) => {
@@ -367,6 +356,17 @@ const resendSender =
     if (!response.ok) throw new Error(`Email delivery failed with HTTP ${response.status}`);
   };
 
+const hasPushChannel = (bindings: WalineWorkerBindings): boolean =>
+  [
+    bindings.DISCORD_WEBHOOK,
+    bindings.TG_BOT_TOKEN && bindings.TG_CHAT_ID,
+    bindings.PUSH_PLUS_KEY,
+    bindings.LARK_WEBHOOK,
+    bindings.SC_KEY?.trim(),
+    bindings.QMSG_KEY,
+    bindings.QYWX_AM,
+  ].some(Boolean);
+
 export const createMailService = (
   bindings: WalineWorkerBindings,
   customRenderer?: NotificationTemplateRenderer,
@@ -374,20 +374,8 @@ export const createMailService = (
   const renderTemplate: NotificationTemplateRenderer = (template, data, html) =>
     customRenderer?.(template, data, html) ?? renderMailTemplate(template, data, html);
   const { RESEND_API_KEY: apiKey, SENDER_EMAIL: sender, SENDER_NAME: senderName } = bindings;
-  const { DISCORD_WEBHOOK: discord, TG_BOT_TOKEN: telegram, TG_CHAT_ID: chatId } = bindings;
   const hasMail = Boolean(apiKey && sender);
-  if (
-    !hasMail &&
-    !discord &&
-    !(telegram && chatId) &&
-    !bindings.PUSH_PLUS_KEY &&
-    !bindings.LARK_WEBHOOK &&
-    !bindings.SC_KEY?.trim() &&
-    !bindings.QMSG_KEY &&
-    !bindings.QYWX_AM
-  ) {
-    return undefined;
-  }
+  if (!hasMail && !hasPushChannel(bindings)) return undefined;
 
   const siteName = bindings.SITE_NAME ?? 'Waline';
   const from = senderName ? `${senderName} <${sender}>` : sender;
@@ -429,19 +417,23 @@ export const createMailService = (
         comment.user_id && parent?.user_id
           ? comment.user_id === parent.user_id
           : email === parentEmail;
-      const content = commentContent(comment);
-      const { nick = 'Anonymous' } = comment;
-      const body = `Comment from ${nick}:\n\n${content}`;
-
-      const deliver = createCommentDelivery(bindings, send, renderTemplate, {
+      const { data, body } = createCommentNotification(
         comment,
         parent,
-        body,
-      });
+        siteName,
+        bindings.SITE_URL,
+      );
+      const deliver = (to: string, subject: string, template?: string): Promise<void> =>
+        send(
+          to,
+          renderTemplate(subject, data, false) ?? subject,
+          body,
+          template ? renderTemplate(template, data, true) : undefined,
+        );
 
       if (!disabled && !approved && comment.type !== 'administrator') {
         deliveries.push(
-          notifyChannels(bindings, { comment, body, parent }, renderTemplate).then((results) =>
+          notifyChannels(bindings, data, body, renderTemplate).then((results) =>
             !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
               ? deliver(
                   bindings.AUTHOR_EMAIL,

@@ -26,7 +26,7 @@ describe('vercel edge example', () => {
     try {
       const { default: handler } = await import('../examples/vercel/api/waline.js');
       const response = await handler(
-        new Request('https://waline.example/api/waline?__waline_path=api/article&path=/&type=time'),
+        new Request('https://waline.example/api/waline?__waline_path=api/thread&path=/&type=time'),
       );
 
       await expect(response.json()).resolves.toStrictEqual({ errno: 0, data: [{ time: 0 }] });

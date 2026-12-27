@@ -1,22 +1,10 @@
 const RSS = require('rss');
+const { resolveCommentUrl } = require('@waline/core');
 const BaseRest = require('../rest.js');
 const { getMarkdownParser } = require('../../service/markdown/index.js');
 const { think } = require('thinkjs');
 
 const markdownParser = getMarkdownParser(think.config('markdown'));
-
-const isHttpUrl = (value) => /^(?:https?:)?\/\//iu.test(value);
-
-const buildAbsoluteUrl = (baseUrl, path) => {
-  if (!path) return baseUrl || '';
-  if (isHttpUrl(path)) return path;
-  if (!baseUrl) return path;
-
-  const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-
-  return `${normalizedBase}${normalizedPath}`;
-};
 
 const buildRssXml = ({ title, link, description, items }) => {
   const channelLink = link || '';
@@ -104,46 +92,44 @@ module.exports = class extends BaseRest {
     }
 
     const comments = await this.modelInstance.select(where, {
-      desc: 'insertedAt',
+      desc: 'inserted_at',
       limit: safeLimit,
-      field: ['comment', 'insertedAt', 'link', 'nick', 'url', 'user_id'],
+      field: ['comment', 'inserted_at', 'link', 'nick', 'url', 'user_id'],
     });
 
     const userModel = this.getModel('Users');
     const userIds = [...new Set(comments.map(({ user_id }) => user_id).filter(Boolean))];
-    let users = [];
-
-    if (userIds.length > 0) {
-      users = await userModel.select(
-        { objectId: ['IN', userIds] },
-        { field: ['display_name', 'url'] },
-      );
-    }
-
-    const md = await markdownParser;
+    const [threads, users, md] = await Promise.all([
+      this.getCore().thread.lookup(path ? [path] : comments.map((comment) => comment.url)),
+      userIds.length
+        ? userModel.select({ objectId: ['IN', userIds] }, { field: ['display_name'] })
+        : [],
+      markdownParser,
+    ]);
     const items = comments.map((comment) => {
       const user = users.find(({ objectId }) => objectId === comment.user_id);
       const nick = user?.display_name || comment.nick || 'Anonymous';
-      const commentUrl = buildAbsoluteUrl(siteUrl, comment.url);
-      const itemLink = commentUrl ? `${commentUrl}#${comment.objectId}` : '';
+      const thread = threads.get(comment.url) || { path: comment.url };
+      const name = thread.title || thread.path;
       const description = md(comment.comment || '');
 
       return {
-        title: `${nick} commented${comment.url ? ` on ${comment.url}` : ''}`,
-        link: itemLink || commentUrl,
+        title: `${nick} commented${name ? ` on ${name}` : ''}`,
+        link: resolveCommentUrl(thread, comment.objectId, process.env.SITE_URL),
         guid: comment.objectId,
-        pubDate: new Date(comment.insertedAt).toUTCString(),
+        pubDate: new Date(comment.inserted_at).toUTCString(),
         description,
       };
     });
 
+    const page = threads.get(path);
     const title = path
-      ? `${siteName} Comments for ${path}`
+      ? `${siteName} Comments for ${page?.title || path}`
       : email || userId
         ? `${siteName} Reply Comments`
         : `${siteName} Recent Comments`;
     const description = path
-      ? `Recent comments for ${path}.`
+      ? `Recent comments for ${page?.title || path}.`
       : email || userId
         ? 'Recent reply comments.'
         : 'Recent comments.';
@@ -152,7 +138,7 @@ module.exports = class extends BaseRest {
       this.ctx,
       buildRssXml({
         title,
-        link: siteUrl,
+        link: page?.url || siteUrl,
         description,
         items,
       }),
