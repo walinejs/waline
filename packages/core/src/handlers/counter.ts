@@ -12,14 +12,21 @@ const validateCounterType = (value: unknown): void => {
     !/^[a-z][a-z0-9_]*$/iu.test(type) ||
     [
       'url',
+      'page_url',
+      'pageurl',
+      'title',
       'objectid',
       'id',
+      'rowid',
+      'oid',
+      'created_at',
+      'updated_at',
+      'inserted_at',
+      'insertedat',
       'createdat',
       'updatedat',
       'site_id',
       'siteid',
-      'page_url',
-      'title',
       '__proto__',
       'constructor',
       'prototype',
@@ -30,7 +37,7 @@ const validateCounterType = (value: unknown): void => {
 };
 
 export const createCounterHandler = (runtime: CoreRuntime) => ({
-  async get(
+  async getCounters(
     input: SiteInput & { path?: string | string[]; type?: string | string[] },
     ctx: WalineContext,
   ) {
@@ -46,20 +53,18 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
       models.Counter.select({ url: ['IN', batch] }),
     );
     const byUrl = new Map(rows.map((item) => [item.url, item]));
-    const data = paths.map((path) => {
+    return paths.map((path) => {
       const values: Record<string, number> = {};
 
       for (const type of types) {
         values[type] = Number(byUrl.get(path)?.[type]) || 0;
       }
 
-      return types.length === 1 && ctx.state.deprecated ? values[types[0]] : values;
+      return values;
     });
-
-    return paths.length === 1 && ctx.state.deprecated ? data[0] : data;
   },
 
-  async update(
+  async changeCounter(
     input: SiteInput & { path: string; type?: string; action?: 'inc' | 'desc' },
     ctx: WalineContext,
   ) {
@@ -73,20 +78,20 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     const { models } = await siteScope(runtime, ctx, input);
     const { now } = runtime;
     if (models.Counter.change) {
-      const value = await models.Counter.change({ path, type, action, updatedAt: now() });
-      if (value === undefined) return ctx.state.deprecated ? 0 : [0];
+      const value = await models.Counter.change({ path, type, action, updated_at: now() });
+      if (value === undefined) return [0];
 
-      return ctx.state.deprecated ? value : [{ [type]: value }];
+      return [{ [type]: value }];
     }
 
     const rows = await models.Counter.select({ url: path });
 
     if (!rows.length) {
-      if (action === 'desc') return ctx.state.deprecated ? 0 : [0];
+      if (action === 'desc') return [0];
 
       try {
         await models.Counter.add({ url: path, [type]: 1 }, { access: { read: true, write: true } });
-        return ctx.state.deprecated ? 1 : [{ [type]: 1 }];
+        return [{ [type]: 1 }];
       } catch (err) {
         // Metadata registration may have inserted the same (site_id, url) concurrently.
         if (!(await models.Counter.select({ url: path })).length) throw err;
@@ -96,12 +101,12 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     const updated = await models.Counter.update(
       (item) => ({
         [type]: action === 'desc' ? (Number(item[type]) || 1) - 1 : (Number(item[type]) || 0) + 1,
-        updatedAt: now(),
+        updated_at: now(),
       }),
       { url: path },
     );
     const value = Number(updated[0]?.[type]) || 0;
 
-    return ctx.state.deprecated ? value : [{ [type]: value }];
+    return [{ [type]: value }];
   },
 });

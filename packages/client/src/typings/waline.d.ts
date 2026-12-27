@@ -26,12 +26,6 @@ export interface WalineProps {
   /** Public site identifier. Omit to use the default site. */
   siteId?: string;
 
-  /** Canonical page URL to submit with new comments and replies. */
-  pageUrl?: string;
-
-  /** Page title to submit with new comments and replies. */
-  pageTitle?: string;
-
   /**
    * 当前 _文章页_ 路径，用于区分不同的 _文章页_ ，以保证正确读取该 _文章页_ 下的评论列表
    *
@@ -43,6 +37,22 @@ export interface WalineProps {
    * You can set it to `window.location.pathname`
    */
   path: string;
+
+  page?: {
+    /**
+     * 讨论所在页面的完整网址，默认使用 canonical 链接或当前页面地址。
+     *
+     * Absolute page URL. Defaults to the canonical URL or current page address.
+     */
+    url?: string;
+
+    /**
+     * 讨论所在页面的标题，默认使用 document.title。
+     *
+     * Page title. Defaults to document.title.
+     */
+    title?: string;
+  };
 
   /**
    * 评论者相关属性

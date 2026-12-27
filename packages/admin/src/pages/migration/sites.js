@@ -1,4 +1,14 @@
-const TABLES = ['Site', 'Comment', 'Counter', 'Users'];
+const TABLES = ['Site', 'Comment', 'Thread', 'Users'];
+
+export const normalizeBackup = (backup) => {
+  if (!backup.tables?.includes('Counter')) return backup;
+  if (backup.tables.includes('Thread')) throw new TypeError('Ambiguous thread data');
+  return {
+    ...backup,
+    tables: backup.tables.map((table) => (table === 'Counter' ? 'Thread' : table)),
+    data: { ...backup.data, Thread: backup.data.Counter },
+  };
+};
 
 const assertImport = (condition) => {
   if (!condition) throw new TypeError('Invalid Waline backup');
@@ -52,7 +62,7 @@ export const planImport = ({ tables, data, version }) => {
   for (const id of sites) {
     assertImport(typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(id));
   }
-  for (const name of ['Comment', 'Counter']) {
+  for (const name of ['Comment', 'Thread']) {
     if (!tables.includes(name)) continue;
     for (const row of data[name]) {
       const id = !withSites && row.site_id === undefined ? 'default' : row.site_id;

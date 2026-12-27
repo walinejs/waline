@@ -1,4 +1,9 @@
-import type { WalineComment, WalineCommentData, WalineRootComment } from './typings.js';
+import type {
+  WalineComment,
+  WalineCommentData,
+  WalineRootComment,
+  WalineThread,
+} from './typings.js';
 import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
 import {
   JSON_HEADERS,
@@ -65,6 +70,9 @@ export type GetCommentOptions = CommentQuery &
   (CommentPagination | (Partial<CommentPagination> & Required<Pick<CommentQuery, 'ids'>>));
 
 export interface GetCommentResponse {
+  /** Metadata shared by the comments on this page. */
+  thread?: WalineThread;
+
   /**
    * 评论数量
    *

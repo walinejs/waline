@@ -1,7 +1,9 @@
+const { createHash } = require('node:crypto');
+
 const cloudbase = require('@cloudbase/node-sdk');
 
-const Base = require('./base.js');
 const { checkCounters, requireSiteIndexes } = require('./sites.js');
+const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
@@ -22,7 +24,7 @@ const _ = db?.command;
 const $ = db?.command.aggregate;
 const collections = {};
 
-module.exports = class extends Base {
+module.exports = class extends CounterStorage {
   async requireMultiSite() {
     requireSiteIndexes();
   }
@@ -31,9 +33,9 @@ module.exports = class extends Base {
     if ((await this.select({ site_id: 'default' })).length) return;
 
     const Storage = this.constructor;
-    const counters = new Storage('Counter');
+    const counters = new Storage('Thread');
     checkCounters(await counters.select({}, { field: ['site_id', 'url'] }));
-    for (const name of ['Comment', 'Counter']) {
+    for (const name of ['Comment', 'Thread']) {
       const collection = await this.collection(name);
       const missing = { site_id: _.exists(false) };
 
@@ -42,6 +44,33 @@ module.exports = class extends Base {
 
       if (total) throw new Error(`Incomplete ${name} site migration. Retry to resume.`);
     }
+  }
+  async updateCounter(where, data) {
+    const collection = await this.collection(this.tableName);
+    const result = await collection.where(where).update(data);
+    if (result.code) throw new Error(result.message || result.code);
+    return result.updated;
+  }
+
+  async setThreadFields(row, fields, expected, updated_at) {
+    const where = { _id: row.objectId, site_id: row.site_id };
+    for (const [key, value] of Object.entries(expected)) {
+      where[key] = value === undefined ? _.exists(false) : _.eq(value);
+    }
+    return this.updateCounter(where, { ...fields, updated_at });
+  }
+
+  async adjustCounter(row, type, delta, updated_at) {
+    const where = { _id: row.objectId, site_id: row.site_id };
+    if (delta < 0) where[type] = _.gt(0);
+    if (delta > 0 && row[type] === null) {
+      const updated = await this.updateCounter(
+        { ...where, [type]: _.eq(null) },
+        { [type]: 1, updated_at },
+      );
+      if (updated) return;
+    }
+    await this.updateCounter(where, { [type]: _.inc(delta), updated_at });
   }
 
   async collection(tableName) {
@@ -281,8 +310,18 @@ module.exports = class extends Base {
 
   async add(data) {
     if (this.tableName === 'Site') {
-      data.createdAt ??= new Date();
-      data.updatedAt ??= data.createdAt;
+      data.created_at ??= new Date();
+      data.updated_at ??= data.created_at;
+    }
+    if (this.tableName === 'Thread' && data.url && !data.objectId) {
+      // Newly created collections initially have only the built-in _id index.
+      data = {
+        ...data,
+        objectId: createHash('sha256')
+          .update(JSON.stringify([data.site_id ?? 'default', data.url]))
+          .digest('hex')
+          .slice(0, 32),
+      };
     }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
@@ -291,7 +330,8 @@ module.exports = class extends Base {
     }
 
     const instance = await this.collection(this.tableName);
-    const { id } = await instance.add(data);
+    const { id, code, message } = await instance.add(data);
+    if (code) throw new Error(message || code);
 
     return { ...data, objectId: id };
   }

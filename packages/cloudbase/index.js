@@ -4,7 +4,7 @@ const path = require('node:path');
 const Application = require('thinkjs');
 const Loader = require('thinkjs/lib/loader');
 
-const ROOT_PATH = path.dirname(require.resolve('@waline/vercel'));
+const ROOT_PATH = path.dirname(require.resolve('@waline/server'));
 const instance = new Application({
   ROOT_PATH,
   APP_PATH: path.join(ROOT_PATH, 'src'),

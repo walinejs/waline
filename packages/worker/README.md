@@ -144,11 +144,40 @@ export default createWalineWorker<Env>();
 
 Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/worker/migrations/` with Wrangler, and configure a strong `JWT_TOKEN` secret.
 
+### Discussion metadata
+
+Apply `0004_thread_metadata.sql` to rename `wl_Counter` to `wl_thread` and add
+nullable `page_url` and `title` columns. The original D1 schema already enforces a unique `url`. If you
+use a custom schema, check it before importing or enabling writes:
+
+```sql
+SELECT url, COUNT(*) FROM wl_Counter GROUP BY url HAVING COUNT(*) > 1;
+```
+
+Back up any conflicting rows. Compare their pageview and reaction counts
+against the source data and reconcile each identifier before enforcing the
+unique key. Adding all counts can double-count overlapping histories.
+
+Apply `0005_sql_names.sql` next to normalize table names to `wl_comment` and
+`wl_users` and timestamp columns to `inserted_at`, `created_at` and `updated_at`.
+API responses and backups use the same snake_case timestamp fields.
+
+Set `SECURE_DOMAINS` to accept page URLs from the listed hosts. Without a
+domain list, URLs submitted with comments must share the origin of `SITE_URL`.
+Comments can fill missing metadata. To move a page, send an authenticated
+administrator request to `PUT /api/thread` with `path` and the new `url`,
+`title`, or both. Read it back with `GET /api/thread?path=post%3A123`.
+
+Use `GET /api/thread?path=post%3A123&type=time,reaction0` to read counters.
+Send `POST /api/thread?type=reaction0` with `{"path":"post:123","action":"inc"}`
+to increment a counter. Use `desc` to decrement it. Upgrade the client and
+server together. The article routes have been removed.
+
 ### Serve multiple sites
 
 Back up D1 before upgrading. Apply all migrations through Wrangler before
-deploying the updated Worker or Edge function. Migration `0004_multi_site.sql`
-rebuilds the bundled Comment and Counter tables. If you customized their
+deploying the updated Worker or Edge function. Migration `0006_multi_site.sql`
+rebuilds the bundled `wl_comment` and `wl_thread` tables. If you customized their
 columns or indexes, adapt the migration to preserve those changes. Duplicate
 or missing counter paths must be resolved before the migration can complete.
 Wrangler rolls back a failed migration so you can correct the data and retry.
@@ -233,8 +262,9 @@ through the corresponding `@waline/core` service interfaces.
 ## Move a Node server to an edge runtime
 
 Keep the existing client and admin URLs pointed at the new server, and set
-`SERVER_URL` to its canonical public URL. Configure `SITE_URL` for comment links.
-The edge server also retains the legacy routes without the `/api` prefix.
+`SERVER_URL` to its canonical public URL. Configure `SITE_URL` for legacy
+path-based comment links. Registered page URLs work without `SITE_URL`.
+Thread operations require the `/api` prefix.
 Existing Node sessions remain valid when the signing key and account IDs are
 preserved. Users whose account IDs change during import need to sign in again.
 
@@ -249,7 +279,7 @@ preserved. Users whose account IDs change during import need to sign in again.
 
 ## Environment bindings
 
-The common `@waline/vercel` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
+The common `@waline/server` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
 
 For site-author comment notifications, configure `DISCORD_WEBHOOK` or both
 `TG_BOT_TOKEN` and `TG_CHAT_ID`. Store the webhook URL and bot token as secrets.

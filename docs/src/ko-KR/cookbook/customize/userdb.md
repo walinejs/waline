@@ -10,7 +10,7 @@ Waline은 사용자 시스템 저장소 기반의 댓글 서비스를 제공하�
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -46,8 +46,8 @@ type UserFields =
   | 'weibo'
   | 'qq'
   | '2fa'
-  | 'createdAt'
-  | 'updatedAt';
+  | 'created_at'
+  | 'updated_at';
 type UserData = Record<UserFields, strNum>;
 type UsersWhere = Record<UserFields, strNum | ['IN', strNum[]]>;
 interface UsersOptions {
@@ -78,7 +78,7 @@ function model(modelName): UsersModel | undefined {
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

@@ -10,7 +10,7 @@ Waline 虽然提供了基于用户系统存储的评论服务，但这套用户�
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -46,8 +46,8 @@ type UserFields =
   | 'weibo'
   | 'qq'
   | '2fa'
-  | 'createdAt'
-  | 'updatedAt';
+  | 'created_at'
+  | 'updated_at';
 type UserData = Record<UserFields, strNum>;
 type UsersWhere = Record<UserFields, strNum | ['IN', strNum[]]>;
 interface UsersOptions {
@@ -78,7 +78,7 @@ function model(modelName): UsersModel | undefined {
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

@@ -5,4 +5,5 @@ export { createPow } from './pow.js';
 export type { PowChallenge, PowService } from './pow.js';
 export type * from './types.js';
 export { validateOAuthRedirect } from './utils/oauth-redirect.js';
-export { getThreads, resolveCommentUrl } from './handlers/thread.js';
+export { fromSqlRow, sqlColumn } from './utils/sql.js';
+export { matchesSecureDomain, resolveCommentUrl, resolvePageUrl } from './utils/thread.js';

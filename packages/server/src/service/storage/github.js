@@ -5,7 +5,7 @@ const { pipeline } = require('node:stream/promises');
 const { parse, writeToString } = require('fast-csv');
 
 const Base = require('./base.js');
-const { checkCounters } = require('./sites.js');
+const { singleCounter, threadFields } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const {
@@ -15,7 +15,7 @@ const {
   withoutPopularity,
 } = require('./popularity.js');
 
-const DATE_FIELDS = new Set(['insertedAt', 'createdAt', 'updatedAt']);
+const DATE_FIELDS = new Set(['inserted_at', 'created_at', 'updated_at']);
 const CSV_CHUNK_SIZE = 64 * 1024;
 
 // fast-csv checks the entire incoming chunk against its buffer limit before splitting rows.
@@ -27,14 +27,15 @@ const csvChunks = async function* (source) {
   }
 };
 
+const { checkCounters } = require('./sites.js');
+
 const CSV_HEADERS = {
-  Site: ['objectId', 'site_id', 'name', 'url', 'createdAt', 'updatedAt'],
+  Site: ['objectId', 'site_id', 'name', 'url', 'created_at', 'updated_at'],
   Comment: [
     'objectId',
-    'site_id',
     'user_id',
     'comment',
-    'insertedAt',
+    'inserted_at',
     'ip',
     'link',
     'mail',
@@ -44,13 +45,11 @@ const CSV_HEADERS = {
     'status',
     'ua',
     'url',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
     'anchor',
-    'like',
-    'sticky',
   ],
-  Counter: ['objectId', 'site_id', 'time', 'url', 'createdAt', 'updatedAt'],
+  Thread: ['objectId', 'time', 'url', 'created_at', 'updated_at'],
   Users: [
     'objectId',
     'display_name',
@@ -67,8 +66,8 @@ const CSV_HEADERS = {
     'weibo',
     'qq',
     'oidc',
-    'createdAt',
-    'updatedAt',
+    'created_at',
+    'updated_at',
   ],
 };
 
@@ -112,26 +111,19 @@ class Github {
   }
 
   async set(filename, content, { sha }) {
-    const response = await fetch(
-      `https://api.github.com/repos/${path.join(this.repo, 'contents', filename)}`,
-      {
-        method: 'PUT',
-        headers: {
-          accept: 'application/vnd.github.v3+json',
-          authorization: `token ${this.token}`,
-          'user-agent': 'Waline',
-        },
-        body: JSON.stringify({
-          sha,
-          message: 'feat(waline): update comment data',
-          content: Buffer.from(content, 'utf-8').toString('base64'),
-        }),
+    return fetch(`https://api.github.com/repos/${path.join(this.repo, 'contents', filename)}`, {
+      method: 'PUT',
+      headers: {
+        accept: 'application/vnd.github.v3+json',
+        authorization: `token ${this.token}`,
+        'user-agent': 'Waline',
       },
-    );
-
-    if (!response.ok) {
-      throw new Error(`Failed to save GitHub file ${filename} (${response.status})`);
-    }
+      body: JSON.stringify({
+        sha,
+        message: 'feat(waline): update comment data',
+        content: Buffer.from(content, 'utf-8').toString('base64'),
+      }),
+    });
   }
 }
 
@@ -148,13 +140,14 @@ module.exports = class GithubStorage extends Base {
 
   async migrate() {
     if ((await this.select({ site_id: 'default' })).length) return;
-    for (const table of ['Counter', 'Comment']) {
+    for (const table of ['Thread', 'Comment']) {
       const rows = await this.collection(table);
 
-      if (table === 'Counter') checkCounters(rows);
+      if (table === 'Thread') checkCounters(rows);
       if (rows.some((row) => !row.site_id)) {
         for (const row of rows) row.site_id ||= 'default';
-        await this.save(table, rows, rows.sha);
+        const result = await this.save(table, rows, rows.sha);
+        if (!result.ok) throw new Error(`Unable to migrate ${table}`);
       }
     }
   }
@@ -171,9 +164,9 @@ module.exports = class GithubStorage extends Base {
     data.sha = file.sha;
 
     const parser = parse({ headers: true }).on('data', (row) => {
-      if (tableName === 'Counter') {
+      if (tableName === 'Thread') {
         for (const key of Object.keys(row)) {
-          if (/^(?:time|reaction\d+)$/u.test(key) && row[key] !== '') {
+          if (/^(?:time|reaction[0-8])$/u.test(key) && row[key] !== '') {
             row[key] = Number(row[key]);
           }
         }
@@ -205,11 +198,10 @@ module.exports = class GithubStorage extends Base {
       return row;
     });
     let headers = sha ? true : CSV_HEADERS[tableName];
-    if (tableName === 'Comment' || tableName === 'Counter') {
-      // A legacy first row need not contain newer fields such as site_id,
-      // anchors, reactions and page metadata. Keep all custom columns too.
+    if (tableName === 'Thread' || tableName === 'Comment') {
+      // A legacy CSV may have neither metadata nor reaction columns yet.
+      // Include fields added to any row, including custom numeric counters.
       const keys = new Set(CSV_HEADERS[tableName]);
-
       for (const row of rows) {
         row.site_id ||= 'default';
         for (const key of Object.keys(row)) keys.add(key);
@@ -219,6 +211,50 @@ module.exports = class GithubStorage extends Base {
     const csv = await writeToString(rows, { headers, writeHeaders: true });
 
     return this.git.set(filename, csv, { sha });
+  }
+
+  async writeCounter({ path, updated_at, siteId = 'default' }, create, patch) {
+    // The GitHub Contents API compares the file SHA on every write. Retry
+    // conflicts against a fresh snapshot, including simultaneous creation.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const rows = await this.collection(this.tableName);
+      let row = singleCounter(
+        rows.filter((item) => item.url === path && (item.site_id || 'default') === siteId),
+      );
+      const exists = Boolean(row);
+      if (!row) {
+        if (!create) return;
+        row = {
+          url: path,
+          site_id: siteId,
+          objectId: Math.random().toString(36).slice(2, 15),
+          created_at: updated_at,
+        };
+        rows.push(row);
+      }
+
+      const fields = patch(row, exists);
+      if (!Object.keys(fields).length) return row;
+      Object.assign(row, fields, { updated_at });
+      const response = await this.save(this.tableName, rows, rows.sha);
+      if (response.ok) return row;
+      if (response.status !== 409 && (rows.sha || response.status !== 422)) {
+        throw new Error(`Failed to update GitHub counter (${response.status})`);
+      }
+    }
+    throw new Error('Concurrent GitHub counter updates exceeded the retry limit.');
+  }
+
+  async registerThread(input) {
+    await this.writeCounter(input, true, (row) => threadFields(row, input));
+  }
+
+  async change(input) {
+    const { action, type } = input;
+    const row = await this.writeCounter(input, action === 'inc', (current) => ({
+      [type]: Math.max(0, (Number(current[type]) || 0) + (action === 'inc' ? 1 : -1)),
+    }));
+    return row?.[type];
   }
 
   parseWhere(where) {
@@ -398,22 +434,30 @@ module.exports = class GithubStorage extends Base {
     data,
     // { access: { read = true, write = true } = { read: true, write: true } } = {}
   ) {
+    if (this.tableName === 'Thread') {
+      return this.writeCounter(
+        { path: data.url, siteId: data.site_id, updated_at: data.updated_at },
+        true,
+        (_row, exists) => {
+          if (exists) throw new Error('Duplicate Thread.url in import.');
+          return data;
+        },
+      );
+    }
+
     const instance = await this.collection(this.tableName);
     const id = Math.random().toString(36).slice(2, 15);
 
     if (this.tableName === 'Site') {
       if (instance.some((row) => row.site_id === data.site_id)) {
-        throw new Error('Site already exists');
+        throw new Error('Duplicate Site.site_id');
       }
-      data.createdAt ??= new Date().toISOString();
-      data.updatedAt ??= data.createdAt;
-    } else if (this.tableName === 'Comment' || this.tableName === 'Counter') {
-      data.site_id ??= 'default';
-      if (this.tableName === 'Counter') checkCounters([...instance, data]);
+      data.created_at ??= new Date().toISOString();
+      data.updated_at ??= data.created_at;
     }
-
     instance.push({ ...data, objectId: id });
-    await this.save(this.tableName, instance, instance.sha);
+    const saved = await this.save(this.tableName, instance, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
 
     return { ...data, objectId: id };
   }
@@ -429,7 +473,8 @@ module.exports = class GithubStorage extends Base {
 
       for (const k in updateData) item[k] = updateData[k];
     });
-    await this.save(this.tableName, instance, instance.sha);
+    const saved = await this.save(this.tableName, instance, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
 
     return list;
   }
@@ -437,8 +482,8 @@ module.exports = class GithubStorage extends Base {
   async delete(where) {
     const instance = await this.collection(this.tableName);
     const deleteData = this.where(instance, where);
-    const selected = new Set(deleteData);
-    const data = instance.filter((row) => !selected.has(row));
+    const deleteId = new Set(deleteData.map(({ id }) => id));
+    const data = instance.filter((data) => !deleteId.has(data.id));
 
     await this.save(this.tableName, data, instance.sha);
   }

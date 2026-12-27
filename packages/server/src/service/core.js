@@ -11,7 +11,7 @@ module.exports = class extends think.Service {
     const markdown = getMarkdownParser(controller.config('markdown'));
     const model = (name) => controller.getModel(name);
     const Comment = model('Comment');
-    const Counter = model('Counter');
+    const Counter = model('Thread');
     // A legacy custom comment store has no Site model. A custom Users store alone
     // must continue to use native site isolation for comments and counters.
     const Site =

@@ -1,14 +1,16 @@
-import { getThreads, resolveCommentUrl } from '@waline/core';
-import type { WalineComment, WalineModels, WalineServices, Where } from '@waline/core';
+import { resolveCommentUrl } from '@waline/core';
+import type { WalineComment, WalineCore, WalineModels, WalineServices, Where } from '@waline/core';
 
 interface FeedOptions {
   models: WalineModels;
+  lookup: WalineCore['thread']['lookup'];
   markdown?: WalineServices['markdown'];
   path?: string;
   email?: string;
   userId?: string;
   count?: string;
-  siteUrl: string;
+  siteUrl?: string;
+  feedUrl: string;
   siteName: string;
 }
 
@@ -22,12 +24,14 @@ const escapeXml = (value: string): string =>
 
 export const renderFeed = async ({
   models,
+  lookup,
   markdown,
   path,
   email,
   userId,
   count,
   siteUrl,
+  feedUrl,
   siteName,
 }: FeedOptions): Promise<string> => {
   const requestedCount = Number(count);
@@ -55,27 +59,26 @@ export const renderFeed = async ({
     where.pid = ['IN', parents.map(({ objectId }) => String(objectId))];
   }
 
-  const comments = await models.Comment.select(where, { desc: 'insertedAt', limit });
+  const comments = await models.Comment.select(where, { desc: 'inserted_at', limit });
   const ids = [...new Set(comments.flatMap(({ user_id }) => (user_id ? [user_id] : [])))];
-  const [users, threads] = await Promise.all([
+  const [threads, users] = await Promise.all([
+    lookup(path ? [path] : comments.map((comment) => comment.url)),
     ids.length ? models.Users.select({ objectId: ['IN', ids] }, { field: ['display_name'] }) : [],
-    getThreads(
-      models.Counter,
-      comments.map((comment) => comment.url),
-    ),
   ]);
   const displayNames = new Map(users.map(({ objectId, display_name }) => [objectId, display_name]));
+  const page = path ? threads.get(path) : undefined;
+  const pageName = page?.title ?? path;
   const title = path
-    ? `${siteName} Comments for ${threads.get(path)?.title ?? path}`
+    ? `${siteName} Comments for ${pageName}`
     : `${siteName} ${replies ? 'Reply' : 'Recent'} Comments`;
   const items = await Promise.all(
     comments.map(async (comment) => {
       const author =
         [displayNames.get(comment.user_id ?? ''), comment.nick].find(Boolean) ?? 'Anonymous';
-      const thread = threads.get(comment.url);
-      const page = thread?.title ?? comment.url;
-      const itemTitle = `${author} commented${page ? ` on ${page}` : ''}`;
-      const link = resolveCommentUrl(siteUrl, comment, thread);
+      const thread = threads.get(comment.url) ?? { path: comment.url };
+      const link = resolveCommentUrl(thread, comment.objectId, siteUrl);
+      const name = thread.title ?? comment.url;
+      const itemTitle = `${author} commented${name ? ` on ${name}` : ''}`;
       const body = comment.comment || '';
       const description = markdown ? await markdown.render(body) : body;
 
@@ -84,7 +87,7 @@ export const renderFeed = async ({
       <title>${escapeXml(itemTitle)}</title>
       <description>${escapeXml(description)}</description>
       ${link ? `<link>${escapeXml(link)}</link>` : ''}
-      <pubDate>${new Date(comment.insertedAt).toUTCString()}</pubDate>
+      <pubDate>${new Date(comment.inserted_at).toUTCString()}</pubDate>
     </item>`;
     }),
   );
@@ -93,8 +96,8 @@ export const renderFeed = async ({
 <rss version="2.0">
   <channel>
     <title>${escapeXml(title)}</title>
-    <link>${escapeXml(siteUrl)}</link>
-    <description>${escapeXml(path ? `Recent comments for ${path}.` : replies ? 'Recent reply comments.' : 'Recent comments.')}</description>
+    <link>${escapeXml(page?.url ?? feedUrl)}</link>
+    <description>${escapeXml(path ? `Recent comments for ${pageName}.` : replies ? 'Recent reply comments.' : 'Recent comments.')}</description>
     ${items.join('\n')}
   </channel>
 </rss>`;

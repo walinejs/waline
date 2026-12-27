@@ -1,5 +1,6 @@
 const path = require('node:path');
 const qs = require('node:querystring');
+const { matchesSecureDomain } = require('@waline/core');
 
 module.exports = class BaseLogic extends think.Logic {
   constructor(...args) {
@@ -46,7 +47,7 @@ module.exports = class BaseLogic extends think.Logic {
   }
 
   referrerCheck() {
-    let { secureDomains } = this.config();
+    const { secureDomains } = this.config();
     if (!secureDomains) {
       return true;
     }
@@ -69,38 +70,17 @@ module.exports = class BaseLogic extends think.Logic {
       }
     }
 
-    secureDomains = think.isArray(secureDomains) ? secureDomains : [secureDomains];
-    secureDomains.push('localhost', '127.0.0.1');
-    secureDomains = [
-      ...secureDomains,
+    // Local development and OAuth exceptions must not expand the trusted page domains.
+    const requestDomains = [
+      ...(think.isArray(secureDomains) ? secureDomains : [secureDomains]),
+      'localhost',
+      '127.0.0.1',
       ...this.ctx.state.oauthServices.map(({ origin: domainOrigin }) => domainOrigin),
     ];
 
-    // 转换可能的正则表达式字符串为正则表达式对象
-    secureDomains = secureDomains
-      .map((domain) => {
-        // 如果是正则表达式字符串，创建一个 RegExp 对象
-        if (typeof domain === 'string' && domain.startsWith('/') && domain.endsWith('/')) {
-          try {
-            return new RegExp(domain.slice(1, -1), 'u'); // 去掉斜杠并创建 RegExp 对象
-          } catch (err) {
-            console.error('Invalid regex pattern in secureDomains:', domain, err);
-
-            return null;
-          }
-        }
-
-        return domain;
-      })
-      .filter(Boolean); // 过滤掉无效的正则表达式
-
-    // 有 referrer 检查 referrer，没有则检查 origin
-    const checking = referrer || origin;
-    const isSafe = secureDomains.some((domain) =>
-      think.isFunction(domain.test) ? domain.test(checking) : domain === checking,
+    return requestDomains.some(
+      (domain) => domain && matchesSecureDomain(domain, referrer || origin),
     );
-
-    return isSafe;
   }
 
   getResource() {

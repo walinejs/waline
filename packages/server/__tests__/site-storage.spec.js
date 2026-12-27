@@ -47,7 +47,7 @@ const legacy = async (prefix, unique = '') => {
     await db.execute(`CREATE UNIQUE INDEX old_url ON ${prefix}Counter(url)`);
   }
 
-  return { db, site, comment: create('Comment'), counter: create('Counter') };
+  return { db, site, comment: create('Comment'), counter: create('Thread') };
 };
 
 describe('site storage upgrades', () => {
@@ -64,13 +64,13 @@ describe('site storage upgrades', () => {
       await site.add({ site_id: 'second', name: 'New site' });
       await counter.add({ site_id: 'second', url: '/a', title: 'Another', time: 2 });
       await site.migrate();
-      const updatedAt = new Date(2021, 0, 1, 12, 30, 0);
+      const updated_at = new Date(2021, 0, 1, 12, 30, 0);
 
       await expect(
-        site.update({ updatedAt, name: 'Edited' }, { site_id: 'second' }),
+        site.update({ updated_at, name: 'Edited' }, { site_id: 'second' }),
       ).resolves.toMatchObject([{ objectId: 2, name: 'Edited' }]);
       await expect(site.select({ site_id: 'second' })).resolves.toMatchObject([
-        { objectId: 2, updatedAt: '2021-01-01 12:30:00', createdAt: expect.any(String) },
+        { objectId: 2, updated_at: '2021-01-01 12:30:00', created_at: expect.any(String) },
       ]);
       await expect(comment.select({ site_id: 'default' })).resolves.toMatchObject([
         { objectId: 9, comment: 'post' },
@@ -126,10 +126,10 @@ describe('site storage upgrades', () => {
     expect(file.prepare(schema).all()).toStrictEqual(db.prepare(schema).all());
 
     db.exec("INSERT INTO wl_Site (site_id,name) VALUES ('default','A'), ('another','B')");
-    db.exec("INSERT INTO wl_Counter (url) VALUES ('/post')");
-    db.exec("INSERT INTO wl_Counter (site_id,url) VALUES ('another','/post')");
+    db.exec("INSERT INTO wl_thread (url) VALUES ('/post')");
+    db.exec("INSERT INTO wl_thread (site_id,url) VALUES ('another','/post')");
 
-    expect(() => db.exec("INSERT INTO wl_Counter (url) VALUES ('/post')")).toThrow(/unique/iu);
+    expect(() => db.exec("INSERT INTO wl_thread (url) VALUES ('/post')")).toThrow(/unique/iu);
   });
 
   it('backfills GitHub CSVs, preserving page metadata and reactions on later rows', async () => {
@@ -137,7 +137,7 @@ describe('site storage upgrades', () => {
     const Storage = require('../src/service/storage/github.js');
     const files = new Map([
       ['Site.csv', 'objectId,site_id,name,url'],
-      ['Counter.csv', 'objectId,time,url,reaction1\na,88,/post,5'],
+      ['Thread.csv', 'objectId,time,url,reaction1\na,88,/post,5'],
       ['Comment.csv', 'objectId,comment,url\nb,hello,/post'],
     ]);
     const create = (table) => {
@@ -145,11 +145,14 @@ describe('site storage upgrades', () => {
 
       storage.basePath = '';
       storage.git.get = async (filename) => ({ data: files.get(filename), sha: 'abc' });
-      storage.git.set = async (filename, content) => files.set(filename, content);
+      storage.git.set = async (filename, content) => {
+        files.set(filename, content);
+        return { ok: true };
+      };
       return storage;
     };
     const site = create('Site');
-    const counter = create('Counter');
+    const counter = create('Thread');
 
     await site.migrate();
     await site.add({ site_id: 'default', name: 'Initial' });
@@ -169,24 +172,24 @@ describe('site storage upgrades', () => {
       { reaction1: 1, title: 'Page', page_url: 'https://second.test/' },
     ]);
     await expect(counter.add({ site_id: 'second', url: '/post' })).rejects.toThrow(
-      'Duplicate Counter',
+      'Duplicate Thread',
     );
   });
 
-  it.each([
-    ['leancloud', () => require('../src/service/storage/leancloud.js')],
-    ['cloudbase', () => require('../src/service/storage/cloudbase.js')],
-  ])('guards %s multi-site registration until indexes are ready', async (_, load) => {
-    setup();
-    const Storage = load();
-    const site = new Storage('Site');
+  it.each([['cloudbase', () => require('../src/service/storage/cloudbase.js')]])(
+    'guards %s multi-site registration until indexes are ready',
+    async (_, load) => {
+      setup();
+      const Storage = load();
+      const site = new Storage('Site');
 
-    vi.stubEnv('WALINE_SITE_INDEXES_READY', undefined);
+      vi.stubEnv('WALINE_SITE_INDEXES_READY', undefined);
 
-    await expect(site.requireMultiSite()).rejects.toThrow('WALINE_SITE_INDEXES_READY');
+      await expect(site.requireMultiSite()).rejects.toThrow('WALINE_SITE_INDEXES_READY');
 
-    vi.stubEnv('WALINE_SITE_INDEXES_READY', 'true');
+      vi.stubEnv('WALINE_SITE_INDEXES_READY', 'true');
 
-    await expect(site.requireMultiSite()).resolves.toBeUndefined();
-  });
+      await expect(site.requireMultiSite()).resolves.toBeUndefined();
+    },
+  );
 });

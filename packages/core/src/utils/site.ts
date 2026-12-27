@@ -107,6 +107,23 @@ export const siteScope = async (
   const registerThread = Counter.registerThread?.bind(Counter);
   if (registerThread) {
     models.Counter.registerThread = (fields) => registerThread({ ...fields, siteId: id });
+  } else {
+    models.Counter.registerThread = async ({ path, page_url, title, overwrite, updated_at }) => {
+      const where = { url: path };
+      const [row] = await models.Counter.select(where);
+      if (!row) {
+        await models.Counter.add({ ...where, time: 0, page_url, title });
+        return;
+      }
+      await models.Counter.update(
+        {
+          ...(page_url && (overwrite || !row.page_url) && { page_url }),
+          ...(title && (overwrite || !row.title) && { title }),
+          updated_at,
+        },
+        where,
+      );
+    };
   }
   const change = Counter.change?.bind(Counter);
   if (change) {

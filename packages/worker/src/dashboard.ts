@@ -13,6 +13,7 @@ export const dashboard = (
 ): string => `<!doctype html>
 <html><head><meta charset="utf-8"><title>Waline Management System</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body><script>
+window.WALINE_SERVER_PACKAGE = '@waline/worker';
 window.SECURE_DOMAINS = ${inlineJson(secureDomains)};
 window.SITE_URL = ${inlineJson(bindings.SITE_URL)};
 window.SITE_NAME = ${inlineJson(bindings.SITE_NAME)};

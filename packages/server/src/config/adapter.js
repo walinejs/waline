@@ -139,8 +139,8 @@ const model = {
 
   sqlite: {
     handle: Sqlite,
-    // A synchronous SQLite write and its SELECT can finish in one tick.
-    // Do not reuse the pre-write result for thread or site lookups.
+    // A synchronous SQLite write can finish before ThinkJS clears its previous
+    // SELECT, causing a read after the write to receive the old counter.
     debounce: false,
     path: SQLITE_PATH,
     database: SQLITE_DB || 'waline',

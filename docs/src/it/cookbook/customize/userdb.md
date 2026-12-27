@@ -10,7 +10,7 @@ Possiamo usare il [servizio database personalizzato](./database.md) per ottenere
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({
@@ -46,8 +46,8 @@ type UserFields =
   | 'weibo'
   | 'qq'
   | '2fa'
-  | 'createdAt'
-  | 'updatedAt';
+  | 'created_at'
+  | 'updated_at';
 type UserData = Record<UserFields, strNum>;
 type UsersWhere = Record<UserFields, strNum | ['IN', strNum[]]>;
 interface UsersOptions {
@@ -78,7 +78,7 @@ Quanto sopra garantisce solo il corretto funzionamento delle query sul database;
 
 ```js
 // index.js
-const Application = require('@waline/vercel');
+const Application = require('@waline/server');
 class UserModel {}
 
 module.exports = Application({

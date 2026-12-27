@@ -31,7 +31,7 @@ Configuração de domínios seguros. Requisições de outros domínios receberã
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   secureDomains: 'waline.js.org',
@@ -57,7 +57,7 @@ Se um comentário corresponder a uma palavra proibida, ele será marcado como sp
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   forbiddenWords: ['Trump'],
@@ -76,7 +76,7 @@ Se o IP de um comentário corresponder a esta lista, o código de status 403 ser
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   disallowIPList: ['8.8.8.8', '4.4.4.4'],
@@ -151,7 +151,7 @@ O Waline fornece alguns hooks personalizados para que os usuários personalizem 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preSave(comment) {
@@ -175,7 +175,7 @@ Quando o método é executado, os dados do comentário são passados como primei
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postSave(comment, pComment) {
@@ -197,7 +197,7 @@ Ação antes de o conteúdo de um comentário ser atualizado no painel administr
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preUpdate(comment) {
@@ -216,7 +216,7 @@ Ação após o conteúdo de um comentário ser atualizado no painel administrati
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
@@ -235,7 +235,7 @@ Ação antes de um comentário ser excluído. Quando o método é executado, o I
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preDelete(commentId) {
@@ -254,7 +254,7 @@ Ação após um comentário ser excluído; o ID do comentário é passado como �
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postDelete(commentId) {

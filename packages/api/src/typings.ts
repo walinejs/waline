@@ -30,12 +30,10 @@ export type WalineCommentAnchor =
       };
     };
 
+/** An identifier remains stable when the page URL or title changes. */
 export interface WalineThread {
-  /** Stable discussion identifier within a site. */
   path: string;
-  /** Canonical page URL, when provided. */
   url?: string;
-  /** Page title, when provided. */
   title?: string;
 }
 
@@ -61,7 +59,7 @@ export interface WalineCommentData {
   /** User Agent */
   ua: string;
 
-  /** Comment page path */
+  /** Discussion identifier */
   // FIXME: Rename it to `path`
   url: string;
 
@@ -99,14 +97,18 @@ export interface WalineCommentData {
 }
 
 export interface BaseWalineResponseComment {
-  /** Page metadata when returned by the server. */
+  /** Page metadata returned with comments from multiple discussions. */
   thread?: WalineThread;
+
+  /** Resolved deep link, when a page address is available. */
+  commentUrl?: string;
 
   /** Comment object ID */
   objectId: string | number;
 
   /** Timestamp of the comment */
   time: number;
+  inserted_at?: string;
 
   /** Content of comment */
   comment: string;

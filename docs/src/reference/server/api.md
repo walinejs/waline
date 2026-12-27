@@ -24,12 +24,12 @@ GET /api/comment
 
 `like_desc` 按整串讨论的**主评论点赞数＋公开回复数＋公开回复点赞数**排序，包含各层回复。待审核、垃圾评论及其他页面的回复不计入热度，即使当前用户有权限看到这些评论也一样。置顶评论仍排在最前面；同分时按评论 ID 倒序排列。返回的 `like` 仍代表该条评论本身的点赞数。
 
-热度在查询时、分页前计算，已有评论及后续点赞、审核、删除、数据导入都不需要额外回填。SQL、MongoDB 与 CloudBase 在数据库内完成排序；GitHub 存储原本就会将 CSV 加载到内存。旧版 LeanCloud 后端则读取该文章下所有评论的排序字段，在内存中排序后才读取当前分页的评论内容，因此资源成本会随评论数增加。
+热度在查询时、分页前计算，已有评论及后续点赞、审核、删除、数据导入都不需要额外回填。SQL、MongoDB 与 CloudBase 在数据库内完成排序；GitHub 存储原本就会将 CSV 加载到内存。
 
 已有 SQL 数据库建议新增 `(rid, url, status)` 索引，避免每个主评论都扫描整张表；新部署的 SQL 模板已包含索引。例如（请根据部署调整数据表名称与前缀）：
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_Comment (rid, url, status);
+CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
 ```
 
 MongoDB／CloudBase 请建立相同字段顺序的复合索引。
@@ -84,14 +84,18 @@ POST /api/comment
 | url     | string | 评论的文章标识               |
 | at      | string | 该条评论回复的评论的作者昵称 |
 
-## 阅读统计接口
+## 讨论接口
+
+使用 `GET /api/thread?path=post%3A123` 获取单个讨论的 `path` 和已登记的 `url`、`title`。管理员可携带 Bearer 令牌，使用 `PUT /api/thread` 提交 `path` 和需要更新的 `url` 或 `title`。
+
+指定 `type` 后，GET 按请求中标识的顺序返回计数数组，例如 `GET /api/thread?path=a,b&type=time,reaction0`。POST 通过查询参数选择单个计数器，默认是阅读量 `time`。请求体中传入 `path` 和可选的 `action`，默认 `inc` 加一，`desc` 减一。旧的 `/article` 和 `/api/article` 已移除，请同步升级客户端和服务端。
 
 ### 获取阅读统计数
 
 获取某篇文章或者多篇文章对应的阅读数
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **参数**:
@@ -105,7 +109,7 @@ GET /api/article
 更新某篇文章的阅读数
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **参数**:

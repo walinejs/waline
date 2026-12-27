@@ -2,7 +2,7 @@ import { WalineError } from '@waline/core';
 import type { OAuthServiceInfo, WalineContext, WalineServices } from '@waline/core';
 import type { Context } from 'hono';
 
-import { matchesSecureDomain } from './secure-domains.js';
+import { checkRequestDomain } from './secure-domains.js';
 
 export const queries = (context: Context): Record<string, string | string[]> => {
   const output: Record<string, string | string[]> = {};
@@ -43,24 +43,7 @@ export const createRequestContext = (
     serverUrl,
     signal: context.req.raw.signal,
   };
-  if (
-    secureDomains &&
-    secureDomains.length > 0 &&
-    !['/api/comment/rss', '/comment/rss', '/api/oauth', '/oauth'].includes(context.req.path)
-  ) {
-    let checked = '';
-    try {
-      if (baseContext.referrer) checked = new URL(baseContext.referrer).hostname;
-      else if (baseContext.origin) checked = new URL(baseContext.origin).hostname;
-    } catch {
-      throw new WalineError('FORBIDDEN', 403);
-    }
-    const allowed =
-      secureDomains.some((domain) => matchesSecureDomain(domain, checked)) ||
-      ['localhost', '127.0.0.1'].includes(checked) ||
-      oauthServices.some(({ origin }) => origin === checked);
-    if (!allowed) throw new WalineError('FORBIDDEN', 403);
-  }
+  checkRequestDomain(context.req.path, baseContext, secureDomains);
   const token =
     typeof state === 'string'
       ? state

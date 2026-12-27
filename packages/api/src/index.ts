@@ -1,5 +1,5 @@
 export * from './annotation.js';
-export * from './articleCounter.js';
+export * from './threadCounter.js';
 export * from './comment.js';
 export * from './commentCount.js';
 export * from './login.js';

@@ -41,7 +41,7 @@ describe('multi-site D1 upgrade', () => {
         data: [{ site_id: 'default', name: env.SITE_NAME, url: env.SITE_URL }],
       });
 
-      const counts = await app.request('/api/article?path=/same&type=time&type=reaction4', {}, env);
+      const counts = await app.request('/api/thread?path=/same&type=time&type=reaction4', {}, env);
 
       await expect(counts.json()).resolves.toStrictEqual({
         errno: 0,
@@ -51,10 +51,10 @@ describe('multi-site D1 upgrade', () => {
       sqlite.exec(`
         INSERT INTO wl_Site (site_id, name) VALUES ('other', 'Other');
         INSERT INTO wl_Comment (site_id, url, comment) VALUES ('other', '/same', 'new');
-        INSERT INTO wl_Counter (site_id, url, time, page_url, title)
+        INSERT INTO wl_thread (site_id, url, time, page_url, title)
         VALUES ('other', '/same', 3, 'https://other.example.org/page', 'Another page');
       `);
-      migrate(sqlite, 3, 4);
+      migrate(sqlite, 5, 6);
 
       const { Comment, Counter, Users, Site } = createD1Models(database);
 
@@ -99,14 +99,14 @@ describe('multi-site D1 upgrade', () => {
   it('stops before discarding custom columns in a nonstandard D1 schema', () => {
     const sqlite = new DatabaseSync(':memory:');
     try {
-      migrate(sqlite, 0, 3);
+      migrate(sqlite, 0, 5);
       sqlite.exec(`
-        ALTER TABLE wl_Counter ADD COLUMN custom_value INTEGER;
-        INSERT INTO wl_Counter (url, custom_value) VALUES ('/same', 42);
+        ALTER TABLE wl_thread ADD COLUMN custom_value INTEGER;
+        INSERT INTO wl_thread (url, custom_value) VALUES ('/same', 42);
       `);
 
-      expect(() => migrate(sqlite, 3, 4)).toThrow(/custom_columns_require_manual_migration/u);
-      expect(sqlite.prepare('SELECT custom_value FROM wl_Counter').get()).toMatchObject({
+      expect(() => migrate(sqlite, 5, 6)).toThrow(/custom_columns_require_manual_migration/u);
+      expect(sqlite.prepare('SELECT custom_value FROM wl_thread').get()).toMatchObject({
         custom_value: 42,
       });
     } finally {
@@ -117,19 +117,19 @@ describe('multi-site D1 upgrade', () => {
   it('stops on duplicate historical counter paths before replacing either live table', () => {
     const sqlite = new DatabaseSync(':memory:');
     try {
-      migrate(sqlite, 0, 3);
+      migrate(sqlite, 0, 5);
       sqlite.exec(`
-        ALTER TABLE wl_Counter RENAME TO old_Counter;
-        CREATE TABLE wl_Counter AS SELECT * FROM old_Counter;
-        INSERT INTO wl_Counter (id, url, time) VALUES (1, '/same', 4), (2, '/same', 7);
+        ALTER TABLE wl_thread RENAME TO old_Counter;
+        CREATE TABLE wl_thread AS SELECT * FROM old_Counter;
+        INSERT INTO wl_thread (id, url, time) VALUES (1, '/same', 4), (2, '/same', 7);
         BEGIN;
       `);
 
-      expect(() => migrate(sqlite, 3, 4)).toThrow(/UNIQUE/u);
+      expect(() => migrate(sqlite, 5, 6)).toThrow(/UNIQUE/u);
 
       sqlite.exec('ROLLBACK');
 
-      expect(sqlite.prepare('SELECT time FROM wl_Counter ORDER BY id').all()).toMatchObject([
+      expect(sqlite.prepare('SELECT time FROM wl_thread ORDER BY id').all()).toMatchObject([
         { time: 4 },
         { time: 7 },
       ]);
@@ -137,9 +137,9 @@ describe('multi-site D1 upgrade', () => {
         sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name = 'wl_Site'").get(),
       ).toBeUndefined();
 
-      sqlite.exec("UPDATE wl_Counter SET url = '/different' WHERE id = 2");
+      sqlite.exec("UPDATE wl_thread SET url = '/different' WHERE id = 2");
 
-      expect(() => migrate(sqlite, 3, 4)).not.toThrow();
+      expect(() => migrate(sqlite, 5, 6)).not.toThrow();
     } finally {
       sqlite.close();
     }
@@ -230,10 +230,12 @@ describe('multi-site Worker routes', () => {
         errno: 1001,
       });
       await expect(request(`/api/comment/rss?${query}`)).resolves.toMatchObject({ errno: 1001 });
-      await expect(request(`/article?${query}`, 'POST', { path: '/same' })).resolves.toMatchObject({
+      await expect(
+        request(`/api/thread?${query}`, 'POST', { path: '/same' }),
+      ).resolves.toMatchObject({
         errno: 1001,
       });
-      await expect(request('/api/article?path=/same')).resolves.toStrictEqual({
+      await expect(request('/api/thread?path=/same&type=time')).resolves.toStrictEqual({
         errno: 0,
         data: [{ time: 0 }],
       });
@@ -335,22 +337,22 @@ describe('multi-site Worker routes', () => {
     await Promise.all([
       admin('/api/thread?siteId=blog', 'PUT', blog),
       admin('/api/thread', 'PUT', { path, title: 'Default' }),
-      request('/api/article', 'POST', { path }),
-      request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1' }),
-      request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1' }),
-      request('/api/article?siteId=blog', 'POST', { path }),
-      request('/api/article?siteId=blog', 'POST', { path }),
+      request('/api/thread?type=time', 'POST', { path }),
+      request('/api/thread?siteId=blog&type=reaction1', 'POST', { path }),
+      request('/api/thread?siteId=blog&type=reaction1', 'POST', { path }),
+      request('/api/thread?siteId=blog&type=time', 'POST', { path }),
+      request('/api/thread?siteId=blog&type=time', 'POST', { path }),
     ]);
-    await request('/api/article?siteId=blog', 'POST', { path, type: 'reaction1', action: 'desc' });
+    await request('/api/thread?siteId=blog&type=reaction1', 'POST', { path, action: 'desc' });
 
     await expect(
-      request('/api/article?siteId=blog', 'POST', { path, site_id: 'default' }),
+      request('/api/thread?siteId=blog&type=time', 'POST', { path, site_id: 'default' }),
     ).resolves.toMatchObject({ errno: 1001 });
+    await expect(request('/api/thread?path=/same&type=time&type=reaction1')).resolves.toStrictEqual(
+      { errno: 0, data: [{ time: 1, reaction1: 0 }] },
+    );
     await expect(
-      request('/api/article?path=/same&type=time&type=reaction1'),
-    ).resolves.toStrictEqual({ errno: 0, data: [{ time: 1, reaction1: 0 }] });
-    await expect(
-      request('/api/article?siteId=blog&path=/same&type=time&type=reaction1'),
+      request('/api/thread?siteId=blog&path=/same&type=time&type=reaction1'),
     ).resolves.toStrictEqual({ errno: 0, data: [{ time: 2, reaction1: 1 }] });
     await expect(request('/api/thread?path=/same')).resolves.toStrictEqual({
       errno: 0,
@@ -366,7 +368,7 @@ describe('multi-site Worker routes', () => {
         version: 2,
         data: {
           Site: [site],
-          Counter: [
+          Thread: [
             {
               site_id: 'blog',
               url: path,

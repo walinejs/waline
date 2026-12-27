@@ -1,19 +1,60 @@
-const Base = require('./base.js');
-const { migrateSites } = require('./sql-sites.js');
+const { fromSqlRow, sqlColumn, WalineError } = require('@waline/core');
+const { CounterStorage } = require('./counter.js');
 const { normalizeOrder, toSqlOrder } = require('./order.js');
 const { sqlPopularity } = require('./popularity.js');
 
-class MySQLStorage extends Base {
+const { migrateSites } = require('./sql-sites.js');
+
+const toSqlRow = (data) =>
+  Object.fromEntries(
+    Object.entries(data).map(([key, value]) => [
+      sqlColumn(key),
+      value instanceof Date ? think.datetime(value) : value,
+    ]),
+  );
+
+class MySQLStorage extends CounterStorage {
   migrate() {
     return migrateSites(this, 'mysql');
   }
 
-  mapField(field) {
-    return field === 'objectId' ? 'id' : field;
+  constructor(tableName) {
+    super(tableName.toLowerCase());
   }
 
-  getOrder(order, desc) {
-    return normalizeOrder(order, desc, (field) => this.mapField(field));
+  async registerThread(input) {
+    // ThinkJS silently drops unknown columns. Report the missing migration
+    // instead of creating an empty row and claiming the update succeeded.
+    const schema = await this.model(this.tableName).db().getSchema();
+    if (!schema.page_url || !schema.title) {
+      throw new WalineError('CAPABILITY_UNAVAILABLE', 501, undefined, {
+        capability: 'Counter.registerThread',
+      });
+    }
+    return super.registerThread(input);
+  }
+
+  async setThreadFields(row, fields, expected, updated_at) {
+    const where = this.parseWhere({
+      objectId: row.objectId,
+      ...(row.site_id && { site_id: row.site_id }),
+      ...expected,
+    });
+    return this.model(this.tableName)
+      .where(where)
+      .update({ ...fields, updated_at: think.datetime(updated_at) });
+  }
+
+  async adjustCounter(row, type, delta, updated_at) {
+    const field = this.quoteIdentifier(type);
+    const expression =
+      delta > 0 ? `COALESCE(${field}, 0) + 1` : `COALESCE(NULLIF(${field}, 0), 1) - 1`;
+    await this.model(this.tableName)
+      .where({ id: row.objectId, ...(row.site_id && { site_id: row.site_id }) })
+      .update({
+        [type]: ['exp', expression],
+        [this.tableName === 'Counter' ? 'updatedAt' : 'updated_at']: think.datetime(updated_at),
+      });
   }
 
   quoteIdentifier(value) {
@@ -50,10 +91,10 @@ class MySQLStorage extends Base {
     }
 
     for (const k in filter) {
-      if (k === 'objectId' || k === 'objectid') {
+      if (k === 'objectId') {
         const value = filter[k];
 
-        if (this.tableName === 'Comment' && Array.isArray(value) && value[0] === 'IN') {
+        if (this.tableName === 'comment' && Array.isArray(value) && value[0] === 'IN') {
           // SQL primary keys are integers. Keep an impossible predicate if no IDs
           // survive so the query never falls back to an unfiltered selection.
           const ids = value[1]
@@ -73,22 +114,13 @@ class MySQLStorage extends Base {
         continue;
       }
 
-      if (filter[k] === undefined) {
-        where[k] = null;
-        continue;
-      }
+      const value = filter[k];
+      if (Array.isArray(value) && value[0] === 'IN' && value[1].length === 0) continue;
 
-      if (Array.isArray(filter[k])) {
-        if (filter[k][0] === 'IN' && filter[k][1].length === 0) {
-          continue;
-        }
-
-        if (think.isDate(filter[k][1])) {
-          filter[k][1] = think.datetime(filter[k][1]);
-        }
-      }
-
-      where[k] = filter[k];
+      where[sqlColumn(k)] =
+        Array.isArray(value) && think.isDate(value[1])
+          ? [value[0], think.datetime(value[1])]
+          : (value ?? null);
     }
 
     return where;
@@ -98,7 +130,7 @@ class MySQLStorage extends Base {
     const instance = this.model(this.tableName);
 
     instance.where(this.parseWhere(where));
-    const normalizedOrder = this.getOrder(order, desc);
+    const normalizedOrder = normalizeOrder(order, desc, sqlColumn);
 
     if (normalizedOrder.length > 0) {
       instance.order(this.getSqlOrder(normalizedOrder, instance));
@@ -109,12 +141,24 @@ class MySQLStorage extends Base {
     }
 
     if (field) {
-      instance.field([...field, 'id']);
+      instance.field([...new Set([...field.map(sqlColumn), 'id'])]);
     }
 
-    const data = await instance.select();
+    let data;
+    try {
+      data = await instance.select();
+    } catch (err) {
+      // Only fall back when the table itself is missing, never on a write error.
+      const missing =
+        err.code === 'ER_NO_SUCH_TABLE' ||
+        err.code === '42P01' ||
+        /no such table:/iu.test(err.message);
+      if (this.tableName !== 'thread' || !missing) throw err;
+      this.tableName = 'Counter';
+      return this.select(where, { desc, field, limit, offset, order });
+    }
 
-    return data.map(({ id, ...cmt }) => ({ ...cmt, objectId: id }));
+    return data.map(fromSqlRow);
   }
 
   async count(where = {}, { group } = {}) {
@@ -125,32 +169,19 @@ class MySQLStorage extends Base {
       return instance.count();
     }
 
-    instance.field([...group, 'COUNT(*) as count'].join(','));
-    instance.group(group);
+    const columns = group.map(sqlColumn);
+    instance.field([...columns, 'COUNT(*) as count'].join(','));
+    instance.group(columns);
 
-    return instance.select();
-  }
-
-  toRow(data) {
-    const row = {};
-    for (const [key, value] of Object.entries(data)) {
-      row[this.mapField(key)] = value instanceof Date ? think.datetime(value) : value;
-    }
-
-    return row;
+    return (await instance.select()).map(fromSqlRow);
   }
 
   async add(data) {
-    const date = new Date();
-    const record = {
-      ...data,
-      createdAt: data.createdAt ?? date,
-      updatedAt: data.updatedAt ?? date,
-    };
-    const instance = this.model(this.tableName);
-    const id = await instance.add(this.toRow(record));
+    const now = new Date();
+    const row = { ...data, created_at: data.created_at ?? now, updated_at: data.updated_at ?? now };
+    const id = await this.model(this.tableName).add(toSqlRow(row));
 
-    return { ...record, objectId: id };
+    return { ...row, objectId: id };
   }
 
   async update(data, where) {
@@ -158,13 +189,13 @@ class MySQLStorage extends Base {
 
     return Promise.all(
       list.map(async (item) => {
-        const updateData = typeof data === 'function' ? data(item) : data;
-        const key = { id: item.objectId };
+        const patch = typeof data === 'function' ? data(item) : data;
 
-        if (where.site_id !== undefined) key.site_id = where.site_id;
-        await this.model(this.tableName).where(key).update(this.toRow(updateData));
+        await this.model(this.tableName)
+          .where({ id: item.objectId, ...(item.site_id && { site_id: item.site_id }) })
+          .update(toSqlRow(patch));
 
-        return { ...item, ...updateData };
+        return { ...item, ...patch };
       }),
     );
   }

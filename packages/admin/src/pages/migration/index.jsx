@@ -7,7 +7,7 @@ import readFileAsync from '../../utils/readFileAsync.js';
 import request from '../../utils/request.js';
 import { transformImport } from '../../utils/transformImport.js';
 import { restoreCommentRelationships } from './relationships.js';
-import { planImport } from './sites.js';
+import { normalizeBackup, planImport } from './sites.js';
 
 const IMPORT_SOURCES = [
   ['disqus', 'Disqus'],
@@ -55,7 +55,9 @@ export default function Migration() {
 
     try {
       const text = await readFileAsync(event.target.files[0]);
-      const data = importSource ? transformImport(importSource, text) : JSON.parse(text);
+      const data = normalizeBackup(
+        importSource ? transformImport(importSource, text) : JSON.parse(text),
+      );
 
       if (!data || data.type !== 'waline') {
         alert('import data format not support!');
@@ -83,7 +85,7 @@ export default function Migration() {
       for (const tableName of tables) {
         const tableData = data.data[tableName];
 
-        if (tableName === 'Comment' || tableName === 'Counter') {
+        if (tableName === 'Comment' || tableName === 'Thread') {
           for (const siteId of siteIds) {
             // oxlint-disable-next-line no-await-in-loop
             await request({

@@ -13,7 +13,22 @@ import { readAnchor } from './anchor.js';
 import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
-import { levelFor } from './validation.js';
+import { levelFor, optionalReplyId } from './validation.js';
+
+export const commentOrder = (sortBy = 'insertedAt_desc') => {
+  if (!['insertedAt_desc', 'insertedAt_asc', 'like_desc'].includes(sortBy)) {
+    badRequest({ field: 'sortBy' });
+  }
+
+  const field = sortBy === 'like_desc' ? 'popularity' : 'inserted_at';
+  const direction: 'asc' | 'desc' = sortBy === 'insertedAt_asc' ? 'asc' : 'desc';
+
+  return [
+    { field: 'sticky', direction: 'desc' as const, nulls: 'last' as const },
+    { field, direction, nulls: 'last' as const },
+    { field: 'objectId', direction },
+  ];
+};
 
 export const requestedCommentIds = (value: unknown): string[] => {
   if (typeof value !== 'string') return badRequest({ field: 'ids' });
@@ -148,25 +163,14 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
 
     result.like = Number(result.like) || 0;
     if (typeof result.sticky === 'string') result.sticky = Boolean(Number(result.sticky));
-    result.time = new Date(result.insertedAt as Date | string).getTime();
-    if (!ctx.state.deprecated) delete result.insertedAt;
-    delete result.createdAt;
-    delete result.updatedAt;
+    result.time = new Date(result.inserted_at as Date | string).getTime();
+    if (!ctx.state.deprecated) delete result.inserted_at;
+    delete result.created_at;
+    delete result.updated_at;
     if (!admin) delete result.ip;
 
     return result;
   };
-};
-
-export const optionalReplyId = (
-  value: unknown,
-  field: 'pid' | 'rid',
-): string | number | undefined => {
-  if (value === undefined || value === '') return;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
-
-  return badRequest({ field, rule: 'stringOrPositiveInteger' });
 };
 
 export const replyTarget = async (
@@ -175,8 +179,8 @@ export const replyTarget = async (
   pid: unknown,
   rid: unknown,
 ) => {
-  const parentId = optionalReplyId(pid, 'pid');
-  const rootId = optionalReplyId(rid, 'rid');
+  const parentId = optionalReplyId(pid === '' ? undefined : pid, 'pid');
+  const rootId = optionalReplyId(rid === '' ? undefined : rid, 'rid');
   if (!parentId && !rootId) return;
 
   const objectId = parentId ?? rootId;

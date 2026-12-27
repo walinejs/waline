@@ -134,6 +134,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     const pow = createPow(bindings);
     if (pow) services = { ...services, pow };
     const config = {
+      secureDomains: split(bindings.SECURE_DOMAINS),
       siteName: bindings.SITE_NAME,
       siteUrl: bindings.SITE_URL,
       ...coreOptions.config,
@@ -194,6 +195,25 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       return core.comment.issuePow();
     }),
   );
+  app.on(
+    ['GET', 'POST', 'PUT'],
+    '/api/thread',
+    run(async ({ core, context }, request) => {
+      const input = queries(request);
+      if (request.req.method === 'GET' || request.req.method === 'HEAD') {
+        if (input.type !== undefined) return core.thread.getCounters(input, context);
+        return core.thread.get({ path: request.req.query('path') ?? '' }, context);
+      }
+      const data = await body(request);
+      if (request.req.method === 'PUT') {
+        return core.thread.update(data as { path: string }, context);
+      }
+      const counter = { ...data, type: input.type } as Parameters<
+        typeof core.thread.changeCounter
+      >[0];
+      return core.thread.changeCounter(counter, context);
+    }),
+  );
 
   app.get(
     '/api/site',
@@ -212,19 +232,6 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     '/api/site',
     run(async ({ core, context }, request) => core.site.update(await body(request), context)),
   );
-  app.get(
-    '/api/thread',
-    run(({ core, context }, request) =>
-      core.thread.get({ path: request.req.query('path') ?? '' }, context),
-    ),
-  );
-  app.put(
-    '/api/thread',
-    run(async ({ core, context }, request) =>
-      core.thread.update((await body(request)) as { path: string }, context),
-    ),
-  );
-
   const addRoutes = (prefix: string, deprecated: boolean): void => {
     const wrap =
       (handler: (context: Context<Environment>) => Promise<Response>) =>
@@ -278,24 +285,6 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         run(({ core, context }, request) =>
           core.comment.remove({ objectId: requestId(request) ?? '' }, context),
         ),
-      ),
-    );
-    app.get(
-      `${prefix}/article`,
-      wrap(
-        run(({ core, context }, request) => {
-          context.state.deprecated = deprecated;
-          return core.counter.get(queries(request), context);
-        }, deprecated),
-      ),
-    );
-    app.post(
-      `${prefix}/article`,
-      wrap(
-        run(async ({ core, context }, request) => {
-          context.state.deprecated = deprecated;
-          return core.counter.update((await body(request)) as any, context);
-        }, deprecated),
       ),
     );
     app.get(
@@ -488,16 +477,18 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       wrap(async (request) => {
         try {
           const { bindings, context, core, services } = await runtime(request);
-          const { models, site } = await core.site.scope({}, context);
+          const { models, site, lookup } = await core.site.scope({}, context);
           const input = request.req.query();
           const xml = await renderFeed({
             models,
+            lookup,
             markdown: services.markdown,
             path: input.path,
             email: input.email,
             userId: input.user_id,
             count: input.count,
-            siteUrl:
+            siteUrl: site.url || bindings.SITE_URL,
+            feedUrl:
               site.url || bindings.SITE_URL || bindings.SERVER_URL || serverUrl(request.req.raw),
             siteName: site.name || bindings.SITE_NAME || 'Waline',
           });

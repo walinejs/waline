@@ -69,8 +69,7 @@ describe('comment submission', () => {
   it('submits explicit page metadata with a site-scoped comment', async () => {
     mountEditor('signed-in', {
       siteId: 'blog',
-      pageUrl: 'https://example.org/post',
-      pageTitle: 'Post',
+      page: { url: 'https://example.org/post', title: 'Post' },
     });
     transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 1 } }));
     await submit();

@@ -182,7 +182,7 @@ Waline.init({
 
 ## 서버 응답 텍스트 사용자 정의
 
-`@waline/vercel`은 응답 텍스트를 사용자 정의할 수 있는 `locales` 옵션을 제공합니다.
+`@waline/server`은 응답 텍스트를 사용자 정의할 수 있는 `locales` 옵션을 제공합니다.
 
 기본적으로 내장된 다국어 텍스트를 사용하며, 지원되지 않는 언어의 경우 `en-US` 언어 텍스트로 대체됩니다.
 
@@ -227,7 +227,7 @@ Registration confirm mail send failed, please {%- if isAdmin -%}check your mail 
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   locales: {

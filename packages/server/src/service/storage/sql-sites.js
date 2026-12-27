@@ -101,7 +101,7 @@ const replaceInlineUnique = async (db, table, quote) => {
 };
 
 const migrateSites = async (storage, dialect) => {
-  const model = storage.model('Site');
+  const model = storage.model('site');
   // A retry must see changes made by the previous attempt, even in the same tick.
   const db = {
     query: (sql) => model.db().query.query({ sql, debounce: false }),
@@ -110,8 +110,8 @@ const migrateSites = async (storage, dialect) => {
   const quote = (field) => storage.quoteIdentifier(field);
   const table = (name) => storage.model(name).tableName;
   const site = model.tableName;
-  const counter = table('Counter');
-  const comment = table('Comment');
+  const counter = table('thread');
+  const comment = table('comment');
   const postgres = dialect === 'postgresql';
   const sqlite = dialect === 'sqlite';
   const primaryKey = sqlite
@@ -121,6 +121,32 @@ const migrateSites = async (storage, dialect) => {
       : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
 
   const upgrade = async () => {
+    // Upgrade the old SQL names before adding the composite thread key.
+    for (const [legacy, current] of [
+      ['Counter', 'thread'],
+      ['Comment', 'comment'],
+      ['Users', 'users'],
+    ]) {
+      const name = table(current);
+      const old = table(postgres ? legacy.toLowerCase() : legacy);
+      let columns = await readColumns(db, name, dialect, quote);
+      if (!columns.length && old !== name) {
+        columns = await readColumns(db, old, dialect, quote);
+        if (columns.length) await db.execute(`ALTER TABLE ${quote(old)} RENAME TO ${quote(name)}`);
+      }
+      for (const [before, after] of [
+        ['insertedAt', 'inserted_at'],
+        ['createdAt', 'created_at'],
+        ['updatedAt', 'updated_at'],
+      ]) {
+        const original = columns.find((column) => column.toLowerCase() === before.toLowerCase());
+        if (original && !columns.includes(after)) {
+          await db.execute(
+            `ALTER TABLE ${quote(name)} RENAME COLUMN ${quote(original)} TO ${quote(after)}`,
+          );
+        }
+      }
+    }
     const counterColumns = await readColumns(db, counter, dialect, quote);
     const counterIndexes = await readIndexes(db, counter, dialect, quote);
     const scoped = counterIndexes.some(
@@ -142,8 +168,8 @@ const migrateSites = async (storage, dialect) => {
         site_id VARCHAR(64) NOT NULL UNIQUE,
         name VARCHAR(255) NOT NULL,
         url TEXT,
-        createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )${sqlite || postgres ? '' : ' DEFAULT CHARSET=utf8mb4'}`);
     }
 

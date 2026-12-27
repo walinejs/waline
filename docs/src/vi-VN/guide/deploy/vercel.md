@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-Chúng tôi đã phát hành gói `@waline/vercel` làm gói máy chủ, và triển khai trên Vercel cũng là cách chúng tôi khuyên dùng nhất.
+Chúng tôi khuyên bạn nên triển khai máy chủ Node.js của Waline (`@waline/server`) trên Vercel.
 
 <!-- more -->
 

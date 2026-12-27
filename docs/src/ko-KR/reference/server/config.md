@@ -31,7 +31,7 @@ icon: config
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   secureDomains: 'waline.js.org',
@@ -57,7 +57,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   forbiddenWords: ['Trump'],
@@ -76,7 +76,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   disallowIPList: ['8.8.8.8', '4.4.4.4'],
@@ -151,7 +151,7 @@ Waline은 사용자가 자신의 필요에 따라 Waline 서버 동작을 사용
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preSave(comment) {
@@ -175,7 +175,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postSave(comment, pComment) {
@@ -197,7 +197,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preUpdate(comment) {
@@ -216,7 +216,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
@@ -235,7 +235,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async preDelete(commentId) {
@@ -254,7 +254,7 @@ module.exports = Waline({
 
 ```js
 // index.js
-const Waline = require('@waline/vercel');
+const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postDelete(commentId) {

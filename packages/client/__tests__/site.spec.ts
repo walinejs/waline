@@ -21,7 +21,7 @@ const mockSiteResponse = (request: RequestInfo | URL): Promise<Response> => {
   const siteId = url.searchParams.get('siteId');
   const value = siteId === 'a' ? 1 : 2;
   const page = { count: value, data: [], page: 1, totalPages: 0 };
-  const data = url.pathname.endsWith('article')
+  const data = url.pathname.endsWith('thread')
     ? [{ time: value, reaction0: value }]
     : url.searchParams.get('type') === 'count'
       ? [value]

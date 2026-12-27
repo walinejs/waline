@@ -2,30 +2,9 @@ const MySQL = require('./mysql.js');
 const { migrateSites } = require('./sql-sites.js');
 const { toSqlOrder } = require('./order.js');
 
-const mapKeys = ({ insertedat, createdat, updatedat, ...item }) => {
-  const mapFields = {
-    insertedAt: insertedat,
-    createdAt: createdat,
-    updatedAt: updatedat,
-  };
-
-  for (const field in mapFields) {
-    if (!mapFields[field]) {
-      continue;
-    }
-
-    item[field] = mapFields[field];
-  }
-
-  return item;
-};
 module.exports = class extends MySQL {
   migrate() {
     return migrateSites(this, 'postgresql');
-  }
-
-  mapField(field) {
-    return super.mapField(field).toLowerCase();
   }
 
   quoteIdentifier(value) {
@@ -34,26 +13,6 @@ module.exports = class extends MySQL {
 
   getSqlOrder(order, instance) {
     return toSqlOrder(this.getQueryOrder(order, instance), { nulls: true });
-  }
-
-  model(tableName) {
-    return super.model(tableName.toLowerCase());
-  }
-
-  async select(where, options = {}) {
-    const lowerWhere = {};
-
-    for (const i in where) {
-      lowerWhere[i.toLowerCase()] = where[i];
-    }
-
-    if (Array.isArray(options.field)) {
-      options.field = options.field.map((field) => field.toLowerCase());
-    }
-
-    const data = await super.select(lowerWhere, options);
-
-    return data.map(mapKeys);
   }
 
   async count(...args) {

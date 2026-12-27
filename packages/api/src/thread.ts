@@ -7,10 +7,9 @@ export interface GetThreadOptions extends BaseAPIOptions {
   signal?: AbortSignal;
 }
 
-export interface UpdateThreadOptions extends BaseAPIOptions {
+export interface UpdateThreadOptions extends BaseAPIOptions, WalineThread {
   /** Administrator token. */
   token: string;
-  thread: WalineThread;
 }
 
 type ThreadResponse = ErrorStatusResponse & { data: WalineThread };
@@ -31,10 +30,12 @@ export const getThread = ({
 
 export const updateThread = ({
   serverURL,
-  siteId,
   lang,
   token,
-  thread,
+  siteId,
+  path,
+  url,
+  title,
 }: UpdateThreadOptions): Promise<WalineThread> =>
   fetch(`${getFetchPrefix(serverURL)}thread?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`, {
     method: 'PUT',
@@ -42,7 +43,7 @@ export const updateThread = ({
       ...JSON_HEADERS,
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(thread),
+    body: JSON.stringify({ path, url, title }),
   })
     .then((resp) => resp.json() as Promise<ThreadResponse>)
     .then((data) => errorCheck(data, 'Update thread').data);

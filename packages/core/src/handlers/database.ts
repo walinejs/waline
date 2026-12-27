@@ -31,7 +31,7 @@ const tableModel = async (
   ctx: WalineContext,
   input: SiteInput & { table: string; data?: Record<string, unknown> },
 ): Promise<WalineModel<Record<string, unknown>>> => {
-  const table = requiredString(input.table, 'table');
+  const table = input.table === 'Thread' ? 'Counter' : requiredString(input.table, 'table');
   if (table === 'Users') return runtime.models.Users;
   if (table === 'Comment' || table === 'Counter') {
     const { models } = await siteScope(runtime, ctx, importSite(input), input.data);
@@ -56,7 +56,19 @@ const recordData = (input: TableInput) => {
       return true;
     }),
   );
-  if (input.table === 'Counter' && data.page_url) httpUrl(data.page_url, 'page_url');
+  for (const [oldName, column] of [
+    ['insertedAt', 'inserted_at'],
+    ['createdAt', 'created_at'],
+    ['updatedAt', 'updated_at'],
+  ]) {
+    if (Object.hasOwn(data, oldName)) {
+      data[column] ??= data[oldName];
+      Reflect.deleteProperty(data, oldName);
+    }
+  }
+  if (['Counter', 'Thread'].includes(input.table) && data.page_url) {
+    httpUrl(data.page_url, 'page_url');
+  }
   return data;
 };
 
@@ -70,18 +82,18 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
         : undefined;
     if (!scoped) await resolveSite(runtime, defaultSiteId);
     const models = scoped?.models ?? runtime.models;
-    const [Comment, Counter, Users] = await Promise.all([
+    const [Comment, Thread, Users] = await Promise.all([
       models.Comment.select({}),
       models.Counter.select({}),
       models.Users.select({}),
     ]);
-    const data = { Comment, Counter, Users };
+    const data = { Comment, Thread, Users };
 
     return {
       type: 'waline',
       version: Site ? 2 : 1,
       time: runtime.now().getTime(),
-      tables: Site ? ['Site', 'Comment', 'Counter', 'Users'] : ['Comment', 'Counter', 'Users'],
+      tables: Site ? ['Site', 'Comment', 'Thread', 'Users'] : ['Comment', 'Thread', 'Users'],
       data: Site ? { Site: scoped ? [scoped.site] : await Site.select({}), ...data } : data,
     };
   },
@@ -111,8 +123,8 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
     requiredRecord(input.data, 'data');
     const objectId = requiredString(input.objectId, 'objectId');
     const model = await tableModel(runtime, ctx, input);
-    const { createdAt: _createdAt, updatedAt: _updatedAt, ...data } = recordData(input);
-    if (input.table === 'Comment' || input.table === 'Counter') {
+    const { created_at: _createdAt, updated_at: _updatedAt, ...data } = recordData(input);
+    if (input.table === 'Comment' || ['Counter', 'Thread'].includes(input.table)) {
       const [current] = await model.select({ objectId });
       if (!current) throw new WalineError('RECORD_NOT_FOUND', 404);
       if (data.url !== undefined && data.url !== current.url) badRequest({ field: 'url' });

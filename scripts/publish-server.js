@@ -31,6 +31,12 @@ const run = (command, args, options = {}) =>
     ...options,
   });
 
+const manifest = readPackage(packageDir);
+
+if (manifest.name !== `@waline/${target}`) {
+  throw new Error(`Unexpected package name for ${target}: ${manifest.name}`);
+}
+
 const stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), `waline-${target}-`));
 const stageDir = path.join(stageRoot, 'package');
 const npmOptions = {
@@ -52,7 +58,6 @@ try {
     filter: (source) => !['node_modules', '.vercel', '.wrangler'].includes(path.basename(source)),
   });
 
-  const manifest = readPackage(packageDir);
   const corePackage = readPackage(coreDir);
   if (target === 'worker') delete manifest.scripts.prepublishOnly;
 
@@ -72,6 +77,24 @@ try {
   if (dryRun) {
     fs.mkdirSync(packDestination, { recursive: true });
     run('npm', ['pack', '--pack-destination', packDestination], npmOptions);
+  } else if (target === 'server') {
+    const tarball = path.join(stageRoot, `waline-server-${manifest.version}.tgz`);
+
+    run('npm', ['pack', '--pack-destination', stageRoot], npmOptions);
+    run(process.execPath, ['scripts/check-server-package.mjs', tarball]);
+    run(
+      'npm',
+      [
+        'publish',
+        tarball,
+        '--access',
+        'public',
+        '--provenance',
+        '--registry',
+        'https://registry.npmjs.org',
+      ],
+      npmOptions,
+    );
   } else {
     run('npm', ['publish', '--access', 'public'], npmOptions);
   }

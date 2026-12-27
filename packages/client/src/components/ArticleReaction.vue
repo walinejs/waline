@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchImmediate } from '@vueuse/core';
-import { getArticleCounter, updateArticleCounter } from '@waline/api';
+import { getThreadCounter, updateThreadCounter } from '@waline/api';
 import { computed, inject, onMounted, onUnmounted, ref } from 'vue';
 
 import { useReactionStorage } from '../composables/index.js';
@@ -55,7 +55,7 @@ const fetchReaction = async (): Promise<void> => {
   abort = controller.abort.bind(controller);
 
   try {
-    const [reactionData] = (await getArticleCounter({
+    const [reactionData] = (await getThreadCounter({
       serverURL,
       siteId,
       lang,
@@ -91,7 +91,7 @@ const vote = async (index: number): Promise<void> => {
   try {
     // if user already vote current article, decrease the voted item number
     if (currentVoteItemIndex != null) {
-      await updateArticleCounter({
+      await updateThreadCounter({
         serverURL,
         siteId,
         lang,
@@ -108,7 +108,7 @@ const vote = async (index: number): Promise<void> => {
 
     // increase voting number if current reaction item is not been voted
     if (currentVoteItemIndex !== index) {
-      await updateArticleCounter({
+      await updateThreadCounter({
         serverURL,
         siteId,
         lang,

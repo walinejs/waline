@@ -38,6 +38,7 @@ import {
   parseMarkdown,
   userAgent,
 } from '../utils/index.js';
+import { getThreadMetadata } from '../utils/thread.js';
 import {
   CloseIcon,
   EmojiIcon,
@@ -240,8 +241,7 @@ const submitComment = async (): Promise<void> => {
   const {
     serverURL,
     siteId,
-    pageUrl,
-    pageTitle,
+
     lang,
     login,
     wordLimit,
@@ -262,9 +262,8 @@ const submitComment = async (): Promise<void> => {
   };
 
   if (operation.type !== 'edit') {
-    if (pageUrl !== undefined || pageTitle !== undefined) {
-      comment.thread = { url: pageUrl, title: pageTitle };
-    }
+    comment.thread = getThreadMetadata(config.value.page);
+
     // https://github.com/walinejs/waline/issues/2163
     if (token) {
       // login user

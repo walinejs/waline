@@ -12,6 +12,28 @@ You only need to configure environment variables, and Waline will automatically 
 
 Before sharing one database across websites, read the [multi-site setup and migration guide](./features/multi-site.md).
 
+## Enable page metadata for existing discussions
+
+SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
+
+Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
+
+Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
+
+- **MySQL, TiDB, PostgreSQL and SQLite** upgrade on first access. Do not run initialization scripts on existing databases.
+- **MongoDB** users should check for duplicates, then run `db.Counter.renameCollection("Thread")`. Waline creates the composite unique index on first access.
+- **CloudBase** requires moving `Counter` to `Thread` and [setting up the site indexes](./features/multi-site.md).
+- **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Waline adds the necessary columns on write.
+
+```js
+db.Counter.aggregate([
+  { $group: { _id: '$url', copies: { $sum: 1 } } },
+  { $match: { copies: { $gt: 1 } } },
+]);
+```
+
+For D1, apply `0004_thread_metadata.sql`, `0005_sql_names.sql` and `0006_multi_site.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
+
 ## MongoDB
 
 Waline requires MongoDB 4.4 or later. You can keep your existing connection settings or provide a complete `mongodb://` or `mongodb+srv://` URI.

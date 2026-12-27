@@ -30,7 +30,7 @@ describe('vercel edge example', () => {
       const { default: handler } = await import('../examples/vercel/api/waline.js');
       const response = await handler(
         new Request(
-          'https://waline.example/api/waline?__waline_path=api/article&path=/&type=time&siteId=blog',
+          'https://waline.example/api/waline?__waline_path=api/thread&path=/&type=time&siteId=blog',
         ),
       );
 
@@ -49,7 +49,7 @@ describe('vercel edge example', () => {
 
       const counter = parseQuery(fetchD1.mock.calls[1][1]);
 
-      expect(counter.sql).toContain('"wl_Counter"');
+      expect(counter.sql).toContain('"wl_thread"');
       expect(counter.params).toStrictEqual(['/', 'blog']);
     } finally {
       vi.unstubAllEnvs();

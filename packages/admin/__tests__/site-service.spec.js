@@ -70,8 +70,10 @@ describe('site administration', () => {
       expect(new URL(url).searchParams.getAll('siteId')).toStrictEqual([siteId]);
     }
 
-    expect(getPostUrl('/post', metadata.url, thread)).toBe(thread.url);
-    expect(getPostUrl('/post', site.url)).toBe('https://example.org/post');
-    expect(getPostUrl('opaque-id', site.url)).toBeUndefined();
+    expect(getPostUrl({ url: '/post', thread })).toBe(thread.url);
+    expect(getPostUrl({ url: '/post', commentUrl: `${site.url}post` })).toBe(
+      'https://example.org/post',
+    );
+    expect(getPostUrl({ url: 'opaque-id' })).toBeUndefined();
   });
 });

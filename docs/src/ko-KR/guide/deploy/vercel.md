@@ -4,7 +4,7 @@ icon: vercel
 order: 1
 ---
 
-서버 패키지로 `@waline/vercel` 패키지를 배포했으며, Vercel 배포가 가장 권장하는 방법입니다.
+Waline Node.js 서버(`@waline/server`)는 Vercel에 배포하는 것을 권장합니다.
 
 <!-- more -->
 

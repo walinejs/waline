@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { restoreCommentRelationships } from '../src/pages/migration/relationships.js';
-import { planImport } from '../src/pages/migration/sites.js';
+import { normalizeBackup, planImport } from '../src/pages/migration/sites.js';
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock(import('../src/utils/request.js'), () => ({ default: request }));
 
 const backup = {
   version: 2,
-  tables: ['Counter', 'Comment', 'Site'],
+  tables: ['Thread', 'Comment', 'Site'],
   data: {
     Site: [{ site_id: 'a' }, { site_id: 'b' }],
     Comment: [
@@ -17,15 +17,24 @@ const backup = {
       { objectId: 1, site_id: 'a', url: '/post' },
       { objectId: 4, site_id: 'b', url: '/post' },
     ],
-    Counter: [{ site_id: 'b', url: '/post', time: 42 }],
+    Thread: [{ site_id: 'b', url: '/post', time: 42 }],
   },
 };
 
 describe('site-aware import', () => {
+  it('maps legacy counters to the default thread table and rejects ambiguous backups', () => {
+    const Counter = [{ url: '/post', time: 7 }];
+    const restored = normalizeBackup({ tables: ['Counter'], data: { Counter } });
+
+    expect(planImport(restored)).toMatchObject({ tables: ['Thread'], siteIds: ['default'] });
+    expect(restored.data.Thread).toStrictEqual(Counter);
+    expect(() => normalizeBackup({ tables: ['Thread', 'Counter'] })).toThrow('Ambiguous');
+  });
+
   it('registers only the backed-up sites and restores parents before replies', async () => {
     const { tables, siteIds, comments } = planImport(backup);
 
-    expect(tables).toStrictEqual(['Site', 'Comment', 'Counter']);
+    expect(tables).toStrictEqual(['Site', 'Comment', 'Thread']);
     expect(siteIds).toStrictEqual(['a', 'b']);
     expect(comments.map((item) => item.objectId)).toStrictEqual([1, 2, 3, 4]);
 
@@ -62,9 +71,9 @@ describe('site-aware import', () => {
   });
 
   it.each([
-    { Counter: [{ url: '/post' }] },
-    { Counter: [{ site_id: 'unknown' }] },
-    { Counter: [{ site_id: 'a', siteId: 'b' }] },
+    { Thread: [{ url: '/post' }] },
+    { Thread: [{ site_id: 'unknown' }] },
+    { Thread: [{ site_id: 'a', siteId: 'b' }] },
     { Site: [] },
     { Site: [{ site_id: 'a' }, { site_id: 'a' }] },
     {

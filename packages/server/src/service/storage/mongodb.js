@@ -1,16 +1,16 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
-const Base = require('./base.js');
 const { duplicateCounter } = require('./sites.js');
+const { CounterStorage } = require('./counter.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
 
-module.exports = class extends Base {
+module.exports = class extends CounterStorage {
   async migrate() {
     const site = this.mongo('Site');
     const comment = this.mongo('Comment');
-    const counter = this.mongo('Counter');
+    const counter = this.mongo('Thread');
 
     await site.db().socket.autoRelease(async (connection) => {
       const sites = connection.collection(site.tableName);
@@ -45,6 +45,32 @@ module.exports = class extends Base {
         }
       }
     });
+  }
+  async setThreadFields(row, fields, expected, updated_at) {
+    const where = { url: row.url, site_id: row.site_id };
+    for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
+    return this.mongo(this.tableName)
+      .where(where)
+      .limit(1)
+      .update({ $set: { ...fields, updated_at } });
+  }
+
+  async adjustCounter(row, type, delta, updated_at) {
+    const instance = this.mongo(this.tableName);
+    // Imported counters may contain SQL nulls or numeric strings from CSV.
+    const value = {
+      $convert: { input: `$${type}`, to: 'double', onNull: 0, onError: 0 },
+    };
+    await instance.db().socket.autoRelease((db) =>
+      db.collection(instance.tableName).updateOne({ url: row.url, site_id: row.site_id }, [
+        {
+          $set: {
+            [type]: { $max: [0, { $add: [value, delta] }] },
+            updated_at,
+          },
+        },
+      ]),
+    );
   }
 
   parseWhere(where) {
@@ -262,8 +288,8 @@ module.exports = class extends Base {
 
   async add(data) {
     if (this.tableName === 'Site') {
-      data.createdAt ??= new Date();
-      data.updatedAt ??= data.createdAt;
+      data.created_at ??= new Date();
+      data.updated_at ??= data.created_at;
     }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
@@ -272,6 +298,12 @@ module.exports = class extends Base {
     }
 
     const instance = this.mongo(this.tableName);
+
+    if (this.tableName === 'Thread' && !data.site_id) {
+      // Direct adapter consumers may write without a Core site context.
+      data.site_id = 'default';
+      await instance.createIndex({ site_id: 1, url: 1 }, { unique: true });
+    }
     const id = await instance.add(data);
 
     return { ...data, objectId: id.toString() };

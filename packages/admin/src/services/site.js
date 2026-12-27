@@ -12,7 +12,7 @@ export const getPage = async (siteId, path, signal) => {
   const types = ['time', ...Array.from({ length: 9 }, (_, index) => `reaction${index}`)];
   const [thread, [counts]] = await Promise.all([
     request({ url: `thread?${query}`, siteId, signal }),
-    request({ url: `article?${query}&type=${types.join(',')}`, siteId, signal }),
+    request({ url: `thread?${query}&type=${types.join(',')}`, siteId, signal }),
   ]);
 
   return { thread, counts };

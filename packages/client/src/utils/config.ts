@@ -33,8 +33,6 @@ export interface WalineConfig
       Omit<
         WalineProps,
         | 'siteId'
-        | 'pageUrl'
-        | 'pageTitle'
         | 'emoji'
         | 'imageUploader'
         | 'highlighter'
@@ -42,9 +40,10 @@ export interface WalineConfig
         | 'wordLimit'
         | 'reaction'
         | 'search'
+        | 'page'
       >
     >,
-    Pick<WalineProps, 'siteId' | 'pageUrl' | 'pageTitle'> {
+    Pick<WalineProps, 'page' | 'siteId'> {
   locale: WalineLocale;
   wordLimit: [number, number] | false;
   emoji: (WalineEmojiInfo | WalineEmojiPresets)[] | null;

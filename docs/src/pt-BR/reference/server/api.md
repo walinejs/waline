@@ -77,7 +77,7 @@ POST /api/comment
 Obtém o número de leituras correspondente a um artigo ou a vários artigos.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parâmetros**:
@@ -91,7 +91,7 @@ GET /api/article
 Atualiza a contagem de leituras de um artigo.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parâmetros**:

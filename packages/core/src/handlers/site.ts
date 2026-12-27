@@ -11,6 +11,7 @@ import {
 } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
 import { requiredCapability, requiredString } from '../utils/validation.js';
+import { lookupCommentThreads } from './thread.js';
 
 export const httpUrl = (value: unknown, field: string): URL => {
   const raw = requiredString(value, field);
@@ -48,7 +49,7 @@ export const registerSite = async (
 
   if (!current) return Site.add({ site_id, ...data });
   if (!restore) throw new WalineError('SITE_EXISTS', 409);
-  await Site.update({ ...data, updatedAt: runtime.now() }, { site_id });
+  await Site.update({ ...data, updated_at: runtime.now() }, { site_id });
   return { ...current, ...data };
 };
 
@@ -58,7 +59,12 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
   },
 
   async scope(input: SiteInput, ctx: WalineContext) {
-    return siteScope(runtime, ctx, input);
+    const { site, models } = await siteScope(runtime, ctx, input);
+    return {
+      site,
+      models,
+      lookup: (paths: string[]) => lookupCommentThreads({ ...runtime, models }, paths),
+    };
   },
 
   async list(input: SiteInput, ctx: WalineContext) {
@@ -78,7 +84,7 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
     const Site = requiredCapability(runtime.models.Site, 'Site');
     const site_id = requestSiteId(ctx, input);
     const current = await resolveSite(runtime, site_id);
-    const data = { ...siteMetadata(input, current), updatedAt: runtime.now() };
+    const data = { ...siteMetadata(input, current), updated_at: runtime.now() };
     await Site.update(data, { site_id });
     return { ...current, ...data };
   },

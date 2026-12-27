@@ -103,7 +103,7 @@ const checkUpgrade = async ({ request, token, options, site }) => {
   });
 
   for (const siteId of ['', 'unknown', 'second&siteId=default']) {
-    await expect(request(`article?path=/post&siteId=${siteId}`)).resolves.not.toMatchObject({
+    await expect(request(`thread?path=/post&siteId=${siteId}`)).resolves.not.toMatchObject({
       errno: 0,
     });
   }
@@ -139,12 +139,12 @@ const checkComments = async ({ request, token, options, second }) => {
 const checkCountersAndFeed = async ({ request, serverURL }) => {
   for (const type of ['time', 'reaction1']) {
     await expect(
-      request('article?siteId=second', 'POST', { type, path: '/post' }),
+      request(`thread?siteId=second&type=${type}`, 'POST', { path: '/post' }),
     ).resolves.toMatchObject({
       data: [{ [type]: 1 }],
     });
   }
-  const article = 'article?path=/post&type=time,reaction1';
+  const article = 'thread?path=/post&type=time,reaction1';
 
   await expect(request(article)).resolves.toMatchObject({ data: [{ time: 11, reaction1: 3 }] });
   await expect(request(`${article}&siteId=second`)).resolves.toMatchObject({

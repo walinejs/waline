@@ -77,7 +77,7 @@ POST /api/comment
 Получить количество просмотров, соответствующее одной или нескольким статьям.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Параметры**:
@@ -91,7 +91,7 @@ GET /api/article
 Обновить количество просмотров статьи.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Параметры**:

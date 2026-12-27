@@ -6,7 +6,6 @@ import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@wal
 import { deleteComment, getComment, getCommentRssUrl, updateComment } from '@waline/api';
 import {
   computed,
-  nextTick,
   onMounted,
   onUnmounted,
   provide,
@@ -38,7 +37,7 @@ const likeStorage = useLikeStorage(() => props.siteId);
 const status = ref<'loading' | 'success' | 'error'>('loading');
 
 const count = ref(0);
-const page = ref(1);
+const currentPage = ref(1);
 const totalPages = ref(0);
 
 const config = computed(() => getConfig(props as WalineProps));
@@ -46,7 +45,7 @@ const config = computed(() => getConfig(props as WalineProps));
 const commentSortingRef = ref(config.value.commentSorting);
 
 const data = ref<WalineRootComment[]>([]);
-const cards = useTemplateRef<HTMLElement>('cards');
+
 const layer = useTemplateRef<InstanceType<typeof AnnotationLayer>>('annotations');
 interface EditorState {
   reply: WalineComment | null;
@@ -75,24 +74,6 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 
 let abort: (() => void) | null = null;
 
-// Hash routers own the fragment, so these links carry the comment ID in the query.
-const locateComment = async (roots: WalineRootComment[]): Promise<void> => {
-  const id = new URLSearchParams(location.search).get('waline-comment');
-  if (
-    !id ||
-    !roots.some(
-      (item) =>
-        String(item.objectId) === id ||
-        item.children?.some((child) => String(child.objectId) === id),
-    )
-  ) {
-    return;
-  }
-  await nextTick();
-  const element = cards.value?.querySelector(`#${CSS.escape(id)}`);
-  element?.scrollIntoView({ block: 'center' });
-};
-
 const getCommentData = (pageNumber: number): void => {
   const { serverURL, siteId, path, pageSize } = config.value;
   const controller = new AbortController();
@@ -119,9 +100,8 @@ const getCommentData = (pageNumber: number): void => {
       status.value = 'success';
       count.value = resp.count;
       data.value.push(...resp.data);
-      page.value = pageNumber;
+      currentPage.value = pageNumber;
       totalPages.value = resp.totalPages;
-      void locateComment(resp.data);
     })
     // oxlint-disable-next-line promise/prefer-await-to-callbacks
     .catch((err: unknown) => {
@@ -136,7 +116,7 @@ const getCommentData = (pageNumber: number): void => {
 };
 
 const loadMore = (): void => {
-  getCommentData(page.value + 1);
+  getCommentData(currentPage.value + 1);
 };
 
 const refreshComments = (): void => {
@@ -465,7 +445,7 @@ onUnmounted(() => {
       </ul>
     </div>
 
-    <div ref="cards" class="wl-cards">
+    <div class="wl-cards">
       <CommentCard
         v-for="comment in data"
         :key="comment.objectId"
@@ -490,7 +470,7 @@ onUnmounted(() => {
     <div v-else-if="!data.length" class="wl-empty" v-text="i18n.sofa" />
 
     <!-- Load more button -->
-    <div v-else-if="page < totalPages" class="wl-operation">
+    <div v-else-if="currentPage < totalPages" class="wl-operation">
       <button type="button" class="wl-btn" @click="loadMore" v-text="i18n.more" />
     </div>
 

@@ -1,114 +1,142 @@
-import { badRequest } from '../error.js';
-import type {
-  WalineComment,
-  WalineContext,
-  WalineCounter,
-  WalineModels,
-  WalineSite,
-  WalineThread,
-} from '../types.js';
+import { badRequest, capability } from '../error.js';
+import type { WalineComment, WalineContext, WalineThread } from '../types.js';
 import { requireAdmin } from '../utils/auth.js';
 import { selectBatches } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
+import { resolveCommentUrl, threadTitle, threadUrl } from '../utils/thread.js';
 import { requiredRecord, requiredString } from '../utils/validation.js';
-import { httpUrl } from './site.js';
 
-export const getThreads = async (counter: WalineModels['Counter'], paths: string[]) => {
-  const rows = await selectBatches([...new Set(paths)], (batch) =>
-    counter.select({ url: ['IN', batch] }),
+const lookupThreads = async (
+  { models, config }: CoreRuntime,
+  paths: string[],
+): Promise<Map<string, WalineThread>> => {
+  const threads = new Map<string, WalineThread>(paths.map((path) => [path, { path }]));
+
+  // Select whole rows so pre-migration databases need no knowledge of the new columns.
+  const rows = await selectBatches([...threads.keys()], (batch) =>
+    models.Counter.select({ url: ['IN', batch] }),
   );
-  const threads = new Map<string, WalineThread>();
   for (const row of rows) {
-    const thread: WalineThread = { path: row.url };
-    if (row.page_url) thread.url = httpUrl(row.page_url, 'page_url').href;
-    if (row.title) thread.title = row.title;
-    threads.set(row.url, thread);
+    const thread = threads.get(row.url);
+    if (!thread) continue;
+    const url = threadUrl(row.page_url, config);
+    const title = threadTitle(row.title);
+    if (url) thread.url = url;
+    if (title) thread.title = title;
   }
+
   return threads;
 };
 
-export const resolveCommentUrl = (
-  siteUrl: string | undefined,
-  comment: Partial<WalineComment<unknown>>,
-  thread?: WalineThread,
-): string => {
-  let page = thread?.url;
-  if (!page && siteUrl && comment.url && /^\/(?![/\\])/u.test(comment.url)) {
-    page = siteUrl.replace(/\/$/u, '') + comment.url;
-  }
-  if (!page || !URL.canParse(page)) return '';
-  const url = new URL(page);
-  if (!['http:', 'https:'].includes(url.protocol)) return '';
-  if (comment.objectId !== undefined) {
-    const id = String(comment.objectId);
-    if (url.hash) url.searchParams.set('waline-comment', id);
-    else url.hash = encodeURIComponent(id);
-  }
-  return url.href;
-};
-
-export const threadFields = (input: Partial<WalineThread>, site: WalineSite, admin = false) => {
-  requiredRecord(input, 'thread');
-  const data: Pick<WalineCounter, 'page_url' | 'title'> = {};
-  if (input.url !== undefined) {
-    const page = httpUrl(input.url, 'url');
-    // Persistent links from anonymous comments must belong to the registered site.
-    if (!admin && (!site.url || httpUrl(site.url, 'url').origin !== page.origin)) {
-      badRequest({ field: 'thread.url' });
-    }
-    data.page_url = page.href;
-  }
-  if (input.title !== undefined) {
-    const title = requiredString(input.title, 'title').trim();
-    if (!title || title.length > 512 || /\p{Cc}/u.test(title)) badRequest({ field: 'title' });
-    data.title = title;
-  }
-  if (!data.title && !data.page_url) badRequest({ field: 'thread' });
-  return data;
-};
-
-export const saveThread = async (
-  counter: WalineModels['Counter'],
+const registerCommentThread = async (
+  { models, config, now }: CoreRuntime,
   path: string,
-  fields: Pick<WalineCounter, 'page_url' | 'title'>,
-  { updatedAt, overwrite }: { updatedAt: Date; overwrite: boolean },
-) => {
-  if (counter.registerThread) {
-    return counter.registerThread({ path, ...fields, overwrite, updatedAt });
-  }
+  input: Omit<WalineThread, 'path'>,
+): Promise<void> => {
+  if (typeof input !== 'object' || Array.isArray(input)) return;
+  const pageUrl = threadUrl(input.url, config, true);
+  const title = threadTitle(input.title);
+  if (input.url !== undefined && !pageUrl) return;
+  if (!pageUrl && !title) return;
 
-  const where = { url: path };
-  let [current] = await counter.select(where);
-  if (!current) {
-    try {
-      await counter.add({ ...where, ...fields, time: 0 });
-      return;
-    } catch (err) {
-      [current] = await counter.select(where);
-      if (!current) throw err;
-    }
-  }
-  const data: Partial<WalineCounter> = {};
-  if (fields.page_url && (overwrite || !current.page_url)) data.page_url = fields.page_url;
-  if (fields.title && (overwrite || !current.title)) data.title = fields.title;
-  if (Object.keys(data).length) await counter.update({ ...data, updatedAt }, where);
+  await models.Counter.registerThread?.({
+    path,
+    page_url: pageUrl,
+    title,
+    overwrite: false,
+    updated_at: now(),
+  });
 };
 
-export const createThreadHandler = (runtime: CoreRuntime) => ({
-  async get(input: SiteInput & { path: string }, ctx: WalineContext) {
-    const path = requiredString(input.path, 'path');
-    const { models } = await siteScope(runtime, ctx, input);
-    return (await getThreads(models.Counter, [path])).get(path) ?? { path };
-  },
+// Comment delivery and RSS remain usable when an older deployment lacks Counter storage.
+export const lookupCommentThreads = async (runtime: CoreRuntime, paths: string[]) => {
+  try {
+    return await lookupThreads(runtime, paths);
+  } catch (err) {
+    runtime.logger.warn('Unable to load thread metadata', err);
+    return new Map<string, WalineThread>();
+  }
+};
 
-  async update(input: SiteInput & WalineThread, ctx: WalineContext) {
-    requireAdmin(ctx);
-    const path = requiredString(input.path, 'path');
+export const createCommentThreads = (runtime: CoreRuntime) => {
+  const lookup = (paths: string[]) => lookupCommentThreads(runtime, paths);
+  const fields = (item: WalineComment, threads: Map<string, WalineThread>) => {
+    const thread = threads.get(item.url) ?? { path: item.url };
+    const commentUrl = resolveCommentUrl(thread, item.objectId, runtime.config.siteUrl);
+
+    return {
+      // A path-only thread keeps clients from treating the identifier as a legacy URL.
+      thread,
+      ...(commentUrl ? { commentUrl } : {}),
+    };
+  };
+
+  return {
+    lookup,
+    async forComment(item: WalineComment, input?: Omit<WalineThread, 'path'>) {
+      if (input && item.status !== 'spam') {
+        try {
+          await registerCommentThread(runtime, item.url, input);
+        } catch (err) {
+          runtime.logger.warn('Unable to register thread metadata', err);
+        }
+      }
+
+      return fields(item, await lookup([item.url]));
+    },
+    async list<T>(rows: WalineComment[], format: (row: WalineComment) => Promise<T>) {
+      const threads = await lookup(rows.map((row) => row.url));
+      return Promise.all(
+        rows.map(async (row) => ({ ...(await format(row)), ...fields(row, threads) })),
+      );
+    },
+  };
+};
+
+export const createThreadHandler = (runtime: CoreRuntime) => {
+  const scoped = async (input: SiteInput, ctx: WalineContext) => {
     const { models, site } = await siteScope(runtime, ctx, input);
-    const fields = threadFields(input, site, true);
-    await saveThread(models.Counter, path, fields, { updatedAt: runtime.now(), overwrite: true });
-    return (await getThreads(models.Counter, [path])).get(path) ?? { path };
-  },
-});
+    return { ...runtime, models, config: { ...runtime.config, siteUrl: site.url } };
+  };
+  const get = async (
+    input: SiteInput & { path: string },
+    ctx: WalineContext,
+  ): Promise<WalineThread> => {
+    const path = requiredString(input.path, 'path');
+    const threads = await lookupThreads(await scoped(input, ctx), [path]);
+    return threads.get(path) ?? { path };
+  };
+
+  return {
+    get,
+    async lookup(paths: string[], ctx?: WalineContext) {
+      return lookupCommentThreads(await scoped({}, ctx ?? { headers: {}, state: {} }), paths);
+    },
+    async update(input: SiteInput & WalineThread, ctx: WalineContext): Promise<WalineThread> {
+      requireAdmin(ctx);
+      requiredRecord(input, 'thread');
+      const target = await scoped(input, ctx);
+      const { config, models, now } = target;
+      const path = requiredString(input.path, 'path');
+      const pageUrl = threadUrl(input.url, config);
+      const title = threadTitle(input.title);
+
+      if (input.url !== undefined && !pageUrl) badRequest({ field: 'url' });
+      if (input.title !== undefined && !title) badRequest({ field: 'title' });
+      if (!pageUrl && !title) badRequest({ field: 'thread' });
+      if (!models.Counter.registerThread) return capability('Counter.registerThread');
+
+      await models.Counter.registerThread({
+        path,
+        page_url: pageUrl,
+        title,
+        overwrite: true,
+        updated_at: now(),
+      });
+
+      return (await lookupThreads(target, [path])).get(path) ?? { path };
+    },
+  };
+};

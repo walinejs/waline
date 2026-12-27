@@ -77,7 +77,7 @@ POST /api/comment
 Ottieni il numero di visualizzazioni di uno o più articoli.
 
 ```http
-GET /api/article
+GET /api/thread?type=time
 ```
 
 **Parametri**:
@@ -91,7 +91,7 @@ GET /api/article
 Aggiorna il conteggio delle visualizzazioni di un articolo.
 
 ```http
-POST /api/article
+POST /api/thread?type=time
 ```
 
 **Parametri**:

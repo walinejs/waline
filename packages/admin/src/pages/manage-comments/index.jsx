@@ -12,7 +12,8 @@ import {
   replyComment,
   updateComment,
 } from '../../services/comment.js';
-import { buildAvatar, formatDate, getCommentEditDraft, getPostUrl } from './utils.js';
+import PostLink from './PostLink.jsx';
+import { buildAvatar, formatDate, getCommentEditDraft } from './utils.js';
 
 export default function ManageComments({ site, selector }) {
   const siteId = site.site_id;
@@ -419,13 +420,13 @@ export default function ManageComments({ site, selector }) {
                             ip,
                             addr,
                             url,
-                            thread,
+
                             status,
                             rid,
                             pid,
                             sticky,
                             time,
-                            insertedAt,
+                            inserted_at,
                             orig,
                           },
                           idx,
@@ -577,14 +578,8 @@ export default function ManageComments({ site, selector }) {
                               </td>
                               <td style={{ verticalalign: 'top' }} className="comment-body">
                                 <div className="comment-date">
-                                  {formatDate(insertedAt ?? time)} {t('at')}{' '}
-                                  <a
-                                    href={getPostUrl(url, site.url, thread)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    {thread?.title ?? url}
-                                  </a>{' '}
+                                  {formatDate(inserted_at ?? time)} {t('at')}{' '}
+                                  <PostLink comment={list.data[idx]} />
                                   {siteId && (
                                     <Link
                                       to={`/ui/sites?${new URLSearchParams({ siteId, path: url })}`}

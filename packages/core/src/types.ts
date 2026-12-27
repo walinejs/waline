@@ -48,8 +48,8 @@ export interface WalineModel<T extends object> {
 
 export interface BaseEntity<ID extends string | number = string> {
   objectId: ID;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
+  created_at?: Date | string;
+  updated_at?: Date | string;
 }
 
 export interface WalineUser extends BaseEntity {
@@ -96,12 +96,17 @@ export interface WalineThread {
   title?: string;
 }
 
-export interface WalineComment<Anchor = string | null> extends BaseEntity<string | number> {
+export interface WalineComment<Anchor = string | null, Thread = WalineThread> extends BaseEntity<
+  string | number
+> {
   site_id?: string;
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
   anchor?: Anchor;
   url: string;
+  /** Computed for notifications and responses, never stored with the comment. */
+  thread?: Thread;
+  commentUrl?: string;
   mail?: string;
   nick?: string;
   link?: string;
@@ -113,15 +118,15 @@ export interface WalineComment<Anchor = string | null> extends BaseEntity<string
   status?: string;
   sticky?: boolean | string | number;
   like?: number;
-  insertedAt: Date | string;
+  inserted_at: Date | string;
   [key: string]: unknown;
 }
 
 export interface WalineCounter extends BaseEntity {
   site_id?: string;
-  page_url?: string;
-  title?: string;
   url: string;
+  page_url?: string | null;
+  title?: string | null;
   time?: number;
   reaction0?: number;
   reaction1?: number;
@@ -175,14 +180,14 @@ export interface WalineModels {
       page_url?: string;
       title?: string;
       overwrite: boolean;
-      updatedAt: Date | string;
+      updated_at: Date | string;
     }): Promise<void>;
     change?(input: {
       siteId?: string;
       path: string;
       type: string;
       action: 'inc' | 'desc';
-      updatedAt: Date | string;
+      updated_at: Date | string;
     }): Promise<number | undefined>;
   };
   Users: WalineModel<WalineUser> & {
@@ -196,8 +201,10 @@ export interface WalineModels {
 
 export interface WalineConfig {
   siteName?: string;
-  siteUrl?: string;
+
   serverUrl?: string;
+  siteUrl?: string;
+  secureDomains?: string | readonly (string | RegExp)[] | null;
   audit?: boolean;
   avatarProxy?: string;
   disableRegion?: boolean;

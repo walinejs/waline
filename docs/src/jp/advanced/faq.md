@@ -43,11 +43,20 @@ Walineは主にフロントエンドとサーバーの2つの部分で構成さ�
 
 サーバーとは、フロントエンドのスクリプトで設定した`serverURL`に対応するバックエンドサービスのことで、その更新方法はデプロイ環境によって少し異なります。サーバーの更新はより頻繁に行われます。
 
+#### npm
+
+サーバー v3 は Node.js 26 を使用し、パッケージ名が `@waline/server` に変わります。アップグレード前にデータベースをバックアップし、[#4184](https://github.com/walinejs/waline/issues/4184) でデータベースと API の変更点を確認してください。v3 の公開後、デプロイ用プロジェクトで次のコマンドを実行します。
+
+```bash
+npm uninstall @waline/vercel
+npm install @waline/server@3
+```
+
+エントリーファイルの `require('@waline/vercel')` を `require('@waline/server')` に変更し、起動スクリプトやバンドラー設定内のパッケージパスも確認してください。パッケージ名の変更だけであれば、既存のデータベース、環境変数（`JWT_TOKEN` を含む）、`serverURL` はそのまま使用できます。
+
 #### Vercel
 
-対応するGitHubリポジトリに移動し、package.jsonファイル内の`@waline/vercel`のバージョン番号を最新に変更します。
-
-![vercel](./assets/vercel-update.png)
+更新した `package.json`、ロックファイル、エントリーファイルをまとめて Vercel に連携した GitHub リポジトリにプッシュすると、再デプロイが始まります。
 
 #### CloudBase
 

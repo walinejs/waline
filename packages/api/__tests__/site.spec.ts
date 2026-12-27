@@ -5,7 +5,7 @@ import {
   addComment,
   deleteComment,
   fetchCommentCount,
-  getArticleCounter,
+  getThreadCounter,
   getComment,
   getCommentAnchors,
   getCommentRssUrl,
@@ -13,7 +13,7 @@ import {
   getRecentComment,
   getThread,
   getUserList,
-  updateArticleCounter,
+  updateThreadCounter,
   updateComment,
   updatePageview,
   updateThread,
@@ -60,11 +60,11 @@ describe('site-aware API calls', () => {
       deleteComment(user),
       getPageview({ ...options, paths: [path] }),
       updatePageview({ ...options, path }),
-      getArticleCounter({ ...options, paths: [path], type: ['reaction1'] }),
-      updateArticleCounter({ ...options, path, type: 'reaction1' }),
+      getThreadCounter({ ...options, paths: [path], type: ['reaction1'] }),
+      updateThreadCounter({ ...options, path, type: 'reaction1' }),
       getUserList({ ...options, pageSize: 4 }),
       getThread({ ...options, path }),
-      updateThread({ ...options, token: 'token', thread }),
+      updateThread({ ...options, token: 'token', ...thread }),
     ]);
 
     expect(transport).toHaveBeenCalledTimes(15);

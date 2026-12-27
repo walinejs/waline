@@ -55,9 +55,12 @@ export const createWalineCore = (options: CreateWalineCoreOptions) => {
 
   return Object.freeze({
     site: Object.freeze(createSiteHandler(runtime)),
-    thread: Object.freeze(createThreadHandler(runtime)),
+
     comment: Object.freeze(createCommentHandler(runtime)),
-    counter: Object.freeze(createCounterHandler(runtime)),
+    thread: Object.freeze({
+      ...createThreadHandler(runtime),
+      ...createCounterHandler(runtime),
+    }),
     user: Object.freeze(createUserHandler(runtime)),
     auth: Object.freeze(createAuthHandler(runtime)),
     oauth: Object.freeze(createOAuthHandler(runtime)),

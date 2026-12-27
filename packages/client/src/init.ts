@@ -112,8 +112,7 @@ export const init = ({
         ('serverURL' in newProps && newProps.serverURL !== props.serverURL)
       ) {
         // Page metadata belongs to one discussion, even when a SPA reuses the instance.
-        props.pageUrl = undefined;
-        props.pageTitle = undefined;
+        props.page = undefined;
       }
 
       Object.entries(newProps).forEach(([key, value]) => {

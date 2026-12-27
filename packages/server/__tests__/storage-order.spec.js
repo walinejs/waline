@@ -13,14 +13,14 @@ const {
 describe('storage order', () => {
   const order = [
     { field: 'sticky', direction: 'desc', nulls: 'last' },
-    { field: 'insertedAt', direction: 'desc' },
+    { field: 'inserted_at', direction: 'desc' },
     { field: 'objectId', direction: 'desc' },
   ];
 
   it('normalizes fields and keeps explicit null placement', () => {
     expect(normalizeOrder(order, undefined, (field) => field.toLowerCase())).toStrictEqual([
       { field: 'sticky', direction: 'desc', nulls: 'last' },
-      { field: 'insertedat', direction: 'desc', nulls: undefined },
+      { field: 'inserted_at', direction: 'desc', nulls: undefined },
       { field: 'objectid', direction: 'desc', nulls: undefined },
     ]);
   });
@@ -30,22 +30,22 @@ describe('storage order', () => {
 
     expect(toSqlOrder(normalized)).toStrictEqual({
       sticky: 'DESC',
-      insertedAt: 'DESC',
+      inserted_at: 'DESC',
       objectId: 'DESC',
     });
     expect(toSqlOrder(normalized, { nulls: true }).sticky).toBe('DESC NULLS LAST');
-    expect(toOrderString(normalized)).toBe('sticky DESC, insertedAt DESC, objectId DESC');
+    expect(toOrderString(normalized)).toBe('sticky DESC, inserted_at DESC, objectId DESC');
   });
 
   it('sorts null sticky values last and uses stable tie breakers', () => {
     const comments = [
-      { id: 1, insertedAt: 2, sticky: null },
-      { id: 2, insertedAt: 2, sticky: 1 },
-      { id: 3, insertedAt: 2, sticky: null },
+      { id: 1, inserted_at: 2, sticky: null },
+      { id: 2, inserted_at: 2, sticky: 1 },
+      { id: 3, inserted_at: 2, sticky: null },
     ];
     const normalized = normalizeOrder([
       { field: 'sticky', direction: 'desc', nulls: 'last' },
-      { field: 'insertedAt', direction: 'desc' },
+      { field: 'inserted_at', direction: 'desc' },
       { field: 'id', direction: 'desc' },
     ]);
 
@@ -54,10 +54,10 @@ describe('storage order', () => {
 
   it('supports storage-specific value coercion', () => {
     const comments = [
-      { id: 1, insertedAt: 'Tue Dec 31 2024 12:00:00 GMT+0000' },
-      { id: 2, insertedAt: 'Mon Jan 06 2025 12:00:00 GMT+0000' },
+      { id: 1, inserted_at: 'Tue Dec 31 2024 12:00:00 GMT+0000' },
+      { id: 2, inserted_at: 'Mon Jan 06 2025 12:00:00 GMT+0000' },
     ];
-    const normalized = normalizeOrder([{ field: 'insertedAt', direction: 'desc' }]);
+    const normalized = normalizeOrder([{ field: 'inserted_at', direction: 'desc' }]);
 
     expect(
       comments
@@ -77,8 +77,8 @@ describe('storage order', () => {
   });
 
   it('keeps the legacy desc option working', () => {
-    expect(normalizeOrder(undefined, 'insertedAt')).toStrictEqual([
-      { field: 'insertedAt', direction: 'desc', nulls: undefined },
+    expect(normalizeOrder(undefined, 'inserted_at')).toStrictEqual([
+      { field: 'inserted_at', direction: 'desc', nulls: undefined },
     ]);
   });
 });
