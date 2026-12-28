@@ -1,4 +1,4 @@
-import type { App } from 'vue';
+import type { App, Component } from 'vue';
 import { createApp, h, reactive, watchEffect } from 'vue';
 
 import { commentCount } from './comment.js';
@@ -84,7 +84,10 @@ export const init = ({
   let app: App<Element> | null = null;
 
   if (root) {
-    app = createApp(() => h(Waline, { path: state.path, ...props }));
+    // @vue/content-mapper wraps the component type; initialize it with the options it accepts.
+    app = createApp(() =>
+      h(Waline as Component<WalineInitOptions>, { path: state.path, ...props }),
+    );
 
     app.mount(root);
   }
