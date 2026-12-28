@@ -9,6 +9,13 @@ on:
   push:
     branches:
       - main
+  workflow_run:
+    workflows:
+      - Sync translated docs
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
