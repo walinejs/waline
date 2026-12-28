@@ -1,5 +1,7 @@
 {
   "editor.defaultFormatter": "oxc.oxc-vscode",
+  "js/ts.contentMappers.enabled": true,
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
   "cSpell.words": [
     "akismet",
     "aliyun",

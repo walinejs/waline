@@ -3,5 +3,15 @@
   "compilerOptions": {
     "types": ["node", "vite/client"]
   },
-  "include": ["**/*.ts", "**/*.vue", "**/.vuepress/**/*.ts", "**/.vuepress/**/*.vue"]
+  "include": ["**/*.ts", "**/*.vue", "**/.vuepress/**/*.ts", "**/.vuepress/**/*.vue"],
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "include": ["packages/client/src/**/*", "docs/src/.vuepress/**/*"],
+      "options": {
+        "target": 3.5
+      }
+    }
+  ]
 }

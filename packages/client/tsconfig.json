@@ -6,5 +6,15 @@
       "@waline/api": ["../api/src/index.ts"]
     }
   },
-  "include": ["./src/**/*.ts", "./src/**/*.vue", "./__tests__/**/*.ts"]
+  "include": ["./src/**/*.ts", "./src/**/*.vue", "./__tests__/**/*.ts"],
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "include": ["src/**/*"],
+      "options": {
+        "target": 3.5
+      }
+    }
+  ]
 }

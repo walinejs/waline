@@ -1,10 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'tsdown';
 import type { UserConfig } from 'tsdown';
+import type ts from 'typescript-native-bridge';
+import { registerTS } from 'vue/compiler-sfc';
 
 import pkg from './package.json' with { type: 'json' };
+
+const require = createRequire(import.meta.url);
+const tsBridge = require('typescript-native-bridge') as typeof ts;
+
+registerTS(() => tsBridge);
 
 const vuePluginOptions = {
   isProduction: true,
@@ -46,6 +54,11 @@ const onlyBundle = [
 
 const commonOptions: UserConfig = {
   clean: false,
+  dts: {
+    tsgo: {
+      runExternalCode: true,
+    },
+  },
   fixedExtension: false,
   minify: true,
   sourcemap: true,
@@ -92,6 +105,9 @@ export default defineConfig([
     target: ['node22', 'baseline-widely-available'],
     dts: {
       dtsOnly: true,
+      tsgo: {
+        runExternalCode: true,
+      },
     },
   },
   {

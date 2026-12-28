@@ -21,7 +21,7 @@
     "dev": "node development.js 9090"
   },
   "dependencies": {
-    "@cloudbase/node-sdk": "^4.2.3",
+    "@cloudbase/node-sdk": "^4.2.4",
     "@koa/cors": "^5.0.0",
     "@mathjax/mathjax-tex-font": "^4.1.3",
     "@mathjax/src": "^4.1.3",
@@ -41,8 +41,8 @@
     "jsonwebtoken": "^9.0.3",
     "koa-compose": "^4.3.1",
     "leancloud-storage": "^4.15.2",
-    "markdown-it": "^15.2.0",
-    "nodemailer": "^10.6.10",
+    "markdown-it": "^15.2.1",
+    "nodemailer": "^11.4.0",
     "nunjucks": "^3.2.4",
     "phpass": "^1.0.0",
     "prismjs": "^1.30.0",

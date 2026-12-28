@@ -4,5 +4,15 @@
     "rootDir": "./src/.vuepress",
     "types": ["node", "vite/client"]
   },
-  "include": ["./src/.vuepress/**/*.ts", "./src/.vuepress/**/*.vue"]
+  "include": ["./src/.vuepress/**/*.ts", "./src/.vuepress/**/*.vue"],
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".vue"],
+      "include": ["src/.vuepress/**/*"],
+      "options": {
+        "target": 3.5
+      }
+    }
+  ]
 }
