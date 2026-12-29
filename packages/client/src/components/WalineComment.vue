@@ -97,7 +97,9 @@ const getCommentData = (pageNumber: number): void => {
       if (annotation) resp.data.forEach((root) => annotation.readQuote(root));
       status.value = 'success';
       count.value = resp.count;
-      data.value.push(...resp.data);
+      // New comments shift the server's pages, so a page can repeat loaded comments.
+      const loadedIds = new Set(data.value.map(({ objectId }) => objectId));
+      data.value.push(...resp.data.filter(({ objectId }) => !loadedIds.has(objectId)));
       page.value = pageNumber;
       totalPages.value = resp.totalPages;
     })
