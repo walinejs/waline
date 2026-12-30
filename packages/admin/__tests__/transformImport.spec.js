@@ -85,3 +85,48 @@ describe('wordpress imports', () => {
     ]);
   });
 });
+
+describe('page paths', () => {
+  const encoded = '/posts/%E4%BD%A0%E5%A5%BD/';
+  const decoded = '/posts/你好/';
+  const date = '2025-01-02T03:04:05Z';
+
+  const getURLs = (source, input) =>
+    transformImport(source, input).data.Comment.map(({ url }) => url);
+
+  it.each([
+    [
+      'disqus',
+      `<disqus xmlns="http://disqus.com" xmlns:dsq="http://disqus.com/disqus-internals">
+        <thread dsq:id="1"><link>https://example.com${encoded}</link></thread>
+        <post dsq:id="2"><createdAt>${date}</createdAt><thread dsq:id="1" /></post>
+      </disqus>`,
+    ],
+    ['twikoo', JSON.stringify([{ _id: '1', url: encoded, created: 0, updated: 0 }])],
+    ['valine', JSON.stringify([{ objectId: '1', url: encoded }])],
+    ['artalk', JSON.stringify([{ id: '1', page_key: encoded, created_at: '2025-01-02 03:04:05' }])],
+    [
+      'commento',
+      JSON.stringify({ comments: [{ commentHex: '1', url: encoded, creationDate: date }] }),
+    ],
+    [
+      'wordpress',
+      `<rss xmlns:wp="http://wordpress.org/export/1.2/"><channel><item>
+        <link>https://example.com${encoded.toLowerCase()}</link>
+        <wp:comment>
+          <wp:comment_id>1</wp:comment_id>
+          <wp:comment_date_gmt>2025-01-02 03:04:05</wp:comment_date_gmt>
+        </wp:comment>
+      </item></channel></rss>`,
+    ],
+  ])('stores the decoded path of %s comments', (source, input) => {
+    expect(getURLs(source, input)).toStrictEqual([decoded]);
+  });
+
+  it('keeps paths that are already decoded or can not be decoded', () => {
+    const urls = [decoded, '/posts/100%/', '/posts/a%2Fb/', undefined];
+    const input = JSON.stringify(urls.map((url) => ({ url })));
+
+    expect(getURLs('valine', input)).toStrictEqual(urls);
+  });
+});
