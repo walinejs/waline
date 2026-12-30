@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
-import { fromSqlRow, sqlColumn } from '@waline/core';
+import { fromSqlRow, sqlColumn, WalineError } from '@waline/core';
 import type {
   CountOptions,
   GroupedCount,
@@ -387,16 +387,53 @@ export interface CreateD1ModelsOptions {
 }
 
 export const createD1Models = (
-  database: Pick<D1Database, 'prepare'>,
+  database: Pick<D1Database, 'prepare'> & Partial<Pick<D1Database, 'batch'>>,
   options: CreateD1ModelsOptions = {},
 ): WalineModels => {
   const prefix = options.tablePrefix ?? 'wl_';
   const get = (name: string): WalineModel<Record<string, unknown>> =>
     new D1Model(database, name === 'Thread' || name === 'Counter' ? 'thread' : name, prefix);
+  const Site: NonNullable<WalineModels['Site']> = new D1Model<WalineSite>(database, 'site', prefix);
+  const batch = database.batch?.bind(database);
+  if (batch) {
+    Site.changeSite = async (id, replacement): Promise<void> => {
+      const sites = identifier(`${prefix}site`);
+      const tables = ['comment', 'thread'].map((table) => identifier(`${prefix}${table}`));
+      if (replacement) {
+        await batch([
+          database
+            .prepare(
+              `UPDATE ${sites} SET site_id = ?, name = ?, url = ?, updated_at = ? WHERE site_id = ?`,
+            )
+            .bind(
+              replacement.site_id,
+              replacement.name,
+              replacement.url ?? '',
+              replacement.updated_at.toISOString(),
+              id,
+            ),
+          ...tables.map((table) =>
+            database
+              .prepare(`UPDATE ${table} SET site_id = ? WHERE site_id = ?`)
+              .bind(replacement.site_id, id),
+          ),
+        ]);
+        return;
+      }
+      // D1 runs the batch in one transaction. Check again inside it for concurrent deletes.
+      const guard = `site_id = ? AND (SELECT COUNT(*) FROM ${sites}) > 1`;
+      const results = await batch(
+        [...tables, sites].map((table) =>
+          database.prepare(`DELETE FROM ${table} WHERE ${guard}`).bind(id),
+        ),
+      );
+      if (results.at(-1)?.meta?.changes === 0) throw new WalineError('LAST_SITE', 409);
+    };
+  }
   return {
     Comment: createCommentModel(database, prefix),
     Counter: createThreadModel(database, prefix),
-    Site: new D1Model<WalineSite>(database, 'site', prefix),
+    Site,
     Users: createUserModel(database, prefix),
     get,
   };

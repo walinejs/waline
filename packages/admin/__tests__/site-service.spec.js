@@ -8,7 +8,14 @@ import {
   replyComment,
   updateComment,
 } from '../src/services/comment.js';
-import { createSite, getPage, getSites, updateSite, updateThread } from '../src/services/site.js';
+import {
+  createSite,
+  deleteSite,
+  getPage,
+  getSites,
+  updateSite,
+  updateThread,
+} from '../src/services/site.js';
 
 vi.mock(import('../src/i18n.js'), () => ({ default: { language: 'en' } }));
 
@@ -30,7 +37,7 @@ const setup = (...responses) => {
 };
 
 describe('site administration', () => {
-  it('lists and registers sites and edits only metadata for an existing ID', async () => {
+  it('uses the current ID for routing and the new ID in the update body', async () => {
     const transport = setup([site], site, { ...site, ...metadata });
 
     await expect(getSites()).resolves.toStrictEqual([site]);
@@ -44,8 +51,18 @@ describe('site administration', () => {
     expect(post.body).toBe(JSON.stringify(site));
     expect(edited).toBe(`${api}site?lang=en&siteId=example`);
     expect(put.method).toBe('PUT');
-    expect(put.body).toBe(JSON.stringify(metadata));
+    expect(put.body).toBe(JSON.stringify({ newSiteId: 'new-id', ...metadata }));
     expect(put.headers.Authorization).toBe('Bearer admin');
+  });
+
+  it('deletes the explicitly selected site', async () => {
+    const transport = setup({});
+    await deleteSite('blog');
+
+    expect(transport).toHaveBeenCalledWith(
+      `${api}site?lang=en&siteId=blog`,
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 
   it('propagates the selected site through reviews and page data requests', async () => {

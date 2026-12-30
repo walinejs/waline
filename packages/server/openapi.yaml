@@ -526,7 +526,7 @@ paths:
     put:
       operationId: updateSite
       tags: [Site]
-      summary: Update the name or URL of a site as a global administrator
+      summary: Update a site ID, name or URL as a global administrator
       security:
         - bearerAuth: []
       parameters:
@@ -536,7 +536,12 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SiteMetadata'
+              allOf:
+                - $ref: '#/components/schemas/SiteMetadata'
+                - type: object
+                  properties:
+                    newSiteId:
+                      $ref: '#/components/schemas/SiteId'
       responses:
         '200':
           $ref: '#/components/responses/SiteResponse'
@@ -544,6 +549,33 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+    delete:
+      operationId: deleteSite
+      tags: [Site]
+      summary: Delete a site and all its comments and threads
+      description: Only global administrators can delete sites. At least one site must remain.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: siteId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/SiteId'
+      responses:
+        '200':
+          description: The deleted site ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The last remaining site cannot be deleted.
 
   /api/db:
     parameters:
@@ -949,7 +981,7 @@ components:
 
   responses:
     SiteResponse:
-      description: The registered site with its stable ID.
+      description: The registered site with its current ID.
       content:
         application/json:
           schema:
@@ -1007,6 +1039,10 @@ components:
           properties:
             site_id:
               $ref: '#/components/schemas/SiteId'
+            commentCount:
+              type: integer
+              readOnly: true
+              description: Total comments across all moderation states in the site list.
             createdAt: { type: string, readOnly: true }
             updatedAt: { type: string, readOnly: true }
     SuccessResponse:

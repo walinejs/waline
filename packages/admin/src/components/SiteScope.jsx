@@ -4,13 +4,13 @@ import { useSearchParams } from 'react-router';
 
 import { getSites } from '../services/site.js';
 import Header from './Header.jsx';
+import SitePicker from './SitePicker.jsx';
 
 const legacySite = {};
 
-export default function SiteScope({ page: Page, allowLegacy }) {
+export default function SiteScope({ page: Page, management }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const siteId = params.get('siteId') ?? 'default';
   const [sites, setSites] = useState(null);
   const [error, setError] = useState(null);
 
@@ -30,32 +30,27 @@ export default function SiteScope({ page: Page, allowLegacy }) {
     return () => controller.abort();
   }, []);
 
-  const site = sites?.find((item) => item.site_id === siteId);
-  const onSaved = (saved) => {
-    setSites((current) => [...current.filter((item) => item.site_id !== saved.site_id), saved]);
-    if (siteId !== saved.site_id) setParams({ siteId: saved.site_id });
-  };
+  if (sites && management) return <Page sites={sites} setSites={setSites} />;
 
+  const siteId =
+    params.get('siteId') ??
+    sites?.find((item) => item.site_id === 'default')?.site_id ??
+    sites?.[0]?.site_id;
+  const site = sites?.find((item) => item.site_id === siteId);
   const selector = sites && (
-    <label className="waline-site-select">
-      {t('site')}
-      <select value={siteId} onChange={(event) => setParams({ siteId: event.target.value })}>
-        {!site && (
-          <option disabled value={siteId}>
-            {siteId}
-          </option>
-        )}
-        {sites.map(({ site_id, name }) => (
-          <option key={site_id} value={site_id}>
-            {name} ({site_id})
-          </option>
-        ))}
-      </select>
-    </label>
+    <SitePicker
+      sites={sites}
+      site={site}
+      onSelect={(id) => setParams({ siteId: id })}
+      onCreate={(saved) => {
+        setSites([...sites, saved]);
+        setParams({ siteId: saved.site_id });
+      }}
+    />
   );
 
   // The hosted dashboard is also loaded by older single-site servers.
-  if (allowLegacy && !params.has('siteId') && error?.status === 404) {
+  if (!management && !params.has('siteId') && error?.status === 404) {
     return <Page site={legacySite} />;
   }
 
@@ -72,5 +67,5 @@ export default function SiteScope({ page: Page, allowLegacy }) {
   }
 
   // A different site must start with fresh pagination, selection and edit state.
-  return <Page key={siteId} site={site} selector={selector} onSaved={onSaved} />;
+  return <Page key={siteId} site={site} selector={selector} />;
 }

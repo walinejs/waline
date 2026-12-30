@@ -4,6 +4,7 @@ import { requireAdmin } from '../utils/auth.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import {
   defaultSiteId,
+  listSites,
   requestSiteId,
   resolveSite,
   siteScope,
@@ -43,14 +44,26 @@ export const registerSite = async (
   const site_id = validateSiteId(input.site_id);
   const data = siteMetadata(input);
   const Site = requiredCapability(runtime.models.Site, 'Site');
-  const initial = await resolveSite(runtime, defaultSiteId);
+  const sites = restore ? await Site.select({ site_id }) : await listSites(runtime);
   if (site_id !== defaultSiteId) await Site.requireMultiSite?.();
-  const current = site_id === defaultSiteId ? initial : (await Site.select({ site_id }))[0];
+  const current = sites.find((site) => site.site_id === site_id);
 
   if (!current) return Site.add({ site_id, ...data });
   if (!restore) throw new WalineError('SITE_EXISTS', 409);
   await Site.update({ ...data, updated_at: runtime.now() }, { site_id });
   return { ...current, ...data };
+};
+
+// Adapters without a multi-table transaction must not interleave two
+// administrative changes in the same process.
+let pendingChange = Promise.resolve();
+
+const serializeChange = async (change: () => Promise<void>): Promise<void> => {
+  const result = pendingChange.then(change);
+  pendingChange = result.catch(() => {
+    // The caller receives the original error. Later changes can still run.
+  });
+  return result;
 };
 
 export const createSiteHandler = (runtime: CoreRuntime) => ({
@@ -69,8 +82,16 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
 
   async list(input: SiteInput, ctx: WalineContext) {
     requireAdmin(ctx);
-    const initial = await resolveSite(runtime, requestSiteId(ctx, input));
-    return runtime.models.Site ? runtime.models.Site.select({}) : [initial];
+    if (ctx.siteId !== undefined || input.siteId !== undefined) {
+      await resolveSite(runtime, requestSiteId(ctx, input));
+    }
+    const sites = await listSites(runtime);
+    if (!runtime.models.Site) return sites;
+    const groups = await runtime.models.Comment.count({}, { group: ['site_id'] });
+    const counts = new Map(
+      Array.isArray(groups) ? groups.map((row) => [row.site_id, row.count]) : [],
+    );
+    return sites.map((site) => ({ ...site, commentCount: counts.get(site.site_id) ?? 0 }));
   },
 
   async create(input: Pick<WalineSite, 'name' | 'site_id' | 'url'>, ctx: WalineContext) {
@@ -79,13 +100,69 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
     return registerSite(runtime, input);
   },
 
-  async update(input: SiteInput & Partial<WalineSite>, ctx: WalineContext) {
+  async update(
+    input: SiteInput & Partial<WalineSite> & { newSiteId?: string },
+    ctx: WalineContext,
+  ) {
     requireAdmin(ctx);
     const Site = requiredCapability(runtime.models.Site, 'Site');
     const site_id = requestSiteId(ctx, input);
     const current = await resolveSite(runtime, site_id);
     const data = { ...siteMetadata(input, current), updated_at: runtime.now() };
-    await Site.update(data, { site_id });
-    return { ...current, ...data };
+    if (input.newSiteId === undefined || input.newSiteId === site_id) {
+      await Site.update(data, { site_id });
+      return { ...current, ...data };
+    }
+    const next = validateSiteId(input.newSiteId);
+    await Site.requireMultiSite?.();
+    if ((await Site.select({ site_id: next })).length) throw new WalineError('SITE_EXISTS', 409);
+    const replacement = { ...data, site_id: next };
+    if (Site.changeSite) {
+      await Site.changeSite(site_id, replacement);
+    } else {
+      const { Comment, Counter } = runtime.models;
+      await serializeChange(async () => {
+        const target = { site_id: next };
+        const occupied = await Promise.all([
+          Site.count(target),
+          Comment.count(target),
+          Counter.count(target),
+        ]);
+        if (occupied.some(Number)) throw new WalineError('SITE_EXISTS', 409);
+        if (!Number(await Site.count({ site_id }))) throw new WalineError('SITE_NOT_FOUND', 404);
+        try {
+          await Counter.update(target, { site_id });
+          await Comment.update(target, { site_id });
+          await Site.update(replacement, { site_id });
+        } catch (err) {
+          await Comment.update({ site_id }, target);
+          await Counter.update({ site_id }, target);
+          throw err;
+        }
+      });
+    }
+    return { ...current, ...replacement };
+  },
+
+  async delete(input: SiteInput, ctx: WalineContext) {
+    requireAdmin(ctx);
+    if (ctx.siteId === undefined && input.siteId === undefined) {
+      return badRequest({ field: 'siteId' });
+    }
+    const site_id = requestSiteId(ctx, input);
+    const Site = requiredCapability(runtime.models.Site, 'Site');
+    await resolveSite(runtime, site_id);
+    if (Number(await Site.count()) <= 1) throw new WalineError('LAST_SITE', 409);
+    if (Site.changeSite) {
+      await Site.changeSite(site_id);
+    } else {
+      await serializeChange(async () => {
+        if (Number(await Site.count()) <= 1) throw new WalineError('LAST_SITE', 409);
+        await runtime.models.Comment.delete({ site_id });
+        await runtime.models.Counter.delete({ site_id });
+        await Site.delete({ site_id });
+      });
+    }
+    return { site_id };
   },
 });

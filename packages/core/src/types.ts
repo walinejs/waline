@@ -168,6 +168,11 @@ export interface WalineModels {
   Site?: WalineModel<WalineSite> & {
     /** Reject additional sites until the storage is ready for them. */
     requireMultiSite?(): Promise<void>;
+    /** Rename or delete a site together with its comments and threads. */
+    changeSite?(
+      siteId: string,
+      replacement?: Pick<WalineSite, 'site_id' | 'name' | 'url'> & { updated_at: Date },
+    ): Promise<void>;
   };
   Comment: WalineModel<WalineComment> & {
     adjustLike?(id: string, delta: number, siteId?: string): Promise<WalineComment | undefined>;

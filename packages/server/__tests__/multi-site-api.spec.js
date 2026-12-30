@@ -173,6 +173,42 @@ const checkBackup = async ({ request, options, second }) => {
   await expect(getComment(second)).resolves.toMatchObject({ data: [] });
 };
 
+const checkSiteChanges = async (request) => {
+  await expect(request('site', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
+  await expect(request('site?siteId=default', 'DELETE', undefined, false)).resolves.toMatchObject({
+    errno: 401,
+  });
+  await expect(
+    request('site?siteId=default', 'PUT', { newSiteId: 'second' }),
+  ).resolves.not.toMatchObject({ errno: 0 });
+  await expect(request('site?siteId=default', 'PUT', { newSiteId: 'blog' })).resolves.toMatchObject(
+    { errno: 0 },
+  );
+  await expect(request('site')).resolves.toMatchObject({
+    data: [
+      { site_id: 'blog', commentCount: 1 },
+      { site_id: 'second', commentCount: 0 },
+    ],
+  });
+  await expect(request('thread?siteId=blog&path=/post&type=time')).resolves.toMatchObject({
+    data: [{ time: 11 }],
+  });
+  await expect(request('thread?path=/post')).resolves.not.toMatchObject({ errno: 0 });
+};
+
+const checkSiteDeletion = async (request) => {
+  await expect(request('site?siteId=blog', 'DELETE')).resolves.toMatchObject({ errno: 0 });
+  await expect(request('site?siteId=second', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
+
+  const { data } = await request('db');
+
+  expect(data.data).toMatchObject({
+    Site: [{ site_id: 'second' }],
+    Comment: [],
+    Thread: [{ site_id: 'second' }],
+  });
+};
+
 describe('multi-site Node API', () => {
   it(
     'isolates the same path on a prepared database with existing default site data',
@@ -191,6 +227,8 @@ describe('multi-site Node API', () => {
       await checkComments(fixture);
       await checkCountersAndFeed(fixture);
       await checkBackup(fixture);
+      await checkSiteChanges(request);
+      await checkSiteDeletion(request);
     },
   );
 });

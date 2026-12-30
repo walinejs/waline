@@ -2041,6 +2041,41 @@ describe('site isolation', () => {
     return { core, Site, Comment, Counter, services };
   };
 
+  it('keeps the last site when two deletion requests race on a non-SQL store', async () => {
+    const { core, Site } = await withSites();
+    const results = await Promise.allSettled([
+      core.site.delete({ siteId: 'blog' }, admin),
+      core.site.delete({ siteId: 'default' }, admin),
+    ]);
+
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(Site.rows).toHaveLength(1);
+  });
+
+  it('moves only the selected site and restores associations after a failed rename', async () => {
+    const { core, Site, Comment, Counter } = await withSites();
+    await Comment.add({ site_id: 'blog', url: path, comment: 'Hi' });
+    await Comment.add({ site_id: 'default', url: path, comment: 'Hello' });
+    await Counter.add({ site_id: 'blog', url: path, time: 7 });
+    Site.update.mockRejectedValueOnce(new Error('write failed'));
+
+    await expect(core.site.update({ newSiteId: 'moved' }, otherAdmin)).rejects.toThrow(
+      'write failed',
+    );
+    expect(Comment.rows).toMatchObject([{ site_id: 'blog' }, { site_id: 'default' }]);
+    expect(Counter.rows).toMatchObject([{ site_id: 'blog', time: 7 }]);
+
+    await core.site.update({ newSiteId: 'moved' }, otherAdmin);
+
+    expect(Comment.rows).toMatchObject([{ site_id: 'moved' }, { site_id: 'default' }]);
+    expect(Counter.rows).toMatchObject([{ site_id: 'moved', time: 7 }]);
+
+    await core.site.delete({ siteId: 'moved' }, admin);
+
+    expect(Comment.rows).toMatchObject([{ site_id: 'default' }]);
+    expect(Counter.rows).toHaveLength(0);
+  });
+
   it('keeps custom single-site storages working and rejects unsupported sites', async () => {
     const { core, Comment } = setup();
     await core.comment.create(input, reader);

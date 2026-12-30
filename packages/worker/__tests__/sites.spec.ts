@@ -96,6 +96,52 @@ describe('multi-site D1 upgrade', () => {
     }
   });
 
+  it('renames and removes a site with its own comments and threads only', async () => {
+    const { database, sqlite } = sqliteD1();
+    try {
+      sqlite.exec(`
+        INSERT INTO wl_users (id, email, type, password) VALUES (1, 'admin@example.org', 'administrator', 'hash');
+        INSERT INTO wl_site (site_id, name) VALUES ('default', 'A'), ('other', 'B');
+        INSERT INTO wl_comment (site_id, url, comment) VALUES ('default', '/', 'first'), ('other', '/', 'second');
+        INSERT INTO wl_thread (site_id, url, time) VALUES ('default', '/', 1), ('other', '/', 2);
+      `);
+      const app = createWalineWorker();
+      const env = { DB: database, JWT_TOKEN: 'test-signing-secret' };
+      const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+      const renamed = await app.request(
+        '/api/site?siteId=default',
+        {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ newSiteId: 'blog' }),
+        },
+        env,
+      );
+
+      await expect(renamed.json()).resolves.toMatchObject({ errno: 0, data: { site_id: 'blog' } });
+      expect(
+        sqlite.prepare("SELECT site_id FROM wl_comment WHERE comment='first'").get(),
+      ).toMatchObject({ site_id: 'blog' });
+      expect(sqlite.prepare('SELECT site_id FROM wl_thread WHERE time=1').get()).toMatchObject({
+        site_id: 'blog',
+      });
+
+      const remove = (id: string): Response | Promise<Response> =>
+        app.request(`/api/site?siteId=${id}`, { method: 'DELETE', headers }, env);
+
+      await expect((await remove('blog')).json()).resolves.toMatchObject({ errno: 0 });
+      await expect((await remove('other')).json()).resolves.not.toMatchObject({ errno: 0 });
+      expect(sqlite.prepare('SELECT site_id FROM wl_comment').all()).toMatchObject([
+        { site_id: 'other' },
+      ]);
+      expect(sqlite.prepare('SELECT site_id FROM wl_thread').all()).toMatchObject([
+        { site_id: 'other' },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it('stops before discarding custom columns in a nonstandard D1 schema', () => {
     const sqlite = new DatabaseSync(':memory:');
     try {

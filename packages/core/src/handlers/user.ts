@@ -30,8 +30,8 @@ export const createUserHandler = (runtime: CoreRuntime) => {
     },
 
     async list(input: SiteInput & { page?: number; pageSize?: number }, ctx: WalineContext) {
-      const { models: scoped } = await siteScope(runtime, ctx, input);
       if (!isAdmin(ctx)) {
+        const { models: scoped } = await siteScope(runtime, ctx, input);
         const pageSize = positiveInt(input.pageSize, 20, 50);
         const counts = (await scoped.Comment.count(
           { status: ['NOT IN', ['waiting', 'spam']] },

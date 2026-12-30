@@ -10,7 +10,9 @@ One Waline deployment can serve several websites. Register each website on the S
 
 ## Set up a site
 
-A global administrator registers a site. Choose an ID of 1 to 64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. You can change the display name or website URL later. The ID stays fixed.
+A global administrator registers a site. Choose an ID of 1 to 64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. Edit the ID, name or URL from the Sites list. Renaming a site moves its comments and page data to the new ID. Update the client’s `siteId` accordingly. If you rename or delete `default`, clients must explicitly specify a registered site ID.
+
+On the Comments page, search by name, ID or URL to switch sites, or create a site directly. Deleting a site permanently removes its comments, page metadata, pageviews and reactions. At least one site must remain.
 
 ```ts
 import { init } from '@waline/client';
@@ -29,7 +31,7 @@ The ID is public. Users share one account across all sites. Global administrator
 
 ## Page links and titles
 
-The discussion key `path` can be an opaque value such as `post:123`. Optionally set `page.url` and `page.title` to send page details when posting a comment. A public submission can only fill missing fields. Without `SECURE_DOMAINS`, public HTTP(S) URLs must share the registered site origin. Administrators can look up the discussion key on the Sites page and edit its metadata. This updates notification and RSS links while preserving all comments and counts.
+The discussion key `path` can be an opaque value such as `post:123`. Optionally set `page.url` and `page.title` to send page details when posting a comment. A public submission can only fill missing fields. Without `SECURE_DOMAINS`, public HTTP(S) URLs must share the registered site origin. Administrators can open Page data from the comment list to look up a discussion key and edit its metadata. This updates notification and RSS links while preserving all comments and counts.
 
 ## Upgrade an existing deployment
 

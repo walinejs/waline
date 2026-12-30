@@ -47,7 +47,9 @@ export const resolveSite = async (runtime: CoreRuntime, id: string): Promise<Wal
     const [site] = await Site.select(where);
     if (site?.site_id === id) return site;
   }
-  if (id !== defaultSiteId) throw new WalineError('SITE_NOT_FOUND', 404);
+  if (id !== defaultSiteId || (Site && Number(await Site.count()) !== 0)) {
+    throw new WalineError('SITE_NOT_FOUND', 404);
+  }
 
   const data = {
     ...where,
@@ -65,6 +67,11 @@ export const resolveSite = async (runtime: CoreRuntime, id: string): Promise<Wal
     if (site?.site_id !== id) throw err;
     return site;
   }
+};
+
+export const listSites = async (runtime: CoreRuntime) => {
+  const sites = await runtime.models.Site?.select({});
+  return sites?.length ? sites : [await resolveSite(runtime, defaultSiteId)];
 };
 
 const scopeModel = <T extends WalineComment | WalineCounter>(

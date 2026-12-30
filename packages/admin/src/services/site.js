@@ -4,8 +4,10 @@ export const getSites = (signal) => request({ url: 'site', signal });
 
 export const createSite = (data) => request({ url: 'site', method: 'POST', body: data });
 
-export const updateSite = (siteId, { name, url }) =>
-  request({ url: 'site', siteId, method: 'PUT', body: { name, url } });
+export const updateSite = (siteId, { site_id, name, url }) =>
+  request({ url: 'site', siteId, method: 'PUT', body: { newSiteId: site_id, name, url } });
+
+export const deleteSite = (siteId) => request({ url: 'site', siteId, method: 'DELETE' });
 
 export const getPage = async (siteId, path, signal) => {
   const query = new URLSearchParams({ path });

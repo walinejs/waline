@@ -396,7 +396,7 @@ module.exports = class GithubStorage extends Base {
       return data.length;
     }
 
-    const counts = {};
+    const counts = Object.create(null);
 
     for (const item of data) {
       const key = group.map((field) => item[field]).join(',');
@@ -468,6 +468,7 @@ module.exports = class GithubStorage extends Base {
     const deleteId = new Set(deleteData.map(({ id }) => id));
     const data = instance.filter((data) => !deleteId.has(data.id));
 
-    await this.save(this.tableName, data, instance.sha);
+    const saved = await this.save(this.tableName, data, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
   }
 };

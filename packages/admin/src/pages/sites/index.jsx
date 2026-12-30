@@ -3,53 +3,141 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
 import Header from '../../components/Header.jsx';
+import SiteDialog from '../../components/SiteDialog.jsx';
+import { deleteSite } from '../../services/site.js';
 import PageData from './PageData.jsx';
 import SiteForm from './SiteForm.jsx';
 
-export default function Sites({ site, selector, onSaved }) {
+export default function Sites({ sites, setSites }) {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const path = params.get('path');
-  const [creating, setCreating] = useState(false);
+  const selected = sites.find((item) => item.site_id === params.get('siteId'));
+  const [editing, setEditing] = useState();
+  const [removing, setRemoving] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = (saved) => {
+    setSites(
+      editing
+        ? sites.map((item) => (item === editing ? { ...item, ...saved } : item))
+        : [...sites, { ...saved, commentCount: 0 }],
+    );
+    setEditing(undefined);
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteSite(removing.site_id);
+      setSites(sites.filter((item) => item !== removing));
+      setRemoving(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
       <Header />
       <div className="main">
-        <div className="body container">
+        <main className="body container">
           <div className="typecho-page-title">
             <div className="waline-site-bar">
               <h2>{t('site')}</h2>
-              {selector}
-              <Link to={`/ui/?siteId=${encodeURIComponent(site.site_id)}`}>
-                {t('manage comments')}
-              </Link>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setCreating(true)}
-                disabled={creating}
-              >
-                {t('create site')}
+              <button type="button" className="btn primary" onClick={() => setEditing(null)}>
+                + {t('create site')}
               </button>
             </div>
           </div>
-          <main className="row typecho-page-main">
-            <div className="col-mb-12 col-tb-6 typecho-content-panel">
-              <SiteForm
-                key={creating ? 'create' : 'edit'}
-                site={creating ? null : site}
-                onSaved={onSaved}
-                onCancel={() => setCreating(false)}
-              />
-            </div>
-            {!creating && (
-              <div className="col-mb-12 col-tb-6 typecho-content-panel">
-                <PageData key={path} siteId={site.site_id} path={path} />
+          <div className="typecho-table-wrap waline-sites">
+            <table className="typecho-list-table">
+              <thead>
+                <tr>
+                  {['site id', 'site name', 'site url', 'comment count', 'action'].map((key) => (
+                    <th scope="col" key={key}>
+                      {t(key)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sites.map((site) => (
+                  <tr key={site.site_id}>
+                    <td data-label={t('site id')}>{site.site_id}</td>
+                    <td data-label={t('site name')}>
+                      <Link to={`/ui/?siteId=${encodeURIComponent(site.site_id)}`}>
+                        {site.name}
+                      </Link>
+                    </td>
+                    <td data-label={t('site url')}>{site.url || '—'}</td>
+                    <td data-label={t('comment count')}>{site.commentCount ?? '—'}</td>
+                    <td data-label={t('action')}>
+                      <button type="button" onClick={() => setEditing(site)}>
+                        {t('edit')}
+                      </button>
+                      <button
+                        type="button"
+                        className="waline-site-delete"
+                        disabled={sites.length <= 1}
+                        title={sites.length <= 1 ? t('last site') : undefined}
+                        onClick={() => {
+                          setRemoving(site);
+                          setError('');
+                        }}
+                      >
+                        {t('delete')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {editing !== undefined && (
+            <SiteForm site={editing} onSaved={save} onCancel={() => setEditing(undefined)} />
+          )}
+          {removing && (
+            <SiteDialog title={t('delete')} busy={busy} onCancel={() => setRemoving(null)}>
+              <h3>
+                {t('delete')} · {removing.name}
+              </h3>
+              <p>
+                {t('delete site confirm', { id: removing.site_id, total: removing.commentCount })}
+              </p>
+              {error && <p role="alert">{error}</p>}
+              <div className="waline-site-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => setRemoving(null)}
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  className="btn waline-site-delete"
+                  disabled={busy}
+                  onClick={remove}
+                >
+                  {t('delete')}
+                </button>
               </div>
-            )}
-          </main>
-        </div>
+            </SiteDialog>
+          )}
+          {path && selected && (
+            <SiteDialog title={t('page data')} onCancel={() => setParams({})}>
+              <PageData key={path} siteId={selected.site_id} path={path} />
+              <button type="button" className="btn" onClick={() => setParams({})}>
+                {t('cancel')}
+              </button>
+            </SiteDialog>
+          )}
+        </main>
       </div>
     </>
   );

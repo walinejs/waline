@@ -56,7 +56,7 @@ export default function Header() {
   const siteQuery = siteId === null ? '' : `?siteId=${encodeURIComponent(siteId)}`;
   const navItems = [
     { to: `/ui/${siteQuery}`, label: t('comment') },
-    { to: `/ui/sites${siteQuery}`, label: t('site') },
+    { to: '/ui/sites', label: t('site') },
     { to: '/ui/user', label: t('user') },
     { to: '/ui/migration', label: t('migration') },
   ];

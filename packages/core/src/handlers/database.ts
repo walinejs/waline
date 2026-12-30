@@ -3,13 +3,7 @@ import type { WalineContext, WalineModel } from '../types.js';
 import { requireAdmin } from '../utils/auth.js';
 import { replyTarget } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
-import {
-  defaultSiteId,
-  requestSiteId,
-  resolveSite,
-  siteScope,
-  validateSiteId,
-} from '../utils/site.js';
+import { listSites, requestSiteId, siteScope, validateSiteId } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
 import { requiredCapability, requiredString, requiredRecord } from '../utils/validation.js';
 import { httpUrl, registerSite } from './site.js';
@@ -80,7 +74,6 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
       input.siteId !== undefined || ctx.siteId !== undefined
         ? await siteScope(runtime, ctx, input)
         : undefined;
-    if (!scoped) await resolveSite(runtime, defaultSiteId);
     const models = scoped?.models ?? runtime.models;
     const [Comment, Thread, Users] = await Promise.all([
       models.Comment.select({}),
@@ -94,7 +87,7 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
       version: Site ? 2 : 1,
       time: runtime.now().getTime(),
       tables: Site ? ['Site', 'Comment', 'Thread', 'Users'] : ['Comment', 'Thread', 'Users'],
-      data: Site ? { Site: scoped ? [scoped.site] : await Site.select({}), ...data } : data,
+      data: Site ? { Site: scoped ? [scoped.site] : await listSites(runtime), ...data } : data,
     };
   },
 

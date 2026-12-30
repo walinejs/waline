@@ -232,6 +232,10 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     '/api/site',
     run(async ({ core, context }, request) => core.site.update(await body(request), context)),
   );
+  app.delete(
+    '/api/site',
+    run(({ core, context }) => core.site.delete({}, context)),
+  );
   const addRoutes = (prefix: string, deprecated: boolean): void => {
     const wrap =
       (handler: (context: Context<Environment>) => Promise<Response>) =>

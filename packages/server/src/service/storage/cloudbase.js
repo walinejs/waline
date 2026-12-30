@@ -300,8 +300,14 @@ module.exports = class extends CounterStorage {
       data.created_at ??= new Date();
       data.updated_at ??= data.created_at;
     }
-    if (this.tableName === 'Thread' && data.url && !data.objectId) {
-      // Newly created collections initially have only the built-in _id index.
+    if (
+      this.tableName === 'Thread' &&
+      data.url &&
+      !data.objectId &&
+      process.env.WALINE_SITE_INDEXES_READY !== 'true'
+    ) {
+      // Only single-site collections without a unique index need a path-derived ID.
+      // Once sites can be renamed, the old ID must be reusable by another site.
       data = {
         ...data,
         objectId: createHash('sha256')

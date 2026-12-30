@@ -26,7 +26,7 @@ export default function App() {
             exact
             element={
               <Access meta={{ auth: 'administrator' }} basename={basePath}>
-                <SiteScope page={ManageComments} allowLegacy />
+                <SiteScope page={ManageComments} />
               </Access>
             }
           />
@@ -35,7 +35,7 @@ export default function App() {
             exact
             element={
               <Access meta={{ auth: 'administrator' }} basename={basePath}>
-                <SiteScope page={Sites} />
+                <SiteScope page={Sites} management />
               </Access>
             }
           />

@@ -16,6 +16,26 @@ class MySQLStorage extends CounterStorage {
     super(tableName.toLowerCase());
   }
 
+  async changeSite(site_id, replacement) {
+    const db = this.model('site');
+    await db.transaction(async () => {
+      const where = { site_id };
+      if (replacement) {
+        await db.where(where).update(toSqlRow(replacement));
+        await db.table('comment').where(where).update({ site_id: replacement.site_id });
+        await db.table('thread').where(where).update({ site_id: replacement.site_id });
+      } else {
+        if (db.config.type !== 'sqlite' && !db.config.path) {
+          await db.query('SELECT id FROM __TABLE__ ORDER BY id FOR UPDATE');
+        }
+        await db.where(where).delete();
+        if (!Number(await db.count())) throw new WalineError('LAST_SITE', 409);
+        await db.table('comment').where(where).delete();
+        await db.table('thread').where(where).delete();
+      }
+    });
+  }
+
   async registerThread(input) {
     // ThinkJS silently drops unknown columns. Report the missing migration
     // instead of creating an empty row and claiming the update succeeded.
