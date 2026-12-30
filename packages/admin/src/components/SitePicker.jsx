@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SiteForm from '../pages/sites/SiteForm.jsx';
@@ -8,6 +8,7 @@ export default function SitePicker({ site, sites, onSelect, onCreate }) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
+  const triggerId = useId();
   const root = useRef(null);
   const trigger = useRef(null);
   const input = useRef(null);
@@ -45,7 +46,9 @@ export default function SitePicker({ site, sites, onSelect, onCreate }) {
 
   return (
     <div className="waline-site-picker" ref={root}>
+      <label htmlFor={triggerId}>{t('site')}</label>
       <button
+        id={triggerId}
         type="button"
         ref={trigger}
         className="btn waline-site-trigger"
@@ -56,7 +59,6 @@ export default function SitePicker({ site, sites, onSelect, onCreate }) {
         }}
       >
         <span>{site?.name || t('site')}</span>
-        <small>{sites.length}</small>
         <span aria-hidden="true">▾</span>
       </button>
       {open && (

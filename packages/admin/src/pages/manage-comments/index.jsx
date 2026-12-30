@@ -16,7 +16,7 @@ import PostLink from './PostLink.jsx';
 import { buildAvatar, formatDate, getCommentEditDraft } from './utils.js';
 
 export default function ManageComments({ site, selector }) {
-  const siteId = site.site_id;
+  const { site_id } = site;
   const { t } = useTranslation();
   const keywordRef = useRef(null);
   const replyTextAreaRef = useRef(null);
@@ -79,7 +79,7 @@ export default function ManageComments({ site, selector }) {
       try {
         const data = await getCommentList({
           page: list.page,
-          siteId,
+          site_id,
           filter,
           signal: controller.signal,
         });
@@ -97,7 +97,7 @@ export default function ManageComments({ site, selector }) {
     void loadComments();
 
     return () => controller.abort();
-  }, [filter, list.page, siteId]);
+  }, [filter, list.page, site_id]);
 
   const createActions = (comment) =>
     [
@@ -108,7 +108,7 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'approved',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'approved' }, siteId);
+            await updateComment(comment.objectId, { status: 'approved' }, site_id);
             setList((current) => {
               const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
               let { waitingCount, spamCount } = current;
@@ -120,7 +120,9 @@ export default function ManageComments({ site, selector }) {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'approved' }, siteId)),
+              commentIds.map((objectId) =>
+                updateComment(objectId, { status: 'approved' }, site_id),
+              ),
             );
             refreshComments();
           }
@@ -133,7 +135,7 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'waiting',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'waiting' }, siteId);
+            await updateComment(comment.objectId, { status: 'waiting' }, site_id);
             setList((current) => {
               const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
               const spamCount =
@@ -143,7 +145,7 @@ export default function ManageComments({ site, selector }) {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'waiting' }, siteId)),
+              commentIds.map((objectId) => updateComment(objectId, { status: 'waiting' }, site_id)),
             );
             refreshComments();
           }
@@ -156,7 +158,7 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'spam',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'spam' }, siteId);
+            await updateComment(comment.objectId, { status: 'spam' }, site_id);
             setList((current) => ({
               ...current,
               data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
@@ -164,7 +166,7 @@ export default function ManageComments({ site, selector }) {
             }));
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'spam' }, siteId)),
+              commentIds.map((objectId) => updateComment(objectId, { status: 'spam' }, site_id)),
             );
             refreshComments();
           }
@@ -179,7 +181,7 @@ export default function ManageComments({ site, selector }) {
 
           const sticky = !comment.sticky;
 
-          await updateComment(comment.objectId, { sticky: sticky ? 1 : 0 }, siteId);
+          await updateComment(comment.objectId, { sticky: sticky ? 1 : 0 }, site_id);
           setList((current) => ({
             ...current,
             data: current.data.map((cmt) =>
@@ -228,13 +230,13 @@ export default function ManageComments({ site, selector }) {
           }
 
           if (comment) {
-            await deleteComment(comment.objectId, siteId);
+            await deleteComment(comment.objectId, site_id);
             setList((current) => ({
               ...current,
               data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
             }));
           } else {
-            await Promise.all(commentIds.map((id) => deleteComment(id, siteId)));
+            await Promise.all(commentIds.map((id) => deleteComment(id, site_id)));
             refreshComments();
           }
         },
@@ -263,7 +265,7 @@ export default function ManageComments({ site, selector }) {
           rid: rid || pid,
           at: at ?? undefined,
         },
-        siteId,
+        site_id,
       );
     } catch {
       alert(t('reply failed'));
@@ -276,7 +278,7 @@ export default function ManageComments({ site, selector }) {
   const onEditComment = async (idx) => {
     const comment = list.data[idx];
     const draft = { ...editCommentRef.current };
-    const updated = await updateComment(comment.objectId, draft, siteId);
+    const updated = await updateComment(comment.objectId, draft, site_id);
 
     setList(({ data, ...rest }) => ({
       ...rest,
@@ -580,9 +582,9 @@ export default function ManageComments({ site, selector }) {
                                 <div className="comment-date">
                                   {formatDate(inserted_at ?? time)} {t('at')}{' '}
                                   <PostLink comment={list.data[idx]} />
-                                  {siteId && (
+                                  {site_id && (
                                     <Link
-                                      to={`/ui/sites?${new URLSearchParams({ siteId, path: url })}`}
+                                      to={`/ui/sites?${new URLSearchParams({ site_id, path: url })}`}
                                     >
                                       {t('page data')}
                                     </Link>

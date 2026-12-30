@@ -68,7 +68,7 @@ const submit = async (): Promise<void> => {
 describe('comment submission', () => {
   it('submits explicit page metadata with a site-scoped comment', async () => {
     mountEditor('signed-in', {
-      siteId: 'blog',
+      site_id: 'blog',
       page: { url: 'https://example.org/post', title: 'Post' },
     });
     transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 1 } }));
@@ -76,7 +76,7 @@ describe('comment submission', () => {
 
     const [[url, init]] = transport.mock.calls;
 
-    expect(new URL(new Request(url).url).searchParams.get('siteId')).toBe('blog');
+    expect(new URL(new Request(url).url).searchParams.get('site_id')).toBe('blog');
     expect(JSON.parse(init?.body as string)).toMatchObject({
       url: '/',
       thread: { url: 'https://example.org/post', title: 'Post' },

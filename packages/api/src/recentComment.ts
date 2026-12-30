@@ -36,7 +36,7 @@ export interface RecentCommentData extends BaseWalineResponseComment {
 
 export const getRecentComment = ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   count,
   signal,
@@ -47,7 +47,7 @@ export const getRecentComment = ({
   if (token) headers.Authorization = `Bearer ${token}`;
 
   return fetch(
-    `${getFetchPrefix(serverURL)}comment?type=recent&count=${count}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment?type=recent&count=${count}&lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       signal,
       headers,

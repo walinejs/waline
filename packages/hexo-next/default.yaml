@@ -10,7 +10,7 @@ waline:
   serverURL: https://waline.vercel.app
 
   # Optional public site identifier registered in the Waline dashboard
-  # siteId: my-blog
+  # site_id: my-blog
 
   # If false, disable the comment
   comment: true

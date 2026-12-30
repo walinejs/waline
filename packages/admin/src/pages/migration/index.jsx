@@ -86,12 +86,12 @@ export default function Migration() {
         const tableData = data.data[tableName];
 
         if (tableName === 'Comment' || tableName === 'Thread') {
-          for (const siteId of siteIds) {
+          for (const site_id of siteIds) {
             // oxlint-disable-next-line no-await-in-loop
             await request({
               url: `db?table=${tableName}`,
               method: 'DELETE',
-              siteId,
+              site_id,
             });
           }
         }
@@ -135,7 +135,7 @@ export default function Migration() {
           const resp = await request({
             url: `db?table=${tableName}${method === 'PUT' ? `&objectId=${existUserObjectId}` : ''}`,
             method,
-            siteId: tableName === 'Users' ? undefined : data.site_id,
+            site_id: tableName === 'Users' ? undefined : data.site_id,
             body,
           });
 

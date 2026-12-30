@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import SiteScope from '../src/components/SiteScope.jsx';
@@ -30,7 +30,7 @@ HTMLDialogElement.prototype.close = function close() {
 
 const reviews = () => 'reviews';
 
-const mountSites = (initialEntries = ['/ui/sites?siteId=dev&path=%2Fpost'], page = Sites) => {
+const mountSites = (initialEntries = ['/ui/sites?site_id=dev&path=%2Fpost'], page = Sites) => {
   const el = document.createElement('div');
   document.body.append(el);
   const root = createRoot(el);
@@ -53,7 +53,7 @@ describe('site management', () => {
     missing.status = 404;
     getSites.mockRejectedValue(missing);
     const legacy = mountSites(['/ui/'], reviews);
-    const explicit = mountSites(['/ui/?siteId=unknown'], reviews);
+    const explicit = mountSites(['/ui/?site_id=unknown'], reviews);
     await vi.waitFor(() => expect(legacy.textContent).toBe('reviews'));
     await vi.waitFor(() =>
       expect(explicit.querySelector('[role=alert]')?.textContent).toBe('Not found'),
@@ -126,14 +126,23 @@ describe('site management', () => {
       { site_id: 'default', name: 'A' },
       { site_id: 'dev', name: 'B', url: 'https://blog.example.org' },
     ]);
-    const el = mountSites(['/ui/'], ({ selector, site }) => (
-      <>
-        {selector}
-        <output>{site.site_id}</output>
-      </>
-    ));
+    const el = mountSites(['/ui/'], ({ selector, site }) => {
+      const { search } = useLocation();
+      return (
+        <>
+          <code>{search}</code>
+          {selector}
+          <output>{site.site_id}</output>
+        </>
+      );
+    });
     await vi.waitFor(() => expect(el.querySelector('.waline-site-trigger')).toBeTruthy());
-    el.querySelector('.waline-site-trigger').click();
+    const trigger = el.querySelector('.waline-site-trigger');
+
+    expect(trigger.labels[0].textContent).toBe('site');
+    expect(trigger.textContent).toBe('A▾');
+
+    trigger.click();
     await vi.waitFor(() =>
       expect(el.querySelectorAll('.waline-site-options button')).toHaveLength(2),
     );
@@ -150,5 +159,7 @@ describe('site management', () => {
 
     el.querySelector('.waline-site-options button').click();
     await vi.waitFor(() => expect(el.querySelector('output').textContent).toBe('dev'));
+
+    expect(el.querySelector('code').textContent).toBe('?site_id=dev');
   });
 });

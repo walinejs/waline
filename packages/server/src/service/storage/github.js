@@ -196,20 +196,20 @@ module.exports = class GithubStorage extends Base {
     return this.git.set(filename, csv, { sha });
   }
 
-  async writeCounter({ path, updated_at, siteId = 'default' }, create, patch) {
+  async writeCounter({ path, updated_at, site_id = 'default' }, create, patch) {
     // The GitHub Contents API compares the file SHA on every write. Retry
     // conflicts against a fresh snapshot, including simultaneous creation.
     for (let attempt = 0; attempt < 8; attempt++) {
       const rows = await this.collection(this.tableName);
       let row = singleCounter(
-        rows.filter((item) => item.url === path && (item.site_id || 'default') === siteId),
+        rows.filter((item) => item.url === path && (item.site_id || 'default') === site_id),
       );
       const exists = Boolean(row);
       if (!row) {
         if (!create) return;
         row = {
           url: path,
-          site_id: siteId,
+          site_id,
           objectId: Math.random().toString(36).slice(2, 15),
           created_at: updated_at,
         };
@@ -419,7 +419,7 @@ module.exports = class GithubStorage extends Base {
   ) {
     if (this.tableName === 'Thread') {
       return this.writeCounter(
-        { path: data.url, siteId: data.site_id, updated_at: data.updated_at },
+        { path: data.url, site_id: data.site_id, updated_at: data.updated_at },
         true,
         (_row, exists) => {
           if (exists) throw new Error('Duplicate Thread.url in import.');

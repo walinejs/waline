@@ -15,11 +15,9 @@ const threadFields = (row, { page_url, title, overwrite }) => {
 };
 
 class CounterStorage extends Base {
-  async getCounter(path, create, siteId) {
+  async getCounter(path, create, site_id) {
     const read = async () =>
-      singleCounter(
-        await this.select({ url: path, ...(siteId && { site_id: siteId }) }, { limit: 2 }),
-      );
+      singleCounter(await this.select({ url: path, ...(site_id && { site_id }) }, { limit: 2 }));
     const row = await read();
     if (row || !create) return row;
 
@@ -27,7 +25,7 @@ class CounterStorage extends Base {
     // in the insert: even an ambiguous insert result can safely be reread.
     try {
       return await this.add(
-        { url: path, ...(siteId && { site_id: siteId }) },
+        { url: path, ...(site_id && { site_id }) },
         { access: { read: true, write: false } },
       );
     } catch (err) {
@@ -37,17 +35,17 @@ class CounterStorage extends Base {
     }
   }
 
-  async change({ path, type, action, updated_at, siteId }) {
-    const row = await this.getCounter(path, action === 'inc', siteId);
+  async change({ path, type, action, updated_at, site_id }) {
+    const row = await this.getCounter(path, action === 'inc', site_id);
     if (!row) return;
     const delta = action === 'inc' ? 1 : -1;
     await this.adjustCounter(row, type, delta, updated_at);
-    const [updated] = await this.select({ url: path, ...(siteId && { site_id: siteId }) });
+    const [updated] = await this.select({ url: path, ...(site_id && { site_id }) });
     return Number(updated?.[type]) || 0;
   }
 
   async registerThread(input) {
-    const row = await this.getCounter(input.path, true, input.siteId);
+    const row = await this.getCounter(input.path, true, input.site_id);
     const fields = threadFields(row, input);
     if (!Object.keys(fields).length) return;
 

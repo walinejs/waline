@@ -8,13 +8,13 @@ describe('admin login return path', () => {
   it('preserves site and discussion selection without forwarding credentials', () => {
     const login = getAdminLoginUrl({
       pathname: '/prefix/ui/sites',
-      search: '?siteId=blog&token=secret&path=%2Fhello%3Fkey%3Dvalue',
+      search: '?site_id=blog&token=secret&path=%2Fhello%3Fkey%3Dvalue',
     });
     const target = new URL(login, origin);
 
     expect(target.pathname).toBe('/prefix/ui/login');
     expect(target.searchParams.get('redirect')).toBe(
-      '/ui/sites?siteId=blog&path=%2Fhello%3Fkey%3Dvalue',
+      '/ui/sites?site_id=blog&path=%2Fhello%3Fkey%3Dvalue',
     );
   });
 

@@ -32,7 +32,7 @@ export interface WalineConfig
     Required<
       Omit<
         WalineProps,
-        | 'siteId'
+        | 'site_id'
         | 'emoji'
         | 'imageUploader'
         | 'highlighter'
@@ -43,7 +43,7 @@ export interface WalineConfig
         | 'page'
       >
     >,
-    Pick<WalineProps, 'page' | 'siteId'> {
+    Pick<WalineProps, 'page' | 'site_id'> {
   locale: WalineLocale;
   wordLimit: [number, number] | false;
   emoji: (WalineEmojiInfo | WalineEmojiPresets)[] | null;

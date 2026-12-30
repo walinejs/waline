@@ -13,7 +13,7 @@ with TypeScript declarations.
 
 ## Multiple sites
 
-Pass the request's optional `siteId` in `WalineContext`. Core validates it
+Pass the request's optional `site_id` in `WalineContext`. Core validates it
 against the registered sites and applies it to Comment and Counter operations.
 Hosts that query a feed directly can use `await core.site.scope({}, ctx)` to
 obtain the selected site and its scoped models. Keep this result local to the

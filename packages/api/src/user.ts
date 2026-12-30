@@ -31,13 +31,13 @@ export interface GetUserListResponse extends ErrorStatusResponse {
 
 export const getUserList = ({
   serverURL,
-  siteId,
+  site_id,
   signal,
   pageSize,
   lang,
 }: GetUserListOptions): Promise<WalineUser[]> =>
   fetch(
-    `${getFetchPrefix(serverURL)}user?pageSize=${pageSize}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}user?pageSize=${pageSize}&lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       signal,
     },

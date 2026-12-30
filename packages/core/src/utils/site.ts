@@ -11,14 +11,14 @@ import type {
 import type { CoreRuntime } from './runtime.js';
 
 export interface SiteInput {
-  siteId?: string;
+  site_id?: string;
 }
 
 export const defaultSiteId = 'default';
 
 export const validateSiteId = (value: unknown): string => {
   if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/u.test(value)) {
-    return badRequest({ field: 'siteId' });
+    return badRequest({ field: 'site_id' });
   }
   return value;
 };
@@ -26,15 +26,11 @@ export const validateSiteId = (value: unknown): string => {
 // Only the host or the operation can choose a site. Stored row fields and
 // nested update bodies may confirm the routing key, never override it.
 export const requestSiteId = (ctx: WalineContext, input: SiteInput, data?: object): string => {
-  const { siteId = defaultSiteId } = input;
-  const { siteId: selected = siteId } = ctx;
-  const id = validateSiteId(selected);
+  const id = validateSiteId(ctx.site_id ?? input.site_id ?? defaultSiteId);
   for (const source of [input, data]) {
-    if (!source) continue;
-    const row = source as Record<string, unknown>;
-    for (const value of [row.siteId, row.site_id]) {
-      if (value !== undefined && value !== id) badRequest({ field: 'siteId', rule: 'conflict' });
-    }
+    if (!source || !('site_id' in source)) continue;
+    const value = source.site_id;
+    if (value !== undefined && value !== id) badRequest({ field: 'site_id', rule: 'conflict' });
   }
   return id;
 };
@@ -76,14 +72,14 @@ export const listSites = async (runtime: CoreRuntime) => {
 
 const scopeModel = <T extends WalineComment | WalineCounter>(
   model: WalineModel<T>,
-  siteId: string,
+  site_id: string,
 ): WalineModel<T> => {
-  const filter = (where?: Where<T>): Where<T> => ({ ...where, site_id: siteId }) as Where<T>;
+  const filter = (where?: Where<T>): Where<T> => ({ ...where, site_id }) as Where<T>;
 
   return {
     select: (where, options) => model.select(filter(where), options),
     count: (where, options) => model.count(filter(where), options),
-    add: (data, options) => model.add({ ...data, site_id: siteId }, options),
+    add: (data, options) => model.add({ ...data, site_id }, options),
     update: (data, where) => model.update(data, filter(where)),
     delete: (where) => model.delete(filter(where)),
   };
@@ -112,7 +108,7 @@ export const siteScope = async (
   }
   const registerThread = Counter.registerThread?.bind(Counter);
   if (registerThread) {
-    models.Counter.registerThread = (fields) => registerThread({ ...fields, siteId: id });
+    models.Counter.registerThread = (fields) => registerThread({ ...fields, site_id: id });
   } else {
     models.Counter.registerThread = async ({ path, page_url, title, overwrite, updated_at }) => {
       const where = { url: path };
@@ -133,7 +129,7 @@ export const siteScope = async (
   }
   const change = Counter.change?.bind(Counter);
   if (change) {
-    models.Counter.change = (fields) => change({ ...fields, siteId: id });
+    models.Counter.change = (fields) => change({ ...fields, site_id: id });
   }
   return { site, models };
 };

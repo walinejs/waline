@@ -49,7 +49,7 @@ describe('site administration', () => {
     expect(created).toBe(`${api}site?lang=en`);
     expect(post.method).toBe('POST');
     expect(post.body).toBe(JSON.stringify(site));
-    expect(edited).toBe(`${api}site?lang=en&siteId=example`);
+    expect(edited).toBe(`${api}site?lang=en&site_id=example`);
     expect(put.method).toBe('PUT');
     expect(put.body).toBe(JSON.stringify({ newSiteId: 'new-id', ...metadata }));
     expect(put.headers.Authorization).toBe('Bearer admin');
@@ -60,31 +60,31 @@ describe('site administration', () => {
     await deleteSite('blog');
 
     expect(transport).toHaveBeenCalledWith(
-      `${api}site?lang=en&siteId=blog`,
+      `${api}site?lang=en&site_id=blog`,
       expect.objectContaining({ method: 'DELETE' }),
     );
   });
 
   it('propagates the selected site through reviews and page data requests', async () => {
-    const thread = { path: '/post?siteId=b', title: 'Post', url: 'https://example.org/post' };
+    const thread = { path: '/post?site_id=b', title: 'Post', url: 'https://example.org/post' };
     const counts = { reaction0: 5, time: 100 };
     const transport = setup({}, {}, {}, {}, thread, [counts], thread);
-    const siteId = site.site_id;
+    const { site_id } = site;
     const filter = { owner: 'all', status: 'approved', keyword: 'a' };
 
-    await getCommentList({ siteId, filter });
-    await replyComment({ comment: 'Reply' }, siteId);
-    await updateComment(1, { status: 'waiting' }, siteId);
-    await deleteComment(1, siteId);
-    const page = await getPage(siteId, thread.path);
-    await updateThread(siteId, thread);
+    await getCommentList({ site_id, filter });
+    await replyComment({ comment: 'Reply' }, site_id);
+    await updateComment(1, { status: 'waiting' }, site_id);
+    await deleteComment(1, site_id);
+    const page = await getPage(site_id, thread.path);
+    await updateThread(site_id, thread);
 
     expect(page.thread).toMatchObject(thread);
     expect(page.counts).toStrictEqual(counts);
     expect(transport).toHaveBeenCalledTimes(7);
 
     for (const [url] of transport.mock.calls) {
-      expect(new URL(url).searchParams.getAll('siteId')).toStrictEqual([siteId]);
+      expect(new URL(url).searchParams.getAll('site_id')).toStrictEqual([site_id]);
     }
 
     expect(getPostUrl({ url: '/post', thread })).toBe(thread.url);

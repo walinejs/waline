@@ -92,7 +92,7 @@ const checkDefaultSite = async ({ request, token, options, site }) => {
   });
   await expect(request('site', 'POST', site, false)).resolves.toMatchObject({ errno: 401 });
   await expect(request('site', 'POST', site)).resolves.toMatchObject({ errno: 0, data: site });
-  await expect(request('site?siteId=second', 'PUT', { name: 'New name' })).resolves.toMatchObject({
+  await expect(request('site?site_id=second', 'PUT', { name: 'New name' })).resolves.toMatchObject({
     data: { ...site, name: 'New name' },
   });
   await expect(
@@ -101,8 +101,8 @@ const checkDefaultSite = async ({ request, token, options, site }) => {
     data: { type: 'administrator', objectId: 9, token },
   });
 
-  for (const siteId of ['', 'unknown', 'second&siteId=default']) {
-    await expect(request(`thread?path=/post&siteId=${siteId}`)).resolves.not.toMatchObject({
+  for (const site_id of ['', 'unknown', 'second&site_id=default']) {
+    await expect(request(`thread?path=/post&site_id=${site_id}`)).resolves.not.toMatchObject({
       errno: 0,
     });
   }
@@ -125,12 +125,12 @@ const checkComments = async ({ request, token, options, second }) => {
   await expect(getThread(second)).resolves.toStrictEqual({ path: '/post', ...thread });
   await expect(getThread(options)).resolves.toStrictEqual({ path: '/post' });
   await expect(
-    request('comment?siteId=second', 'POST', { ...comment, pid: 7, rid: 7 }),
+    request('comment?site_id=second', 'POST', { ...comment, pid: 7, rid: 7 }),
   ).resolves.not.toMatchObject({ errno: 0 });
   await expect(
-    request('comment/7?siteId=second', 'PUT', { like: true }),
+    request('comment/7?site_id=second', 'PUT', { like: true }),
   ).resolves.not.toMatchObject({ errno: 0 });
-  await expect(request('comment/7?siteId=second', 'DELETE')).resolves.not.toMatchObject({
+  await expect(request('comment/7?site_id=second', 'DELETE')).resolves.not.toMatchObject({
     errno: 0,
   });
 };
@@ -138,7 +138,7 @@ const checkComments = async ({ request, token, options, second }) => {
 const checkCountersAndFeed = async ({ request, serverURL }) => {
   for (const type of ['time', 'reaction1']) {
     await expect(
-      request(`thread?siteId=second&type=${type}`, 'POST', { path: '/post' }),
+      request(`thread?site_id=second&type=${type}`, 'POST', { path: '/post' }),
     ).resolves.toMatchObject({
       data: [{ [type]: 1 }],
     });
@@ -146,11 +146,11 @@ const checkCountersAndFeed = async ({ request, serverURL }) => {
   const article = 'thread?path=/post&type=time,reaction1';
 
   await expect(request(article)).resolves.toMatchObject({ data: [{ time: 11, reaction1: 3 }] });
-  await expect(request(`${article}&siteId=second`)).resolves.toMatchObject({
+  await expect(request(`${article}&site_id=second`)).resolves.toMatchObject({
     data: [{ time: 1, reaction1: 1 }],
   });
 
-  const feed = await fetch(`${serverURL}/api/comment/rss?siteId=second`).then((response) =>
+  const feed = await fetch(`${serverURL}/api/comment/rss?site_id=second`).then((response) =>
     response.text(),
   );
 
@@ -166,7 +166,7 @@ const checkBackup = async ({ request, options, second }) => {
   expect(backup.data.data.Site).toHaveLength(2);
   expect(backup.data.data.Comment).toHaveLength(2);
   expect(backup.data.data.Users).toMatchObject([{ objectId: 9, type: 'administrator' }]);
-  await expect(request('db?table=Comment&siteId=second', 'DELETE')).resolves.toMatchObject({
+  await expect(request('db?table=Comment&site_id=second', 'DELETE')).resolves.toMatchObject({
     errno: 0,
   });
   await expect(getComment(options)).resolves.toMatchObject({ data: [{ objectId: 7 }] });
@@ -175,30 +175,30 @@ const checkBackup = async ({ request, options, second }) => {
 
 const checkSiteChanges = async (request) => {
   await expect(request('site', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
-  await expect(request('site?siteId=default', 'DELETE', undefined, false)).resolves.toMatchObject({
+  await expect(request('site?site_id=default', 'DELETE', undefined, false)).resolves.toMatchObject({
     errno: 401,
   });
   await expect(
-    request('site?siteId=default', 'PUT', { newSiteId: 'second' }),
+    request('site?site_id=default', 'PUT', { newSiteId: 'second' }),
   ).resolves.not.toMatchObject({ errno: 0 });
-  await expect(request('site?siteId=default', 'PUT', { newSiteId: 'blog' })).resolves.toMatchObject(
-    { errno: 0 },
-  );
+  await expect(
+    request('site?site_id=default', 'PUT', { newSiteId: 'blog' }),
+  ).resolves.toMatchObject({ errno: 0 });
   await expect(request('site')).resolves.toMatchObject({
     data: [
       { site_id: 'blog', commentCount: 1 },
       { site_id: 'second', commentCount: 0 },
     ],
   });
-  await expect(request('thread?siteId=blog&path=/post&type=time')).resolves.toMatchObject({
+  await expect(request('thread?site_id=blog&path=/post&type=time')).resolves.toMatchObject({
     data: [{ time: 11 }],
   });
   await expect(request('thread?path=/post')).resolves.not.toMatchObject({ errno: 0 });
 };
 
 const checkSiteDeletion = async (request) => {
-  await expect(request('site?siteId=blog', 'DELETE')).resolves.toMatchObject({ errno: 0 });
-  await expect(request('site?siteId=second', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
+  await expect(request('site?site_id=blog', 'DELETE')).resolves.toMatchObject({ errno: 0 });
+  await expect(request('site?site_id=second', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
 
   const { data } = await request('db');
 
@@ -216,7 +216,7 @@ describe('multi-site Node API', () => {
     async () => {
       const { serverURL, token, request } = await startServer();
       const options = { serverURL, lang: 'en', path: '/post', page: 1, pageSize: 10 };
-      const second = { ...options, siteId: 'second' };
+      const second = { ...options, site_id: 'second' };
       const site = { site_id: 'second', name: 'Second site', url: 'https://new.example.org' };
 
       const fixture = { request, serverURL, token, options, second, site };

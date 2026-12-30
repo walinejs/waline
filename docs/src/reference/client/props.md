@@ -10,7 +10,7 @@ icon: config
 
 Waline 的服务端地址。
 
-## siteId
+## site_id
 
 可选字符串，默认使用 `default`。多个网站共用服务端时，填写[后台注册的站点标识](../../guide/features/multi-site.md)。同一个 `path` 的评论和计数按站点隔离。
 

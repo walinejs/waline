@@ -31,7 +31,7 @@ export const demo = ({
       const params = new URLSearchParams(location.search);
       init({
         el: '#waline',
-        siteId: params.get('siteId') ?? undefined,
+        site_id: params.get('site_id') ?? undefined,
         path: params.get('path') || '/',
         lang: params.get('lng') || undefined,
         serverURL: location.origin,

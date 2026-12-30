@@ -438,7 +438,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
       const isLikeOnly =
         typeof input.data.like === 'boolean' &&
-        Object.keys(input.data).every((key) => ['like', 'site_id', 'siteId'].includes(key));
+        Object.keys(input.data).every((key) => ['like', 'site_id'].includes(key));
       const current = currentUser(ctx);
 
       // Match public list visibility, including legacy comments without a status.

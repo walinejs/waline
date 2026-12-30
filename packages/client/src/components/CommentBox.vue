@@ -71,7 +71,7 @@ const config = inject(configKey)!;
 const panel = inject(annotationKey, null);
 const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
 const captcha = useTemplateRef<HTMLElement>('captcha');
-const editor = useEditor(props.edit, Boolean(panel), config.value.siteId);
+const editor = useEditor(props.edit, Boolean(panel), config.value.site_id);
 let unmounted = false;
 let powController: AbortController | undefined;
 
@@ -240,7 +240,7 @@ const submitComment = async (): Promise<void> => {
 
   const {
     serverURL,
-    siteId,
+    site_id,
 
     lang,
     login,
@@ -365,7 +365,7 @@ const submitComment = async (): Promise<void> => {
 
     const options = {
       serverURL,
-      siteId,
+      site_id,
       lang,
       token,
       comment,
@@ -400,7 +400,7 @@ const submitComment = async (): Promise<void> => {
       comment: response.data!,
       path,
       serverURL,
-      siteId,
+      site_id,
       ...(anchor ? { anchor } : {}),
     });
 

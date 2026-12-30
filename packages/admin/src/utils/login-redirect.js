@@ -22,7 +22,7 @@ export const getAdminLoginUrl = ({ pathname, search }) => {
   const path = pathname.slice(basename.length);
   const params = new URLSearchParams(search);
   const selection = new URLSearchParams();
-  for (const key of ['siteId', 'path']) {
+  for (const key of ['site_id', 'path']) {
     if (params.has(key)) selection.set(key, params.get(key));
   }
 

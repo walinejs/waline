@@ -44,7 +44,7 @@ describe('site-aware import', () => {
       [
         {
           url: 'db?table=Comment&objectId=12',
-          siteId: 'a',
+          site_id: 'a',
           method: 'PUT',
           body: { pid: 11, rid: 11 },
         },
@@ -52,7 +52,7 @@ describe('site-aware import', () => {
       [
         {
           url: 'db?table=Comment&objectId=13',
-          siteId: 'a',
+          site_id: 'a',
           method: 'PUT',
           body: { pid: 12, rid: 11 },
         },

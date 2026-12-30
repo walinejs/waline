@@ -24,7 +24,7 @@ export interface WalineProps {
   serverURL: string;
 
   /** Public site identifier. Omit to use the default site. */
-  siteId?: string;
+  site_id?: string;
 
   /**
    * 当前 _文章页_ 路径，用于区分不同的 _文章页_ ，以保证正确读取该 _文章页_ 下的评论列表

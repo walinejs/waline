@@ -19,7 +19,7 @@ export interface GetCommentCountOptions extends BaseAPIOptions {
 
 export const fetchCommentCount = ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   paths,
   signal,
@@ -27,7 +27,7 @@ export const fetchCommentCount = ({
   fetch(
     `${getFetchPrefix(serverURL)}comment?type=count&url=${encodeURIComponent(
       paths.join(','),
-    )}&lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    )}&lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     { signal },
   )
     .then((resp) => resp.json() as Promise<{ data: number[] } & ErrorStatusResponse>)

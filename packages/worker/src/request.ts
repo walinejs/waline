@@ -26,12 +26,12 @@ export const createRequestContext = (
   context: Context,
   { oauthServices, secureDomains, serverUrl }: RequestOptions,
 ): { baseContext: WalineContext; token?: string } => {
-  const { siteId, state } = queries(context);
-  if (Array.isArray(siteId)) {
-    throw new WalineError('VALIDATION_ERROR', 400, undefined, { field: 'siteId' });
+  const { site_id, state } = queries(context);
+  if (Array.isArray(site_id)) {
+    throw new WalineError('VALIDATION_ERROR', 400, undefined, { field: 'site_id' });
   }
   const baseContext: WalineContext = {
-    siteId,
+    site_id,
     headers: Object.fromEntries(context.req.raw.headers),
     state: { oauthServices },
     ip:

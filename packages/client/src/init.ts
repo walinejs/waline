@@ -65,7 +65,7 @@ export const init = ({
       onWatcherCleanup(
         commentCount({
           serverURL: props.serverURL,
-          siteId: props.siteId,
+          site_id: props.site_id,
           path: state.path,
           ...(isString(state.comment) ? { selector: state.comment } : {}),
         }),
@@ -79,7 +79,7 @@ export const init = ({
       onWatcherCleanup(
         pageviewCount({
           serverURL: props.serverURL,
-          siteId: props.siteId,
+          site_id: props.site_id,
           path: state.path,
           ...(isString(state.pageview) ? { selector: state.pageview } : {}),
         }),
@@ -108,7 +108,7 @@ export const init = ({
     }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
       if (
         path !== state.path ||
-        ('siteId' in newProps && newProps.siteId !== props.siteId) ||
+        ('site_id' in newProps && newProps.site_id !== props.site_id) ||
         ('serverURL' in newProps && newProps.serverURL !== props.serverURL)
       ) {
         // Page metadata belongs to one discussion, even when a SPA reuses the instance.

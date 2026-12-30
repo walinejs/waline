@@ -12,7 +12,7 @@ export interface WalineCommentCountOptions {
   serverURL: string;
 
   /** Public site identifier. Omit to use the default site. */
-  siteId?: string;
+  site_id?: string;
 
   /**
    * 评论数 CSS 选择器
@@ -44,7 +44,7 @@ export interface WalineCommentCountOptions {
 
 export const commentCount = ({
   serverURL,
-  siteId,
+  site_id,
   path = window.location.pathname,
   selector = '.waline-comment-count',
   lang = navigator.language,
@@ -57,7 +57,7 @@ export const commentCount = ({
   if (elements.length > 0) {
     void fetchCommentCount({
       serverURL: getServerURL(serverURL),
-      siteId,
+      site_id,
       paths: Array.from(elements, (element) => decodePath(getQuery(element) ?? path)),
       lang,
       signal: controller.signal,

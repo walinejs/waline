@@ -82,7 +82,7 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
 
   async list(input: SiteInput, ctx: WalineContext) {
     requireAdmin(ctx);
-    if (ctx.siteId !== undefined || input.siteId !== undefined) {
+    if (ctx.site_id !== undefined || input.site_id !== undefined) {
       await resolveSite(runtime, requestSiteId(ctx, input));
     }
     const sites = await listSites(runtime);
@@ -96,7 +96,7 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
 
   async create(input: Pick<WalineSite, 'name' | 'site_id' | 'url'>, ctx: WalineContext) {
     requireAdmin(ctx);
-    requestSiteId(ctx, { siteId: input.site_id }, input);
+    requestSiteId(ctx, input);
     return registerSite(runtime, input);
   },
 
@@ -146,8 +146,8 @@ export const createSiteHandler = (runtime: CoreRuntime) => ({
 
   async delete(input: SiteInput, ctx: WalineContext) {
     requireAdmin(ctx);
-    if (ctx.siteId === undefined && input.siteId === undefined) {
-      return badRequest({ field: 'siteId' });
+    if (ctx.site_id === undefined && input.site_id === undefined) {
+      return badRequest({ field: 'site_id' });
     }
     const site_id = requestSiteId(ctx, input);
     const Site = requiredCapability(runtime.models.Site, 'Site');

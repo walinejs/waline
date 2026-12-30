@@ -2027,8 +2027,8 @@ describe('site isolation', () => {
   const blog = { site_id: 'blog', name: 'Blog', url: 'https://blog.example.org' };
   const admin = context(administrator);
   const reader: WalineContext = { headers: {}, state: {} };
-  const other = { ...reader, siteId: 'blog' };
-  const otherAdmin = { ...admin, siteId: 'blog' };
+  const other = { ...reader, site_id: 'blog' };
+  const otherAdmin = { ...admin, site_id: 'blog' };
   const path = 'post:123';
   const input = { comment: 'Hello', url: path, mail: 'guest@example.org', nick: 'Guest' };
 
@@ -2044,8 +2044,8 @@ describe('site isolation', () => {
   it('keeps the last site when two deletion requests race on a non-SQL store', async () => {
     const { core, Site } = await withSites();
     const results = await Promise.allSettled([
-      core.site.delete({ siteId: 'blog' }, admin),
-      core.site.delete({ siteId: 'default' }, admin),
+      core.site.delete({ site_id: 'blog' }, admin),
+      core.site.delete({ site_id: 'default' }, admin),
     ]);
 
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
@@ -2070,7 +2070,7 @@ describe('site isolation', () => {
     expect(Comment.rows).toMatchObject([{ site_id: 'moved' }, { site_id: 'default' }]);
     expect(Counter.rows).toMatchObject([{ site_id: 'moved', time: 7 }]);
 
-    await core.site.delete({ siteId: 'moved' }, admin);
+    await core.site.delete({ site_id: 'moved' }, admin);
 
     expect(Comment.rows).toMatchObject([{ site_id: 'default' }]);
     expect(Counter.rows).toHaveLength(0);
@@ -2089,8 +2089,8 @@ describe('site isolation', () => {
     const { core, Site } = await withSites();
 
     await Promise.all(
-      ['', ' blog', 'a/b', 'A', 'a'.repeat(65)].map(async (siteId) =>
-        expect(core.comment.count({ siteId }, reader)).rejects.toMatchObject({ status: 400 }),
+      ['', ' blog', 'a/b', 'A', 'a'.repeat(65)].map(async (site_id) =>
+        expect(core.comment.count({ site_id }, reader)).rejects.toMatchObject({ status: 400 }),
       ),
     );
 
@@ -2103,7 +2103,7 @@ describe('site isolation', () => {
       core.comment.create({ ...input, site_id: 'default' }, other),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      core.thread.changeCounter({ path, siteId: 'default' }, other),
+      core.thread.changeCounter({ path, site_id: 'default' }, other),
     ).rejects.toMatchObject({
       status: 400,
     });

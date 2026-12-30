@@ -11,7 +11,7 @@ info:
     and administrator operations.
 
     Comments, annotations, counters, feeds and page metadata are scoped to a
-    registered site. Use the public `siteId` query parameter, or omit it for
+    registered site. Use the public `site_id` query parameter, or omit it for
     `default`. Invalid or unknown IDs and conflicting body values fail.
     Accounts and administrator permissions apply to every site.
   license:
@@ -558,7 +558,7 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - name: siteId
+        - name: site_id
           in: query
           required: true
           schema:
@@ -585,7 +585,7 @@ paths:
       tags: [Site]
       summary: Export site data
       description: |
-        Without siteId, export all sites. Backups include the global Users
+        Without site_id, export all sites. Backups include the global Users
         table, Site records and each Comment and Thread row's site_id.
       security:
         - bearerAuth: []
@@ -952,7 +952,7 @@ components:
 
   parameters:
     SiteId:
-      name: siteId
+      name: site_id
       in: query
       description: Public site identifier. Defaults to the original site except for full database exports.
       schema:

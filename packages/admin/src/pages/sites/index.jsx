@@ -12,7 +12,7 @@ export default function Sites({ sites, setSites }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const path = params.get('path');
-  const selected = sites.find((item) => item.site_id === params.get('siteId'));
+  const selected = sites.find((item) => item.site_id === params.get('site_id'));
   const [editing, setEditing] = useState();
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -69,7 +69,7 @@ export default function Sites({ sites, setSites }) {
                   <tr key={site.site_id}>
                     <td data-label={t('site id')}>{site.site_id}</td>
                     <td data-label={t('site name')}>
-                      <Link to={`/ui/?siteId=${encodeURIComponent(site.site_id)}`}>
+                      <Link to={`/ui/?site_id=${encodeURIComponent(site.site_id)}`}>
                         {site.name}
                       </Link>
                     </td>
@@ -131,7 +131,7 @@ export default function Sites({ sites, setSites }) {
           )}
           {path && selected && (
             <SiteDialog title={t('page data')} onCancel={() => setParams({})}>
-              <PageData key={path} siteId={selected.site_id} path={path} />
+              <PageData key={path} site_id={selected.site_id} path={path} />
               <button type="button" className="btn" onClick={() => setParams({})}>
                 {t('cancel')}
               </button>

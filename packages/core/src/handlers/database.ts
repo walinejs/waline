@@ -16,8 +16,8 @@ export interface TableInput extends SiteInput {
 // A portable backup identifies its destination by site_id. The host may
 // explicitly choose a destination for legacy rows with no association.
 const importSite = (input: SiteInput & { data?: Record<string, unknown> }): SiteInput => {
-  if (input.siteId !== undefined || input.data?.site_id === undefined) return input;
-  return { siteId: validateSiteId(input.data.site_id) };
+  if (input.site_id !== undefined || input.data?.site_id === undefined) return input;
+  return { site_id: validateSiteId(input.data.site_id) };
 };
 
 const tableModel = async (
@@ -42,8 +42,8 @@ const recordData = (input: TableInput) => {
   const data = Object.fromEntries(
     Object.entries(input.data).filter(([key]) => {
       const field = key.toLowerCase();
-      if (['site_id', 'siteid'].includes(field) && key !== 'siteId' && key !== 'site_id') {
-        badRequest({ field: 'siteId' });
+      if (['site_id', 'siteid'].includes(field) && key !== 'site_id') {
+        badRequest({ field: 'site_id' });
       }
       if (['id', '_id', 'objectid', 'siteid', 'site_id'].includes(field)) return false;
       if (['pid', 'rid', 'url', 'page_url'].includes(field) && key !== field) badRequest({ field });
@@ -71,7 +71,7 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
     requireAdmin(ctx);
     const { Site } = runtime.models;
     const scoped =
-      input.siteId !== undefined || ctx.siteId !== undefined
+      input.site_id !== undefined || ctx.site_id !== undefined
         ? await siteScope(runtime, ctx, input)
         : undefined;
     const models = scoped?.models ?? runtime.models;

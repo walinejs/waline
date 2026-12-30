@@ -16,7 +16,7 @@ interface ReactionItem {
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
-const reactionStorage = useReactionStorage(config.value.siteId);
+const reactionStorage = useReactionStorage(config.value.site_id);
 
 const votingIndex = ref(-1);
 const voteNumbers = ref<number[]>([]);
@@ -43,7 +43,7 @@ const reactionsInfo = computed<ReactionItem[] | null>(() => {
 let abort: (() => void) | undefined;
 
 const fetchReaction = async (): Promise<void> => {
-  const { serverURL, siteId, lang, path } = config.value;
+  const { serverURL, site_id, lang, path } = config.value;
 
   if (!reaction.value) {
     return;
@@ -57,7 +57,7 @@ const fetchReaction = async (): Promise<void> => {
   try {
     const [reactionData] = (await getThreadCounter({
       serverURL,
-      siteId,
+      site_id,
       lang,
       paths: [path],
       type: reaction.value.map((_, index) => `reaction${index}`),
@@ -81,7 +81,7 @@ const vote = async (index: number): Promise<void> => {
     return;
   }
 
-  const { serverURL, siteId, lang, path } = config.value;
+  const { serverURL, site_id, lang, path } = config.value;
   const currentVoteItemIndex = reactionStorage.value[path];
   const prevVoteNumbers = [...voteNumbers.value];
 
@@ -93,7 +93,7 @@ const vote = async (index: number): Promise<void> => {
     if (currentVoteItemIndex != null) {
       await updateThreadCounter({
         serverURL,
-        siteId,
+        site_id,
         lang,
         path,
         type: `reaction${currentVoteItemIndex}`,
@@ -110,7 +110,7 @@ const vote = async (index: number): Promise<void> => {
     if (currentVoteItemIndex !== index) {
       await updateThreadCounter({
         serverURL,
-        siteId,
+        site_id,
         lang,
         path,
         type: `reaction${index}`,

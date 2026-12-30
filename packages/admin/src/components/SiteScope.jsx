@@ -32,25 +32,25 @@ export default function SiteScope({ page: Page, management }) {
 
   if (sites && management) return <Page sites={sites} setSites={setSites} />;
 
-  const siteId =
-    params.get('siteId') ??
+  const site_id =
+    params.get('site_id') ??
     sites?.find((item) => item.site_id === 'default')?.site_id ??
     sites?.[0]?.site_id;
-  const site = sites?.find((item) => item.site_id === siteId);
+  const site = sites?.find((item) => item.site_id === site_id);
   const selector = sites && (
     <SitePicker
       sites={sites}
       site={site}
-      onSelect={(id) => setParams({ siteId: id })}
+      onSelect={(id) => setParams({ site_id: id })}
       onCreate={(saved) => {
         setSites([...sites, saved]);
-        setParams({ siteId: saved.site_id });
+        setParams({ site_id: saved.site_id });
       }}
     />
   );
 
   // The hosted dashboard is also loaded by older single-site servers.
-  if (!management && !params.has('siteId') && error?.status === 404) {
+  if (!management && !params.has('site_id') && error?.status === 404) {
     return <Page site={legacySite} />;
   }
 
@@ -67,5 +67,5 @@ export default function SiteScope({ page: Page, management }) {
   }
 
   // A different site must start with fresh pagination, selection and edit state.
-  return <Page key={siteId} site={site} selector={selector} />;
+  return <Page key={site_id} site={site} selector={selector} />;
 }

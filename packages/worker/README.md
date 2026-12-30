@@ -184,17 +184,17 @@ Wrangler rolls back a failed migration so you can correct the data and retry.
 
 Existing comments, pageviews and reactions belong to `default`. On first use
 the Worker initializes that site's display settings from `SITE_NAME` and
-`SITE_URL`. Existing clients can keep omitting `siteId`. Accounts and
+`SITE_URL`. Existing clients can keep omitting `site_id`. Accounts and
 administrator permissions apply across all sites.
 
 Register a site in the dashboard and pass its stable ID to the client, for
-example `siteId: 'blog'`. The demo accepts `/?siteId=blog&path=/demo`. For
-direct API calls, include `siteId` in the query string, including on writes
-and feeds such as `/api/comment/rss?siteId=blog`. Each site has separate
+example `site_id: 'blog'`. The demo accepts `/?site_id=blog&path=/demo`. For
+direct API calls, include `site_id` in the query string, including on writes
+and feeds such as `/api/comment/rss?site_id=blog`. Each site has separate
 comments, counters and page metadata for the same path.
 
 An administrator can export every site with `GET /api/db` or one site with
-`GET /api/db?siteId=blog`. Preserve the Site records and each record's
+`GET /api/db?site_id=blog`. Preserve the Site records and each record's
 `site_id` when restoring an export. Once a second site stores data, an older
 server can mix records across sites. Restore the pre-upgrade backup before
 rolling back to a single-site version.

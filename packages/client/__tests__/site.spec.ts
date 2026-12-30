@@ -18,8 +18,8 @@ const path = '/hello';
 
 const mockSiteResponse = (request: RequestInfo | URL): Promise<Response> => {
   const url = new URL(new Request(request).url);
-  const siteId = url.searchParams.get('siteId');
-  const value = siteId === 'a' ? 1 : 2;
+  const site_id = url.searchParams.get('site_id');
+  const value = site_id === 'a' ? 1 : 2;
   const page = { count: value, data: [], page: 1, totalPages: 0 };
   const data = url.pathname.endsWith('thread')
     ? [{ time: value, reaction0: value }]
@@ -42,7 +42,7 @@ describe('site-scoped client', () => {
     const instance = init({
       serverURL,
       path,
-      siteId: 'a',
+      site_id: 'a',
       lang: 'en',
       comment: true,
       pageview: true,
@@ -72,12 +72,12 @@ describe('site-scoped client', () => {
       expect(feeds).toHaveLength(2);
 
       for (const feed of feeds) {
-        expect(new URL(feed.href).searchParams.get('siteId')).toBe(site);
+        expect(new URL(feed.href).searchParams.get('site_id')).toBe(site);
       }
     };
 
     await verify('a', '1');
-    instance?.update({ path, siteId: 'b' });
+    instance?.update({ path, site_id: 'b' });
     await verify('b', '2');
 
     expect(transport).toHaveBeenCalledTimes(8);
@@ -85,8 +85,8 @@ describe('site-scoped client', () => {
 
   it('keeps votes, ratings and drafts independent while retaining default keys', async () => {
     onTestFinished(() => localStorage.clear());
-    const siteId = ref('default');
-    const liked = likes(() => siteId.value);
+    const site_id = ref('default');
+    const liked = likes(() => site_id.value);
     liked.value = [123];
     const draft = editor();
     draft.value = 'Draft';
@@ -101,12 +101,12 @@ describe('site-scoped client', () => {
     expect(reactions('another').value[path]).toBeUndefined();
     expect(ratings('another').value[path]).toBeUndefined();
 
-    siteId.value = 'another';
+    site_id.value = 'another';
     await nextTick();
 
     expect(liked.value).toStrictEqual([]);
 
-    siteId.value = 'default';
+    site_id.value = 'default';
     await nextTick();
 
     expect(liked.value).toStrictEqual([123]);
@@ -118,7 +118,7 @@ describe('site-scoped client', () => {
       transport.mockResolvedValueOnce(Response.json({ errno: 0, data: [{}] }));
     }
     vi.stubGlobal('fetch', transport);
-    const options = { serverURL, siteId: 'site-2', count: 3 };
+    const options = { serverURL, site_id: 'site-2', count: 3 };
     const star = renderStar({ ...options, path, el: document.createElement('div') });
     onTestFinished(() => {
       star.destroy();
@@ -129,7 +129,7 @@ describe('site-scoped client', () => {
     expect(transport).toHaveBeenCalledTimes(3);
 
     for (const [request] of transport.mock.calls) {
-      expect(new URL(new Request(request).url).searchParams.get('siteId')).toBe('site-2');
+      expect(new URL(new Request(request).url).searchParams.get('site_id')).toBe('site-2');
     }
   });
 });

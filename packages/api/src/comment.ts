@@ -129,7 +129,7 @@ const encodeIds = (ids: readonly (string | number)[]): string => {
 
 export const getComment = async ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   path,
   ids,
@@ -145,7 +145,7 @@ export const getComment = async ({
       : `ids=${encodeIds(ids)}&lang=${encodeURIComponent(lang)}`;
 
   return requestCommentPage(
-    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}${siteQuery(site_id)}`,
     { signal, token },
     'comment',
   );
@@ -178,7 +178,7 @@ export interface AddCommentResponse extends ErrorStatusResponse {
 
 export const addComment = ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   token,
   comment,
@@ -190,7 +190,7 @@ export const addComment = ({
   if (token) headers.Authorization = `Bearer ${token}`;
 
   return fetch(
-    `${getFetchPrefix(serverURL)}comment?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment?lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       method: 'POST',
       headers,
@@ -221,13 +221,13 @@ export interface DeleteCommentResponse extends ErrorStatusResponse {
 
 export const deleteComment = ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   token,
   objectId,
 }: DeleteCommentOptions): Promise<DeleteCommentResponse> =>
   fetch(
-    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       method: 'DELETE',
       headers: {
@@ -296,14 +296,14 @@ export interface UpdateCommentResponse extends ErrorStatusResponse {
 
 export const updateComment = ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   token,
   objectId,
   comment,
 }: UpdateCommentOptions): Promise<UpdateCommentResponse> =>
   fetch(
-    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       method: 'PUT',
       headers: {
@@ -318,17 +318,17 @@ export const updateComment = ({
 
 export const getCommentRssUrl = ({
   serverURL,
-  siteId,
+  site_id,
   path,
   userId,
-}: Pick<BaseAPIOptions, 'serverURL' | 'siteId'> & {
+}: Pick<BaseAPIOptions, 'serverURL' | 'site_id'> & {
   path?: string;
   userId?: string | number;
 }): string => {
   const query = new URLSearchParams();
   if (path !== undefined) query.set('path', path);
   if (userId !== undefined) query.set('user_id', String(userId));
-  if (siteId !== undefined) query.set('siteId', siteId);
+  if (site_id !== undefined) query.set('site_id', site_id);
 
   return `${getFetchPrefix(serverURL)}comment/rss${query.size ? `?${query}` : ''}`;
 };

@@ -54,7 +54,7 @@ export default async function request(url, opts = {}) {
 
   const joiner = options.url.includes('?') ? '&' : '?';
   const query = new URLSearchParams({ lang: I18n.language });
-  if (options.siteId !== undefined) query.set('siteId', options.siteId);
+  if (options.site_id !== undefined) query.set('site_id', options.site_id);
   const resp = await fetch(`${baseUrl}${options.url}${joiner}${query}`, options);
 
   if (!resp.ok) {

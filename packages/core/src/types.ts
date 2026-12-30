@@ -146,8 +146,8 @@ export interface OAuthServiceInfo {
 }
 
 export interface WalineContext {
-  /** Site selected by the host, typically from the siteId query parameter. */
-  siteId?: string;
+  /** Site selected by the host, typically from the site_id query parameter. */
+  site_id?: string;
   headers: Record<string, string | undefined>;
   state: {
     userInfo?: WalineUser;
@@ -170,16 +170,16 @@ export interface WalineModels {
     requireMultiSite?(): Promise<void>;
     /** Rename or delete a site together with its comments and threads. */
     changeSite?(
-      siteId: string,
+      site_id: string,
       replacement?: Pick<WalineSite, 'site_id' | 'name' | 'url'> & { updated_at: Date },
     ): Promise<void>;
   };
   Comment: WalineModel<WalineComment> & {
-    adjustLike?(id: string, delta: number, siteId?: string): Promise<WalineComment | undefined>;
+    adjustLike?(id: string, delta: number, site_id?: string): Promise<WalineComment | undefined>;
   };
   Counter: WalineModel<WalineCounter> & {
     registerThread?(input: {
-      siteId?: string;
+      site_id?: string;
       path: string;
       page_url?: string;
       title?: string;
@@ -187,7 +187,7 @@ export interface WalineModels {
       updated_at: Date | string;
     }): Promise<void>;
     change?(input: {
-      siteId?: string;
+      site_id?: string;
       path: string;
       type: string;
       action: 'inc' | 'desc';

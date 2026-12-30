@@ -66,7 +66,7 @@ export const planImport = ({ tables, data, version }) => {
     if (!tables.includes(name)) continue;
     for (const row of data[name]) {
       const id = !withSites && row.site_id === undefined ? 'default' : row.site_id;
-      assertImport(sites.has(id) && (row.siteId === undefined || row.siteId === id));
+      assertImport(sites.has(id) && !Object.hasOwn(row, 'siteId'));
     }
   }
 

@@ -127,7 +127,7 @@ provide(annotationKey, { anchor, markdown });
 
 const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>[0] => ({
   serverURL: config.value.serverURL,
-  siteId: config.value.siteId,
+  site_id: config.value.site_id,
   path: config.value.path,
   lang: config.value.lang,
   token: user.value.token,
@@ -294,7 +294,7 @@ const chooseSelection = async (chosen: AnnotationSelection | null): Promise<void
     try {
       const { data } = await updateComment({
         serverURL: config.value.serverURL,
-        siteId: config.value.siteId,
+        site_id: config.value.site_id,
         lang: config.value.lang,
         token: user.value.token,
         objectId: current.objectId,

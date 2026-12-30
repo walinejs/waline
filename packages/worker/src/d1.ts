@@ -230,7 +230,7 @@ const createCommentModel = (
     async adjustLike(
       id: string,
       delta: number,
-      siteId = 'default',
+      site_id = 'default',
     ): Promise<WalineComment | undefined> {
       const table = column(`${prefix}comment`);
       const row = await database
@@ -238,7 +238,7 @@ const createCommentModel = (
           `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updated_at = ?
            WHERE id = ? AND site_id = ? RETURNING *`,
         )
-        .bind(delta, new Date().toISOString(), id, siteId)
+        .bind(delta, new Date().toISOString(), id, site_id)
         .first<Record<string, unknown>>();
 
       return row ? mapRow<WalineComment>(row) : undefined;
@@ -252,7 +252,7 @@ const createCounterModel = (
 ): Required<WalineModels['Counter']> =>
   Object.assign(new D1Model<WalineCounter>(database, tableName, prefix), {
     async registerThread({
-      siteId = 'default',
+      site_id = 'default',
       path,
       page_url,
       title,
@@ -260,7 +260,7 @@ const createCounterModel = (
       updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
       const table = column(`${prefix}${tableName}`);
-      const values: unknown[] = [siteId, path, normalize(updated_at), normalize(updated_at)];
+      const values: unknown[] = [site_id, path, normalize(updated_at), normalize(updated_at)];
       const page = parameter(page_url ?? null, values);
       const label = parameter(title ?? null, values);
       const merge = (name: string): string =>
@@ -280,7 +280,7 @@ const createCounterModel = (
         .run();
     },
     async change({
-      siteId = 'default',
+      site_id = 'default',
       path,
       type,
       action,
@@ -299,13 +299,13 @@ const createCounterModel = (
            ON CONFLICT(site_id, url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
            RETURNING ${field} AS value`,
               )
-              .bind(siteId, path, timestamp, timestamp)
+              .bind(site_id, path, timestamp, timestamp)
           : database
               .prepare(
                 `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, ${updated} = ?
            WHERE site_id = ? AND url = ? RETURNING ${field} AS value`,
               )
-              .bind(timestamp, siteId, path);
+              .bind(timestamp, site_id, path);
       const row = await statement.first<{ value: number }>();
 
       return row?.value;

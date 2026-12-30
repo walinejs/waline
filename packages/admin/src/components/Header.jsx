@@ -52,8 +52,8 @@ export default function Header() {
 
   const siteName = window.SITE_NAME || 'Waline';
 
-  const siteId = params.get('siteId');
-  const siteQuery = siteId === null ? '' : `?siteId=${encodeURIComponent(siteId)}`;
+  const site_id = params.get('site_id');
+  const siteQuery = site_id === null ? '' : `?site_id=${encodeURIComponent(site_id)}`;
   const navItems = [
     { to: `/ui/${siteQuery}`, label: t('comment') },
     { to: '/ui/sites', label: t('site') },

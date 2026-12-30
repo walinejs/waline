@@ -10,7 +10,7 @@ One Waline deployment can serve several websites. Register each website on the S
 
 ## Set up a site
 
-A global administrator registers a site. Choose an ID of 1 to 64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. Edit the ID, name or URL from the Sites list. Renaming a site moves its comments and page data to the new ID. Update the client’s `siteId` accordingly. If you rename or delete `default`, clients must explicitly specify a registered site ID.
+A global administrator registers a site. Choose an ID of 1 to 64 lowercase ASCII letters, digits, hyphens or underscores, starting with a letter or digit. Edit the ID, name or URL from the Sites list. Renaming a site moves its comments and page data to the new ID. Update the client’s `site_id` accordingly. If you rename or delete `default`, clients must explicitly specify a registered site ID.
 
 On the Comments page, search by name, ID or URL to switch sites, or create a site directly. Deleting a site permanently removes its comments, page metadata, pageviews and reactions. At least one site must remain.
 
@@ -20,12 +20,12 @@ import { init } from '@waline/client';
 init({
   el: '#waline',
   serverURL: 'https://comments.example.com',
-  siteId: 'my-blog',
+  site_id: 'my-blog',
   path: '/hello.html',
 });
 ```
 
-Use the same ID for standalone comment counts, pageviews, reactions, recent comments and user rankings. For HTTP requests add the query parameter, for example `/api/comment/rss?siteId=my-blog`. Omitting the ID selects `default`. An empty, invalid or unregistered ID returns an error.
+Use the same ID for standalone comment counts, pageviews, reactions, recent comments and user rankings. For HTTP requests add the query parameter, for example `/api/comment/rss?site_id=my-blog`. Omitting the ID selects `default`. An empty, invalid or unregistered ID returns an error.
 
 The ID is public. Users share one account across all sites. Global administrators can switch sites to review comments and page data. Authentication, moderation, spam protection and mail settings apply to the entire deployment. If you use `SECURE_DOMAINS`, include all sites and the dashboard domain.
 

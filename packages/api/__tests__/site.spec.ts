@@ -22,9 +22,9 @@ import {
 const options = {
   serverURL: 'https://comments.example.org/base/',
   lang: 'en',
-  siteId: 'my-blog',
+  site_id: 'my-blog',
 };
-const path = '/hello?a=b&siteId=other';
+const path = '/hello?a=b&site_id=other';
 const makeResponse = (): Promise<Response> =>
   Promise.resolve(
     Response.json({
@@ -72,7 +72,7 @@ describe('site-aware API calls', () => {
     for (const [request, init] of transport.mock.calls) {
       const url = new URL(new Request(request).url);
 
-      expect(url.searchParams.getAll('siteId')).toStrictEqual([options.siteId]);
+      expect(url.searchParams.getAll('site_id')).toStrictEqual([options.site_id]);
       expect(JSON.stringify(init)).not.toContain('my-blog');
     }
     const [request, init] = transport.mock.calls.at(-1)!;
@@ -83,15 +83,15 @@ describe('site-aware API calls', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer token');
   });
 
-  it.each(['', 'a&siteId=default'])(
+  it.each(['', 'a&site_id=default'])(
     'preserves invalid site IDs for server validation (%j)',
-    async (siteId) => {
+    async (site_id) => {
       const transport = mockFetch();
-      await getRecentComment({ ...options, siteId, count: 1 });
+      await getRecentComment({ ...options, site_id, count: 1 });
       const [[request]] = transport.mock.calls;
 
-      expect(new URL(new Request(request).url).searchParams.getAll('siteId')).toStrictEqual([
-        siteId,
+      expect(new URL(new Request(request).url).searchParams.getAll('site_id')).toStrictEqual([
+        site_id,
       ]);
     },
   );
@@ -104,7 +104,7 @@ describe('site-aware API calls', () => {
     const url = new URL(getCommentRssUrl({ ...options, path, userId: 3 }));
 
     expect(Object.fromEntries(url.searchParams)).toStrictEqual({
-      siteId: options.siteId,
+      site_id: options.site_id,
       path,
       user_id: '3',
     });

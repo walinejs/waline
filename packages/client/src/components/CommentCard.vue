@@ -157,7 +157,7 @@ onMounted(() => {
             :href="
               getCommentRssUrl({
                 serverURL: config.serverURL,
-                siteId: config.siteId,
+                site_id: config.site_id,
                 userId: comment.user_id,
               })
             "

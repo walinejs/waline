@@ -30,7 +30,7 @@ describe('vercel edge example', () => {
       const { default: handler } = await import('../examples/vercel/api/waline.js');
       const response = await handler(
         new Request(
-          'https://waline.example/api/waline?__waline_path=api/thread&path=/&type=time&siteId=blog',
+          'https://waline.example/api/waline?__waline_path=api/thread&path=/&type=time&site_id=blog',
         ),
       );
 

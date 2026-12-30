@@ -21,7 +21,7 @@ export const getCommentAnchors = ({
   page = 1,
   pageSize = 100,
   serverURL,
-  siteId,
+  site_id,
   path,
   lang,
   signal,
@@ -38,7 +38,7 @@ export const getCommentAnchors = ({
   });
 
   return requestCommentPage(
-    `${getFetchPrefix(serverURL)}comment?${query}${siteQuery(siteId)}`,
+    `${getFetchPrefix(serverURL)}comment?${query}${siteQuery(site_id)}`,
     { signal, token },
     'annotation',
   );

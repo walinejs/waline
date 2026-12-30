@@ -16,7 +16,7 @@ export interface WalineStarOptions {
   serverURL: string;
 
   /** Public site identifier. Omit to use the default site. */
-  siteId?: string;
+  site_id?: string;
   /**
    * Callback invoked after the user submits a rating.
    *
@@ -35,7 +35,7 @@ export const Star = ({
   path,
   lang = navigator.language,
   serverURL,
-  siteId,
+  site_id,
   onRate,
 }: WalineStarOptions): WalineStarResult => {
   const root = getRoot(el);
@@ -52,7 +52,7 @@ export const Star = ({
     path,
     lang,
     serverURL,
-    siteId,
+    site_id,
     onRate,
   });
 

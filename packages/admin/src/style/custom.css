@@ -1207,27 +1207,29 @@ button.operate-reply {
 
 .waline-site-picker {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.waline-site-picker > label {
+  flex-shrink: 0;
+  color: var(--wa-text-soft);
 }
 
 .waline-site-trigger {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(80vw, 22rem);
+  min-width: 0;
+  max-width: 22rem;
 }
 
 .waline-site-trigger span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.waline-site-trigger small {
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--wa-accent-soft);
-  color: var(--wa-accent-strong);
-  line-height: 1.4;
 }
 
 .waline-site-menu {

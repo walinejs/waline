@@ -109,7 +109,7 @@ describe('multi-site D1 upgrade', () => {
       const env = { DB: database, JWT_TOKEN: 'test-signing-secret' };
       const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
       const renamed = await app.request(
-        '/api/site?siteId=default',
+        '/api/site?site_id=default',
         {
           method: 'PUT',
           headers,
@@ -127,7 +127,7 @@ describe('multi-site D1 upgrade', () => {
       });
 
       const remove = (id: string): Response | Promise<Response> =>
-        app.request(`/api/site?siteId=${id}`, { method: 'DELETE', headers }, env);
+        app.request(`/api/site?site_id=${id}`, { method: 'DELETE', headers }, env);
 
       await expect((await remove('blog')).json()).resolves.toMatchObject({ errno: 0 });
       await expect((await remove('other')).json()).resolves.not.toMatchObject({ errno: 0 });
@@ -249,25 +249,25 @@ describe('multi-site Worker routes', () => {
 
     await expect(request('/api/site')).resolves.toMatchObject({ errno: 401 });
     await expect(request('/api/site', 'POST', site)).resolves.toMatchObject({ errno: 401 });
-    await expect(request('/api/site?siteId=blog', 'PUT', { name: 'No' })).resolves.toMatchObject({
+    await expect(request('/api/site?site_id=blog', 'PUT', { name: 'No' })).resolves.toMatchObject({
       errno: 401,
     });
     await expect(
-      admin('/api/site?siteId=blog', 'PUT', { site_id: 'other', name: 'No' }),
+      admin('/api/site?site_id=blog', 'PUT', { site_id: 'other', name: 'No' }),
     ).resolves.toMatchObject({ errno: 1001 });
-    await expect(admin('/api/site?siteId=blog', 'PUT', { name: 'Renamed' })).resolves.toMatchObject(
-      {
-        errno: 0,
-        data: { ...site, name: 'Renamed' },
-      },
-    );
+    await expect(
+      admin('/api/site?site_id=blog', 'PUT', { name: 'Renamed' }),
+    ).resolves.toMatchObject({
+      errno: 0,
+      data: { ...site, name: 'Renamed' },
+    });
     await expect(admin('/api/site')).resolves.toMatchObject({
       errno: 0,
       data: [{ site_id: 'default' }, { ...site, name: 'Renamed' }],
     });
   });
 
-  it.each(['siteId=', 'siteId=invalid!', 'siteId=unknown', 'siteId=blog&siteId=default'])(
+  it.each(['site_id=', 'site_id=invalid!', 'site_id=unknown', 'site_id=blog&site_id=default'])(
     'rejects %s without falling back to the default site',
     async (query) => {
       const { request } = await setup();
@@ -296,30 +296,30 @@ describe('multi-site Worker routes', () => {
       errno: 0,
       data: { objectId: '1' },
     });
-    await expect(request('/api/comment?siteId=blog', 'POST', comment)).resolves.toMatchObject({
+    await expect(request('/api/comment?site_id=blog', 'POST', comment)).resolves.toMatchObject({
       errno: 0,
       data: { objectId: '2' },
     });
-    await expect(admin('/api/comment?siteId=blog&path=/same')).resolves.toMatchObject({
+    await expect(admin('/api/comment?site_id=blog&path=/same')).resolves.toMatchObject({
       errno: 0,
       data: { count: 1, data: [{ objectId: '2' }] },
     });
-    await expect(admin('/api/comment?siteId=blog&type=list')).resolves.toMatchObject({
+    await expect(admin('/api/comment?site_id=blog&type=list')).resolves.toMatchObject({
       errno: 0,
       data: { data: [{ objectId: '2' }] },
     });
     await expect(
-      request('/api/comment?siteId=blog', 'POST', {
+      request('/api/comment?site_id=blog', 'POST', {
         ...comment,
         pid: '1',
         rid: '1',
         comment: 'Cross-site',
       }),
     ).resolves.toMatchObject({ errno: 1001 });
-    await expect(request('/comment/1?siteId=blog', 'PUT', { like: true })).resolves.toMatchObject({
+    await expect(request('/comment/1?site_id=blog', 'PUT', { like: true })).resolves.toMatchObject({
       errno: 1001,
     });
-    await expect(admin('/api/comment/1?siteId=blog', 'DELETE')).resolves.toMatchObject({
+    await expect(admin('/api/comment/1?site_id=blog', 'DELETE')).resolves.toMatchObject({
       errno: 1001,
     });
     await expect(request('/api/comment?type=recent')).resolves.toMatchObject({
@@ -333,8 +333,8 @@ describe('multi-site Worker routes', () => {
     const thread = { title: 'Blog & news', url: 'https://blog.example.org/other' };
     const data = { url: 'opaque', nick: 'Guest' };
     await request('/api/comment', 'POST', { ...data, comment: 'Default text' });
-    await request('/api/comment?siteId=blog', 'POST', { ...data, thread, comment: 'Blog text' });
-    const xml = await feed('/api/comment/rss?siteId=blog&path=opaque');
+    await request('/api/comment?site_id=blog', 'POST', { ...data, thread, comment: 'Blog text' });
+    const xml = await feed('/api/comment/rss?site_id=blog&path=opaque');
 
     expect(xml).toContain('Blog Comments for Blog &amp; news');
     expect(xml).toContain('https://blog.example.org/other#2');
@@ -366,7 +366,7 @@ describe('multi-site Worker routes', () => {
         ('default', '/same', 'Other reply', '110', '110');
     `);
     const response = await createWalineWorker().request(
-      '/api/comment/rss?siteId=blog&email=parent@example.org',
+      '/api/comment/rss?site_id=blog&email=parent@example.org',
       {},
       { DB: database },
     );
@@ -381,34 +381,34 @@ describe('multi-site Worker routes', () => {
     const path = '/same';
     const blog = { path, title: 'Blog', url: 'https://blog.example.org/content' };
     await Promise.all([
-      admin('/api/thread?siteId=blog', 'PUT', blog),
+      admin('/api/thread?site_id=blog', 'PUT', blog),
       admin('/api/thread', 'PUT', { path, title: 'Default' }),
       request('/api/thread?type=time', 'POST', { path }),
-      request('/api/thread?siteId=blog&type=reaction1', 'POST', { path }),
-      request('/api/thread?siteId=blog&type=reaction1', 'POST', { path }),
-      request('/api/thread?siteId=blog&type=time', 'POST', { path }),
-      request('/api/thread?siteId=blog&type=time', 'POST', { path }),
+      request('/api/thread?site_id=blog&type=reaction1', 'POST', { path }),
+      request('/api/thread?site_id=blog&type=reaction1', 'POST', { path }),
+      request('/api/thread?site_id=blog&type=time', 'POST', { path }),
+      request('/api/thread?site_id=blog&type=time', 'POST', { path }),
     ]);
-    await request('/api/thread?siteId=blog&type=reaction1', 'POST', { path, action: 'desc' });
+    await request('/api/thread?site_id=blog&type=reaction1', 'POST', { path, action: 'desc' });
 
     await expect(
-      request('/api/thread?siteId=blog&type=time', 'POST', { path, site_id: 'default' }),
+      request('/api/thread?site_id=blog&type=time', 'POST', { path, site_id: 'default' }),
     ).resolves.toMatchObject({ errno: 1001 });
     await expect(request('/api/thread?path=/same&type=time&type=reaction1')).resolves.toStrictEqual(
       { errno: 0, data: [{ time: 1, reaction1: 0 }] },
     );
     await expect(
-      request('/api/thread?siteId=blog&path=/same&type=time&type=reaction1'),
+      request('/api/thread?site_id=blog&path=/same&type=time&type=reaction1'),
     ).resolves.toStrictEqual({ errno: 0, data: [{ time: 2, reaction1: 1 }] });
     await expect(request('/api/thread?path=/same')).resolves.toStrictEqual({
       errno: 0,
       data: { path, title: 'Default' },
     });
-    await expect(request('/api/thread?siteId=blog&path=/same')).resolves.toStrictEqual({
+    await expect(request('/api/thread?site_id=blog&path=/same')).resolves.toStrictEqual({
       errno: 0,
       data: blog,
     });
-    await expect(admin('/api/db?siteId=blog')).resolves.toMatchObject({
+    await expect(admin('/api/db?site_id=blog')).resolves.toMatchObject({
       errno: 0,
       data: {
         version: 2,

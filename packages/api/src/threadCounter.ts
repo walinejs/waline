@@ -51,7 +51,7 @@ const readCounters = async (response: Response): Promise<GetThreadCounterRespons
 
 export const getThreadCounter = async ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   paths,
   type,
@@ -59,7 +59,7 @@ export const getThreadCounter = async ({
 }: GetThreadCounterOptions): Promise<GetThreadCounterResponse> => {
   const prefix = getFetchPrefix(serverURL);
   const query = new URLSearchParams({ path: paths.join(','), type: type.join(','), lang });
-  if (siteId !== undefined) query.set('siteId', siteId);
+  if (site_id !== undefined) query.set('site_id', site_id);
   const response = await fetch(`${prefix}thread?${query}`, { signal });
 
   return readCounters(response);
@@ -92,7 +92,7 @@ export interface UpdateThreadCounterOptions extends BaseAPIOptions {
 
 export const updateThreadCounter = async ({
   serverURL,
-  siteId,
+  site_id,
   lang,
   path,
   type,
@@ -100,7 +100,7 @@ export const updateThreadCounter = async ({
 }: UpdateThreadCounterOptions): Promise<GetThreadCounterResponse> => {
   const prefix = getFetchPrefix(serverURL);
   const query = new URLSearchParams({ type, lang });
-  if (siteId !== undefined) query.set('siteId', siteId);
+  if (site_id !== undefined) query.set('site_id', site_id);
   const response = await fetch(`${prefix}thread?${query}`, {
     method: 'POST',
     headers: JSON_HEADERS,

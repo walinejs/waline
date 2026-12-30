@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 
 import { getPage, updateThread } from '../../services/site.js';
 
-export default function PageData({ siteId, path }) {
+export default function PageData({ site_id, path }) {
   const { t } = useTranslation();
   const [, setParams] = useSearchParams();
   const [page, setPage] = useState(null);
@@ -16,7 +16,7 @@ export default function PageData({ siteId, path }) {
     const controller = new AbortController();
     const loadPage = async () => {
       try {
-        const data = await getPage(siteId, path, controller.signal);
+        const data = await getPage(site_id, path, controller.signal);
         if (!controller.signal.aborted) setPage(data);
       } catch (err) {
         if (!controller.signal.aborted) setMessage(err.message);
@@ -26,11 +26,11 @@ export default function PageData({ siteId, path }) {
     void loadPage();
 
     return () => controller.abort();
-  }, [siteId, path]);
+  }, [site_id, path]);
 
   const search = (event) => {
     event.preventDefault();
-    setParams({ siteId, path: new FormData(event.currentTarget).get('path') });
+    setParams({ site_id, path: new FormData(event.currentTarget).get('path') });
   };
 
   const save = async (event) => {
@@ -39,7 +39,7 @@ export default function PageData({ siteId, path }) {
     setMessage('');
     setSaving(true);
     try {
-      const thread = await updateThread(siteId, {
+      const thread = await updateThread(site_id, {
         path,
         title: title || undefined,
         url: url || undefined,

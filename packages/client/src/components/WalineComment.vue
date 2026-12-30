@@ -32,7 +32,7 @@ import { LoadingIcon, RssIcon } from './Icons.js';
 const props = defineProps<WalineProps>();
 
 const userInfo = useUserInfo();
-const likeStorage = useLikeStorage(() => props.siteId);
+const likeStorage = useLikeStorage(() => props.site_id);
 
 const status = ref<'loading' | 'success' | 'error'>('loading');
 
@@ -75,7 +75,7 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 let abort: (() => void) | null = null;
 
 const getCommentData = (pageNumber: number): void => {
-  const { serverURL, siteId, path, pageSize } = config.value;
+  const { serverURL, site_id, path, pageSize } = config.value;
   const controller = new AbortController();
 
   status.value = 'loading';
@@ -84,7 +84,7 @@ const getCommentData = (pageNumber: number): void => {
 
   getComment({
     serverURL,
-    siteId,
+    site_id,
     lang: config.value.lang,
     path,
     pageSize,
@@ -137,13 +137,13 @@ const onSubmit: CommentSubmitHandler = ({
   comment,
   path,
   serverURL,
-  siteId,
+  site_id,
   anchor,
 }) => {
   if (
     path !== config.value.path ||
     serverURL !== config.value.serverURL ||
-    siteId !== config.value.siteId
+    site_id !== config.value.site_id
   ) {
     return;
   }
@@ -174,12 +174,12 @@ const onStatusChange = async ({
 
   actionError.value = '';
 
-  const { serverURL, siteId, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
-      siteId,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -197,12 +197,12 @@ const onSticky = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, siteId, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
-      siteId,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -222,12 +222,12 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, siteId, lang, path } = config.value;
+  const { serverURL, site_id, lang, path } = config.value;
 
   try {
     await deleteComment({
       serverURL,
-      siteId,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId,
@@ -236,7 +236,7 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
     if (
       path !== config.value.path ||
       serverURL !== config.value.serverURL ||
-      siteId !== config.value.siteId
+      site_id !== config.value.site_id
     ) {
       return;
     }
@@ -259,21 +259,21 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 const onLike = async (comment: WalineComment): Promise<void> => {
   actionError.value = '';
 
-  const { serverURL, siteId, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
   const { objectId } = comment;
   const hasLiked = likeStorage.value.includes(objectId);
 
   try {
     await updateComment({
       serverURL,
-      siteId,
+      site_id,
       lang,
       objectId,
       token: userInfo.value.token,
       comment: { like: !hasLiked },
     });
 
-    if (siteId !== config.value.siteId) return;
+    if (site_id !== config.value.site_id) return;
     if (hasLiked) {
       likeStorage.value = likeStorage.value.filter((id) => id !== objectId);
     } else {
@@ -330,7 +330,7 @@ provide(likeStorageKey, likeStorage);
 
 onMounted(async () => {
   watchImmediate(
-    () => [props.serverURL, props.siteId, props.path, props.annotation],
+    () => [props.serverURL, props.site_id, props.path, props.annotation],
     () => {
       resetPanel();
       listEditor.reply = null;
@@ -379,7 +379,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :key="config.siteId" data-waline :dir="dir">
+  <div :key="config.site_id" data-waline :dir="dir">
     <div v-if="actionError" class="wl-operation" role="alert">
       <span v-text="actionError" />
     </div>
@@ -480,7 +480,7 @@ onUnmounted(() => {
           :href="
             getCommentRssUrl({
               serverURL: config.serverURL,
-              siteId: config.siteId,
+              site_id: config.site_id,
               path: config.path,
             })
           "
@@ -493,7 +493,7 @@ onUnmounted(() => {
         </a>
 
         <a
-          :href="getCommentRssUrl({ serverURL: config.serverURL, siteId: config.siteId })"
+          :href="getCommentRssUrl({ serverURL: config.serverURL, site_id: config.site_id })"
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="i18n.subSiteComment"

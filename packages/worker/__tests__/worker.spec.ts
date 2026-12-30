@@ -206,10 +206,10 @@ describe('createWalineWorker', () => {
 
   it('keeps the selected site when redirecting to the dashboard', async () => {
     const app = createWalineWorker({ oauthServices: [] });
-    const response = await app.request('/ui?siteId=blog&path=%2Fsame');
+    const response = await app.request('/ui?site_id=blog&path=%2Fsame');
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe('/ui/?siteId=blog&path=%2Fsame');
+    expect(response.headers.get('location')).toBe('/ui/?site_id=blog&path=%2Fsame');
   });
 
   it('uses the configured canonical API URL in the dashboard', async () => {
