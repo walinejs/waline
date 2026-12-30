@@ -3,7 +3,7 @@
 
 import { useStyleTag, watchImmediate } from '@vueuse/core';
 import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@waline/api';
-import { deleteComment, getComment, updateComment } from '@waline/api';
+import { deleteComment, getComment, getCommentRssUrl, updateComment } from '@waline/api';
 import {
   computed,
   onMounted,
@@ -15,7 +15,7 @@ import {
   watch,
 } from 'vue';
 
-import { useLikeStorage, useUserInfo } from '../composables/index.js';
+import { likeStorageKey, useLikeStorage, useUserInfo } from '../composables/index.js';
 import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
 import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
@@ -32,7 +32,7 @@ import { LoadingIcon, RssIcon } from './Icons.js';
 const props = defineProps<WalineProps>();
 
 const userInfo = useUserInfo();
-const likeStorage = useLikeStorage();
+const likeStorage = useLikeStorage(() => props.site_id);
 
 const status = ref<'loading' | 'success' | 'error'>('loading');
 
@@ -45,6 +45,7 @@ const config = computed(() => getConfig(props as WalineProps));
 const commentSortingRef = ref(config.value.commentSorting);
 
 const data = ref<WalineRootComment[]>([]);
+
 const layer = useTemplateRef<InstanceType<typeof AnnotationLayer>>('annotations');
 interface EditorState {
   reply: WalineComment | null;
@@ -74,7 +75,7 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 let abort: (() => void) | null = null;
 
 const getCommentData = (pageNumber: number): void => {
-  const { serverURL, path, pageSize } = config.value;
+  const { serverURL, site_id, path, pageSize } = config.value;
   const controller = new AbortController();
 
   status.value = 'loading';
@@ -83,6 +84,7 @@ const getCommentData = (pageNumber: number): void => {
 
   getComment({
     serverURL,
+    site_id,
     lang: config.value.lang,
     path,
     pageSize,
@@ -130,8 +132,21 @@ const onSortByChange = (item: WalineCommentSorting): void => {
   }
 };
 
-const onSubmit: CommentSubmitHandler = ({ operation, comment, path, serverURL, anchor }) => {
-  if (path !== config.value.path || serverURL !== config.value.serverURL) return;
+const onSubmit: CommentSubmitHandler = ({
+  operation,
+  comment,
+  path,
+  serverURL,
+  site_id,
+  anchor,
+}) => {
+  if (
+    path !== config.value.path ||
+    serverURL !== config.value.serverURL ||
+    site_id !== config.value.site_id
+  ) {
+    return;
+  }
 
   const { annotation } = config.value;
   if (annotation && (!('rid' in comment) || !comment.rid)) {
@@ -159,11 +174,12 @@ const onStatusChange = async ({
 
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -181,11 +197,12 @@ const onSticky = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
 
   try {
     await updateComment({
       serverURL,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId: comment.objectId,
@@ -205,17 +222,24 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, lang, path } = config.value;
+  const { serverURL, site_id, lang, path } = config.value;
 
   try {
     await deleteComment({
       serverURL,
+      site_id,
       lang,
       token: userInfo.value.token,
       objectId,
     });
 
-    if (path !== config.value.path || serverURL !== config.value.serverURL) return;
+    if (
+      path !== config.value.path ||
+      serverURL !== config.value.serverURL ||
+      site_id !== config.value.site_id
+    ) {
+      return;
+    }
 
     // Root deletion cascades to the whole thread, reply deletion to its direct children.
     let removed = layer.value?.remove(comment) ?? 0;
@@ -235,19 +259,21 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 const onLike = async (comment: WalineComment): Promise<void> => {
   actionError.value = '';
 
-  const { serverURL, lang } = config.value;
+  const { serverURL, site_id, lang } = config.value;
   const { objectId } = comment;
   const hasLiked = likeStorage.value.includes(objectId);
 
   try {
     await updateComment({
       serverURL,
+      site_id,
       lang,
       objectId,
       token: userInfo.value.token,
       comment: { like: !hasLiked },
     });
 
+    if (site_id !== config.value.site_id) return;
     if (hasLiked) {
       likeStorage.value = likeStorage.value.filter((id) => id !== objectId);
     } else {
@@ -300,10 +326,11 @@ watch(
   },
 );
 provide(configKey, config);
+provide(likeStorageKey, likeStorage);
 
 onMounted(async () => {
   watchImmediate(
-    () => [props.serverURL, props.path, props.annotation],
+    () => [props.serverURL, props.site_id, props.path, props.annotation],
     () => {
       resetPanel();
       listEditor.reply = null;
@@ -352,7 +379,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div data-waline :dir="dir">
+  <div :key="config.site_id" data-waline :dir="dir">
     <div v-if="actionError" class="wl-operation" role="alert">
       <span v-text="actionError" />
     </div>
@@ -450,7 +477,13 @@ onUnmounted(() => {
     <div class="wl-meta-foot" v-if="data.length || status !== 'loading'">
       <div v-if="!config.noRss" class="wl-rss">
         <a
-          :href="`${config.serverURL}/api/comment/rss?path=${encodeURIComponent(config.path)}`"
+          :href="
+            getCommentRssUrl({
+              serverURL: config.serverURL,
+              site_id: config.site_id,
+              path: config.path,
+            })
+          "
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="i18n.subPostComment"
@@ -460,7 +493,7 @@ onUnmounted(() => {
         </a>
 
         <a
-          :href="`${config.serverURL}/api/comment/rss`"
+          :href="getCommentRssUrl({ serverURL: config.serverURL, site_id: config.site_id })"
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="i18n.subSiteComment"

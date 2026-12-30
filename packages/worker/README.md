@@ -28,7 +28,7 @@ to manage them. The first registered account becomes an administrator.
 Run `pnpm --filter @waline/worker demo:cloudflare:check` to apply the migrations
 to a fresh temporary D1 database and verify registration, authentication,
 comment creation, editing, liking and deletion, ranked reads, article reactions,
-and migration import and export in local Wrangler. It cleans up the server and
+site separation, and migration import and export in local Wrangler. It cleans up the server and
 database automatically.
 
 To deploy to a Cloudflare account, create a D1 database for the demo:
@@ -173,6 +173,32 @@ Send `POST /api/thread?type=reaction0` with `{"path":"post:123","action":"inc"}`
 to increment a counter. Use `desc` to decrement it. Upgrade the client and
 server together. The article routes have been removed.
 
+### Serve multiple sites
+
+Back up D1 before upgrading. Apply all migrations through Wrangler before
+deploying the updated Worker or Edge function. Migration `0006_multi_site.sql`
+rebuilds the bundled `wl_comment` and `wl_thread` tables. If you customized their
+columns or indexes, adapt the migration to preserve those changes. Duplicate
+or missing counter paths must be resolved before the migration can complete.
+Wrangler rolls back a failed migration so you can correct the data and retry.
+
+Existing comments, pageviews and reactions belong to `default`. On first use
+the Worker initializes that site's display settings from `SITE_NAME` and
+`SITE_URL`. Existing clients can keep omitting `site_id`. Accounts and
+administrator permissions apply across all sites.
+
+Register a site in the dashboard and pass its stable ID to the client, for
+example `site_id: 'blog'`. The demo accepts `/?site_id=blog&path=/demo`. For
+direct API calls, include `site_id` in the query string, including on writes
+and feeds such as `/api/comment/rss?site_id=blog`. Each site has separate
+comments, counters and page metadata for the same path.
+
+An administrator can export every site with `GET /api/db` or one site with
+`GET /api/db?site_id=blog`. Preserve the Site records and each record's
+`site_id` when restoring an export. Once a second site stores data, an older
+server can mix records across sites. Restore the pre-upgrade backup before
+rolling back to a single-site version.
+
 ## Other Web Runtime platforms
 
 Provide the framework-neutral model contract when D1 bindings are unavailable:
@@ -282,8 +308,8 @@ media ID). `QYWX_PROXY` and `QYWX_PROXY_PORT` are optional. Set an explicit
 Resend comment email supports `MAIL_SUBJECT` and `MAIL_TEMPLATE` for replies,
 and `MAIL_SUBJECT_ADMIN` and `MAIL_TEMPLATE_ADMIN` for the site author.
 Templates substitute scalar properties such as `{{self.nick}}`,
-`{{parent.nick}}`, `{{thread.url}}`, `{{thread.title}}`, and `{{site.postUrl}}`.
-The last field links directly to the comment. Substitutions in HTML are escaped,
+`{{parent.nick}}`, `{{site.site_id}}`, `{{site.name}}`, `{{thread.title}}`,
+`{{thread.url}}`, and `{{site.postUrl}}`. Substitutions in HTML are escaped,
 including expressions with the legacy `safe` suffix.
 
 Push channels support `QQ_TEMPLATE`, `TG_TEMPLATE`, `WX_TEMPLATE`,
@@ -292,7 +318,7 @@ substitution syntax. Telegram sends the rendered template as plain text.
 PushPlus uses the site-author email subject and HTML template when configured.
 
 The `renderNotificationTemplate` Worker option receives the configured template
-string, its `self`, `parent`, `thread` and `site` data, and a boolean indicating HTML
+string, its `self`, `parent`, `site` and `thread` data, and a boolean indicating HTML
 output. It can dispatch to a compiled template and return the rendered string.
 Returning `undefined` uses the built-in field interpolation for that template.
 

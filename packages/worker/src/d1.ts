@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
-import { fromSqlRow, sqlColumn } from '@waline/core';
+import { fromSqlRow, sqlColumn, WalineError } from '@waline/core';
 import type {
   CountOptions,
   GroupedCount,
@@ -8,6 +8,7 @@ import type {
   WalineCounter,
   WalineModel,
   WalineModels,
+  WalineSite,
   WalineUser,
   Where,
 } from '@waline/core';
@@ -37,6 +38,16 @@ const parameter = (value: unknown, values: unknown[], key?: string): string => {
 const mapRow = <T extends object>(row: Record<string, unknown>): T =>
   ({ ...fromSqlRow(row), objectId: String(row.id) }) as T;
 
+const listSql = (list: unknown[], key: string, values: unknown[]): string => {
+  // A reply feed can target hundreds of parents. Keep room for site,
+  // visibility and pagination parameters within D1's 100-bind limit.
+  if (list.length > 95 && list.every((value) => typeof value === 'string')) {
+    values.push(JSON.stringify(list));
+    return 'SELECT value FROM json_each(?)';
+  }
+  return list.map((value) => parameter(value, values, key)).join(', ');
+};
+
 const whereSql = (where: Where<any>, values: unknown[]): string => {
   const clauses: string[] = [];
   for (const [key, expected] of Object.entries(where)) {
@@ -55,7 +66,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
       const list = Array.isArray(operand) ? operand : [operand];
       clauses.push(
         list.length
-          ? `${name} ${operator} (${list.map((value) => parameter(value, values, key)).join(', ')})`
+          ? `${name} ${operator} (${listSql(list, key, values)})`
           : operator === 'IN'
             ? '0'
             : '1',
@@ -107,6 +118,7 @@ class D1Model<T extends object> implements WalineModel<T> {
               SELECT COALESCE(SUM(1 + COALESCE(reply."like", 0)), 0)
               FROM ${this.table} AS reply
               WHERE reply."rid" = CAST(${this.table}."id" AS TEXT)
+                AND reply."site_id" = ${this.table}."site_id"
                 AND reply."url" = ${this.table}."url"
                 AND reply."status" NOT IN ('waiting', 'spam')
             ))`
@@ -215,14 +227,18 @@ const createCommentModel = (
   prefix: string,
 ): WalineModels['Comment'] =>
   Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
-    async adjustLike(id: string, delta: number): Promise<WalineComment | undefined> {
+    async adjustLike(
+      id: string,
+      delta: number,
+      site_id = 'default',
+    ): Promise<WalineComment | undefined> {
       const table = column(`${prefix}comment`);
       const row = await database
         .prepare(
           `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updated_at = ?
-           WHERE id = ? RETURNING *`,
+           WHERE id = ? AND site_id = ? RETURNING *`,
         )
-        .bind(delta, new Date().toISOString(), id)
+        .bind(delta, new Date().toISOString(), id, site_id)
         .first<Record<string, unknown>>();
 
       return row ? mapRow<WalineComment>(row) : undefined;
@@ -236,6 +252,7 @@ const createCounterModel = (
 ): Required<WalineModels['Counter']> =>
   Object.assign(new D1Model<WalineCounter>(database, tableName, prefix), {
     async registerThread({
+      site_id = 'default',
       path,
       page_url,
       title,
@@ -243,10 +260,9 @@ const createCounterModel = (
       updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
       const table = column(`${prefix}${tableName}`);
-      const timestamp = normalize(updated_at);
-      const values: unknown[] = [path, timestamp, timestamp];
-      const urlValue = parameter(page_url ?? null, values);
-      const titleValue = parameter(title ?? null, values);
+      const values: unknown[] = [site_id, path, normalize(updated_at), normalize(updated_at)];
+      const page = parameter(page_url ?? null, values);
+      const label = parameter(title ?? null, values);
       const merge = (name: string): string =>
         overwrite
           ? `COALESCE(excluded.${name}, ${name})`
@@ -254,9 +270,9 @@ const createCounterModel = (
 
       await database
         .prepare(
-          `INSERT INTO ${table} (url, created_at, updated_at, page_url, title)
-           VALUES (?, ?, ?, ${urlValue}, ${titleValue})
-           ON CONFLICT(url) DO UPDATE SET
+          `INSERT INTO ${table} (site_id, url, created_at, updated_at, page_url, title)
+           VALUES (?, ?, ?, ?, ${page}, ${label})
+           ON CONFLICT(site_id, url) DO UPDATE SET
              page_url = ${merge('page_url')}, title = ${merge('title')}, updated_at = excluded.updated_at
            WHERE page_url IS NOT ${merge('page_url')} OR title IS NOT ${merge('title')}`,
         )
@@ -264,6 +280,7 @@ const createCounterModel = (
         .run();
     },
     async change({
+      site_id = 'default',
       path,
       type,
       action,
@@ -278,17 +295,17 @@ const createCounterModel = (
         action === 'inc'
           ? database
               .prepare(
-                `INSERT INTO ${table} (url, ${field}, ${created}, ${updated}) VALUES (?, 1, ?, ?)
-           ON CONFLICT(url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
+                `INSERT INTO ${table} (site_id, url, ${field}, ${created}, ${updated}) VALUES (?, ?, 1, ?, ?)
+           ON CONFLICT(site_id, url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
            RETURNING ${field} AS value`,
               )
-              .bind(path, timestamp, timestamp)
+              .bind(site_id, path, timestamp, timestamp)
           : database
               .prepare(
                 `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, ${updated} = ?
-           WHERE url = ? RETURNING ${field} AS value`,
+           WHERE site_id = ? AND url = ? RETURNING ${field} AS value`,
               )
-              .bind(timestamp, path);
+              .bind(timestamp, site_id, path);
       const row = await statement.first<{ value: number }>();
 
       return row?.value;
@@ -370,15 +387,53 @@ export interface CreateD1ModelsOptions {
 }
 
 export const createD1Models = (
-  database: Pick<D1Database, 'prepare'>,
+  database: Pick<D1Database, 'prepare'> & Partial<Pick<D1Database, 'batch'>>,
   options: CreateD1ModelsOptions = {},
 ): WalineModels => {
   const prefix = options.tablePrefix ?? 'wl_';
   const get = (name: string): WalineModel<Record<string, unknown>> =>
     new D1Model(database, name === 'Thread' || name === 'Counter' ? 'thread' : name, prefix);
+  const Site: NonNullable<WalineModels['Site']> = new D1Model<WalineSite>(database, 'site', prefix);
+  const batch = database.batch?.bind(database);
+  if (batch) {
+    Site.changeSite = async (id, replacement): Promise<void> => {
+      const sites = identifier(`${prefix}site`);
+      const tables = ['comment', 'thread'].map((table) => identifier(`${prefix}${table}`));
+      if (replacement) {
+        await batch([
+          database
+            .prepare(
+              `UPDATE ${sites} SET site_id = ?, name = ?, url = ?, updated_at = ? WHERE site_id = ?`,
+            )
+            .bind(
+              replacement.site_id,
+              replacement.name,
+              replacement.url ?? '',
+              replacement.updated_at.toISOString(),
+              id,
+            ),
+          ...tables.map((table) =>
+            database
+              .prepare(`UPDATE ${table} SET site_id = ? WHERE site_id = ?`)
+              .bind(replacement.site_id, id),
+          ),
+        ]);
+        return;
+      }
+      // D1 runs the batch in one transaction. Check again inside it for concurrent deletes.
+      const guard = `site_id = ? AND (SELECT COUNT(*) FROM ${sites}) > 1`;
+      const results = await batch(
+        [...tables, sites].map((table) =>
+          database.prepare(`DELETE FROM ${table} WHERE ${guard}`).bind(id),
+        ),
+      );
+      if (results.at(-1)?.meta?.changes === 0) throw new WalineError('LAST_SITE', 409);
+    };
+  }
   return {
     Comment: createCommentModel(database, prefix),
     Counter: createThreadModel(database, prefix),
+    Site,
     Users: createUserModel(database, prefix),
     get,
   };

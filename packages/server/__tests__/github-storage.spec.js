@@ -96,6 +96,7 @@ describe('gitHub storage', () => {
         get: async () => ({ data: content, sha: content }),
         set: async (_filename, nextContent) => {
           content = nextContent;
+          return new Response();
         },
       };
 
@@ -186,6 +187,7 @@ describe('gitHub storage', () => {
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
           objectId: added.objectId,
+          site_id: 'default',
           time: '1',
           url: '/post',
           created_at: '',
@@ -199,6 +201,7 @@ describe('gitHub storage', () => {
           created_at: '',
           updated_at: '',
           objectId: added.objectId,
+          site_id: 'default',
         },
       ]);
 
@@ -209,6 +212,7 @@ describe('gitHub storage', () => {
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
           objectId: added.objectId,
+          site_id: 'default',
           time: '2',
           url: '/post',
           created_at: '',
@@ -252,6 +256,7 @@ describe('gitHub storage', () => {
         set: vi.fn(async (_filename, nextContent) => {
           content = nextContent;
           sha = 'sha';
+          return new Response();
         }),
       };
 
@@ -265,8 +270,20 @@ describe('gitHub storage', () => {
       });
 
       await expect(readCsv(content)).resolves.toStrictEqual([
-        { objectId: 'legacy-0', time: '4', url: '/a', created_at: '', updated_at: '' },
-        { objectId: 'legacy-1', time: '5', url: '/b', created_at: '', updated_at: '' },
+        {
+          objectId: 'legacy-0',
+          time: '4',
+          url: '/a',
+          created_at: '',
+          updated_at: '',
+        },
+        {
+          objectId: 'legacy-1',
+          time: '5',
+          url: '/b',
+          created_at: '',
+          updated_at: '',
+        },
       ]);
     } finally {
       globalThis.think = originalThink;

@@ -16,6 +16,26 @@ class MySQLStorage extends CounterStorage {
     super(tableName.toLowerCase());
   }
 
+  async changeSite(site_id, replacement) {
+    const db = this.model('site');
+    await db.transaction(async () => {
+      const where = { site_id };
+      if (replacement) {
+        await db.where(where).update(toSqlRow(replacement));
+        await db.table('comment').where(where).update({ site_id: replacement.site_id });
+        await db.table('thread').where(where).update({ site_id: replacement.site_id });
+      } else {
+        if (db.config.type !== 'sqlite' && !db.config.path) {
+          await db.query('SELECT id FROM __TABLE__ ORDER BY id FOR UPDATE');
+        }
+        await db.where(where).delete();
+        if (!Number(await db.count())) throw new WalineError('LAST_SITE', 409);
+        await db.table('comment').where(where).delete();
+        await db.table('thread').where(where).delete();
+      }
+    });
+  }
+
   async registerThread(input) {
     // ThinkJS silently drops unknown columns. Report the missing migration
     // instead of creating an empty row and claiming the update succeeded.
@@ -29,7 +49,11 @@ class MySQLStorage extends CounterStorage {
   }
 
   async setThreadFields(row, fields, expected, updated_at) {
-    const where = this.parseWhere({ objectId: row.objectId, ...expected });
+    const where = this.parseWhere({
+      objectId: row.objectId,
+      ...(row.site_id && { site_id: row.site_id }),
+      ...expected,
+    });
     return this.model(this.tableName)
       .where(where)
       .update({ ...fields, updated_at: think.datetime(updated_at) });
@@ -40,7 +64,7 @@ class MySQLStorage extends CounterStorage {
     const expression =
       delta > 0 ? `COALESCE(${field}, 0) + 1` : `COALESCE(NULLIF(${field}, 0), 1) - 1`;
     await this.model(this.tableName)
-      .where({ id: row.objectId })
+      .where({ id: row.objectId, ...(row.site_id && { site_id: row.site_id }) })
       .update({
         [type]: ['exp', expression],
         [this.tableName === 'Counter' ? 'updatedAt' : 'updated_at']: think.datetime(updated_at),
@@ -181,7 +205,9 @@ class MySQLStorage extends CounterStorage {
       list.map(async (item) => {
         const patch = typeof data === 'function' ? data(item) : data;
 
-        await this.model(this.tableName).where({ id: item.objectId }).update(toSqlRow(patch));
+        await this.model(this.tableName)
+          .where({ id: item.objectId, ...(item.site_id && { site_id: item.site_id }) })
+          .update(toSqlRow(patch));
 
         return { ...item, ...patch };
       }),

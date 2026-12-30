@@ -1,16 +1,20 @@
 import { getThreadCounter } from '@waline/api';
 
-interface FetchReactionOption {
+export interface StarWidgetProps {
   serverURL: string;
+
+  /** Public site identifier. Omit to use the default site. */
+  site_id?: string;
   path: string;
   lang: string;
 }
 
 export const fetchReaction = async ({
   serverURL,
+  site_id,
   lang,
   path,
-}: FetchReactionOption): Promise<{ value: number[]; abort: () => void }> => {
+}: StarWidgetProps): Promise<{ value: number[]; abort: () => void }> => {
   const reaction = [1, 2, 3, 4, 5];
   const controller = new AbortController();
 
@@ -18,6 +22,7 @@ export const fetchReaction = async ({
 
   const [reactionData] = (await getThreadCounter({
     serverURL,
+    site_id,
     lang,
     paths: [path],
     type: Array.from({ length: 5 }, (_, index) => `reaction${index}`),

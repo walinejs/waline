@@ -84,8 +84,13 @@ export type WalineCommentAnchor =
       };
     };
 
+export interface WalineSite extends BaseEntity<string | number> {
+  site_id: string;
+  name: string;
+  url?: string;
+}
+
 export interface WalineThread {
-  /** The stable identifier stored as Comment.url and Thread.url. */
   path: string;
   url?: string;
   title?: string;
@@ -94,6 +99,7 @@ export interface WalineThread {
 export interface WalineComment<Anchor = string | null, Thread = WalineThread> extends BaseEntity<
   string | number
 > {
+  site_id?: string;
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
   anchor?: Anchor;
@@ -117,6 +123,7 @@ export interface WalineComment<Anchor = string | null, Thread = WalineThread> ex
 }
 
 export interface WalineCounter extends BaseEntity {
+  site_id?: string;
   url: string;
   page_url?: string | null;
   title?: string | null;
@@ -139,6 +146,8 @@ export interface OAuthServiceInfo {
 }
 
 export interface WalineContext {
+  /** Site selected by the host, typically from the site_id query parameter. */
+  site_id?: string;
   headers: Record<string, string | undefined>;
   state: {
     userInfo?: WalineUser;
@@ -155,12 +164,22 @@ export interface WalineContext {
 }
 
 export interface WalineModels {
+  /** Omit only for legacy, single-site storage. */
+  Site?: WalineModel<WalineSite> & {
+    /** Reject additional sites until the storage is ready for them. */
+    requireMultiSite?(): Promise<void>;
+    /** Rename or delete a site together with its comments and threads. */
+    changeSite?(
+      site_id: string,
+      replacement?: Pick<WalineSite, 'site_id' | 'name' | 'url'> & { updated_at: Date },
+    ): Promise<void>;
+  };
   Comment: WalineModel<WalineComment> & {
-    adjustLike?(id: string, delta: number): Promise<WalineComment | undefined>;
+    adjustLike?(id: string, delta: number, site_id?: string): Promise<WalineComment | undefined>;
   };
   Counter: WalineModel<WalineCounter> & {
-    /** Atomic upsert by URL, sharing the same unique key as change(). */
     registerThread?(input: {
+      site_id?: string;
       path: string;
       page_url?: string;
       title?: string;
@@ -168,6 +187,7 @@ export interface WalineModels {
       updated_at: Date | string;
     }): Promise<void>;
     change?(input: {
+      site_id?: string;
       path: string;
       type: string;
       action: 'inc' | 'desc';
@@ -184,6 +204,8 @@ export interface WalineModels {
 }
 
 export interface WalineConfig {
+  siteName?: string;
+
   serverUrl?: string;
   siteUrl?: string;
   secureDomains?: string | readonly (string | RegExp)[] | null;
@@ -232,6 +254,8 @@ export interface WalineServices {
       comment: Partial<WalineComment<WalineCommentAnchor | string | null>>,
       parent?: Partial<WalineComment<WalineCommentAnchor | string | null>>,
       approved?: boolean,
+      site?: WalineSite,
+      thread?: WalineThread,
     ): Promise<void>;
     passwordReset?(user: WalineUser, url: string): Promise<void>;
     verification?(user: WalineUser, url: string): Promise<void>;

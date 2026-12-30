@@ -24,6 +24,14 @@ const $ = db?.command.aggregate;
 const collections = {};
 
 module.exports = class extends CounterStorage {
+  async requireMultiSite() {
+    if (process.env.WALINE_SITE_INDEXES_READY !== 'true') {
+      throw new Error(
+        'Create the Site and Thread unique indexes before setting WALINE_SITE_INDEXES_READY=true',
+      );
+    }
+  }
+
   async updateCounter(where, data) {
     const collection = await this.collection(this.tableName);
     const result = await collection.where(where).update(data);
@@ -32,7 +40,7 @@ module.exports = class extends CounterStorage {
   }
 
   async setThreadFields(row, fields, expected, updated_at) {
-    const where = { _id: row.objectId };
+    const where = { _id: row.objectId, site_id: row.site_id };
     for (const [key, value] of Object.entries(expected)) {
       where[key] = value === undefined ? _.exists(false) : _.eq(value);
     }
@@ -40,7 +48,7 @@ module.exports = class extends CounterStorage {
   }
 
   async adjustCounter(row, type, delta, updated_at) {
-    const where = { _id: row.objectId };
+    const where = { _id: row.objectId, site_id: row.site_id };
     if (delta < 0) where[type] = _.gt(0);
     if (delta > 0 && row[type] === null) {
       const updated = await this.updateCounter(
@@ -164,14 +172,18 @@ module.exports = class extends CounterStorage {
     );
 
     if (isPopularityOrder(normalizedOrder)) {
-      const sameThread = $.and([$.eq(['$rid', '$$root']), $.eq(['$url', '$$url'])]);
+      const sameThread = $.and([
+        $.eq(['$rid', '$$root']),
+        $.eq(['$url', '$$url']),
+        $.eq(['$site_id', '$$site']),
+      ]);
       const replyScore = $.add([1, $.ifNull(['$like', 0])]);
       const repliesScore = $.arrayElemAt([`$${REPLIES}.score`, 0]);
       let pipeline = this.where(collection.aggregate(), where, 'match');
       pipeline = pipeline
         .lookup({
           from: this.tableName,
-          let: { root: '$_id', url: '$url' },
+          let: { root: '$_id', url: '$url', site: '$site_id' },
           pipeline: $.pipeline()
             .match({ status: _.nin(['waiting', 'spam']) })
             .match(_.expr(sameThread))
@@ -284,11 +296,24 @@ module.exports = class extends CounterStorage {
   }
 
   async add(data) {
-    if (this.tableName === 'Thread' && data.url && !data.objectId) {
-      // Newly created collections initially have only the built-in _id index.
+    if (this.tableName === 'Site') {
+      data.created_at ??= new Date();
+      data.updated_at ??= data.created_at;
+    }
+    if (
+      this.tableName === 'Thread' &&
+      data.url &&
+      !data.objectId &&
+      process.env.WALINE_SITE_INDEXES_READY !== 'true'
+    ) {
+      // Only single-site collections without a unique index need a path-derived ID.
+      // Once sites can be renamed, the old ID must be reusable by another site.
       data = {
         ...data,
-        objectId: createHash('sha256').update(data.url).digest('hex').slice(0, 32),
+        objectId: createHash('sha256')
+          .update(JSON.stringify([data.site_id ?? 'default', data.url]))
+          .digest('hex')
+          .slice(0, 32),
       };
     }
     if (data.objectId) {
@@ -305,16 +330,14 @@ module.exports = class extends CounterStorage {
   }
 
   async update(data, where) {
-    const instance = await this.collection(this.tableName);
-    const { data: list } = await this.where(instance, where).get();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
         const updateData = typeof data === 'function' ? data(item) : data;
         const instance = await this.collection(this.tableName);
 
-        // oxlint-disable-next-line no-underscore-dangle
-        await instance.doc(item._id).update(updateData);
+        await this.where(instance, { ...where, objectId: item.objectId }).update(updateData);
 
         return { ...item, ...updateData };
       }),

@@ -7,7 +7,7 @@ const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('.
 
 module.exports = class extends CounterStorage {
   async setThreadFields(row, fields, expected, updated_at) {
-    const where = { url: row.url };
+    const where = { url: row.url, site_id: row.site_id };
     for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
     return this.mongo(this.tableName)
       .where(where)
@@ -22,7 +22,7 @@ module.exports = class extends CounterStorage {
       $convert: { input: `$${type}`, to: 'double', onNull: 0, onError: 0 },
     };
     await instance.db().socket.autoRelease((db) =>
-      db.collection(instance.tableName).updateOne({ url: row.url }, [
+      db.collection(instance.tableName).updateOne({ url: row.url, site_id: row.site_id }, [
         {
           $set: {
             [type]: { $max: [0, { $add: [value, delta] }] },
@@ -148,12 +148,18 @@ module.exports = class extends CounterStorage {
         {
           $lookup: {
             from: instance.tableName,
-            let: { root: { $toString: '$_id' }, url: '$url' },
+            let: { root: { $toString: '$_id' }, url: '$url', site: '$site_id' },
             pipeline: [
               {
                 $match: {
                   status: { $nin: ['waiting', 'spam'] },
-                  $expr: { $and: [{ $eq: ['$rid', '$$root'] }, { $eq: ['$url', '$$url'] }] },
+                  $expr: {
+                    $and: [
+                      { $eq: ['$rid', '$$root'] },
+                      { $eq: ['$url', '$$url'] },
+                      { $eq: ['$site_id', '$$site'] },
+                    ],
+                  },
                 },
               },
               { $group: { _id: null, score: { $sum: { $add: [1, { $ifNull: ['$like', 0] }] } } } },
@@ -241,6 +247,10 @@ module.exports = class extends CounterStorage {
   }
 
   async add(data) {
+    if (this.tableName === 'Site') {
+      data.created_at ??= new Date();
+      data.updated_at ??= data.created_at;
+    }
     if (data.objectId) {
       // oxlint-disable-next-line no-underscore-dangle
       data._id = data.objectId;
@@ -248,26 +258,22 @@ module.exports = class extends CounterStorage {
     }
 
     const instance = this.mongo(this.tableName);
-    if (this.tableName === 'Thread') {
-      await instance.createIndex({ url: 1 }, { unique: true });
-    }
+
+    if (this.tableName === 'Thread') data.site_id ??= 'default';
     const id = await instance.add(data);
 
     return { ...data, objectId: id.toString() };
   }
 
   async update(data, where) {
-    const instance = this.mongo(this.tableName);
-
-    this.where(instance, where);
-    const list = await instance.select();
+    const list = await this.select(where);
 
     return Promise.all(
       list.map(async (item) => {
         const updateData = typeof data === 'function' ? data(item) : data;
         const instance = this.mongo(this.tableName);
 
-        this.where(instance, where);
+        this.where(instance, { ...where, objectId: item.objectId });
         await instance.update(updateData);
 
         return { ...item, ...updateData };

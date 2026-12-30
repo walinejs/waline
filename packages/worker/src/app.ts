@@ -1,12 +1,12 @@
-/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/max-statements, eslint/id-length, eslint/max-lines-per-function, eslint/complexity, eslint/prefer-destructuring, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
+/* oxlint-disable unicorn/catch-error-name, eslint/one-var, eslint/id-length, eslint/max-lines-per-function, eslint/complexity, typescript/explicit-module-boundary-types, typescript/explicit-function-return-type, typescript/consistent-type-definitions, typescript/no-explicit-any, typescript/no-redundant-type-constituents, typescript/strict-boolean-expressions, typescript/no-unsafe-argument, typescript/prefer-nullish-coalescing, typescript/no-unnecessary-type-assertion, promise/prefer-await-to-callbacks */
 import { createPow, createWalineCore, WalineError } from '@waline/core';
 import type {
   CreateWalineCoreOptions,
   OAuthServiceInfo,
   WalineContext,
   WalineCore,
-  WalineModels,
   WalineServices,
+  WalineSite,
 } from '@waline/core';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -18,10 +18,9 @@ import { createD1Models } from './d1.js';
 import { dashboard } from './dashboard.js';
 import { demo } from './demo.js';
 import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } from './oauth.js';
-import { body, queries } from './request.js';
+import { body, createRequestContext, queries } from './request.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
-import { checkRequestDomain } from './secure-domains.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -55,9 +54,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     bindings: Bindings & WalineWorkerBindings;
     context: WalineContext;
     core: WalineCore;
-    models: WalineModels;
     services: WalineServices;
-    siteUrl?: string;
   }
   const app = new Hono<Environment>();
 
@@ -83,27 +80,17 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       context,
       request: context.req.raw,
     };
-    const baseContext: WalineContext = {
-      headers: Object.fromEntries(context.req.raw.headers),
-      state: { oauthServices },
-      ip:
-        context.req.header('cf-connecting-ip') ??
-        context.req.header('x-forwarded-for')?.split(',')[0]?.trim(),
-      origin: context.req.header('origin'),
-      referrer: context.req.header('referer'),
-      requestUrl: context.req.url,
+    const { baseContext, token } = createRequestContext(context, {
+      oauthServices,
+      secureDomains: split(bindings.SECURE_DOMAINS),
       serverUrl: bindings.SERVER_URL || serverUrl(context.req.raw),
-      signal: context.req.raw.signal,
-    };
-    const secureDomains = split(bindings.SECURE_DOMAINS);
-    checkRequestDomain(context.req.path, baseContext, secureDomains);
+    });
     const providedCore = await resolve(options.core, requestContext);
-    let models: WalineModels;
     let services: WalineServices;
     let coreOptions: CreateWalineCoreOptions;
     if (providedCore) coreOptions = providedCore;
     else {
-      models =
+      const models =
         (await resolve(options.models, requestContext)) ??
         (bindings.DB
           ? createD1Models(bindings.DB, { tablePrefix: options.tablePrefix })
@@ -143,16 +130,16 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         },
       };
     }
-    models = coreOptions.models;
     services = coreOptions.services ?? {};
     const pow = createPow(bindings);
     if (pow) services = { ...services, pow };
-    const config = { siteUrl: bindings.SITE_URL, secureDomains, ...coreOptions.config };
+    const config = {
+      secureDomains: split(bindings.SECURE_DOMAINS),
+      siteName: bindings.SITE_NAME,
+      siteUrl: bindings.SITE_URL,
+      ...coreOptions.config,
+    };
     const core = createWalineCore({ ...coreOptions, config, services });
-    const authorization = context.req.header('authorization');
-    const stateToken = queries(context).state;
-    const token =
-      typeof stateToken === 'string' ? stateToken : authorization?.replace(/^Bearer /u, '');
     if (token) {
       const session = await core.auth.resolveSession({ token }, baseContext);
       if (session) {
@@ -161,7 +148,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
         baseContext.state.token = resolvedToken;
       }
     }
-    return { bindings, context: baseContext, core, models, services, siteUrl: config.siteUrl };
+    return { bindings, context: baseContext, core, services };
   };
 
   const run =
@@ -191,6 +178,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
 
     return context.html(demo(bindings));
   });
+  app.get('/ui', (context) => context.redirect(`/ui/${new URL(context.req.url).search}`));
   app.get('/ui/*', async (context) => {
     const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
     const services =
@@ -200,8 +188,6 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       dashboard(bindings, services, split(bindings.SECURE_DOMAINS), options.adminAssetUrl),
     );
   });
-  app.get('/ui', (context) => context.redirect('/ui/'));
-
   app.get(
     '/api/pow',
     run(({ core }, request) => {
@@ -229,6 +215,27 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     }),
   );
 
+  app.get(
+    '/api/site',
+    run(({ core, context }) => core.site.list({}, context)),
+  );
+  app.post(
+    '/api/site',
+    run(async ({ core, context }, request) =>
+      core.site.create(
+        (await body(request)) as Pick<WalineSite, 'site_id' | 'name' | 'url'>,
+        context,
+      ),
+    ),
+  );
+  app.put(
+    '/api/site',
+    run(async ({ core, context }, request) => core.site.update(await body(request), context)),
+  );
+  app.delete(
+    '/api/site',
+    run(({ core, context }) => core.site.delete({}, context)),
+  );
   const addRoutes = (prefix: string, deprecated: boolean): void => {
     const wrap =
       (handler: (context: Context<Environment>) => Promise<Response>) =>
@@ -473,19 +480,21 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/comment/rss`,
       wrap(async (request) => {
         try {
-          const { bindings, core, models, services, siteUrl } = await runtime(request);
+          const { bindings, context, core, services } = await runtime(request);
+          const { models, site, lookup } = await core.site.scope({}, context);
           const input = request.req.query();
           const xml = await renderFeed({
             models,
-            lookup: core.thread.lookup,
+            lookup,
             markdown: services.markdown,
             path: input.path,
             email: input.email,
             userId: input.user_id,
             count: input.count,
-            siteUrl,
-            feedUrl: siteUrl || bindings.SERVER_URL || serverUrl(request.req.raw),
-            siteName: bindings.SITE_NAME || 'Waline',
+            siteUrl: site.url || bindings.SITE_URL,
+            feedUrl:
+              site.url || bindings.SITE_URL || bindings.SERVER_URL || serverUrl(request.req.raw),
+            siteName: site.name || bindings.SITE_NAME || 'Waline',
           });
           return new Response(xml, {
             headers: { 'content-type': 'application/rss+xml; charset=UTF-8' },

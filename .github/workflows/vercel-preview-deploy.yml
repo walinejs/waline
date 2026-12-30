@@ -111,6 +111,7 @@ jobs:
 
           # Deploy the same bundled Core and server entry points as the npm package.
           fixture=packages/server/__tests__/fixtures/vercel
+          cp assets/waline.sqlite "$fixture/waline.sqlite"
           stage=$(mktemp -d)
           node scripts/publish-server.js --dry-run --skip-build --pack-destination "$stage"
           mv "$stage"/waline-server-*.tgz "$fixture/waline-server-current-pr.tgz"

@@ -37,8 +37,9 @@ const resolveServerChanUrl = (sendKey) => {
   return `https://sctapi.ftqq.com/${encodeURIComponent(key)}.send`;
 };
 
-const notificationData = (self, parent) => {
-  const { SITE_NAME, SITE_URL } = process.env;
+const notificationData = (self, parent, site) => {
+  const SITE_NAME = site?.name || process.env.SITE_NAME;
+  const SITE_URL = site?.url || process.env.SITE_URL;
   const thread = self.thread || { path: self.url };
 
   return {
@@ -47,6 +48,7 @@ const notificationData = (self, parent) => {
     thread,
     postName: thread.title || thread.path,
     site: {
+      site_id: site?.site_id ?? 'default',
       name: SITE_NAME || 'Waline',
       url: SITE_URL,
       postUrl: self.commentUrl || resolveCommentUrl(thread, self.objectId, SITE_URL) || '',
@@ -55,8 +57,9 @@ const notificationData = (self, parent) => {
 };
 
 module.exports = class NotifyService extends think.Service {
-  constructor(controller) {
+  constructor(controller, site) {
     super(controller);
+    this.site = site;
 
     this.controller = controller;
     const { SMTP_USER, SMTP_PASS, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_SERVICE } = process.env;
@@ -89,7 +92,7 @@ module.exports = class NotifyService extends think.Service {
     }
 
     const { SMTP_USER, SENDER_EMAIL, SENDER_NAME } = process.env;
-    const data = notificationData(self, parent);
+    const data = notificationData(self, parent, this.site);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(content, data);
@@ -112,7 +115,7 @@ module.exports = class NotifyService extends think.Service {
 
     const url = resolveServerChanUrl(sendKey);
 
-    const data = notificationData(self, parent);
+    const data = notificationData(self, parent, this.site);
 
     const contentWechat =
       think.config('SCTemplate') ||
@@ -336,7 +339,7 @@ module.exports = class NotifyService extends think.Service {
       return false;
     }
 
-    const data = notificationData(self, parent);
+    const data = notificationData(self, parent, this.site);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(content, data);
@@ -381,7 +384,7 @@ module.exports = class NotifyService extends think.Service {
       return false;
     }
 
-    const data = notificationData(self, parent);
+    const data = notificationData(self, parent, this.site);
 
     title = this.controller.locale(title, data);
     content = this.controller.locale(

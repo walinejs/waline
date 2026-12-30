@@ -1,6 +1,9 @@
 import { badRequest } from '../error.js';
 import type { WalineContext } from '../types.js';
+import { selectBatches } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
+import { siteScope } from '../utils/site.js';
+import type { SiteInput } from '../utils/site.js';
 import { requiredString, stringList } from '../utils/validation.js';
 
 const validateCounterType = (value: unknown): void => {
@@ -23,6 +26,7 @@ const validateCounterType = (value: unknown): void => {
       'createdat',
       'updatedat',
       'site_id',
+      'siteid',
       '__proto__',
       'constructor',
       'prototype',
@@ -32,19 +36,22 @@ const validateCounterType = (value: unknown): void => {
   }
 };
 
-export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
+export const createCounterHandler = (runtime: CoreRuntime) => ({
   async getCounters(
-    input: { path?: string | string[]; type?: string | string[] },
-    _ctx: WalineContext,
+    input: SiteInput & { path?: string | string[]; type?: string | string[] },
+    ctx: WalineContext,
   ) {
     const paths = stringList(input.path, 'path');
     const types = input.type === undefined ? ['time'] : stringList(input.type, 'type');
     if (!types.length) types.push('time');
     types.forEach(validateCounterType);
 
+    const { models } = await siteScope(runtime, ctx, input);
     if (!paths.length) return 0;
 
-    const rows = await models.Counter.select({ url: ['IN', paths] });
+    const rows = await selectBatches(paths, (batch) =>
+      models.Counter.select({ url: ['IN', batch] }),
+    );
     const byUrl = new Map(rows.map((item) => [item.url, item]));
     return paths.map((path) => {
       const values: Record<string, number> = {};
@@ -58,8 +65,8 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
   },
 
   async changeCounter(
-    input: { path: string; type?: string; action?: 'inc' | 'desc' },
-    _ctx: WalineContext,
+    input: SiteInput & { path: string; type?: string; action?: 'inc' | 'desc' },
+    ctx: WalineContext,
   ) {
     const path = requiredString(input.path, 'path');
     const type = input.type ?? 'time';
@@ -68,6 +75,8 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
 
     if (!['inc', 'desc'].includes(action)) badRequest({ field: 'action' });
 
+    const { models } = await siteScope(runtime, ctx, input);
+    const { now } = runtime;
     if (models.Counter.change) {
       const value = await models.Counter.change({ path, type, action, updated_at: now() });
       if (value === undefined) return [0];
@@ -80,9 +89,13 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
     if (!rows.length) {
       if (action === 'desc') return [0];
 
-      await models.Counter.add({ url: path, [type]: 1 }, { access: { read: true, write: true } });
-
-      return [{ [type]: 1 }];
+      try {
+        await models.Counter.add({ url: path, [type]: 1 }, { access: { read: true, write: true } });
+        return [{ [type]: 1 }];
+      } catch (err) {
+        // Metadata registration may have inserted the same (site_id, url) concurrently.
+        if (!(await models.Counter.select({ url: path })).length) throw err;
+      }
     }
 
     const updated = await models.Counter.update(
@@ -90,7 +103,7 @@ export const createCounterHandler = ({ models, now }: CoreRuntime) => ({
         [type]: action === 'desc' ? (Number(item[type]) || 1) - 1 : (Number(item[type]) || 0) + 1,
         updated_at: now(),
       }),
-      { objectId: ['IN', rows.map(({ objectId }) => objectId)] },
+      { url: path },
     );
     const value = Number(updated[0]?.[type]) || 0;
 

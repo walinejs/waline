@@ -223,18 +223,21 @@ interface CommentNotification extends Record<string, object | undefined> {
   self: Parameters<Notification['send']>[0];
   parent: Parameters<Notification['send']>[1];
   thread: WalineThread;
-  site: { name: string; url?: string; postUrl: string };
+  site: { site_id: string; name: string; url?: string; postUrl: string };
 }
 
 const createCommentNotification = (
   comment: CommentNotification['self'],
   parent: CommentNotification['parent'],
-  siteName: string,
-  siteUrl?: string,
+  bindings: WalineWorkerBindings,
+  [site, metadata]: [Parameters<Notification['send']>[3]?, WalineThread?],
 ): { data: CommentNotification; body: string } => {
   const content = commentContent(comment);
   const { nick = 'Anonymous', objectId } = comment;
-  const thread = comment.thread ?? { path: comment.url ?? '' };
+  const siteName = site?.name ?? bindings.SITE_NAME ?? 'Waline';
+  const siteUrl = site?.url === '' ? bindings.SITE_URL : (site?.url ?? bindings.SITE_URL);
+  const siteId = site?.site_id ?? comment.site_id ?? 'default';
+  const thread = metadata ?? comment.thread ?? { path: comment.url ?? '' };
   const link =
     comment.commentUrl ??
     (objectId === undefined ? undefined : resolveCommentUrl(thread, objectId, siteUrl));
@@ -246,7 +249,7 @@ const createCommentNotification = (
       self: { ...comment, comment: content },
       parent,
       thread,
-      site: { name: siteName, url: siteUrl, postUrl: link ?? '' },
+      site: { site_id: siteId, name: siteName, url: siteUrl, postUrl: link ?? '' },
     },
   };
 };
@@ -408,7 +411,7 @@ export const createMailService = (
           );
         }
       : undefined,
-    async send(comment, parent, approved): Promise<void> {
+    async send(comment, parent, approved, ...context): Promise<void> {
       const deliveries: Promise<void>[] = [];
       const disabled = isAuthorNotificationDisabled(bindings.DISABLE_AUTHOR_NOTIFY);
       const email = comment.mail?.toLowerCase();
@@ -417,12 +420,7 @@ export const createMailService = (
         comment.user_id && parent?.user_id
           ? comment.user_id === parent.user_id
           : email === parentEmail;
-      const { data, body } = createCommentNotification(
-        comment,
-        parent,
-        siteName,
-        bindings.SITE_URL,
-      );
+      const { data, body } = createCommentNotification(comment, parent, bindings, context);
       const deliver = (to: string, subject: string, template?: string): Promise<void> =>
         send(
           to,
@@ -437,7 +435,7 @@ export const createMailService = (
             !results.includes(true) && hasMail && bindings.AUTHOR_EMAIL
               ? deliver(
                   bindings.AUTHOR_EMAIL,
-                  bindings.MAIL_SUBJECT_ADMIN ?? `[${siteName}] New comment`,
+                  bindings.MAIL_SUBJECT_ADMIN ?? `[${data.site.name}] New comment`,
                   bindings.MAIL_TEMPLATE_ADMIN,
                 )
               : undefined,
@@ -456,7 +454,7 @@ export const createMailService = (
         deliveries.push(
           deliver(
             parentEmail,
-            bindings.MAIL_SUBJECT ?? `[${siteName}] New reply`,
+            bindings.MAIL_SUBJECT ?? `[${data.site.name}] New reply`,
             bindings.MAIL_TEMPLATE,
           ),
         );

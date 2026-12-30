@@ -9,9 +9,9 @@ module.exports = class ThreadController extends BaseRest {
   }
 
   postAction() {
-    const { path, action } = this.post();
+    const data = this.post();
     const type = this.get('type');
-    return this.runCore((core, ctx) => core.thread.changeCounter({ path, type, action }, ctx));
+    return this.runCore((core, ctx) => core.thread.changeCounter({ ...data, type }, ctx));
   }
 
   putAction() {

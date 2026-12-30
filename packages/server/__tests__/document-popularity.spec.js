@@ -14,19 +14,26 @@ const order = [
   { field: 'popularity', direction: 'desc' },
   { field: 'objectId', direction: 'desc' },
 ];
-const filter = { url: '/post', rid: undefined, status: ['NOT IN', ['waiting', 'spam']] };
+const filter = {
+  site_id: 'default',
+  url: '/post',
+  rid: undefined,
+  status: ['NOT IN', ['waiting', 'spam']],
+};
 
-const rows = (id = String) => [
-  { _id: id(1), url: '/post', like: 10 },
-  { _id: id(2), url: '/post', like: 0 },
-  { _id: id(3), url: '/post', sticky: true },
-  { _id: id(4), url: '/post' },
-  { _id: id(20), url: '/post', rid: String(id(2)), like: 4 },
-  { _id: id(21), url: '/post', rid: String(id(2)), pid: String(id(20)), like: 6 },
-  { _id: id(22), url: '/post', rid: String(id(1)), status: 'waiting', like: 1000 },
-  { _id: id(23), url: '/post', rid: String(id(1)), status: 'spam', like: 1000 },
-  { _id: id(24), url: '/other', rid: String(id(1)), like: 1000 },
-];
+const rows = (id = String) =>
+  [
+    { _id: id(1), url: '/post', like: 10 },
+    { _id: id(2), url: '/post', like: 0 },
+    { _id: id(3), url: '/post', sticky: true },
+    { _id: id(4), url: '/post' },
+    { _id: id(20), url: '/post', rid: String(id(2)), like: 4 },
+    { _id: id(21), url: '/post', rid: String(id(2)), pid: String(id(20)), like: 6 },
+    { _id: id(22), url: '/post', rid: String(id(1)), status: 'waiting', like: 1000 },
+    { _id: id(23), url: '/post', rid: String(id(1)), status: 'spam', like: 1000 },
+    { _id: id(24), url: '/other', rid: String(id(1)), like: 1000 },
+    { _id: id(25), url: '/post', rid: String(id(1)), site_id: 'other', like: 1000 },
+  ].map((item) => ({ site_id: 'default', ...item }));
 
 describe('document-store popularity', () => {
   afterEach(async () => {
@@ -65,6 +72,31 @@ describe('document-store popularity', () => {
     globalThis.think = { ...helper, Service: Object };
     return { db, mongo };
   };
+
+  it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
+    'isolates MongoDB writes with preconfigured site and thread indexes',
+    async () => {
+      const { db, mongo } = await connect();
+      const Storage = require('../src/service/storage/mongodb.js');
+      const site = new Storage('Site');
+      const counter = new Storage('Thread');
+      site.mongo = mongo;
+      counter.mongo = mongo;
+      await db.collection('Site').createIndex({ site_id: 1 }, { unique: true });
+      await db.collection('Thread').createIndex({ site_id: 1, url: 1 }, { unique: true });
+      await counter.add({ site_id: 'default', url: '/post', time: 12 });
+      await site.add({ site_id: 'default', name: 'Old' });
+      await counter.add({ site_id: 'second', url: '/post', time: 15 });
+      await counter.update({ time: 5 }, { site_id: 'second', url: '/post' });
+
+      await expect(counter.select({ site_id: 'default' })).resolves.toMatchObject([{ time: 12 }]);
+      await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([{ time: 5 }]);
+      await expect(counter.add({ site_id: 'second', url: '/post' })).rejects.toThrow(/duplicate/iu);
+      await expect(site.add({ site_id: 'default', name: 'Duplicate' })).rejects.toThrow(
+        /duplicate/iu,
+      );
+    },
+  );
 
   it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
     'executes the MongoDB join before pagination',

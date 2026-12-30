@@ -137,6 +137,38 @@ const verifyFeeds = async (fetchDemo, userId) => {
   assert.doesNotMatch(replies, /Edited demo comment/u);
 };
 
+const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
+  const site = { site_id: 'blog', name: 'Second site', url: 'https://blog.example' };
+  await request('/api/site', { method: 'POST', token, data: site });
+  const thread = { title: 'Second page', url: 'https://blog.example/page' };
+  const comment = await request('/api/comment?site_id=blog', {
+    method: 'POST',
+    token,
+    data: { url: '/demo', comment: 'Other site only', thread },
+  });
+  const other = await request('/api/comment?site_id=blog&path=/demo', { token });
+  assert.equal(other.count, 1);
+  assert.equal(other.data[0].objectId, comment.objectId);
+  const denied = await request(`/api/comment/${defaultCommentId}?site_id=blog`, {
+    method: 'PUT',
+    token,
+    data: { like: true },
+    raw: true,
+  });
+  assert.notEqual(denied.errno, 0);
+
+  const reaction = await request('/api/thread?site_id=blog&type=reaction0', {
+    method: 'POST',
+    data: { path: '/demo', type: 'reaction0' },
+  });
+  assert.deepEqual(reaction, [{ reaction0: 1 }]);
+  assert.deepEqual(await request('/api/thread?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?site_id=blog&path=/demo');
+  assert.match(feed, /Second site Comments for Second page/u);
+  assert.ok(feed.includes(`${thread.url}#${comment.objectId}`));
+  assert.doesNotMatch(feed, /Imported reply/u);
+};
+
 const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
   await request(`/api/comment/${id}`, { method: 'DELETE', token });
   const afterDelete = await request('/api/comment?path=/demo');
@@ -306,6 +338,7 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   await verifyCounterTypes(request);
 
   await verifyFeeds(fetchDemo, created.user_id);
+  await verifySites(request, fetchDemo, token, created.objectId);
   await verifyDeletion(request, {
     id: created.objectId,
     replyId: imported.objectId,

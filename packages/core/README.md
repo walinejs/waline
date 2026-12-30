@@ -11,9 +11,27 @@ Use `createWalineCore({ models, config, services })` to create the handlers.
 The package supports Node.js 22 and later. It ships ESM and CommonJS entry points
 with TypeScript declarations.
 
+## Multiple sites
+
+Pass the request's optional `site_id` in `WalineContext`. Core validates it
+against the registered sites and applies it to Comment and Counter operations.
+Hosts that query a feed directly can use `await core.site.scope({}, ctx)` to
+obtain the selected site and its scoped models. Keep this result local to the
+request. Users and authentication are global.
+
+Legacy custom stores can omit `models.Site` to serve only `default`. To opt in,
+implement the Site model, backfill `site_id` on existing comments and counters,
+and enforce uniqueness on `Site.site_id` and `Counter(site_id, url)`.
+Complete schema changes and reconcile duplicate counters before starting
+the new server. Core does not migrate storage on request.
+Include the site in custom popularity joins, caches and atomic operations
+(`adjustLike`, `change` and `registerThread`). The Counter fields `page_url`
+and `title` are optional page details. Back up your store before upgrading.
+Older single-site hosts can mix data once multiple sites exist.
+
 ## Discussion metadata
 
-Use `core.thread.get({ path }, ctx)` or `core.thread.lookup(paths)` to read page
+Use `core.thread.get({ path }, ctx)` or `core.thread.lookup(paths, ctx)` to read page
 metadata from the thread table. Call `resolveCommentUrl(thread, objectId, config.siteUrl)`
 to link to a comment. It returns `undefined` when no address is available.
 
@@ -29,7 +47,7 @@ for SQL or the `Thread` collection for document stores. Exports use `Thread`,
 and imports accept both `Counter` and `Thread`.
 
 Custom storage adapters can implement `Counter.registerThread` and
-`Counter.change` using the same unique `url` key. Reconcile duplicate records
+`Counter.change` using the same unique `(site_id, url)` key. Reconcile duplicate records
 against backups before adding the constraint. Atomically fill only missing
 `page_url` and `title` fields unless `overwrite` is true. Never change an
 omitted field or increment a counter during registration. Counter updates

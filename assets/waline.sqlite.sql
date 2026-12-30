@@ -1,6 +1,15 @@
 BEGIN TRANSACTION;
+CREATE TABLE IF NOT EXISTS "wl_site" (
+	"id"	INTEGER PRIMARY KEY AUTOINCREMENT,
+	"site_id"	TEXT NOT NULL UNIQUE,
+	"name"	TEXT NOT NULL,
+	"url"	TEXT,
+	"created_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
+	"updated_at"	DATETIME DEFAULT (datetime('now', 'localtime'))
+);
 CREATE TABLE IF NOT EXISTS "wl_comment" (
 	"id"	INTEGER,
+	"site_id"	TEXT NOT NULL DEFAULT 'default',
 	"user_id"	INTEGER,
 	"comment"	TEXT,
 	"anchor"	TEXT,
@@ -20,9 +29,13 @@ CREATE TABLE IF NOT EXISTS "wl_comment" (
 	"updated_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE INDEX IF NOT EXISTS "idx_comment_rid_url_status" ON "wl_comment" ("rid", "url", "status");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_url" ON "wl_comment" ("site_id", "url");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_thread" ON "wl_comment" ("site_id", "rid", "url", "status");
 CREATE TABLE IF NOT EXISTS "wl_thread" (
 	"id"	INTEGER,
+	"site_id"	TEXT NOT NULL DEFAULT 'default',
+	"page_url"	TEXT,
+	"title"	TEXT,
 	"time"	INTEGER,
 	"reaction0"	INTEGER,
 	"reaction1"	INTEGER,
@@ -34,13 +47,11 @@ CREATE TABLE IF NOT EXISTS "wl_thread" (
 	"reaction7"	INTEGER,
 	"reaction8"	INTEGER,
 	"url"	TEXT,
-	"page_url"	TEXT,
-	"title"	TEXT,
 	"created_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	"updated_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS "uq_thread_url" ON "wl_thread" ("url");
+CREATE UNIQUE INDEX IF NOT EXISTS "wl_thread_site_url" ON "wl_thread" ("site_id", "url");
 CREATE TABLE IF NOT EXISTS "wl_users" (
 	"id"	INTEGER,
 	"display_name"	TEXT NOT NULL DEFAULT "",

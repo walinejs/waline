@@ -28,6 +28,7 @@ const csvChunks = async function* (source) {
 };
 
 const CSV_HEADERS = {
+  Site: ['objectId', 'site_id', 'name', 'url', 'created_at', 'updated_at'],
   Comment: [
     'objectId',
     'user_id',
@@ -132,7 +133,7 @@ module.exports = class GithubStorage extends Base {
     const { GITHUB_TOKEN, GITHUB_REPO, GITHUB_PATH } = process.env;
 
     this.git = new Github(GITHUB_REPO, GITHUB_TOKEN);
-    this.basePath = GITHUB_PATH;
+    this.basePath = GITHUB_PATH || '';
   }
 
   async collection(tableName) {
@@ -181,36 +182,34 @@ module.exports = class GithubStorage extends Base {
       return row;
     });
     let headers = sha ? true : CSV_HEADERS[tableName];
-    if (tableName === 'Thread') {
+    if (tableName === 'Thread' || tableName === 'Comment') {
       // A legacy CSV may have neither metadata nor reaction columns yet.
       // Include fields added to any row, including custom numeric counters.
-      const keys = new Set(CSV_HEADERS.Thread);
+      const keys = new Set(CSV_HEADERS[tableName]);
       for (const row of rows) {
         for (const key of Object.keys(row)) keys.add(key);
       }
       headers = [...keys];
-    }
-    if (sha && tableName === 'Comment') {
-      // A legacy CSV's first row lacks anchor. Keep its custom columns while
-      // adding the current schema so later rows can store their anchors.
-      headers = [...new Set([...Object.keys(rows[0] ?? {}), ...CSV_HEADERS.Comment])];
     }
     const csv = await writeToString(rows, { headers, writeHeaders: true });
 
     return this.git.set(filename, csv, { sha });
   }
 
-  async writeCounter({ path, updated_at }, create, patch) {
+  async writeCounter({ path, updated_at, site_id = 'default' }, create, patch) {
     // The GitHub Contents API compares the file SHA on every write. Retry
     // conflicts against a fresh snapshot, including simultaneous creation.
     for (let attempt = 0; attempt < 8; attempt++) {
       const rows = await this.collection(this.tableName);
-      let row = singleCounter(rows.filter((item) => item.url === path));
+      let row = singleCounter(
+        rows.filter((item) => item.url === path && (item.site_id || 'default') === site_id),
+      );
       const exists = Boolean(row);
       if (!row) {
         if (!create) return;
         row = {
           url: path,
+          site_id,
           objectId: Math.random().toString(36).slice(2, 15),
           created_at: updated_at,
         };
@@ -397,7 +396,7 @@ module.exports = class GithubStorage extends Base {
       return data.length;
     }
 
-    const counts = {};
+    const counts = Object.create(null);
 
     for (const item of data) {
       const key = group.map((field) => item[field]).join(',');
@@ -420,7 +419,7 @@ module.exports = class GithubStorage extends Base {
   ) {
     if (this.tableName === 'Thread') {
       return this.writeCounter(
-        { path: data.url, updated_at: data.updated_at },
+        { path: data.url, site_id: data.site_id, updated_at: data.updated_at },
         true,
         (_row, exists) => {
           if (exists) throw new Error('Duplicate Thread.url in import.');
@@ -432,8 +431,16 @@ module.exports = class GithubStorage extends Base {
     const instance = await this.collection(this.tableName);
     const id = Math.random().toString(36).slice(2, 15);
 
+    if (this.tableName === 'Site') {
+      if (instance.some((row) => row.site_id === data.site_id)) {
+        throw new Error('Duplicate Site.site_id');
+      }
+      data.created_at ??= new Date().toISOString();
+      data.updated_at ??= data.created_at;
+    }
     instance.push({ ...data, objectId: id });
-    await this.save(this.tableName, instance, instance.sha);
+    const saved = await this.save(this.tableName, instance, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
 
     return { ...data, objectId: id };
   }
@@ -449,7 +456,8 @@ module.exports = class GithubStorage extends Base {
 
       for (const k in updateData) item[k] = updateData[k];
     });
-    await this.save(this.tableName, instance, instance.sha);
+    const saved = await this.save(this.tableName, instance, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
 
     return list;
   }
@@ -460,6 +468,7 @@ module.exports = class GithubStorage extends Base {
     const deleteId = new Set(deleteData.map(({ id }) => id));
     const data = instance.filter((data) => !deleteId.has(data.id));
 
-    await this.save(this.tableName, data, instance.sha);
+    const saved = await this.save(this.tableName, data, instance.sha);
+    if (!saved.ok) throw new Error('Failed to save GitHub data');
   }
 };

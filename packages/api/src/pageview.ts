@@ -20,12 +20,14 @@ interface GetPageviewOptions extends BaseAPIOptions {
 
 export const getPageview = ({
   serverURL,
+  site_id,
   lang,
   paths,
   signal,
 }: GetPageviewOptions): Promise<GetThreadCounterResponse> =>
   getThreadCounter({
     serverURL,
+    site_id,
     lang,
     paths,
     type: ['time'],

@@ -4,20 +4,17 @@ import { updateThreadCounter } from '@waline/api';
 import { ref, computed, onMounted } from 'vue';
 
 import { useStarStorage } from '../../composables';
-import { fetchReaction, getInitialScore, normalizeDistribution } from './utils';
+import { clampScore, fetchReaction, getInitialScore, normalizeDistribution } from './utils';
+import type { StarWidgetProps } from './utils';
 import WalineStarDisplay from './WalineStarDisplay.vue';
 
 // oxlint-disable-next-line vue/define-props-destructuring
-const props = defineProps<{
-  serverURL: string;
-  lang?: string;
-  path: string;
-}>();
+const props = defineProps<StarWidgetProps>();
 
 const emit = defineEmits<(event: 'rate', score: number) => void>();
 
 const ratingArea = ref<HTMLElement | null>(null);
-const starStorage = useStarStorage();
+const starStorage = useStarStorage(props.site_id);
 const selectedScore = ref(getInitialScore(starStorage.value[props.path]));
 const hoverScore = ref<number | null>(null);
 const internalDistribution = ref(normalizeDistribution([]));

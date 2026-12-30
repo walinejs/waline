@@ -42,9 +42,15 @@ describe('comment list by ID', () => {
       expect(model.config.path).toBe(':memory:');
 
       await model.execute(`CREATE TABLE wl_comment (
-        id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER, status TEXT,
+        id INTEGER PRIMARY KEY, site_id TEXT DEFAULT 'default', url TEXT, rid INTEGER, pid INTEGER, status TEXT,
         comment TEXT, nick TEXT, mail TEXT, inserted_at DATETIME DEFAULT CURRENT_TIMESTAMP, anchor TEXT
       )`);
+      await model.execute(
+        'CREATE TABLE wl_site (id INTEGER PRIMARY KEY, site_id TEXT UNIQUE, name TEXT, url TEXT)',
+      );
+      await model.execute(
+        'CREATE TABLE wl_thread (id INTEGER PRIMARY KEY, site_id TEXT, url TEXT, time INTEGER)',
+      );
       const note = {
         url: path,
         rid: null,

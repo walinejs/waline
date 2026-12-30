@@ -36,18 +36,23 @@ const setRssResponse = (ctx, xml) => {
 };
 
 module.exports = class extends BaseRest {
-  constructor(ctx) {
-    super(ctx);
-    this.modelInstance = this.getModel('Comment');
+  getAction() {
+    return this.runCore(
+      async (core, ctx) => {
+        const { models, site, lookup } = await core.site.scope({}, ctx);
+        return this.renderFeed(models, site, lookup);
+      },
+      { raw: true },
+    );
   }
 
-  async getAction() {
+  async renderFeed(models, site, lookup) {
     const { path, email, user_id: userId, count } = this.get();
     const limit = Number.isFinite(Number(count)) ? Number(count) : 20;
     const safeLimit = Math.min(Math.max(limit, 1), 50);
 
-    const siteUrl = process.env.SITE_URL || this.ctx.serverURL;
-    const siteName = process.env.SITE_NAME || 'Waline';
+    const siteUrl = site.url || process.env.SITE_URL || this.ctx.serverURL;
+    const siteName = site.name || process.env.SITE_NAME || 'Waline';
 
     const where = {
       status: ['NOT IN', ['waiting', 'spam']],
@@ -72,7 +77,7 @@ module.exports = class extends BaseRest {
         parentWhere.user_id = userId;
       }
 
-      const parents = await this.modelInstance.select(parentWhere, {});
+      const parents = await models.Comment.select(parentWhere, {});
       const parentIds = parents.map(({ objectId }) => objectId).filter(Boolean);
 
       if (parentIds.length === 0) {
@@ -91,7 +96,7 @@ module.exports = class extends BaseRest {
       where.pid = ['IN', parentIds];
     }
 
-    const comments = await this.modelInstance.select(where, {
+    const comments = await models.Comment.select(where, {
       desc: 'inserted_at',
       limit: safeLimit,
       field: ['comment', 'inserted_at', 'link', 'nick', 'url', 'user_id'],
@@ -100,7 +105,7 @@ module.exports = class extends BaseRest {
     const userModel = this.getModel('Users');
     const userIds = [...new Set(comments.map(({ user_id }) => user_id).filter(Boolean))];
     const [threads, users, md] = await Promise.all([
-      this.getCore().thread.lookup(path ? [path] : comments.map((comment) => comment.url)),
+      lookup(path ? [path] : comments.map((comment) => comment.url)),
       userIds.length
         ? userModel.select({ objectId: ['IN', userIds] }, { field: ['display_name'] })
         : [],
@@ -115,7 +120,7 @@ module.exports = class extends BaseRest {
 
       return {
         title: `${nick} commented${name ? ` on ${name}` : ''}`,
-        link: resolveCommentUrl(thread, comment.objectId, process.env.SITE_URL),
+        link: resolveCommentUrl(thread, comment.objectId, site.url || process.env.SITE_URL),
         guid: comment.objectId,
         pubDate: new Date(comment.inserted_at).toUTCString(),
         description,

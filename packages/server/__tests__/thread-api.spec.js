@@ -68,7 +68,7 @@ const startServer = async () => {
 const verifyBackup = async (request, options, thread) => {
   const backup = await request('db', undefined, 'GET', true);
 
-  expect(backup.tables).toStrictEqual(['Comment', 'Thread', 'Users']);
+  expect(backup.tables).toStrictEqual(['Site', 'Comment', 'Thread', 'Users']);
 
   const [row] = backup.data.Thread;
   const [comment] = backup.data.Comment;

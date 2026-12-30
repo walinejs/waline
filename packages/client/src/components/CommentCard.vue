@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core';
+import { getCommentRssUrl } from '@waline/api';
 import type { WalineComment, WalineCommentStatus } from '@waline/api';
 import { computed, inject, onMounted, useTemplateRef } from 'vue';
 
-import { useLikeStorage, useUserInfo } from '../composables/index.js';
+import { likeStorageKey, useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
@@ -50,7 +51,8 @@ const commentStatus: WalineCommentStatus[] = ['approved', 'waiting', 'spam'];
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 const inPanel = inject(annotationKey, null);
-const likes = useLikeStorage();
+// oxlint-disable-next-line typescript/no-non-null-assertion
+const likes = inject(likeStorageKey)!;
 const now = useNow();
 const userInfo = useUserInfo();
 
@@ -152,7 +154,13 @@ onMounted(() => {
             :title="locale.subscribeToReplies"
             :aria-label="locale.subscribeToReplies"
             v-if="isOwner && !config.noRss"
-            :href="`${config.serverURL}/api/comment/rss?user_id=${comment.user_id}`"
+            :href="
+              getCommentRssUrl({
+                serverURL: config.serverURL,
+                site_id: config.site_id,
+                userId: comment.user_id,
+              })
+            "
             target="_blank"
             rel="noopener noreferrer"
           >

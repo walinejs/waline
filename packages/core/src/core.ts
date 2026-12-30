@@ -3,6 +3,7 @@ import { createCommentHandler } from './handlers/comment.js';
 import { createCounterHandler } from './handlers/counter.js';
 import { createDatabaseHandler } from './handlers/database.js';
 import { createOAuthHandler } from './handlers/oauth.js';
+import { createSiteHandler } from './handlers/site.js';
 import { createThreadHandler } from './handlers/thread.js';
 import { createUserHandler } from './handlers/user.js';
 import { createVerificationHandler } from './handlers/verification.js';
@@ -53,6 +54,8 @@ export const createWalineCore = (options: CreateWalineCoreOptions) => {
   };
 
   return Object.freeze({
+    site: Object.freeze(createSiteHandler(runtime)),
+
     comment: Object.freeze(createCommentHandler(runtime)),
     thread: Object.freeze({
       ...createThreadHandler(runtime),

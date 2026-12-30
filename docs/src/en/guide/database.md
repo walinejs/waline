@@ -10,6 +10,8 @@ You only need to configure environment variables, and Waline will automatically 
 
 <!-- more -->
 
+Before sharing one database across websites, read the [multi-site setup and migration guide](./features/multi-site.md).
+
 ## Enable page metadata for existing discussions
 
 SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
@@ -18,10 +20,10 @@ Document stores and new backups use `Thread`. Imports also accept `Counter` from
 
 Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
 
-- **MySQL, TiDB, PostgreSQL and SQLite** include the columns and unique index in new installations. For existing databases, wait for the migration guide for the next major release. Do not run initialization scripts against an existing database.
-- **MongoDB** users can check for duplicates with the aggregation below. Once the result is empty, run `db.Counter.renameCollection("Thread")` followed by `db.Thread.createIndex({ url: 1 }, { unique: true })`. Waline also attempts to create this index when inserting a new Thread record.
-- **CloudBase** requires migrating the `Counter` collection to `Thread` with the same identifiers and counts. Verify the records and create a unique index on `Thread.url` in the provider console so concurrent first writes create only one record. If you enforce a schema, allow optional strings for `page_url` and `title`. Restrict collection writes to the server.
-- **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Waline adds the necessary columns on write.
+- **MySQL, TiDB, PostgreSQL and SQLite** require a schema upgrade before deployment. Do not run initialization scripts on existing databases.
+- **MongoDB** users should check for duplicates, then run `db.Counter.renameCollection("Thread")`. Prepare the [site fields and indexes](./features/multi-site.md) before starting Waline.
+- **CloudBase** requires moving `Counter` to `Thread` and [setting up the site indexes](./features/multi-site.md).
+- **GitHub** users should check for duplicate identifiers and rename `Counter.csv` to `Thread.csv`. Add a `site_id` column to both `Comment.csv` and `Thread.csv` and set it to `default` for existing rows.
 
 ```js
 db.Counter.aggregate([
@@ -30,7 +32,7 @@ db.Counter.aggregate([
 ]);
 ```
 
-For D1, apply `0004_thread_metadata.sql` followed by `0005_sql_names.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
+For D1, apply `0004_thread_metadata.sql`, `0005_sql_names.sql` and `0006_multi_site.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
 
 ## MongoDB
 

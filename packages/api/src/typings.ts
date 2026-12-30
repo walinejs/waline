@@ -38,6 +38,9 @@ export interface WalineThread {
 }
 
 export interface WalineCommentData {
+  /** Optional page metadata for this discussion. */
+  thread?: Omit<WalineThread, 'path'>;
+
   /** Optional selection for a root comment. */
   anchor?: WalineCommentAnchor;
 
@@ -59,9 +62,6 @@ export interface WalineCommentData {
   /** Discussion identifier */
   // FIXME: Rename it to `path`
   url: string;
-
-  /** Optional page metadata for new comments and replies. */
-  thread?: Omit<WalineThread, 'path'>;
 
   /**
    * Parent comment id

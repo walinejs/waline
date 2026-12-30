@@ -10,6 +10,7 @@ export type CommentSubmitHandler = (result: {
   anchor?: WalineCommentAnchor;
   path: string;
   serverURL: string;
+  site_id?: string;
 }) => void;
 
 export const applyCommentSubmission = (

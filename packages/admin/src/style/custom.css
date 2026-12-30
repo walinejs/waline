@@ -424,6 +424,7 @@ a.balloon-button {
 input[type='text'],
 input[type='password'],
 input[type='email'],
+input[type='url'],
 textarea,
 select {
   border: 1px solid var(--wa-border-strong);
@@ -436,6 +437,7 @@ select {
 input[type='text']:focus,
 input[type='password']:focus,
 input[type='email']:focus,
+input[type='url']:focus,
 textarea:focus,
 select:focus {
   border-color: rgb(25 118 255 / 45%);
@@ -732,6 +734,23 @@ button.operate-button-delete:hover {
   .typecho-login {
     padding: 20px;
     border-radius: 24px;
+  }
+
+  .waline-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .typecho-head-nav .operate {
+    flex-wrap: wrap;
+  }
+
+  .typecho-head-nav .operate button {
+    white-space: nowrap;
+  }
+
+  .waline-nav {
+    flex-basis: 100%;
   }
 
   .waline-nav,
@@ -1063,4 +1082,270 @@ button.operate-reply {
 
 .spoiler:focus {
   background-color: #0000;
+}
+
+.waline-site-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.waline-site-bar h2 {
+  margin-right: auto;
+}
+
+.waline-site-bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.waline-site-form,
+.waline-site-form label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.waline-site-form label {
+  gap: 6px;
+}
+
+.waline-site-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 12px;
+}
+
+.waline-sites {
+  overflow-x: auto;
+  background: #fff;
+}
+
+.waline-sites table {
+  table-layout: auto;
+}
+
+.waline-sites th,
+.waline-sites td {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.waline-sites th,
+.waline-sites td:last-child {
+  white-space: nowrap;
+}
+
+.waline-sites td:last-child,
+.waline-sites th:last-child {
+  text-align: right;
+}
+
+.waline-sites button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wa-accent-strong);
+  cursor: pointer;
+}
+
+.waline-sites button + button {
+  margin-left: 16px;
+}
+
+.waline-sites .waline-site-delete,
+.btn.waline-site-delete {
+  color: var(--wa-danger);
+}
+
+.waline-sites button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.waline-site-dialog,
+.waline-site-menu {
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid var(--wa-border);
+  border-radius: var(--wa-radius-lg);
+  background: #fff;
+  box-shadow: var(--wa-shadow);
+  color: var(--wa-text);
+  overflow-wrap: anywhere;
+}
+
+.waline-site-dialog {
+  width: min(440px, 92vw);
+  margin: auto;
+}
+
+.waline-site-dialog::backdrop {
+  background: rgb(15 35 55 / 38%);
+}
+
+.waline-site-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.waline-site-dialog small,
+.waline-site-options span {
+  color: var(--wa-text-soft);
+}
+
+.waline-site-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.waline-site-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.waline-site-picker > label {
+  flex-shrink: 0;
+  color: var(--wa-text-soft);
+}
+
+.waline-site-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.waline-site-trigger span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waline-site-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(92vw, 32rem);
+  padding: 12px;
+}
+
+.waline-site-menu .waline-site-bar {
+  padding: 4px 4px 14px;
+  border-bottom: 1px solid var(--wa-border);
+  margin-bottom: 10px;
+}
+
+.waline-site-menu input[type='search'] {
+  box-sizing: border-box;
+  flex: 1 1 9rem;
+  padding: 8px 12px;
+  border: 1px solid var(--wa-border-strong);
+  border-radius: var(--wa-radius-sm);
+  background: #fff;
+  color: var(--wa-text);
+}
+
+.waline-site-options {
+  display: grid;
+  gap: 6px;
+  max-height: min(36vh, 360px);
+  overflow-y: auto;
+}
+
+.waline-site-options button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--wa-radius-sm);
+  background: #f5f9ff;
+  color: var(--wa-accent-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.waline-site-options button:hover,
+.waline-site-options button[aria-current='true'] {
+  background: var(--wa-accent-soft);
+}
+
+.waline-site-options button[aria-current='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+
+@media (max-width: 600px) {
+  .waline-nav .parent a {
+    padding-inline: 9px;
+  }
+
+  .typecho-head-nav .operate {
+    gap: 6px;
+  }
+
+  .typecho-head-nav .operate .language-select select {
+    max-width: 120px;
+  }
+
+  .typecho-head-nav .operate .author {
+    max-width: 30%;
+    margin: 0;
+  }
+
+  .waline-site-picker {
+    width: 100%;
+  }
+
+  .waline-site-menu {
+    left: 0;
+    width: 100%;
+  }
+
+  .waline-sites {
+    padding: 0 14px;
+  }
+
+  .waline-sites thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .waline-sites tbody,
+  .waline-sites tr,
+  .waline-sites table {
+    display: block;
+  }
+
+  .waline-sites tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--wa-border);
+  }
+
+  .waline-sites td {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+    border: 0;
+  }
+
+  .waline-sites td::before {
+    content: attr(data-label);
+    flex: 0 0 30%;
+    color: var(--wa-text-soft);
+    text-align: left;
+  }
 }

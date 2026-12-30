@@ -176,7 +176,7 @@ describe('thread metadata storage', () => {
 
     expect(db.prepare('SELECT page_url, title FROM wl_thread').all()).toStrictEqual([]);
     expect(db.prepare('PRAGMA index_list(wl_thread)').all()).toContainEqual(
-      expect.objectContaining({ name: 'uq_thread_url', unique: 1 }),
+      expect.objectContaining({ name: 'wl_thread_site_url', unique: 1 }),
     );
   });
 
@@ -237,6 +237,7 @@ describe('thread metadata storage', () => {
         await db.dropDatabase();
         await socket.close();
       });
+      await db.collection('Thread').createIndex({ site_id: 1, url: 1 }, { unique: true });
       const rows = await race(counter);
 
       expect(rows).toHaveLength(1);
