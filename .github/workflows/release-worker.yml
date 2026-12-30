@@ -20,6 +20,8 @@ jobs:
     outputs:
       released-version: ${{ steps.publish.outputs.version }}
     runs-on: ubuntu-latest
+    env:
+      PNPM_CONFIG_VIRTUAL_STORE_TYPE: project
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
