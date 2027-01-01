@@ -21,6 +21,7 @@ import { addOAuthToken, discoverOAuthServices, oauthBaseUrl, oauthDestination } 
 import { body, createRequestContext, queries } from './request.js';
 import { errorResponse, success } from './response.js';
 import { renderFeed } from './rss.js';
+import { serverEndpoint } from './server-url.js';
 import { createDefaultServices } from './services.js';
 import type {
   Resolvable,
@@ -45,7 +46,9 @@ const resolve = async <T, B extends object>(
 const requestId = (context: Context): string | undefined =>
   context.req.query('id') || context.req.param('id');
 
-const serverUrl = (request: Request): string => new URL(request.url).origin;
+const serverUrl = (context: Context): string =>
+  (context.env as WalineWorkerBindings | undefined)?.SERVER_URL || new URL(context.req.url).origin;
+
 export const createWalineWorker = <Bindings extends object = WalineWorkerBindings>(
   options: WalineWorkerOptions<Bindings> = {},
 ) => {
@@ -83,7 +86,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     const { baseContext, token } = createRequestContext(context, {
       oauthServices,
       secureDomains: split(bindings.SECURE_DOMAINS),
-      serverUrl: bindings.SERVER_URL || serverUrl(context.req.raw),
+      serverUrl: serverUrl(context),
     });
     const providedCore = await resolve(options.core, requestContext);
     let services: WalineServices;
@@ -154,12 +157,11 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
   const run =
     (
       handler: (runtime: RuntimeState, context: Context<Environment>) => unknown | Promise<unknown>,
-      raw = false,
     ) =>
     async (context: Context<Environment>): Promise<Response> => {
       try {
         const state = await runtime(context);
-        return success(context, await handler(state, context), raw);
+        return success(context, await handler(state, context));
       } catch (error) {
         try {
           await options.onError?.(error, {
@@ -178,7 +180,10 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
 
     return context.html(demo(bindings));
   });
-  app.get('/ui', (context) => context.redirect(`/ui/${new URL(context.req.url).search}`));
+  app.get('/ui', (context) => {
+    const { pathname } = serverEndpoint(serverUrl(context), '/ui/');
+    return context.redirect(`${pathname}${new URL(context.req.url).search}`);
+  });
   app.get('/ui/*', async (context) => {
     const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
     const services =
@@ -188,16 +193,20 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       dashboard(bindings, services, split(bindings.SECURE_DOMAINS), options.adminAssetUrl),
     );
   });
-  app.get(
-    '/api/pow',
+
+  const api = app.basePath('/api');
+
+  api.get(
+    '/pow',
     run(({ core }, request) => {
       request.header('Cache-Control', 'no-store');
       return core.comment.issuePow();
     }),
   );
-  app.on(
+
+  api.on(
     ['GET', 'POST', 'PUT'],
-    '/api/thread',
+    '/thread',
     run(async ({ core, context }, request) => {
       const input = queries(request);
       if (request.req.method === 'GET' || request.req.method === 'HEAD') {
@@ -219,296 +228,257 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     }),
   );
 
-  app.get(
-    '/api/site',
-    run(({ core, context }) => core.site.list({}, context)),
-  );
-  app.post(
-    '/api/site',
-    run(async ({ core, context }, request) =>
-      core.site.create(
-        (await body(request)) as Pick<WalineSite, 'site_id' | 'name' | 'url'>,
-        context,
-      ),
-    ),
-  );
-  app.put(
-    '/api/site',
-    run(async ({ core, context }, request) => core.site.update(await body(request), context)),
-  );
-  app.delete(
-    '/api/site',
-    run(({ core, context }) => core.site.delete({}, context)),
-  );
-  const addRoutes = (prefix: string, deprecated: boolean): void => {
-    const wrap =
-      (handler: (context: Context<Environment>) => Promise<Response>) =>
-      (context: Context<Environment>) => {
-        if (deprecated) context.header('deprecation', 'true');
-        return handler(context);
-      };
-    app.get(
-      `${prefix}/comment`,
-      wrap(
-        run(({ core, context }, request) => {
-          context.state.deprecated = deprecated;
-          const input = queries(request);
-          if (input.type === 'recent') return core.comment.listRecent(input, context);
-          if (input.type === 'count') return core.comment.count(input, context);
-          if (input.type === 'list') return core.comment.listForAdmin(input, context);
-          if (input.type === 'anchors') return core.comment.anchors(input as any, context);
-          return core.comment.list(input as any, context);
-        }, deprecated),
-      ),
-    );
-    app.post(
-      `${prefix}/comment`,
-      wrap(
-        run(async ({ core, context }, request) => {
-          const input = await body(request);
-          return core.comment.create(
-            {
-              ...input,
-              captcha: { turnstile: input.turnstile, recaptchaV3: input.recaptchaV3 },
-            } as any,
-            context,
-          );
-        }),
-      ),
-    );
-    app.put(
-      `${prefix}/comment/:id?`,
-      wrap(
-        run(async ({ core, context }, request) =>
-          core.comment.update({ id: requestId(request) ?? '', data: await body(request) }, context),
+  api
+    .get(
+      '/site',
+      run(({ core, context }) => core.site.list({}, context)),
+    )
+    .post(
+      '/site',
+      run(async ({ core, context }, request) =>
+        core.site.create(
+          (await body(request)) as Pick<WalineSite, 'site_id' | 'name' | 'url'>,
+          context,
         ),
       ),
+    )
+    .put(
+      '/site',
+      run(async ({ core, context }, request) => core.site.update(await body(request), context)),
+    )
+    .delete(
+      '/site',
+      run(({ core, context }) => core.site.delete({}, context)),
     );
-    app.delete(
-      `${prefix}/comment/:id?`,
-      wrap(
-        run(({ core, context }, request) =>
-          core.comment.remove({ id: requestId(request) ?? '' }, context),
-        ),
-      ),
-    );
-    app.get(
-      `${prefix}/user`,
-      wrap(
-        run(({ core, context }, request) => {
-          const input = queries(request);
-          return typeof input.email === 'string'
-            ? core.user.get(input as any, context)
-            : core.user.list(input as any, context);
-        }),
-      ),
-    );
-    app.post(
-      `${prefix}/user`,
-      wrap(
-        run(async ({ core, context, services }, request) =>
-          core.user.register((await body(request, { context, services })) as any, context),
-        ),
-      ),
-    );
-    app.put(
-      `${prefix}/user/password`,
-      wrap(
-        run(async ({ core, context }, request) =>
-          core.auth.requestPasswordReset((await body(request)) as any, context),
-        ),
-      ),
-    );
-    app.put(
-      `${prefix}/user/:id?`,
-      wrap(
-        run(async ({ core, context }, request) =>
-          core.user.update({ id: requestId(request), data: await body(request) }, context),
-        ),
-      ),
-    );
-    app.delete(
-      `${prefix}/user/:id?`,
-      wrap(
-        run(({ core, context }, request) =>
-          core.user.remove({ id: requestId(request) ?? '' }, context),
-        ),
-      ),
-    );
-    app.get(
-      `${prefix}/token`,
-      wrap(
-        run(({ bindings, context }) => {
-          const user = context.state.userInfo;
-          const storage =
-            options.storageType ??
-            (bindings.DB && !options.models && !options.core ? 'd1' : undefined);
 
-          return user?.type === 'administrator' && storage ? { ...user, storage } : user;
-        }),
-      ),
-    );
-    app.post(
-      `${prefix}/token`,
-      wrap(
-        run(async ({ core, context, services }, request) => ({
-          ...(await core.auth.login((await body(request, { context, services })) as any, context)),
-          password: null,
-        })),
-      ),
-    );
-    app.delete(`${prefix}/token`, wrap(run(() => Promise.resolve())));
-    app.get(
-      `${prefix}/token/2fa`,
-      wrap(
-        run(({ core, context }, request) => {
-          const input = queries(request);
-          return input.email
-            ? core.auth.getTwoFactorStatus(input as any, context)
-            : core.auth.createTwoFactorSecret(input, context);
-        }),
-      ),
-    );
-    app.post(
-      `${prefix}/token/2fa`,
-      wrap(
-        run(async ({ core, context }, request) =>
-          core.auth.enableTwoFactor((await body(request)) as any, context),
-        ),
-      ),
-    );
-    app.get(
-      `${prefix}/verification`,
-      wrap(async (request) => {
-        try {
-          const { core, context } = await runtime(request);
-          await core.verification.verifyEmail(queries(request) as any, context);
-          return request.redirect('/ui/login');
-        } catch (error) {
-          return errorResponse(request, error);
-        }
+  api
+    .get(
+      '/comment',
+      run(({ core, context }, request) => {
+        const input = queries(request);
+        if (input.type === 'recent') return core.comment.listRecent(input, context);
+        if (input.type === 'count') return core.comment.count(input, context);
+        if (input.type === 'list') return core.comment.listForAdmin(input, context);
+        if (input.type === 'anchors') return core.comment.anchors(input as any, context);
+        return core.comment.list(input as any, context);
       }),
-    );
-    app.get(
-      `${prefix}/oauth`,
-      wrap(async (request) => {
-        try {
-          const input = queries(request);
-          const bindings = (request.env ?? {}) as Bindings & WalineWorkerBindings;
-          const redirect = oauthDestination(
-            input.redirect,
-            bindings,
-            split(bindings.SECURE_DOMAINS),
-          );
-          const services = options.oauthServices ?? (await discoverOAuthServices(bindings));
-          const { type, code } = input;
-
-          if (
-            typeof type !== 'string' ||
-            !/^[a-z][a-z0-9-]*$/u.test(type) ||
-            !services.some(({ name }) => name === type)
-          ) {
-            throw new WalineError('Invalid OAuth provider', 400);
-          }
-
-          const { core, context } = await runtime(request, services);
-          const origin = bindings.SERVER_URL || serverUrl(request.req.raw);
-          const callback = new URL('/api/oauth', origin);
-          if (redirect) callback.searchParams.set('redirect', redirect);
-          callback.searchParams.set('type', type);
-
-          if (!code) {
-            const target = new URL(`${oauthBaseUrl(bindings)}/${type}`);
-            target.searchParams.set('redirect', callback.href);
-            target.searchParams.set('state', context.state.token ?? '');
-            return request.redirect(target.href);
-          }
-
-          const state =
-            type === 'facebook'
-              ? `?${new URLSearchParams({ redirect: callback.href, state: context.state.token ?? '' })}`
-              : input.state;
-          const result = await core.oauth.authorize({ type, code, state } as any, context);
-          if (context.state.userInfo && !result.token) {
-            return request.redirect('/ui/profile');
-          }
-          if (redirect && result.token) {
-            return request.redirect(addOAuthToken(redirect, result.token, origin));
-          }
-          return success(request);
-        } catch (error) {
-          return errorResponse(request, error);
-        }
+    )
+    .post(
+      '/comment',
+      run(async ({ core, context }, request) => {
+        const input = await body(request);
+        return core.comment.create(
+          {
+            ...input,
+            captcha: { turnstile: input.turnstile, recaptchaV3: input.recaptchaV3 },
+          } as any,
+          context,
+        );
       }),
+    )
+    .put(
+      '/comment/:id?',
+      run(async ({ core, context }, request) =>
+        core.comment.update({ id: requestId(request) ?? '', data: await body(request) }, context),
+      ),
+    )
+    .delete(
+      '/comment/:id?',
+      run(({ core, context }, request) =>
+        core.comment.remove({ id: requestId(request) ?? '' }, context),
+      ),
     );
-    app.get(`${prefix}/db`, wrap(run(({ core, context }) => core.database.export({}, context))));
-    app.post(
-      `${prefix}/db`,
-      wrap(
-        run(async ({ core, context }, request) =>
-          core.database.import(
-            { table: String(queries(request).table ?? ''), data: await body(request) },
-            context,
-          ),
+
+  api
+    .get(
+      '/user',
+      run(({ core, context }, request) => {
+        const input = queries(request);
+        return typeof input.email === 'string'
+          ? core.user.get(input as any, context)
+          : core.user.list(input as any, context);
+      }),
+    )
+    .post(
+      '/user',
+      run(async ({ core, context, services }, request) =>
+        core.user.register((await body(request, { context, services })) as any, context),
+      ),
+    )
+    .put(
+      '/user/password',
+      run(async ({ core, context }, request) =>
+        core.auth.requestPasswordReset((await body(request)) as any, context),
+      ),
+    )
+    .put(
+      '/user/:id?',
+      run(async ({ core, context }, request) =>
+        core.user.update({ id: requestId(request), data: await body(request) }, context),
+      ),
+    )
+    .delete(
+      '/user/:id?',
+      run(({ core, context }, request) =>
+        core.user.remove({ id: requestId(request) ?? '' }, context),
+      ),
+    );
+
+  api
+    .get(
+      '/token',
+      run(({ bindings, context }) => {
+        const user = context.state.userInfo;
+        const storage =
+          options.storageType ??
+          (bindings.DB && !options.models && !options.core ? 'd1' : undefined);
+
+        return user?.type === 'administrator' && storage ? { ...user, storage } : user;
+      }),
+    )
+    .post(
+      '/token',
+      run(async ({ core, context, services }, request) => ({
+        ...(await core.auth.login((await body(request, { context, services })) as any, context)),
+        password: null,
+      })),
+    )
+    .delete(
+      '/token',
+      run(() => Promise.resolve()),
+    )
+    .get(
+      '/token/2fa',
+      run(({ core, context }, request) => {
+        const input = queries(request);
+        return input.email
+          ? core.auth.getTwoFactorStatus(input as any, context)
+          : core.auth.createTwoFactorSecret(input, context);
+      }),
+    )
+    .post(
+      '/token/2fa',
+      run(async ({ core, context }, request) =>
+        core.auth.enableTwoFactor((await body(request)) as any, context),
+      ),
+    );
+
+  api.get('/verification', async (ctx) => {
+    try {
+      const { core, context } = await runtime(ctx);
+      await core.verification.verifyEmail(queries(ctx) as any, context);
+      return ctx.redirect(serverEndpoint(serverUrl(ctx), '/ui/login').pathname);
+    } catch (error) {
+      return errorResponse(ctx, error);
+    }
+  });
+
+  api.get('/oauth', async (ctx) => {
+    try {
+      const input = queries(ctx);
+      const bindings = (ctx.env ?? {}) as Bindings & WalineWorkerBindings;
+      const redirect = oauthDestination(input.redirect, bindings, split(bindings.SECURE_DOMAINS));
+      const services = options.oauthServices ?? (await discoverOAuthServices(bindings));
+      const { type, code } = input;
+
+      if (
+        typeof type !== 'string' ||
+        !/^[a-z][a-z0-9-]*$/u.test(type) ||
+        !services.some(({ name }) => name === type)
+      ) {
+        throw new WalineError('Invalid OAuth provider', 400);
+      }
+
+      const { core, context } = await runtime(ctx, services);
+      const base = serverUrl(ctx);
+      const callback = serverEndpoint(base, '/api/oauth');
+      if (redirect) callback.searchParams.set('redirect', redirect);
+      callback.searchParams.set('type', type);
+
+      if (!code) {
+        const target = new URL(`${oauthBaseUrl(bindings)}/${type}`);
+        target.searchParams.set('redirect', callback.href);
+        target.searchParams.set('state', context.state.token ?? '');
+        return ctx.redirect(target.href);
+      }
+
+      const state =
+        type === 'facebook'
+          ? `?${new URLSearchParams({ redirect: callback.href, state: context.state.token ?? '' })}`
+          : input.state;
+      const result = await core.oauth.authorize({ type, code, state } as any, context);
+      if (context.state.userInfo && !result.token) {
+        return ctx.redirect(serverEndpoint(base, '/ui/profile').pathname);
+      }
+      if (redirect && result.token) {
+        return ctx.redirect(addOAuthToken(redirect, result.token, base));
+      }
+      return success(ctx);
+    } catch (error) {
+      return errorResponse(ctx, error);
+    }
+  });
+
+  api
+    .get(
+      '/db',
+      run(({ core, context }) => core.database.export({}, context)),
+    )
+    .post(
+      '/db',
+      run(async ({ core, context }, request) =>
+        core.database.import(
+          { table: String(queries(request).table ?? ''), data: await body(request) },
+          context,
         ),
       ),
-    );
-    app.put(
-      `${prefix}/db`,
-      wrap(
-        run(async ({ core, context }, request) => {
-          const input = queries(request);
-          return core.database.update(
-            {
-              table: String(input.table ?? ''),
-              id: String(input.id ?? ''),
-              data: await body(request),
-            },
-            context,
-          );
-        }),
-      ),
-    );
-    app.delete(
-      `${prefix}/db`,
-      wrap(
-        run(({ core, context }, request) =>
-          core.database.clear({ table: String(queries(request).table ?? '') }, context),
-        ),
-      ),
-    );
-    app.get(
-      `${prefix}/comment/rss`,
-      wrap(async (request) => {
-        try {
-          const { bindings, context, core, services } = await runtime(request);
-          const { models, site, lookup } = await core.site.scope({}, context);
-          const input = request.req.query();
-          const xml = await renderFeed({
-            models,
-            lookup,
-            markdown: services.markdown,
-            path: input.identifier ?? input.path,
-            email: input.email,
-            userId: input.user_id,
-            count: input.count,
-            siteUrl: site.url || bindings.SITE_URL,
-            feedUrl:
-              site.url || bindings.SITE_URL || bindings.SERVER_URL || serverUrl(request.req.raw),
-            siteName: site.name || bindings.SITE_NAME || 'Waline',
-          });
-          return new Response(xml, {
-            headers: { 'content-type': 'application/rss+xml; charset=UTF-8' },
-          });
-        } catch (error) {
-          return errorResponse(request, error);
-        }
+    )
+    .put(
+      '/db',
+      run(async ({ core, context }, request) => {
+        const input = queries(request);
+        return core.database.update(
+          {
+            table: String(input.table ?? ''),
+            id: String(input.id ?? ''),
+            data: await body(request),
+          },
+          context,
+        );
       }),
+    )
+    .delete(
+      '/db',
+      run(({ core, context }, request) =>
+        core.database.clear({ table: String(queries(request).table ?? '') }, context),
+      ),
     );
-  };
 
-  addRoutes('/api', false);
-  addRoutes('', true);
+  api.get('/comment/rss', async (ctx) => {
+    try {
+      const { bindings, context, core, services } = await runtime(ctx);
+      const { models, site, lookup } = await core.site.scope({}, context);
+      const input = ctx.req.query();
+      const xml = await renderFeed({
+        models,
+        lookup,
+        markdown: services.markdown,
+        path: input.identifier ?? input.path,
+        email: input.email,
+        userId: input.user_id,
+        count: input.count,
+        siteUrl: site.url || bindings.SITE_URL,
+        feedUrl: site.url || bindings.SITE_URL || serverUrl(ctx),
+        siteName: site.name || bindings.SITE_NAME || 'Waline',
+      });
+      return new Response(xml, {
+        headers: { 'content-type': 'application/rss+xml; charset=UTF-8' },
+      });
+    } catch (error) {
+      return errorResponse(ctx, error);
+    }
+  });
+
   app.notFound((context) => context.json({ errno: 404, errmsg: 'Not Found' }, 404));
   app.onError((error, context) => errorResponse(context, error));
   return app;

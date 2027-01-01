@@ -123,27 +123,23 @@ describe('vercel edge example', () => {
         data: { count: 1, data: [{ id: '1', nick: 'Guest' }] },
       });
 
-      const legacyUrl = route('comment');
       const edited = await handler(
-        new Request(`${legacyUrl}&id=1`, {
+        new Request(`${requestUrl}&id=1`, {
           method: 'PUT',
           headers: { ...json, authorization: `Bearer ${session.data.token}` },
           body: JSON.stringify({ comment: '**Edited**', link: null }),
         }),
       );
 
-      expect(edited.headers.get('deprecation')).toBe('true');
+      expect(edited.headers.has('deprecation')).toBe(false);
       await expect(edited.json()).resolves.toMatchObject({
         errno: 0,
         data: { id: '1', link: null, comment: '<p><strong>Edited</strong></p>\n' },
       });
 
-      const raw = await handler(new Request(`${legacyUrl}&path=/edge`));
+      const legacy = await handler(new Request(`${route('comment')}&path=/edge`));
 
-      await expect(raw.json()).resolves.toMatchObject({
-        count: 1,
-        data: [{ id: '1', comment: '<p><strong>Edited</strong></p>\n' }],
-      });
+      expect(legacy.status).toBe(404);
 
       const invalid = await handler(new Request(requestUrl));
 

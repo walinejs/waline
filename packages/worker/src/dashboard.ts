@@ -1,5 +1,6 @@
 import type { OAuthServiceInfo } from '@waline/core';
 
+import { serverEndpoint } from './server-url.js';
 import type { WalineWorkerBindings } from './types.js';
 
 const inlineJson = (value: unknown): string =>
@@ -20,6 +21,6 @@ window.SITE_NAME = ${inlineJson(bindings.SITE_NAME)};
 window.recaptchaV3Key = ${inlineJson(bindings.RECAPTCHA_V3_KEY)};
 window.turnstileKey = ${inlineJson(bindings.TURNSTILE_KEY)};
 window.oauthServices = ${inlineJson(services)};
-window.serverURL = ${inlineJson(bindings.SERVER_URL ? `${bindings.SERVER_URL.replace(/\/+$/u, '')}/api/` : null)}
+window.serverURL = ${inlineJson(bindings.SERVER_URL ? serverEndpoint(bindings.SERVER_URL, '/api/').href : null)}
   ?? new URL('/api/', location.href).href;
 </script><script src="${asset ?? bindings.WALINE_ADMIN_MODULE_ASSET_URL ?? 'https://unpkg.com/@waline/admin'}"></script></body></html>`;

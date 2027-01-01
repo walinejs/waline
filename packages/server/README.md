@@ -39,6 +39,8 @@ Replace `require('@waline/vercel')` with `require('@waline/server')` and keep yo
 
 The rename alone requires no change to your database, environment variables (including `JWT_TOKEN`), or `serverURL`. Docker images continue to use `lizheming/waline`.
 
+Version 3 also removes unprefixed HTTP endpoints. Review the [API migration examples](https://waline.js.org/en/reference/server/api.html#migrate-http-requests) before upgrading direct API calls, OAuth callbacks, verification emails and RSS subscriptions.
+
 ## Configuration
 
 Waline supports multiple storage services. Configure **one** of the following storage backends:

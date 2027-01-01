@@ -135,11 +135,10 @@ const administrator: WalineUser = {
   password: 'hash',
 };
 
-const context = (userInfo?: WalineUser, deprecated = false): WalineContext => ({
+const context = (userInfo?: WalineUser): WalineContext => ({
   headers: {},
   state: {
     userInfo,
-    deprecated,
     oauthServices: [{ name: 'github' }, { name: 'gitlab' }, { name: 'twitter' }],
   },
   ip: '127.0.0.1',
@@ -293,7 +292,10 @@ describe('counter handler', () => {
   it('covers reads, creation, increments and decrements', async () => {
     const { core } = setup();
 
-    await expect(core.thread.getCounters({}, context())).resolves.toBe(0);
+    await expect(core.thread.getCounters({}, context())).rejects.toMatchObject({
+      status: 400,
+      details: { field: 'identifier', rule: 'required' },
+    });
     await expect(
       core.thread.getCounters({ path: ['/a'], type: ['time', 'like'] }, context()),
     ).resolves.toStrictEqual([{ time: 0, like: 0 }]);
@@ -305,7 +307,7 @@ describe('counter handler', () => {
     ).resolves.toStrictEqual([{ time: 1 }]);
     await expect(
       core.thread.changeCounter({ path: '/missing', action: 'desc' }, context()),
-    ).resolves.toStrictEqual([0]);
+    ).resolves.toStrictEqual([{ time: 0 }]);
 
     await expect(
       core.thread.changeCounter({ path: '/created', action: 'inc' }, context()),
@@ -341,6 +343,18 @@ describe('counter handler', () => {
     await expect(
       core.thread.changeCounter({ path: '/a', action: 'bad' as 'inc' }, context()),
     ).rejects.toThrow();
+  });
+
+  it('returns a keyed zero when an atomic decrement finds no record', async () => {
+    const { core, options } = setup();
+    options.models.Counter.change = async () => undefined;
+
+    await expect(
+      core.thread.changeCounter(
+        { identifier: '/missing', type: 'reaction0', action: 'desc' },
+        context(),
+      ),
+    ).resolves.toStrictEqual([{ reaction0: 0 }]);
   });
 });
 
@@ -1407,9 +1421,15 @@ describe('comment handler', () => {
         },
       ],
     });
-    await expect(
-      env.core.comment.list({ path: '/post', sortBy: 'insertedAt_asc' }, context(guest, true)),
-    ).resolves.toHaveProperty('data');
+
+    const list = await env.core.comment.list(
+      { identifier: '/post', sortBy: 'insertedAt_asc' },
+      context(guest),
+    );
+
+    expect(list.data[0]).toHaveProperty('time', Date.parse('2026-01-01'));
+    expect(list.data[0]).not.toHaveProperty('inserted_at');
+    expect(env.Comment.rows[0].inserted_at).toBe('2026-01-01');
     await expect(
       env.core.comment.list({ path: '/post' }, context(administrator)),
     ).resolves.toHaveProperty('data');
@@ -1487,9 +1507,9 @@ describe('comment handler', () => {
     await expect(env.core.comment.listForAdmin({}, context(guest))).rejects.toThrow();
     await expect(env.core.comment.count({}, context())).resolves.toBe(2);
     await expect(env.core.comment.count({ url: ['/post'] }, context())).resolves.toStrictEqual([2]);
-    await expect(
-      env.core.comment.count({ url: ['/post'] }, context(undefined, true)),
-    ).resolves.toBe(2);
+    await expect(env.core.comment.count({ identifier: '/post' }, context())).resolves.toStrictEqual(
+      [2],
+    );
     await expect(
       env.core.comment.count({ url: ['/post', '/missing'] }, context()),
     ).resolves.toStrictEqual([2, 0]);
@@ -1538,7 +1558,7 @@ describe('comment handler', () => {
     },
   );
 
-  it('normalizes CSV count URLs without changing array or legacy inputs', async () => {
+  it('normalizes CSV count URLs without splitting array elements', async () => {
     const { core, Comment } = setup();
     const comment = { comment: 'test', inserted_at: new Date() };
     Comment.rows.push(
@@ -1570,9 +1590,8 @@ describe('comment handler', () => {
       core.comment.count({ url: ['/with,comma', '/missing'] }, context()),
     ).resolves.toStrictEqual([1, 0]);
     await expect(core.comment.count({ url: '/post' }, context())).resolves.toStrictEqual([1]);
-    await expect(core.comment.count({ url: '/post' }, context(undefined, true))).resolves.toBe(1);
     await expect(
-      core.comment.count({ url: '/post,/missing' }, context(undefined, true)),
+      core.comment.count({ identifier: '/post,/missing' }, context()),
     ).resolves.toStrictEqual([1, 0]);
     await expect(core.comment.count({ url: '' }, context())).resolves.toBe(2);
     await expect(core.comment.count({ url: [] }, context())).resolves.toBe(2);
@@ -1585,9 +1604,10 @@ describe('comment handler', () => {
   ])('creates and lists replies using $name', async ({ rootId, parentId }) => {
     const { core, Comment } = setup();
     const post = { identifier: '/post', status: 'approved', inserted_at: new Date() };
+    const legacyReply = `[@Root](#${rootId}): parent`;
     Comment.rows.push(
       { ...post, id: rootId, comment: 'root', nick: 'Root' },
-      { ...post, id: parentId, pid: rootId, rid: rootId, comment: 'parent', nick: 'Parent' },
+      { ...post, id: parentId, pid: rootId, rid: rootId, comment: legacyReply, nick: 'Parent' },
     );
 
     await expect(
@@ -1609,8 +1629,10 @@ describe('comment handler', () => {
     const { data } = await core.comment.list({ path: '/post' }, context());
 
     expect(data).toMatchObject([{ id: rootId }]);
+    expect(Comment.rows[1].comment).toBe(legacyReply);
     expect(data[0].children).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ comment: `<p>${legacyReply}</p>`, id: parentId }),
         expect.objectContaining({
           comment: '<p>nested reply</p>',
           pid: parentId,
@@ -1742,12 +1764,20 @@ describe('comment handler', () => {
         captcha: { turnstile: 'secret' },
         ignored: 'value',
       },
-      context(administrator, true),
+      context(administrator),
     );
 
     expect(approved.Comment.rows[1]).not.toHaveProperty('captcha');
     expect(approved.Comment.rows[1]).not.toHaveProperty('ignored');
-    expect(saved.comment).toContain('<p>');
+    expect(approved.Comment.rows[1]).not.toHaveProperty('at');
+    expect(approved.Comment.rows[1]).toMatchObject({
+      comment: 'hello',
+      pid: 'parent',
+      rid: 'parent',
+    });
+    expect(saved.comment).toBe('<p>hello</p>');
+    expect(saved.time).toBe(Date.parse('2026-01-01T00:00:00Z'));
+    expect(saved).not.toHaveProperty('inserted_at');
     expect(approved.services.webhook.emit).toHaveBeenCalled();
     expect(approved.services.notification.send).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'administrator' }),
@@ -1761,10 +1791,7 @@ describe('comment handler', () => {
     noIp.ip = undefined;
 
     await expect(
-      approved.core.comment.create(
-        { comment: 'no ip', url: '/', pid: 'missing' },
-        { ...noIp, state: { ...noIp.state, deprecated: true } },
-      ),
+      approved.core.comment.create({ comment: 'no ip', url: '/', pid: 'missing' }, noIp),
     ).rejects.toMatchObject({ status: 400 });
 
     const audited = setup({ config: { audit: true } });
@@ -1936,7 +1963,7 @@ describe('oauth input boundaries', () => {
 });
 
 describe('untrusted query values', () => {
-  it.each(['link', 'mail', 'nick', 'pid', 'rid', 'ua', 'at'])(
+  it.each(['link', 'mail', 'nick', 'pid', 'rid', 'ua'])(
     'rejects array-valued %s before storage',
     async (field) => {
       const env = setup();

@@ -80,13 +80,11 @@ module.exports = class extends think.Controller {
     };
   }
 
-  async runCore(handler, { json = false, raw = false } = {}) {
+  async runCore(handler, respond = (data) => this.success(data)) {
     try {
       const data = await handler(this.getCore(), this.getCoreContext());
 
-      if (raw) return data;
-
-      return json ? this.jsonOrSuccess(data) : this.success(data);
+      return await respond(data);
     } catch (err) {
       if (!(err instanceof WalineError)) {
         throw err;

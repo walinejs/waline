@@ -329,7 +329,9 @@ describe('multi-site Worker routes', () => {
         comment: 'Cross-site',
       }),
     ).resolves.toMatchObject({ errno: 1001 });
-    await expect(request('/comment/1?site_id=blog', 'PUT', { like: true })).resolves.toMatchObject({
+    await expect(
+      request('/api/comment/1?site_id=blog', 'PUT', { like: true }),
+    ).resolves.toMatchObject({
       errno: 1001,
     });
     await expect(admin('/api/comment/1?site_id=blog', 'DELETE')).resolves.toMatchObject({
@@ -436,12 +438,14 @@ describe('multi-site Worker routes', () => {
     await request('/api/comment', 'POST', { ...data, comment: 'Default text' });
     await request('/api/comment?site_id=blog', 'POST', { ...data, thread, comment: 'Blog text' });
     const xml = await feed('/api/comment/rss?site_id=blog&path=opaque');
+    const defaultFeed = await feed('/api/comment/rss');
 
     expect(xml).toContain('Blog Comments for Blog &amp; news');
     expect(xml).toContain('https://blog.example.org/other#2');
     expect(xml).toContain('Blog text');
     expect(xml).not.toContain('Default text');
-    await expect(feed('/comment/rss')).resolves.not.toContain('Blog text');
+    expect(defaultFeed).toContain('Default text');
+    expect(defaultFeed).not.toContain('Blog text');
     expect(emit).toHaveBeenLastCalledWith(
       'new_comment',
       expect.objectContaining({

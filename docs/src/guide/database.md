@@ -14,7 +14,7 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 ## 为已有讨论启用页面信息
 
-SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份也使用相同的时间字段名。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。此版本已移除 LeanCloud 存储支持，升级前请先将数据迁移到其他数据库。
+SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列和备份使用 `inserted_at`、`created_at` 和 `updated_at`。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。[评论接口](../reference/server/api.md)通过 `time` 返回评论时间（毫秒级 Unix 时间戳）。此版本已移除 LeanCloud 存储支持，升级前请先将数据迁移到其他数据库。
 
 文档数据库和新备份使用 `Thread`。同一站点内，评论和讨论通过 `identifier` 关联，`Thread.url` 存储真实页面地址。导入兼容旧版 `Counter` 备份，并自动转换旧的 `url` 和 `page_url` 字段。
 
@@ -42,7 +42,7 @@ db.Counter.aggregate([
 ]);
 ```
 
-D1 请依次应用 `0004_thread_metadata.sql`、`0005_sql_names.sql` 和 `0006_multi_site.sql`。如果目标表或集合已存在，请先核对两边的数据，避免覆盖。升级完成后可恢复写入。管理员可调用 `PUT /api/thread` 为已有讨论补充或修改页面信息，无需更改 `path`。
+D1 请依次应用 `0004_thread_metadata.sql`、`0005_sql_names.sql` 和 `0006_multi_site.sql`。如果目标表或集合已存在，请先核对两边的数据，避免覆盖。升级完成后可恢复写入。管理员可调用 `PUT /api/thread` 为已有讨论补充或修改页面信息，无需更改 `identifier`。
 
 ## MongoDB
 

@@ -53,12 +53,12 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     ctx: WalineContext,
   ) {
     const paths = discussionList(input, 'path');
+    if (!paths.length) badRequest({ field: 'identifier', rule: 'required' });
     const types = input.type === undefined ? ['time'] : stringList(input.type, 'type');
     if (!types.length) types.push('time');
     types.forEach(validateCounterType);
 
     const { models } = await siteScope(runtime, ctx, input);
-    if (!paths.length) return 0;
 
     const rows = await selectBatches(paths, (batch) =>
       models.Counter.select({ identifier: ['IN', batch] }),
@@ -90,15 +90,13 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     const { now } = runtime;
     if (models.Counter.change) {
       const value = await models.Counter.change({ path, type, action, updated_at: now() });
-      if (value === undefined) return [0];
-
-      return [{ [type]: value }];
+      return [{ [type]: value ?? 0 }];
     }
 
     const rows = await models.Counter.select({ identifier: path });
 
     if (!rows.length) {
-      if (action === 'desc') return [0];
+      if (action === 'desc') return [{ [type]: 0 }];
 
       try {
         await models.Counter.add(

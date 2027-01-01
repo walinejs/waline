@@ -8,7 +8,8 @@ import Header from '../../components/Header.jsx';
 import * as Icons from '../../components/icon';
 import { useCaptcha } from '../../components/useCaptcha.js';
 import { get2FAToken } from '../../services/user.js';
-import { getAdminRedirect } from '../../utils/login-redirect.js';
+import { getAdminRedirect, getOAuthRedirect } from '../../utils/login-redirect.js';
+import { getApiBase } from '../../utils/request.js';
 
 export default function Login() {
   const { t } = useTranslation();
@@ -24,7 +25,6 @@ export default function Login() {
     hideDefaultBadge: true,
   });
 
-  const basePath = location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/';
   const query = useMemo(() => new URLSearchParams(location.search), []);
 
   useEffect(() => {
@@ -118,14 +118,14 @@ export default function Login() {
     enable2FA(data.enable);
   };
 
-  const baseUrl = window.serverURL || (location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/');
+  const baseUrl = getApiBase();
 
   const socials = Array.isArray(window.oauthServices)
     ? window.oauthServices.map(({ name }) => name)
     : ['oidc', 'qq', 'weibo', 'github', 'twitter', 'facebook'];
 
   const buildOAuthURL = (social) => {
-    const redirect = query.get('redirect') || `${basePath}ui/profile`;
+    const redirect = getOAuthRedirect(query.get('redirect'), location);
     return `${baseUrl}oauth?type=${encodeURIComponent(social)}&redirect=${encodeURIComponent(redirect)}`;
   };
 

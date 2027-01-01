@@ -255,7 +255,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
       if (identifiers.length === 1) {
         const count = (await models.Comment.count(where)) as number;
-        return ctx.state.deprecated ? count : [count];
+        return [count];
       }
       if (identifiers.length > 1) {
         const counts = await selectBatches(
@@ -271,7 +271,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         return identifiers.map((identifier) => map.get(identifier) ?? 0);
       }
 
-      return models.Comment.count(where);
+      return models.Comment.count(where) as Promise<number>;
     },
 
     async create(
@@ -279,7 +279,6 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         CommentIdentifierInput &
         Partial<WalineComment<WalineCommentAnchor, Pick<WalineThread, 'url' | 'title'>>> & {
           comment: string;
-          at?: string;
           pow?: unknown;
           captcha?: unknown;
         },
@@ -287,7 +286,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     ) {
       const rawComment = requiredString(input.comment, 'comment');
       const identifier = discussionIdentifier(input, 'url');
-      for (const field of ['link', 'mail', 'nick', 'ua', 'at'] as const) {
+      for (const field of ['link', 'mail', 'nick', 'ua'] as const) {
         if (input[field] !== undefined && typeof input[field] !== 'string') {
           badRequest({ field, rule: 'string' });
         }
@@ -332,10 +331,6 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         user_id: current?.id,
       };
       if (input.anchor !== undefined) data.anchor = serializeAnchor(input.anchor);
-
-      if (data.pid && ctx.state.deprecated) {
-        data.comment = `[@${input.at ?? ''}](#${data.pid}): ${data.comment}`;
-      }
 
       if (isAdmin(ctx)) {
         data.status = 'approved';

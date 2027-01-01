@@ -3,8 +3,8 @@ import type { Context } from 'hono';
 
 import { localizeError } from './locales.js';
 
-export const success = (context: Context, data?: unknown, raw = false): Response =>
-  raw ? context.json(data) : context.json(data === undefined ? { errno: 0 } : { errno: 0, data });
+export const success = (context: Context, data?: unknown): Response =>
+  context.json(data === undefined ? { errno: 0 } : { errno: 0, data });
 
 export const errorResponse = (context: Context, error: unknown, action = false): Response => {
   if (error instanceof WalineError) {

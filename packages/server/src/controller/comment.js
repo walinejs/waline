@@ -4,28 +4,25 @@ module.exports = class CommentController extends BaseRest {
   getAction() {
     const input = this.get();
 
-    return this.runCore(
-      (core, ctx) => {
-        switch (input.type) {
-          case 'recent': {
-            return core.comment.listRecent(input, ctx);
-          }
-          case 'count': {
-            return core.comment.count(input, ctx);
-          }
-          case 'list': {
-            return core.comment.listForAdmin(input, ctx);
-          }
-          case 'anchors': {
-            return core.comment.anchors(input, ctx);
-          }
-          default: {
-            return core.comment.list(input, ctx);
-          }
+    return this.runCore((core, ctx) => {
+      switch (input.type) {
+        case 'recent': {
+          return core.comment.listRecent(input, ctx);
         }
-      },
-      { json: true },
-    );
+        case 'count': {
+          return core.comment.count(input, ctx);
+        }
+        case 'list': {
+          return core.comment.listForAdmin(input, ctx);
+        }
+        case 'anchors': {
+          return core.comment.anchors(input, ctx);
+        }
+        default: {
+          return core.comment.list(input, ctx);
+        }
+      }
+    });
   }
 
   postAction() {

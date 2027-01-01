@@ -69,12 +69,18 @@ describe('comment count API', () => {
         .join('&')}`,
     ).then((response) => response.json());
 
-  it('uses a scalar database count for one URL', async () => {
+  it('returns the numeric site total when the identifier is omitted', async () => {
+    commentCount.mockResolvedValueOnce(12);
+
+    await expect(fetchCount([])).resolves.toStrictEqual({ errno: 0, errmsg: '', data: 12 });
+  });
+
+  it('wraps a single database count in an array', async () => {
     commentCount.mockResolvedValueOnce(7);
 
     const body = await fetchCount(['/single']);
 
-    expect(body.data).toStrictEqual([7]);
+    expect(body).toStrictEqual({ errno: 0, errmsg: '', data: [7] });
     expect(commentCount).toHaveBeenCalledExactlyOnceWith({
       status: ['NOT IN', ['waiting', 'spam']],
       identifier: ['IN', ['/single']],

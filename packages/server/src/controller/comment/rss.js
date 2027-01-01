@@ -38,11 +38,8 @@ const setRssResponse = (ctx, xml) => {
 module.exports = class extends BaseRest {
   getAction() {
     return this.runCore(
-      async (core, ctx) => {
-        const { models, site, lookup } = await core.site.scope({}, ctx);
-        return this.renderFeed(models, site, lookup);
-      },
-      { raw: true },
+      (core, ctx) => core.site.scope({}, ctx),
+      ({ models, site, lookup }) => this.renderFeed(models, site, lookup),
     );
   }
 

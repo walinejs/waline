@@ -1,6 +1,7 @@
 import { resolveCommentUrl } from '@waline/core';
 import type { WalineServices, WalineThread } from '@waline/core';
 
+import { serverEndpoint } from './server-url.js';
 import type { NotificationTemplateRenderer, WalineWorkerBindings } from './types.js';
 
 type Notification = NonNullable<WalineServices['notification']>;
@@ -390,7 +391,7 @@ export const createMailService = (
             throw new Error('SERVER_URL is required for verification email');
           }
 
-          const url = new URL('/api/verification', bindings.SERVER_URL);
+          const url = serverEndpoint(bindings.SERVER_URL, '/api/verification');
           const [, code] = account.type.split(':');
           url.searchParams.set('email', account.email);
           url.searchParams.set('token', code);

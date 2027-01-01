@@ -14,7 +14,7 @@ Before sharing one database across websites, read the [multi-site setup and migr
 
 ## Enable page metadata for existing discussions
 
-SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
+SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns and backups use `inserted_at`, `created_at` and `updated_at`. Document stores, GitHub CSV headers and custom storage adapters must use these names too. The [comment API](../reference/server/api.md) returns the comment timestamp in `time` as Unix milliseconds. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
 
 Document stores and new backups use `Thread`. Comments and threads share a stable `identifier` within each site. Only `Thread.url` stores the page address. Imports accept legacy `Counter` backups and convert the old `url` and `page_url` fields.
 
@@ -42,7 +42,7 @@ db.Counter.aggregate([
 ]);
 ```
 
-For D1, apply `0004_thread_metadata.sql`, `0005_sql_names.sql` and `0006_multi_site.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `path`.
+For D1, apply `0004_thread_metadata.sql`, `0005_sql_names.sql` and `0006_multi_site.sql`. If the destination already exists, reconcile both datasets before proceeding. Resume writes after upgrading. Administrators can use `PUT /api/thread` to add or update metadata for existing discussions without changing `identifier`.
 
 ## MongoDB
 

@@ -71,10 +71,11 @@ const verifyBackup = async (request, options, thread) => {
   expect(backup.tables).toStrictEqual(['Site', 'Comment', 'Thread', 'Users']);
 
   const [row] = backup.data.Thread;
-  const [comment] = backup.data.Comment;
+  const comment = backup.data.Comment.find((item) => item.pid);
 
   expect(['url' in comment, 'page_url' in row]).toStrictEqual([false, false]);
   expect(comment).toMatchObject({
+    comment: 'Reply',
     identifier: thread.path,
     inserted_at: expect.anything(),
     created_at: expect.anything(),
@@ -108,6 +109,11 @@ const verifyBackup = async (request, options, thread) => {
   await expect(request('thread?path=post%3A123&type=time,reaction8')).resolves.toStrictEqual([
     { time: 1, reaction8: 1 },
   ]);
+};
+
+const verifyCommentTime = (comment) => {
+  expect(comment.time).toBeTypeOf('number');
+  expect(comment).not.toHaveProperty('inserted_at');
 };
 
 const verifyRemovedRoutes = async (serverURL) => {
@@ -155,9 +161,12 @@ describe('thread HTTP API with SQLite', () => {
       const reply = await request('comment', {
         url: path,
         comment: 'Reply',
+        at: 'Author',
         pid: comment.id,
         rid: comment.id,
       });
+
+      verifyCommentTime(reply);
 
       expect(notify).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -175,6 +184,9 @@ describe('thread HTTP API with SQLite', () => {
       await expect(updateThread({ ...options, token, url: moved })).resolves.toStrictEqual(thread);
 
       const page = await request('comment?identifier=post%3A123&path=ignored');
+
+      verifyCommentTime(page.data[0]);
+      verifyCommentTime(page.data[0].children[0]);
 
       expect(page).toMatchObject({
         thread,

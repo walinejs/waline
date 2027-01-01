@@ -6,19 +6,44 @@ const { isNetlify, netlifyFunctionPrefix } = require('./netlify.js');
 const isDev = think.env === 'development';
 const isTcb = think.env === 'cloudbase';
 const isAliyunFC = think.env === 'aliyun-fc' || Boolean(process.env.FC_RUNTIME_VERSION);
+const apiPrefix = '/api/';
 
 module.exports = [
+  (ctx, next) => {
+    if (
+      isNetlify &&
+      (ctx.path === netlifyFunctionPrefix || ctx.path.startsWith(`${netlifyFunctionPrefix}/`))
+    ) {
+      ctx.path = ctx.path.slice(netlifyFunctionPrefix.length) || '/';
+    }
+
+    return next();
+  },
+  {
+    handle: 'router',
+    options: { prefix: [apiPrefix] },
+  },
+  (ctx, next) => {
+    // ThinkJS also resolves controller names without a prefix. Leave plugin paths alone.
+    if (
+      !ctx.path.startsWith(apiPrefix) &&
+      ctx.controller !== 'index' &&
+      Object.hasOwn(ctx.app.controllers, ctx.controller)
+    ) {
+      ctx.status = 404;
+      return;
+    }
+
+    return next();
+  },
   {
     handle: 'fetch-oauth-service',
   },
   {
     handle: 'dashboard',
-    match: isNetlify ? new RegExp(`${netlifyFunctionPrefix}/ui`, 'iu') : /^\/ui/u,
+    match: /^\/ui(?:\/|$)/u,
   },
 
-  {
-    handle: 'prefix-warning',
-  },
   {
     handle: 'meta',
     options: {
@@ -60,13 +85,6 @@ module.exports = [
     options: {
       keepExtensions: true,
       limit: '5mb',
-    },
-  },
-
-  {
-    handle: 'router',
-    options: {
-      prefix: ['/api', `${netlifyFunctionPrefix}/api`, netlifyFunctionPrefix],
     },
   },
 

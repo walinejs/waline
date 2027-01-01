@@ -7,6 +7,7 @@ import Header from '../../components/Header.jsx';
 // oxlint-disable-next-line import/no-namespace
 import * as Icons from '../../components/icon';
 import { updateProfile } from '../../services/user.js';
+import { getApiBase } from '../../utils/request.js';
 import { buildAvatar } from '../manage-comments/utils.js';
 import TwoFactorAuth from './twoFactorAuth.jsx';
 
@@ -84,7 +85,7 @@ export default function Profile() {
     location.reload();
   };
 
-  const baseUrl = window.serverURL || (location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/');
+  const baseUrl = getApiBase();
 
   const qs = new URLSearchParams(location.search);
   const token =

@@ -106,9 +106,9 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     source: WalineComment,
     ctx: WalineContext,
     users: WalineUser[] = [],
-  ): Promise<Partial<WalineComment<WalineCommentAnchor>>> => {
+  ): Promise<Partial<WalineComment<WalineCommentAnchor>> & { time: number }> => {
     const admin = isAdmin(ctx);
-    const { ua: uaText, ip, anchor: storedAnchor, ...rest } = source;
+    const { ua: uaText, ip, anchor: storedAnchor, inserted_at, ...rest } = source;
     const result: Partial<WalineComment<WalineCommentAnchor>> = {
       ...rest,
       ip,
@@ -163,13 +163,11 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
 
     result.like = Number(result.like) || 0;
     if (typeof result.sticky === 'string') result.sticky = Boolean(Number(result.sticky));
-    result.time = new Date(result.inserted_at as Date | string).getTime();
-    if (!ctx.state.deprecated) delete result.inserted_at;
     delete result.created_at;
     delete result.updated_at;
     if (!admin) delete result.ip;
 
-    return { ...result, url: source.identifier };
+    return { ...result, time: new Date(inserted_at).getTime(), url: source.identifier };
   };
 };
 

@@ -12,7 +12,7 @@ module.exports = [
         const { SERVER_URL } = process.env;
 
         if (SERVER_URL) {
-          return SERVER_URL;
+          return SERVER_URL.replace(/\/+$/u, '');
         }
 
         const { protocol, host } = this;
@@ -22,6 +22,9 @@ module.exports = [
         }
 
         return `${protocol}://${host}`;
+      },
+      get dashboardPath() {
+        return new URL(`${this.serverURL}/ui`).pathname.replace(/^\/+/u, '/');
       },
       async webhook(type, data) {
         const { WEBHOOK } = process.env;

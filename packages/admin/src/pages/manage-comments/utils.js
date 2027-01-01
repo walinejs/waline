@@ -38,10 +38,7 @@ export const getPostUrl = ({ commentUrl, thread, url }) => {
 const padZero = (num) => (num < 10 ? `0${num}` : num);
 
 export const formatDate = (time) => {
-  const date =
-    typeof time === 'number'
-      ? new Date(time)
-      : new Date(/\d+-\d+-\d+\s\d+:\d+:\d+/u.test(time) ? time.replaceAll('-', '/') : time);
+  const date = new Date(time);
 
   const localDate = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((item) => padZero(item))
