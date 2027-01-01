@@ -30,14 +30,8 @@ export const user = {
 
       return dispatch.user.setUser(user);
     },
-    async login({ email, password, code, remember, recaptchaV3, turnstile }) {
-      const { token, ...user } = await login({
-        email,
-        password,
-        code,
-        recaptchaV3,
-        turnstile,
-      });
+    async login({ remember, ...credentials }) {
+      const { token, ...user } = await login(credentials);
 
       if (token) {
         window.TOKEN = token;

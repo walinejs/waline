@@ -86,11 +86,13 @@ export type WalineCommentData = (
    */
   at?: string;
 
-  /** Recaptcha Token */
-  // FIXME: Rename it to `verifyToken`
+  /** Single-use token from the configured CAPTCHA provider. */
+  captcha?: string;
+
+  /** Legacy reCAPTCHA v3 token */
   recaptchaV3?: string;
 
-  /** Turnstile Token */
+  /** Legacy Turnstile token */
   turnstile?: string;
 
   /** Proof of work for anonymous comments */

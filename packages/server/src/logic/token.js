@@ -15,7 +15,7 @@ module.exports = class TokenLogic extends Base {
       },
     };
 
-    await this.useCaptchaCheck();
+    await this.useCaptchaCheck('login');
   }
 
   deleteAction() {}

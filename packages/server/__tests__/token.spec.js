@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { createRequire } from 'node:module';
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import pkg from '../package.json' with { type: 'json' };
 
@@ -97,6 +97,11 @@ describe('token API', () => {
         return Promise.resolve({ json: () => Promise.resolve({ services: [] }) });
       }
 
+      if (url === 'https://recaptcha.net/recaptcha/api/siteverify') {
+        const action = options.body.get('response');
+        return Promise.resolve(Response.json({ success: true, score: 0.9, action }));
+      }
+
       return originalFetch(url, options);
     });
     server = http.createServer(handler);
@@ -121,6 +126,60 @@ describe('token API', () => {
 
       expect(response.headers.get('x-powered-by')).toBeNull();
       expect(response.headers.get('x-waline-version')).toBe(pkg.version);
+    });
+  });
+
+  describe('captcha verification', () => {
+    beforeEach(() => {
+      vi.stubEnv('CAPTCHA_PROVIDER', 'recaptcha-v3');
+      vi.stubEnv('CAPTCHA_KEY', 'site-key');
+      vi.stubEnv('CAPTCHA_SECRET', 'test-secret');
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each([
+      ['/api/user', 'register'],
+      ['/api/token', 'login'],
+    ])('checks the expected action on %s', async (path, action) => {
+      const account = { email: 'user@example.com', password: 'password123' };
+      usersSelect.mockClear();
+
+      expect((await request('POST', path, account)).status).toBe(403);
+      expect((await request('POST', path, { ...account, captcha: 'social' })).status).toBe(403);
+      expect(usersSelect).not.toHaveBeenCalled();
+
+      usersSelect.mockResolvedValueOnce([{ type: 'guest' }]);
+      await request('POST', path, { ...account, captcha: action });
+
+      expect(usersSelect).toHaveBeenCalledWith({ email: account.email });
+    });
+
+    it('requires a social token for an anonymous comment', async () => {
+      const comment = { comment: 'Hello', identifier: '/' };
+      commentSelect.mockClear();
+
+      expect((await request('POST', '/api/comment', { ...comment, captcha: 'login' })).status).toBe(
+        403,
+      );
+      expect(commentSelect).not.toHaveBeenCalled();
+
+      commentSelect.mockResolvedValueOnce([{ id: 'duplicate' }]);
+      await request('POST', '/api/comment', { ...comment, captcha: 'social' });
+
+      expect(commentSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['/', '/ui/login'])('embeds only public captcha settings in %s', async (path) => {
+      vi.stubEnv('CAPTCHA_KEY', 'site-key</script>');
+      const html = await (await request('GET', path)).text();
+
+      expect(html).toContain(
+        String.raw`{"provider":"recaptcha-v3","sitekey":"site-key\u003c/script>"}`,
+      );
+      expect(html).not.toContain('test-secret');
     });
   });
 

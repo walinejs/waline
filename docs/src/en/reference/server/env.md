@@ -77,10 +77,14 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 | `SECURE_DOMAINS`      |                | Secure Domains config. Supports multiple domain with Comma separated                                                     |
 | `AKISMET_KEY`         | `70542d86693e` | Akismet antispam service key, set `false` if you wanna close it.                                                         |
 | `COMMENT_AUDIT`       | `false`        | Comment audit switcher. When enabled, every comment needs to be approved by admin, so hint in placeholder is recommended |
-| `RECAPTCHA_V3_KEY`    |                | reCAPTCHA V3 key,should set along with client                                                                            |
-| `RECAPTCHA_V3_SECRET` |                | reCAPTCHA V3 secret for server.                                                                                          |
-| `TURNSTILE_KEY`       |                | Turnstile key,should set along with client                                                                               |
-| `TURNSTILE_SECRET`    |                | Turnstile secret for server                                                                                              |
+| `CAPTCHA_PROVIDER`    |                | [Provider ID](../client/props.md#captcha) matching the client's `captcha.provider`.                                      |
+| `CAPTCHA_KEY`         |                | Public site key for the dashboard and demo page. Use the same value for `captcha.sitekey` on the client.                 |
+| `CAPTCHA_SECRET`      |                | Server-side verification secret. Use the API key for Friendly Captcha and Private Captcha.                               |
+| `CAPTCHA_MIN_SCORE`   | `0.5`          | Minimum score from 0 to 1 when `CAPTCHA_PROVIDER=recaptcha-v3`.                                                          |
+| `RECAPTCHA_V3_KEY`    |                | Legacy reCAPTCHA v3 site key matching `recaptchaV3Key` on the client.                                                    |
+| `RECAPTCHA_V3_SECRET` |                | Legacy reCAPTCHA v3 verification secret.                                                                                 |
+| `TURNSTILE_KEY`       |                | Legacy Turnstile site key matching `turnstileKey` on the client.                                                         |
+| `TURNSTILE_SECRET`    |                | Legacy Turnstile verification secret.                                                                                    |
 | `POW_SECRET`          |                | Server-only signing secret for anonymous comment proof of work. Leave unset to disable.                                  |
 | `POW_MAX`             | `256`          | Number of candidate answers (1–4096).                                                                                    |
 | `POW_TTL`             | `120`          | Challenge lifetime in seconds (1–86400).                                                                                 |
@@ -91,11 +95,29 @@ Generate a random secret (for example, with `openssl rand -hex 32`) and use the 
 
 Replay protection is local to each process or Worker isolate. A proof may be reused on another instance or after a restart until it expires. Keep rate limiting enabled.
 
-::: tip Recaptcha and Turnstile
+### CAPTCHA
+
+Both Node and Worker verify CAPTCHA tokens for anonymous comments and replies, password logins and registration. To use hCaptcha, set all three variables on the server and configure [`captcha` on the client](../client/props.md#captcha).
+
+```bash
+CAPTCHA_PROVIDER=hcaptcha
+CAPTCHA_KEY=your-public-site-key
+CAPTCHA_SECRET=your-server-secret
+```
+
+Keep `CAPTCHA_SECRET` on the server. An incomplete configuration or an unknown provider causes the server to reject requests that require verification. Only when all three variables are blank does Waline check the legacy secrets, first `TURNSTILE_SECRET` and then `RECAPTCHA_V3_SECRET`. If neither is set, CAPTCHA is disabled.
+
+If you call the API directly, send the token as a string in the `captcha` field of the request body. Waline also accepts the legacy `turnstile` and `recaptchaV3` fields for the corresponding providers.
+
+For [GeeTest v4](https://docs.geetest.com/gt4/deploy/server), set `CAPTCHA_PROVIDER=geetest`, use `captcha_id` for `CAPTCHA_KEY` and `captcha_key` for `CAPTCHA_SECRET`. If you call the API directly, set `captcha` to `JSON.stringify(captchaObj.getValidate())` after the challenge succeeds. The Waline server signs the result and verifies it with GeeTest.
+
+With `CAPTCHA_PROVIDER=recaptcha-v3`, the score must meet `CAPTCHA_MIN_SCORE` and the `action` must match the operation. Use `social` for comments and replies, `login` for login and `register` for registration. The legacy `RECAPTCHA_V3_SECRET` configuration retains its previous verification rules.
+
+::: tip reCAPTCHA and Turnstile
 
 Turnstile Key and Secret can be requested at <https://www.cloudflare.com/products/turnstile/>.
 
-Recaptcha Key and Secret can be requested at <https://www.google.com/recaptcha>.
+reCAPTCHA Key and Secret can be requested at <https://www.google.com/recaptcha>.
 
 When setting security domains, you need to add the site address and the Waline server address at the same time.
 

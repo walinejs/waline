@@ -15,10 +15,7 @@ export default function Register() {
   const user = useSelector((state) => state.user);
   const [error, setError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const execute = useCaptcha({
-    sitekey: window.turnstileKey ?? window.recaptchaV3Key,
-    hideDefaultBadge: true,
-  });
+  const { captchaRef, execute } = useCaptcha();
 
   useEffect(() => {
     if (user?.id != null) {
@@ -28,6 +25,7 @@ export default function Register() {
 
   const onSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     setError(false);
 
     const nick = event.target.nick.value;
@@ -52,14 +50,13 @@ export default function Register() {
 
     try {
       setSubmitting(true);
-      const token = await execute('login');
+      const captcha = await execute('register');
       const resp = await dispatch.user.register({
         display_name: nick,
         email,
         url: link,
         password,
-        recaptchaV3: window.recaptchaV3Key ? token : undefined,
-        turnstile: window.turnstileKey ? token : undefined,
+        ...captcha,
       });
 
       if (resp && resp.verify) {
@@ -150,7 +147,7 @@ export default function Register() {
                 placeholder={t('password again')}
               />
             </p>
-            <p className="captcha-container" />
+            <div ref={captchaRef} className="captcha-container" />
             <p className="submit">
               <button type="submit" disabled={submitting} className="btn btn-l w-100 primary">
                 {t('register')}

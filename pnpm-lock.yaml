@@ -371,6 +371,9 @@ importers:
       '@rematch/core':
         specifier: 2.2.0
         version: 2.2.0(redux@5.0.1)
+      '@waline/api':
+        specifier: workspace:*
+        version: link:../api
       base-icon:
         specifier: 2.3.2
         version: 2.3.2(react@19.3.1)
@@ -408,7 +411,11 @@ importers:
         specifier: 5.0.1
         version: 5.0.1
 
-  packages/api: {}
+  packages/api:
+    dependencies:
+      '@better-captcha/core':
+        specifier: 0.9.0
+        version: 0.9.0
 
   packages/client:
     dependencies:
@@ -430,9 +437,6 @@ importers:
       marked-highlight:
         specifier: ^2.2.4
         version: 2.2.4(marked@18.4.2)
-      recaptcha-v3:
-        specifier: ^1.11.3
-        version: 1.11.3
       vue:
         specifier: 'catalog:'
         version: 3.5.48(typescript@7.1.2)
@@ -1262,6 +1266,9 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@better-captcha/core@0.9.0':
+    resolution: {integrity: sha512-1JcBGhp9vTGDs17Pjh0HkkYO9cxqkqtu/HBA0gn3pUzbwngqnygBZZH6Kkb6hUGaKGqWFvliH7R0RYSlo9NS6A==}
 
   '@bufbuild/protobuf@2.17.0':
     resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
@@ -6874,9 +6881,6 @@ packages:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
 
-  recaptcha-v3@1.11.3:
-    resolution: {integrity: sha512-sEE6J0RzUkS+sKEBpgCD/AqCU0ffrAVOADGjvAx9vcttN+VLK42SWMkj/J/I6vHu3Kew+xcfbBqDVb65N0QGDw==}
-
   redux@5.0.1:
     resolution: {integrity: sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w==}
 
@@ -9132,6 +9136,8 @@ snapshots:
       '@babel/helper-validator-identifier': 8.1.8
 
   '@bcoe/v8-coverage@1.0.2': {}
+
+  '@better-captcha/core@0.9.0': {}
 
   '@bufbuild/protobuf@2.17.0': {}
 
@@ -14810,8 +14816,6 @@ snapshots:
     optional: true
 
   readdirp@5.1.1: {}
-
-  recaptcha-v3@1.11.3: {}
 
   redux@5.0.1: {}
 

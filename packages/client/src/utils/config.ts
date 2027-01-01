@@ -34,6 +34,7 @@ export interface WalineConfig
         WalineProps,
         | 'site_id'
         | 'path'
+        | 'captcha'
         | 'emoji'
         | 'imageUploader'
         | 'highlighter'
@@ -44,7 +45,7 @@ export interface WalineConfig
         | 'page'
       >
     >,
-    Pick<WalineProps, 'page' | 'site_id'> {
+    Pick<WalineProps, 'captcha' | 'page' | 'site_id'> {
   locale: WalineLocale;
   wordLimit: [number, number] | false;
   emoji: (WalineEmojiInfo | WalineEmojiPresets)[] | null;
@@ -85,6 +86,7 @@ export const getConfig = ({
   noCopyright = false,
   noRss = false,
   login = 'enable',
+  captcha,
   recaptchaV3Key = '',
   turnstileKey = '',
   pow = false,
@@ -116,6 +118,7 @@ export const getConfig = ({
   login,
   noCopyright,
   noRss,
+  captcha,
   recaptchaV3Key,
   turnstileKey,
   pow,

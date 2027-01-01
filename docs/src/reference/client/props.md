@@ -335,19 +335,53 @@ Waline 多语言配置。
 
 是否隐藏 RSS 订阅链接。
 
+## captcha
+
+可选对象。匿名用户发布评论或回复时，Waline 会通过 Better Captcha 获取验证令牌。请先[配置服务端](../server/env.md#captcha)，再将 `provider` 设为 `CAPTCHA_PROVIDER` 的值，将 `sitekey` 设为公开的 `CAPTCHA_KEY`。切勿将 `CAPTCHA_SECRET` 写入客户端代码。
+
+可通过 `options` 传入服务支持的组件选项。下例为 hCaptcha 启用深色主题。网站密钥和验证回调由 Waline 管理。
+
+```ts
+init({
+  el: '#waline',
+  serverURL: 'https://waline.example.com',
+  captcha: {
+    provider: 'hcaptcha',
+    sitekey: 'your-public-site-key',
+    options: { theme: 'dark' },
+  },
+});
+```
+
+| 服务                 | `provider`         |
+| -------------------- | ------------------ |
+| Cloudflare Turnstile | `turnstile`        |
+| Google reCAPTCHA v2  | `recaptcha`        |
+| Google reCAPTCHA v3  | `recaptcha-v3`     |
+| hCaptcha             | `hcaptcha`         |
+| CaptchaFox           | `captcha-fox`      |
+| Friendly Captcha v2  | `friendly-captcha` |
+| 极验（GeeTest v4）   | `geetest`          |
+| Private Captcha      | `private-captcha`  |
+| Prosopo Procaptcha   | `prosopo`          |
+
+使用极验 v4 时，将 `sitekey` 设为公开的验证 ID（`captcha_id`）。Waline 会自动将验证结果序列化后提交给服务端。
+
+每次只使用一种服务。客户端优先使用 `captcha`，未设置时依次检查旧选项 `turnstileKey` 和 `recaptchaV3Key`。
+
 ## recaptchaV3Key
 
 - 类型: `string`
 - 必填: 否
 
-reCAPTCHA V3 是 Google 提供的验证码服务，配置 reCAPTCHA V3 网站密钥即可开启该功能。服务端需要同步配置 `RECAPTCHA_V3_SECRET` 环境变量。
+Google reCAPTCHA v3 的旧版配置。填写公开的网站密钥，并在服务端设置 `RECAPTCHA_V3_SECRET`。
 
 ## turnstileKey
 
 - 类型: `string`
 - 必填: 否
 
-Turnstile 是 Cloudflare 提供的验证码服务，配置 turnstileKey 网站密钥即可开启该功能。服务端需要同步配置 `TURNSTILE_SECRET` 环境变量。
+Cloudflare Turnstile 的旧版配置。填写公开的网站密钥，并在服务端设置 `TURNSTILE_SECRET`。
 
 ## pow
 
