@@ -14,6 +14,8 @@ Perbarui Server atau Worker bersama Core, API, Client, dan Admin. Respons hanya 
 
 Perubahan nama ini tidak memerlukan perubahan basis data. `pid`, `rid`, dan `user_id` tetap sama. Token masuk dan tautan komentar serta anotasi tetap berlaku. Cadangan baru menggunakan `id`. Impor juga menerima `objectId` dari cadangan lama dan menolak nilai yang bertentangan.
 
+Jalur API harus diawali dengan `/api/`. Dasbor tetap tersedia di `/ui`. Periksa `errno` sebelum membaca `data`. Pada komentar, `time` berisi stempel waktu Unix dalam milidetik. Untuk balasan, kirim `pid` dan `rid` tanpa `at`. [Contoh migrasi (bahasa Inggris)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Komentar
 
 ### Daftar Komentar
@@ -69,17 +71,16 @@ POST /api/comment
 
 **Parameter**:
 
-| Parameter | Tipe            | Deskripsi                            |
-| --------- | --------------- | ------------------------------------ |
-| comment   | string          | isi komentar                         |
-| link      | string          | situs komentator                     |
-| mail      | string          | email komentator                     |
-| nick      | string          | nama panggilan komentator            |
-| pid       | string / number | ID komentar yang dibalas             |
-| rid       | string / number | ID komentar root yang dimiliki       |
-| ua        | string          | user agent komentator                |
-| url       | string          | ID artikel untuk komentar            |
-| at        | string          | nama panggilan komentar yang dibalas |
+| Parameter | Tipe            | Deskripsi                      |
+| --------- | --------------- | ------------------------------ |
+| comment   | string          | isi komentar                   |
+| link      | string          | situs komentator               |
+| mail      | string          | email komentator               |
+| nick      | string          | nama panggilan komentator      |
+| pid       | string / number | ID komentar yang dibalas       |
+| rid       | string / number | ID komentar root yang dimiliki |
+| ua        | string          | user agent komentator          |
+| url       | string          | ID artikel untuk komentar      |
 
 ## Statistik pembacaan
 

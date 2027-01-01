@@ -14,6 +14,8 @@ Server または Worker と、Core、API、Client、Admin を一緒に更新し�
 
 この名称変更にデータベースの変更は不要です。`pid`、`rid`、`user_id` は変わりません。ログイントークンと既存のコメント・注釈へのリンクは引き続き有効です。新しいバックアップは `id` を使います。古いバックアップの `objectId` も読み込めますが、両方の値が異なる場合は拒否されます。
 
+API のパスは `/api/` で始めてください。管理画面のパスは引き続き `/ui` です。`errno` を確認してから `data` を読み取ってください。コメントの `time` はミリ秒単位の Unix タイムスタンプです。返信時には `pid` と `rid` を送信し、`at` は省略してください。[移行例（英語）](/en/reference/server/api.md#migrate-http-requests)
+
 ## コメント
 
 ### コメント一覧
@@ -79,7 +81,6 @@ POST /api/comment
 | rid        | string / number | 所属するルートコメント ID                  |
 | ua         | string          | コメントしたユーザーのユーザーエージェント |
 | url        | string          | コメント対象の記事 ID                      |
-| at         | string          | 返信先のコメントのニックネーム             |
 
 ## 閲覧数の統計
 
