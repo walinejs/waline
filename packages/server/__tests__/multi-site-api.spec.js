@@ -273,6 +273,30 @@ const checkSiteChanges = async (request) => {
   await expect(request('thread?path=/post')).resolves.not.toMatchObject({ errno: 0 });
 };
 
+const checkRemappedReplies = async (request) => {
+  const path = 'db?table=Comment&site_id=blog';
+  const row = { url: '/restore', comment: 'Restored', status: 'approved' };
+  const { data: root } = await request(path, 'POST', { ...row, objectId: 0 });
+  const { data: parent } = await request(path, 'POST', { ...row, id: '-7' });
+  const { data: child } = await request(path, 'POST', row);
+
+  expect(root.id).toBeGreaterThan(0);
+  expect(parent.id).toBeGreaterThan(0);
+  expect(parent.id).not.toBe(root.id);
+
+  const reply = { pid: root.id, rid: root.id };
+  const nested = { pid: parent.id, rid: root.id };
+
+  await expect(request(`${path}&id=${parent.id}`, 'PUT', reply)).resolves.toMatchObject({
+    errno: 0,
+    data: [reply],
+  });
+  await expect(request(`${path}&id=${child.id}`, 'PUT', nested)).resolves.toMatchObject({
+    errno: 0,
+    data: [nested],
+  });
+};
+
 const checkSiteDeletion = async (request) => {
   await expect(request('site?site_id=blog', 'DELETE')).resolves.toMatchObject({ errno: 0 });
   await expect(request('site?site_id=second', 'DELETE')).resolves.not.toMatchObject({ errno: 0 });
@@ -307,6 +331,7 @@ describe('multi-site Node API', () => {
       await checkLegacyRestore(fixture);
       await checkAdminUpdates(request);
       await checkSiteChanges(request);
+      await checkRemappedReplies(request);
       await checkSiteDeletion(request);
     },
   );
