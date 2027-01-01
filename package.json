@@ -57,7 +57,7 @@
     "stylelint": "18.3.0",
     "stylelint-config-hope": "13.0.1",
     "tsdown": "0.23.13",
-    "tsrs": "7.1.0",
+    "tsrs": "7.1.1",
     "typescript": "catalog:",
     "typescript-native-bridge": "6.0.3-tsgo.7.1.2.bridge.3",
     "unrun": "0.3.1",
