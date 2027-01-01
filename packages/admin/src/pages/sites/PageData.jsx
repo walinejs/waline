@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 
 import { getPage, updateThread } from '../../services/site.js';
 
-export default function PageData({ site_id, path }) {
+export default function PageData({ site_id, identifier }) {
   const { t } = useTranslation();
   const [, setParams] = useSearchParams();
   const [page, setPage] = useState(null);
@@ -12,11 +12,11 @@ export default function PageData({ site_id, path }) {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    if (!path) return;
+    if (!identifier) return;
     const controller = new AbortController();
     const loadPage = async () => {
       try {
-        const data = await getPage(site_id, path, controller.signal);
+        const data = await getPage(site_id, identifier, controller.signal);
         if (!controller.signal.aborted) setPage(data);
       } catch (err) {
         if (!controller.signal.aborted) setMessage(err.message);
@@ -26,11 +26,11 @@ export default function PageData({ site_id, path }) {
     void loadPage();
 
     return () => controller.abort();
-  }, [site_id, path]);
+  }, [site_id, identifier]);
 
   const search = (event) => {
     event.preventDefault();
-    setParams({ site_id, path: new FormData(event.currentTarget).get('path') });
+    setParams({ site_id, identifier: new FormData(event.currentTarget).get('identifier') });
   };
 
   const save = async (event) => {
@@ -40,7 +40,7 @@ export default function PageData({ site_id, path }) {
     setSaving(true);
     try {
       const thread = await updateThread(site_id, {
-        path,
+        identifier,
         title: title || undefined,
         url: url || undefined,
       });
@@ -59,8 +59,8 @@ export default function PageData({ site_id, path }) {
       <form onSubmit={search} className="waline-site-bar">
         <input
           type="text"
-          name="path"
-          defaultValue={path ?? ''}
+          name="identifier"
+          defaultValue={identifier ?? ''}
           aria-label={t('discussion id')}
           placeholder={t('discussion id')}
           required
@@ -71,7 +71,7 @@ export default function PageData({ site_id, path }) {
       </form>
       {page && (
         <form className="waline-site-form" onSubmit={save}>
-          <strong>{path}</strong>
+          <strong>{identifier}</strong>
           <div>
             {t('pageviews')} {page.counts.time} · {t('reactions')}{' '}
             {Object.entries(page.counts)

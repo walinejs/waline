@@ -133,7 +133,7 @@ describe('site-scoped client', () => {
     const starUrl = new URL(new Request(transport.mock.calls[0][0]).url);
 
     expect(transport).toHaveBeenCalledTimes(3);
-    expect(starUrl.searchParams.get('path')).toBe('post:123');
+    expect(starUrl.searchParams.get('identifier')).toBe('post:123');
 
     for (const [request] of transport.mock.calls) {
       expect(new URL(new Request(request).url).searchParams.get('site_id')).toBe('site-2');

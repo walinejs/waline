@@ -91,6 +91,8 @@ export interface WalineSite extends BaseEntity<string | number> {
 }
 
 export interface WalineThread {
+  identifier?: string;
+  /** Legacy discussion key. */
   path: string;
   url?: string;
   title?: string;

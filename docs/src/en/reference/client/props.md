@@ -23,6 +23,8 @@ The discussion identifier shared by comments, pageviews and reactions. Use a pag
 
 Use a unique identifier for each discussion within a site. To share comments across translations or alternate URLs, pass the same identifier on each page. For example, `window.location.pathname.replace(/\/$/, '')` gives `/example/` and `/example` the same identifier.
 
+Upgrade the server before deploying the new client. Requests now send `identifier`. The updated server still accepts legacy `path` and `url` parameters. No database migration is needed for this rename.
+
 ## path
 
 Deprecated alias for [`identifier`](#identifier). If you pass both options, `identifier` takes precedence.

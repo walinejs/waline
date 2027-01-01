@@ -119,10 +119,10 @@ curl -X PUT 'https://comments.example.com/api/thread' \
   -H "Authorization: Bearer $WALINE_TOKEN" \
   -H 'Origin: https://example.com' \
   -H 'Content-Type: application/json' \
-  -d '{"path":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
+  -d '{"identifier":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
 ```
 
-Read the result with `GET /api/thread?path=post%3A123`. Links use `#commentId` on ordinary pages and `?waline-comment=commentId` to preserve hash routes. Registered pages work without `SITE_URL`. Legacy links require both a site-relative path and `SITE_URL`.
+Read the result with `GET /api/thread?identifier=post%3A123`. Links use `#commentId` on ordinary pages and `?waline-comment=commentId` to preserve hash routes. Registered pages work without `SITE_URL`. Legacy links require both a site-relative path and `SITE_URL`.
 
 ## Notification Template
 

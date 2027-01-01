@@ -87,7 +87,7 @@ const getCommentData = (pageNumber: number): void => {
     serverURL,
     site_id,
     lang: config.value.lang,
-    path: identifier,
+    identifier,
     pageSize,
     sortBy: sortKeyMap[commentSortingRef.value],
     page: pageNumber,
@@ -482,7 +482,7 @@ onUnmounted(() => {
             getCommentRssUrl({
               serverURL: config.serverURL,
               site_id: config.site_id,
-              path: config.identifier,
+              identifier: config.identifier,
             })
           "
           target="_blank"

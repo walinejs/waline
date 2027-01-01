@@ -9,8 +9,8 @@ export const updateSite = (site_id, { site_id: newSiteId, name, url }) =>
 
 export const deleteSite = (site_id) => request({ url: 'site', site_id, method: 'DELETE' });
 
-export const getPage = async (site_id, path, signal) => {
-  const query = new URLSearchParams({ path });
+export const getPage = async (site_id, identifier, signal) => {
+  const query = new URLSearchParams({ identifier });
   const types = ['time', ...Array.from({ length: 9 }, (_, index) => `reaction${index}`)];
   const [thread, [counts]] = await Promise.all([
     request({ url: `thread?${query}`, site_id, signal }),

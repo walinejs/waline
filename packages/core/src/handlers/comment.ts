@@ -24,12 +24,15 @@ import {
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
+import type { CommentIdentifierInput, DiscussionInput } from '../utils/validation.js';
 import {
+  checkCommentIdentifier,
+  discussionIdentifier,
+  discussionList,
   positiveInt,
   requiredString,
   optionalString,
   optionalReplyId,
-  stringList,
   requiredRecord,
 } from '../utils/validation.js';
 import { createCommentThreads } from './thread.js';
@@ -49,16 +52,16 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async list(
-      input: SiteInput & {
-        path: string;
-        ids?: string;
-        page?: number;
-        pageSize?: number;
-        sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
-      },
+      input: SiteInput &
+        DiscussionInput & {
+          ids?: string;
+          page?: number;
+          pageSize?: number;
+          sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
+        },
       ctx: WalineContext,
     ) {
-      const path = requiredString(input.path, 'path');
+      const path = discussionIdentifier(input);
       const { models, site } = await siteScope(runtime, ctx, input);
       const threads = threadsFor(models, site);
       const where = visibleComments(path, ctx);
@@ -117,11 +120,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async anchors(
-      input: SiteInput & { path: string; page?: number; pageSize?: number },
+      input: SiteInput & DiscussionInput & { page?: number; pageSize?: number },
       ctx: WalineContext,
     ) {
       const { models } = await siteScope(runtime, ctx, input);
-      const where = visibleComments(requiredString(input.path, 'path'), ctx);
+      const where = visibleComments(discussionIdentifier(input), ctx);
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 100, 100);
       const rootWhere: Where<WalineComment> = {
@@ -229,9 +232,12 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       };
     },
 
-    async count(input: SiteInput & { url?: string | string[] }, ctx: WalineContext) {
+    async count(
+      input: SiteInput & { identifier?: string | string[]; url?: string | string[] },
+      ctx: WalineContext,
+    ) {
       const { models } = await siteScope(runtime, ctx, input);
-      const urls = stringList(input.url, 'url');
+      const urls = discussionList(input, 'url');
       const where: Where<WalineComment> = urls.length ? { url: ['IN', urls] } : {};
       const current = currentUser(ctx);
 
@@ -270,9 +276,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
     async create(
       input: SiteInput &
-        Partial<WalineComment<WalineCommentAnchor, Omit<WalineThread, 'path'>>> & {
+        CommentIdentifierInput &
+        Partial<WalineComment<WalineCommentAnchor, Pick<WalineThread, 'url' | 'title'>>> & {
           comment: string;
-          url: string;
           at?: string;
           pow?: unknown;
           captcha?: unknown;
@@ -280,7 +286,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const rawComment = requiredString(input.comment, 'comment');
-      const url = requiredString(input.url, 'url');
+      const url = discussionIdentifier(input, 'url');
       for (const field of ['link', 'mail', 'nick', 'ua', 'at'] as const) {
         if (input[field] !== undefined && typeof input[field] !== 'string') {
           badRequest({ field, rule: 'string' });
@@ -415,6 +421,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       input: SiteInput & {
         objectId: string;
         data: Omit<Partial<WalineComment>, 'like' | 'anchor'> & {
+          identifier?: string;
           like?: boolean | number;
           anchor?: WalineCommentAnchor;
         };
@@ -464,7 +471,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const data = Object.fromEntries(
         allowed.filter((key) => input.data[key] !== undefined).map((key) => [key, input.data[key]]),
       ) as Partial<WalineComment>;
-      for (const key of ['pid', 'rid', 'url'] as const) {
+      checkCommentIdentifier(input.data, old.url);
+      for (const key of ['pid', 'rid'] as const) {
         if (input.data[key] !== undefined && input.data[key] !== old[key]) {
           badRequest({ field: key, rule: 'immutable' });
         }

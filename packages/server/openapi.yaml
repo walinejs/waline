@@ -93,14 +93,20 @@ paths:
             enum: [list, count, recent, anchors]
         - name: path
           in: query
-          description: Stable discussion identifier. Required for `anchors` and the default list.
+          deprecated: true
+          description: Legacy alias. The identifier parameter takes precedence.
+          schema:
+            type: string
+        - name: identifier
+          in: query
+          description: Stable discussion identifier. Required for anchors and the default list unless path is supplied. In count mode, pass comma-separated identifiers or omit for the site total.
           schema:
             type: string
         - name: ids
           in: query
           description: |
             Comma-separated root comment IDs for the default list, for example
-            `?path=/article&ids=101,102,103`. Only visible roots on this path
+            `?identifier=/article&ids=101,102,103`. Only visible roots in this discussion
             are returned, in request order with duplicates removed. The server
             ignores `page`, `pageSize`, and `sortBy`. The response has `page` 1,
             `pageSize` equal to the number of distinct IDs requested, and
@@ -119,7 +125,8 @@ paths:
           example: ['101', '102', '103']
         - name: url
           in: query
-          description: Comma-separated discussion identifiers used by count mode. An empty value returns the site total.
+          deprecated: true
+          description: Legacy alias for identifier in count mode.
           schema:
             type: string
         - name: page
@@ -272,11 +279,17 @@ paths:
       tags: [Comment]
       summary: Get comments as RSS
       description: |
-        Returns recent site comments by default. Use `path` for comments on one
+        Returns recent site comments by default. Use `identifier` for comments on one
         article, or `email`/`user_id` for replies to a user.
       security: []
       parameters:
         - name: path
+          in: query
+          deprecated: true
+          description: Legacy alias. The identifier parameter takes precedence.
+          schema:
+            type: string
+        - name: identifier
           in: query
           description: Stable discussion identifier.
           schema:
@@ -733,13 +746,18 @@ paths:
       tags: [Thread]
       summary: Read discussion metadata or counters
       description: Omit type for a single discussion's metadata. Supply type to query numeric
-        counters for one or more comma-separated paths in request order.
+        counters for one or more comma-separated identifiers in request order.
       security: []
       parameters:
         - name: path
           in: query
-          required: true
-          description: The same stable identifier as the comment's `url`.
+          deprecated: true
+          description: Legacy alias. The identifier parameter takes precedence.
+          schema:
+            type: string
+        - name: identifier
+          in: query
+          description: Stable discussion identifier. Required unless path is supplied.
           schema:
             type: string
             minLength: 1
@@ -759,7 +777,7 @@ paths:
                   - $ref: '#/components/schemas/ThreadResponse'
                   - $ref: '#/components/schemas/ThreadCounterResponse'
         '400':
-          description: Invalid path or counter name.
+          description: Invalid identifier or counter name.
         '403':
           description: The request origin is outside the configured secure domains.
     post:
@@ -789,7 +807,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ThreadCounterResponse'
         '400':
-          description: Invalid counter name, path or action.
+          description: Invalid counter name, identifier or action.
 
     put:
       operationId: updateThread
@@ -813,7 +831,7 @@ paths:
                     - required: [url]
                     - required: [title]
             example:
-              path: 'post:123'
+              identifier: 'post:123'
               url: https://example.com/posts/hello.html
               title: Hello World
       responses:
@@ -1172,9 +1190,16 @@ components:
       allOf:
         - $ref: '#/components/schemas/ThreadMetadata'
         - type: object
-          required: [path]
+          anyOf:
+            - required: [identifier]
+            - required: [path]
           properties:
+            identifier:
+              type: string
+              minLength: 1
+              description: Stable discussion key. Takes precedence over path.
             path:
+              deprecated: true
               type: string
               minLength: 1
               description: Stable discussion identifier.
@@ -1215,7 +1240,12 @@ components:
           type: string
         anchor:
           $ref: '#/components/schemas/CommentAnchor'
+        identifier:
+          type: string
+          minLength: 1
+          description: Stable discussion key. Takes precedence over url.
         url:
+          deprecated: true
           type: string
           description: Stable discussion identifier.
         thread:
@@ -1286,9 +1316,15 @@ components:
 
     ThreadCounterUpdate:
       type: object
-      required: [path]
+      anyOf:
+        - required: [identifier]
+        - required: [path]
       properties:
+        identifier:
+          type: string
+          minLength: 1
         path:
+          deprecated: true
           type: string
         action:
           type: string
@@ -1336,7 +1372,10 @@ components:
 
     NewComment:
       type: object
-      required: [url, comment]
+      required: [comment]
+      anyOf:
+        - required: [identifier]
+        - required: [url]
       properties:
         nick:
           type: string
@@ -1351,7 +1390,12 @@ components:
         anchor:
           $ref: '#/components/schemas/CommentAnchor'
           description: Root comments only. Omit both pid and rid when supplying an anchor.
+        identifier:
+          type: string
+          minLength: 1
+          description: Stable discussion key. Takes precedence over url.
         url:
+          deprecated: true
           type: string
           description: Stable discussion identifier, such as `post:123`.
         thread:
@@ -1397,7 +1441,11 @@ components:
           type: string
         anchor:
           $ref: '#/components/schemas/CommentAnchor'
+        identifier:
+          type: string
+          description: Must match the original discussion when supplied.
         url:
+          deprecated: true
           type: string
         like:
           type: boolean

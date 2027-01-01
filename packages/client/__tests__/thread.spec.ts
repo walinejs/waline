@@ -97,7 +97,7 @@ describe('thread metadata', () => {
     await submit(2);
 
     expect(JSON.parse(request.mock.calls[1][1]?.body as string)).toMatchObject({
-      url: 'post:1',
+      identifier: 'post:1',
       thread: { url: 'https://example.com/?x=1#/first', title: 'First' },
     });
 
@@ -108,7 +108,7 @@ describe('thread metadata', () => {
     await submit(4);
 
     expect(JSON.parse(request.mock.calls[3][1]?.body as string)).toMatchObject({
-      url: 'post:2',
+      identifier: 'post:2',
       thread: { url: location.href, title: 'Second' },
     });
   });

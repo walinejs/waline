@@ -1,8 +1,6 @@
-import type { GetCommentOptions, GetCommentResponse } from './comment.js';
+import type { CommentRequestOptions, GetCommentResponse } from './comment.js';
 import type { WalineCommentAnchor } from './typings.js';
-import { getFetchPrefix, requestCommentPage, siteQuery } from './utils.js';
-
-type AnnotationOptions = Omit<GetCommentOptions, 'ids' | 'page' | 'pageSize' | 'sortBy'>;
+import { discussionKey, getFetchPrefix, requestCommentPage, siteQuery } from './utils.js';
 
 export interface WalineAnchorItem {
   objectId: string | number;
@@ -22,18 +20,18 @@ export const getCommentAnchors = ({
   pageSize = 100,
   serverURL,
   site_id,
-  path,
   lang,
   signal,
   token,
-}: AnnotationOptions & { page?: number; pageSize?: number }): Promise<
+  ...key
+}: CommentRequestOptions & { page?: number; pageSize?: number }): Promise<
   GetCommentAnchorsResponse | GetCommentResponse
 > => {
   const query = new URLSearchParams({
     type: 'anchors',
     page: String(page),
     pageSize: String(pageSize),
-    path,
+    identifier: discussionKey(key),
     lang,
   });
 

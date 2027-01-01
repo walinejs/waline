@@ -56,7 +56,7 @@ export const commentCount = ({
     void fetchCommentCount({
       serverURL: getServerURL(serverURL),
       site_id,
-      paths: Array.from(elements, (element) => getQuery(element, decodePath) ?? identifier),
+      identifiers: Array.from(elements, (element) => getQuery(element, decodePath) ?? identifier),
       lang,
       signal: controller.signal,
     })

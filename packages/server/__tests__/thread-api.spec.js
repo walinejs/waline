@@ -98,6 +98,10 @@ const verifyBackup = async (request, options, thread) => {
   await request('db?table=Thread', undefined, 'DELETE', true);
   await request('db?table=Counter', row, 'POST', true);
 
+  await expect(
+    request('comment?type=count&identifier=post%3A123&url=ignored'),
+  ).resolves.toStrictEqual([2]);
+  await expect(request('comment?path=post%3A123')).resolves.toMatchObject({ count: 2 });
   await expect(getThread(options)).resolves.toStrictEqual(thread);
   await expect(request('thread?path=post%3A123&type=time,reaction8')).resolves.toStrictEqual([
     { time: 1, reaction8: 1 },
@@ -121,11 +125,11 @@ describe('thread HTTP API with SQLite', () => {
     async () => {
       const { serverURL, notify, request, token } = await startServer();
       const path = 'post:123';
-      const options = { serverURL, lang: 'en', path };
+      const options = { serverURL, lang: 'en', identifier: path };
       const metadata = { title: 'A page', url: 'https://blog.example.org/old?a=1&b=2' };
       const moved = 'https://blog.example.org/#/new';
 
-      await expect(getThread(options)).resolves.toStrictEqual({ path });
+      await expect(getThread(options)).resolves.toStrictEqual({ identifier: path, path });
 
       const denied = await fetch(`${serverURL}/api/thread`, {
         method: 'PUT',
@@ -136,11 +140,16 @@ describe('thread HTTP API with SQLite', () => {
       expect(denied.status).toBe(401);
 
       await expect(updateThread({ ...options, token, ...metadata })).resolves.toStrictEqual({
+        identifier: path,
         path,
         ...metadata,
       });
 
-      const comment = await request('comment', { url: path, comment: 'Root' });
+      const comment = await request('comment', {
+        identifier: path,
+        url: 'ignored',
+        comment: 'Root',
+      });
       const reply = await request('comment', {
         url: path,
         comment: 'Reply',
@@ -150,20 +159,20 @@ describe('thread HTTP API with SQLite', () => {
 
       expect(notify).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          thread: { path, ...metadata },
+          thread: { identifier: path, path, ...metadata },
           commentUrl: `${metadata.url}#${reply.objectId}`,
         }),
         expect.objectContaining({ objectId: comment.objectId }),
         undefined,
       );
 
-      await request('thread?type=time', { path });
+      await request('thread?type=time', { identifier: path, path: 'ignored' });
       await request('thread?type=reaction8', { path });
-      const thread = { path, ...metadata, url: moved };
+      const thread = { identifier: path, path, ...metadata, url: moved };
 
       await expect(updateThread({ ...options, token, url: moved })).resolves.toStrictEqual(thread);
 
-      const page = await request('comment?path=post%3A123');
+      const page = await request('comment?identifier=post%3A123&path=ignored');
 
       expect(page).toMatchObject({
         thread,
@@ -176,9 +185,9 @@ describe('thread HTTP API with SQLite', () => {
         ],
       });
 
-      const feed = await fetch(`${serverURL}/api/comment/rss?path=post%3A123`).then((res) =>
-        res.text(),
-      );
+      const feed = await fetch(
+        `${serverURL}/api/comment/rss?identifier=post%3A123&path=ignored`,
+      ).then((res) => res.text());
 
       expect(feed).toContain('commented on A page');
       expect(feed).toContain(`https://blog.example.org/?waline-comment=${reply.objectId}#/new`);

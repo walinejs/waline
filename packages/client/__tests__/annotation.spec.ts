@@ -71,7 +71,7 @@ const mount = (
     if (mode === 'legacy') return ok({ page: 1, totalPages: 0, count: 0, data: [] });
     const existing =
       ['older', 'visible'].includes(mode) &&
-      params.get('path') === '/article' &&
+      params.get('identifier') === '/article' &&
       new Headers(options?.headers).has('Authorization');
     if (params.get('type') === 'anchors') {
       const anchors = existing ? entries : [];
@@ -568,7 +568,7 @@ describe('annotation integration', () => {
 
     expect(fetchByIds).toHaveBeenCalledTimes(1);
     expect(Object.fromEntries(fetchByIds.mock.calls[0][0])).toStrictEqual({
-      path: '/article',
+      identifier: '/article',
       ids: '42',
       lang: 'en',
     });

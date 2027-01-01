@@ -202,11 +202,15 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       const input = queries(request);
       if (request.req.method === 'GET' || request.req.method === 'HEAD') {
         if (input.type !== undefined) return core.thread.getCounters(input, context);
-        return core.thread.get({ path: request.req.query('path') ?? '' }, context);
+        const identifier = input.identifier ?? input.path;
+
+        return core.thread.get({ identifier: identifier as string }, context);
       }
       const data = await body(request);
       if (request.req.method === 'PUT') {
-        return core.thread.update(data as { path: string }, context);
+        const { identifier = data.path } = data;
+
+        return core.thread.update({ ...data, identifier: identifier as string }, context);
       }
       const counter = { ...data, type: input.type } as Parameters<
         typeof core.thread.changeCounter
@@ -487,7 +491,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
             models,
             lookup,
             markdown: services.markdown,
-            path: input.path,
+            path: input.identifier ?? input.path,
             email: input.email,
             userId: input.user_id,
             count: input.count,

@@ -59,7 +59,7 @@ const fetchReaction = async (): Promise<void> => {
       serverURL,
       site_id,
       lang,
-      paths: [identifier],
+      identifiers: [identifier],
       type: reaction.value.map((_, index) => `reaction${index}`),
       signal: controller.signal,
     })) as Record<string, number>[];
@@ -95,7 +95,7 @@ const vote = async (index: number): Promise<void> => {
         serverURL,
         site_id,
         lang,
-        path: identifier,
+        identifier,
         type: `reaction${currentVoteItemIndex}`,
         action: 'desc',
       });
@@ -112,7 +112,7 @@ const vote = async (index: number): Promise<void> => {
         serverURL,
         site_id,
         lang,
-        path: identifier,
+        identifier,
         type: `reaction${index}`,
       });
       voteNumbers.value[index] = (voteNumbers.value[index] ?? 0) + 1;

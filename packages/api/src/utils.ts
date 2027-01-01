@@ -1,3 +1,23 @@
+export type DiscussionKey =
+  | { identifier: string; path?: string }
+  | { identifier?: undefined; path: string };
+
+export type DiscussionKeys =
+  | { identifiers: string[]; paths?: string[] }
+  | { identifiers?: undefined; paths: string[] };
+
+export const discussionKey = (key: DiscussionKey): string => {
+  if (key.identifier !== undefined) return key.identifier;
+
+  return key.path;
+};
+
+export const discussionKeys = (keys: DiscussionKeys): string => {
+  if (keys.identifiers !== undefined) return keys.identifiers.join(',');
+
+  return keys.paths.join(',');
+};
+
 export interface BaseAPIOptions {
   /** Public site identifier. Omit to use the default site. */
   site_id?: string;

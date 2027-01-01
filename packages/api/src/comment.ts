@@ -4,8 +4,9 @@ import type {
   WalineRootComment,
   WalineThread,
 } from './typings.js';
-import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
+import type { DiscussionKey, BaseAPIOptions, ErrorStatusResponse } from './utils.js';
 import {
+  discussionKey,
   JSON_HEADERS,
   errorCheck,
   getFetchPrefix,
@@ -14,13 +15,6 @@ import {
 } from './utils.js';
 
 interface CommentQuery extends BaseAPIOptions {
-  /**
-   * 待获取评论列表的 path
-   *
-   * Path of comment list
-   */
-  path: string;
-
   /**
    * 用户令牌
    *
@@ -66,7 +60,10 @@ interface CommentPagination {
   sortBy: string;
 }
 
+export type CommentRequestOptions = Omit<CommentQuery, 'ids'> & DiscussionKey;
+
 export type GetCommentOptions = CommentQuery &
+  DiscussionKey &
   (CommentPagination | (Partial<CommentPagination> & Required<Pick<CommentQuery, 'ids'>>));
 
 export interface GetCommentResponse {
@@ -131,13 +128,13 @@ export const getComment = async ({
   serverURL,
   site_id,
   lang,
-  path,
   ids,
   page,
   pageSize,
   sortBy = 'insertedAt_desc',
   signal,
   token,
+  ...key
 }: GetCommentOptions): Promise<GetCommentResponse> => {
   const query =
     ids === undefined
@@ -145,7 +142,7 @@ export const getComment = async ({
       : `ids=${encodeIds(ids)}&lang=${encodeURIComponent(lang)}`;
 
   return requestCommentPage(
-    `${getFetchPrefix(serverURL)}comment?path=${encodeURIComponent(path)}&${query}${siteQuery(site_id)}`,
+    `${getFetchPrefix(serverURL)}comment?identifier=${encodeURIComponent(discussionKey(key))}&${query}${siteQuery(site_id)}`,
     { signal, token },
     'comment',
   );
@@ -176,6 +173,13 @@ export interface AddCommentResponse extends ErrorStatusResponse {
   data?: WalineComment;
 }
 
+const commentBody = (comment?: Partial<WalineCommentData>): string | undefined => {
+  if (!comment) return undefined;
+  const { url, identifier = url, ...data } = comment;
+
+  return JSON.stringify({ ...data, identifier });
+};
+
 export const addComment = ({
   serverURL,
   site_id,
@@ -194,7 +198,7 @@ export const addComment = ({
     {
       method: 'POST',
       headers,
-      body: JSON.stringify(comment),
+      body: commentBody(comment),
     },
   ).then((resp) => resp.json() as Promise<AddCommentResponse>);
 };
@@ -310,7 +314,7 @@ export const updateComment = ({
         ...JSON_HEADERS,
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(comment),
+      body: commentBody(comment),
     },
   )
     .then((resp) => resp.json() as Promise<UpdateCommentResponse>)
@@ -320,13 +324,15 @@ export const getCommentRssUrl = ({
   serverURL,
   site_id,
   path,
+  identifier = path,
   userId,
 }: Pick<BaseAPIOptions, 'serverURL' | 'site_id'> & {
+  identifier?: string;
   path?: string;
   userId?: string | number;
 }): string => {
   const query = new URLSearchParams();
-  if (path !== undefined) query.set('path', path);
+  if (identifier !== undefined) query.set('identifier', identifier);
   if (userId !== undefined) query.set('user_id', String(userId));
   if (site_id !== undefined) query.set('site_id', site_id);
 

@@ -48,7 +48,7 @@ export const Star = ({
   }
 
   const app = createApp(WalineStarWidget, {
-    path: resolveIdentifiers(options).rawIdentifier,
+    identifier: resolveIdentifiers(options).rawIdentifier,
     lang,
     serverURL,
     site_id,

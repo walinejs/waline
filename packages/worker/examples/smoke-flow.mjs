@@ -6,18 +6,18 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 
 const verifyDemoPage = async (fetchDemo) => {
-  const response = await fetchDemo('/?path=/demo&lng=en');
+  const response = await fetchDemo('/?identifier=/demo&lng=en');
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type') ?? '', /text\/html/u);
   const html = await response.text();
   assert.match(html, /id="waline"/u);
-  assert.match(html, /params\.get\('path'\)/u);
+  assert.match(html, /params\.get\('identifier'\)/u);
   assert.match(html, /params\.get\('lng'\)/u);
 };
 
 const verifyReactions = async (request) => {
   const increment = () =>
-    request('/api/thread?type=reaction0', { method: 'POST', data: { path: '/demo' } });
+    request('/api/thread?type=reaction0', { method: 'POST', data: { identifier: '/demo' } });
   const results = await Promise.all(Array.from({ length: 4 }, increment));
   assert.deepEqual(
     results
@@ -26,14 +26,16 @@ const verifyReactions = async (request) => {
       .toSorted(),
     [1, 2, 3, 4],
   );
-  assert.deepEqual(await request('/api/thread?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
+  assert.deepEqual(await request('/api/thread?identifier=/demo&type=reaction0'), [
+    { reaction0: 4 },
+  ]);
 };
 
 const verifyCounterTypes = async (request) => {
   const path = '/counter-types';
   const types = ['time', ...Array.from({ length: 9 }, (_, index) => `reaction${index}`)];
   const change = (type, action) =>
-    request(`/api/thread?type=${type}`, { method: 'POST', data: { path, action } });
+    request(`/api/thread?type=${type}`, { method: 'POST', data: { identifier: path, action } });
 
   assert.deepEqual(await change('time', 'desc'), [0]);
   const increments = await Promise.all(types.map((type) => change(type, 'inc')));
@@ -44,7 +46,10 @@ const verifyCounterTypes = async (request) => {
   assert.deepEqual(await change('reaction8', 'desc'), [{ reaction8: 0 }]);
   assert.deepEqual(await change('reaction8', 'desc'), [{ reaction8: 0 }]);
 
-  const params = new URLSearchParams([['path', path], ...types.map((type) => ['type', type])]);
+  const params = new URLSearchParams([
+    ['identifier', path],
+    ...types.map((type) => ['type', type]),
+  ]);
   const values = Object.fromEntries(types.map((type) => [type, Number(type !== 'reaction8')]));
   assert.deepEqual(await request(`/api/thread?${params}`), [values]);
 };
@@ -91,10 +96,10 @@ const verifyModeration = async (request, adminToken) => {
   const comment = await request('/api/comment', {
     method: 'POST',
     token,
-    data: { url: path, comment: 'Awaiting review' },
+    data: { identifier: path, comment: 'Awaiting review' },
   });
   assert.equal(comment.status, 'waiting');
-  const before = await request(`/api/comment?path=${path}`);
+  const before = await request(`/api/comment?identifier=${path}`);
   assert.equal(before.count, 0);
 
   await request(`/api/comment/${comment.objectId}`, {
@@ -102,7 +107,7 @@ const verifyModeration = async (request, adminToken) => {
     token: adminToken,
     data: { status: 'approved' },
   });
-  const after = await request(`/api/comment?path=${path}`);
+  const after = await request(`/api/comment?identifier=${path}`);
   assert.equal(after.count, 1);
   assert.match(after.data[0].comment, /Awaiting review/u);
 
@@ -128,7 +133,7 @@ const readFeed = async (fetchDemo, path) => {
 };
 
 const verifyFeeds = async (fetchDemo, userId) => {
-  const feed = await readFeed(fetchDemo, '/api/comment/rss?path=/demo');
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?identifier=/demo');
   assert.match(feed, /&lt;em&gt;Edited demo comment&lt;\/em&gt;/u);
   assert.match(feed, /Imported reply/u);
   const params = new URLSearchParams({ user_id: userId, count: '1' });
@@ -144,9 +149,9 @@ const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
   const comment = await request('/api/comment?site_id=blog', {
     method: 'POST',
     token,
-    data: { url: '/demo', comment: 'Other site only', thread },
+    data: { identifier: '/demo', comment: 'Other site only', thread },
   });
-  const other = await request('/api/comment?site_id=blog&path=/demo', { token });
+  const other = await request('/api/comment?site_id=blog&identifier=/demo', { token });
   assert.equal(other.count, 1);
   assert.equal(other.data[0].objectId, comment.objectId);
   const denied = await request(`/api/comment/${defaultCommentId}?site_id=blog`, {
@@ -159,11 +164,13 @@ const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
 
   const reaction = await request('/api/thread?site_id=blog&type=reaction0', {
     method: 'POST',
-    data: { path: '/demo', type: 'reaction0' },
+    data: { identifier: '/demo', type: 'reaction0' },
   });
   assert.deepEqual(reaction, [{ reaction0: 1 }]);
-  assert.deepEqual(await request('/api/thread?path=/demo&type=reaction0'), [{ reaction0: 4 }]);
-  const feed = await readFeed(fetchDemo, '/api/comment/rss?site_id=blog&path=/demo');
+  assert.deepEqual(await request('/api/thread?identifier=/demo&type=reaction0'), [
+    { reaction0: 4 },
+  ]);
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?site_id=blog&identifier=/demo');
   assert.match(feed, /Second site Comments for Second page/u);
   assert.ok(feed.includes(`${thread.url}#${comment.objectId}`));
   assert.doesNotMatch(feed, /Imported reply/u);
@@ -171,11 +178,11 @@ const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
 
 const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
   await request(`/api/comment/${id}`, { method: 'DELETE', token });
-  const afterDelete = await request('/api/comment?path=/demo');
+  const afterDelete = await request('/api/comment?identifier=/demo');
   assert.equal(afterDelete.count, 0);
   const afterDeleteBackup = await request('/api/db', { token });
   assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === replyId));
-  const feed = await readFeed(fetchDemo, '/api/comment/rss?path=/demo');
+  const feed = await readFeed(fetchDemo, '/api/comment/rss?identifier=/demo');
   assert.doesNotMatch(feed, /<item>/u);
 };
 
@@ -194,7 +201,7 @@ const verifyCommentUpdates = async (request, id, token) => {
       }),
     ),
   );
-  const edited = await request('/api/comment?path=/demo&sortBy=like_desc');
+  const edited = await request('/api/comment?identifier=/demo&sortBy=like_desc');
   assert.match(edited.data[0].comment, /<em>Edited demo comment<\/em>/u);
   assert.equal(edited.data[0].like, 4);
 };
@@ -216,6 +223,13 @@ const registerFirstUsers = async (request) => {
   assert.equal(adminProfile.storage, 'd1');
   assert.equal(guestProfile.storage, undefined);
   const adminIndex = accounts.indexOf(admin);
+
+  const duplicateRegistration = await request('/api/user?lang=zh-CN', {
+    method: 'POST',
+    data: credentials[adminIndex],
+    raw: true,
+  });
+  assert.equal(duplicateRegistration.errmsg, '用户已存在');
 
   return { token: admin.token, credentials: credentials[adminIndex] };
 };
@@ -247,9 +261,10 @@ const verifyImportedAccountAndCounters = async (request, token) => {
   await request('/api/thread', {
     method: 'PUT',
     token,
-    data: { path: '/imported', title: 'Updated' },
+    data: { identifier: '/imported', title: 'Updated' },
   });
-  assert.deepEqual(await request('/api/thread?path=/imported'), {
+  assert.deepEqual(await request('/api/thread?identifier=/imported'), {
+    identifier: '/imported',
     path: '/imported',
     url: pageUrl,
     title: 'Updated',
@@ -260,7 +275,9 @@ const verifyImportedAccountAndCounters = async (request, token) => {
   assert.equal(counter.time, counts.time);
   assert.equal(counter.page_url, pageUrl);
   assert.equal(counter.title, 'Updated');
-  assert.deepEqual(await request('/api/thread?path=/imported&type=time&type=reaction0'), [counts]);
+  assert.deepEqual(await request('/api/thread?identifier=/imported&type=time&type=reaction0'), [
+    counts,
+  ]);
 };
 
 export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
@@ -281,17 +298,11 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   };
   await verifyDemoPage(fetchDemo);
   const { token, credentials } = await registerFirstUsers(request);
-  const duplicateRegistration = await request('/api/user?lang=zh-CN', {
-    method: 'POST',
-    data: credentials,
-    raw: true,
-  });
-  assert.equal(duplicateRegistration.errmsg, '用户已存在');
   const created = await request('/api/comment', {
     method: 'POST',
     token,
     data: {
-      url: '/demo',
+      identifier: '/demo',
       comment: [
         '**Edge runtime demo**',
         '```ts\nconst value: number = 42;\n```',
@@ -299,8 +310,9 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
       ].join('\n\n'),
     },
   });
-  const listed = await request('/api/comment?path=/demo&sortBy=like_desc');
+  const listed = await request('/api/comment?identifier=/demo&sortBy=like_desc');
   assert.equal(listed.count, 1);
+  assert.equal(listed.data[0].identifier, '/demo');
   assert.equal(listed.data[0].objectId, created.objectId);
   assert.match(
     listed.data[0].comment,

@@ -22,10 +22,10 @@ describe('thread API', () => {
     });
 
     await expect(
-      getThreadCounter({ ...options, paths: ['a', 'b'], type: ['time'] }),
+      getThreadCounter({ ...options, identifiers: ['a', 'b'], paths: ['ignored'], type: ['time'] }),
     ).resolves.toStrictEqual([{ time: 1 }, { time: 2 }]);
     expect(request.mock.calls[0][0]).toBe(
-      'https://comments.example.com/api/thread?path=a%2Cb&type=time&lang=en',
+      'https://comments.example.com/api/thread?identifier=a%2Cb&type=time&lang=en',
     );
 
     await updateThreadCounter({ ...options, path: 'a', type: 'reaction1', action: 'desc' });
@@ -35,7 +35,7 @@ describe('thread API', () => {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: 'a', action: 'desc' }),
+        body: JSON.stringify({ identifier: 'a', action: 'desc' }),
       },
     ]);
   });
@@ -70,7 +70,7 @@ describe('thread API', () => {
 
     await expect(getThread({ ...options, path: thread.path })).resolves.toStrictEqual(thread);
     expect(request).toHaveBeenCalledWith(
-      'https://comments.example.com/api/thread?path=post%3A123%3Fx%3D1%26y%3D2&lang=en',
+      'https://comments.example.com/api/thread?identifier=post%3A123%3Fx%3D1%26y%3D2&lang=en',
       { signal: undefined },
     );
   });
@@ -84,7 +84,7 @@ describe('thread API', () => {
       vi.unstubAllGlobals();
     });
 
-    const data = { path: thread.path, url: thread.url };
+    const data = { identifier: thread.path, url: thread.url };
 
     await expect(updateThread({ ...options, ...data, token: 'admin' })).resolves.toStrictEqual(
       thread,

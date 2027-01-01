@@ -32,7 +32,8 @@ export const demo = ({
       init({
         el: '#waline',
         site_id: params.get('site_id') ?? undefined,
-        path: params.get('path') || '/',
+        identifier: params.get('identifier') ?? undefined,
+        path: params.get('identifier') || params.get('path') || '/',
         lang: params.get('lng') || undefined,
         serverURL: location.origin,
         ...${captcha},

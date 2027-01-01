@@ -4,7 +4,13 @@ import { selectBatches } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
-import { requiredString, stringList } from '../utils/validation.js';
+import type { DiscussionInput } from '../utils/validation.js';
+import {
+  discussionIdentifier,
+  discussionList,
+  requiredString,
+  stringList,
+} from '../utils/validation.js';
 
 const validateCounterType = (value: unknown): void => {
   const type = requiredString(value, 'type');
@@ -38,10 +44,14 @@ const validateCounterType = (value: unknown): void => {
 
 export const createCounterHandler = (runtime: CoreRuntime) => ({
   async getCounters(
-    input: SiteInput & { path?: string | string[]; type?: string | string[] },
+    input: SiteInput & {
+      identifier?: string | string[];
+      path?: string | string[];
+      type?: string | string[];
+    },
     ctx: WalineContext,
   ) {
-    const paths = stringList(input.path, 'path');
+    const paths = discussionList(input, 'path');
     const types = input.type === undefined ? ['time'] : stringList(input.type, 'type');
     if (!types.length) types.push('time');
     types.forEach(validateCounterType);
@@ -65,10 +75,10 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
   },
 
   async changeCounter(
-    input: SiteInput & { path: string; type?: string; action?: 'inc' | 'desc' },
+    input: SiteInput & DiscussionInput & { type?: string; action?: 'inc' | 'desc' },
     ctx: WalineContext,
   ) {
-    const path = requiredString(input.path, 'path');
+    const path = discussionIdentifier(input);
     const type = input.type ?? 'time';
     const action = input.action ?? 'inc';
     validateCounterType(type);

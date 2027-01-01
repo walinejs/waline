@@ -78,7 +78,7 @@ describe('comment submission', () => {
 
     expect(new URL(new Request(url).url).searchParams.get('site_id')).toBe('blog');
     expect(JSON.parse(init?.body as string)).toMatchObject({
-      url: '/',
+      identifier: '/',
       thread: { url: 'https://example.org/post', title: 'Post' },
     });
   });

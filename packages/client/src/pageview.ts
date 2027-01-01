@@ -82,7 +82,7 @@ export const pageviewCount = ({
       const counts = await getPageview({
         serverURL: getServerURL(serverURL),
         site_id,
-        paths: elements.map((element) => getQuery(element) ?? identifier),
+        identifiers: elements.map((element) => getQuery(element) ?? identifier),
         lang,
         signal: controller.signal,
       });
@@ -101,7 +101,7 @@ export const pageviewCount = ({
     void updatePageview({
       serverURL: getServerURL(serverURL),
       site_id,
-      path: identifier,
+      identifier,
       lang,
     })
       .then(([count]) => {

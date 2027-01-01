@@ -3,6 +3,9 @@ const Base = require('../base.js');
 module.exports = class CommentRSSLogic extends Base {
   getAction() {
     this.rules = {
+      identifier: {
+        string: true,
+      },
       path: {
         string: true,
       },

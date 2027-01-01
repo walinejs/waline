@@ -61,7 +61,7 @@ describe('discussion identifiers', () => {
     for (const type of [null, 'reaction0']) {
       const requests = queries.filter((query) => query.get('type') === type);
 
-      expect(requests.map((query) => query.get('path'))).toStrictEqual([
+      expect(requests.map((query) => query.get('identifier'))).toStrictEqual([
         '/first',
         identifier,
         '/second',
@@ -94,16 +94,16 @@ describe('discussion identifiers', () => {
       await vi.waitFor(() => {
         const feed = document.querySelector<HTMLAnchorElement>('.wl-rss a')!;
 
-        expect(params(feed.href).get('path')).toBe(discussion);
+        expect(params(feed.href).get('identifier')).toBe(discussion);
       });
       const callFor = (type: string | null): Parameters<typeof fetch> =>
         transport.mock.calls.find(([request]) => params(request).get('type') === type)!;
 
       expect(transport).toHaveBeenCalledTimes(4);
-      expect(params(callFor(null)[0]).get('path')).toBe(discussion);
-      expect(params(callFor('reaction0')[0]).get('path')).toBe(discussion);
-      expect(params(callFor('count')[0]).get('url')).toBe(discussion);
-      expect(JSON.parse(callFor('time')[1]?.body as string)).toMatchObject({ path: views });
+      expect(params(callFor(null)[0]).get('identifier')).toBe(discussion);
+      expect(params(callFor('reaction0')[0]).get('identifier')).toBe(discussion);
+      expect(params(callFor('count')[0]).get('identifier')).toBe(discussion);
+      expect(JSON.parse(callFor('time')[1]?.body as string)).toMatchObject({ identifier: views });
 
       transport.mockClear();
     };
@@ -143,14 +143,14 @@ describe('discussion identifiers', () => {
     commentCount(options);
     await vi.waitFor(() => expect(counts()).toStrictEqual(['1', '2', '3']));
 
-    expect(params(transport.mock.calls[0][0]).get('url')).toBe(
+    expect(params(transport.mock.calls[0][0]).get('identifier')).toBe(
       `other%20key,/old post,${identifier}`,
     );
 
     pageviewCount({ ...options, update: false });
     await vi.waitFor(() => expect(counts()).toStrictEqual(['4', '5', '6']));
 
-    expect(params(transport.mock.calls[1][0]).get('path')).toBe(
+    expect(params(transport.mock.calls[1][0]).get('identifier')).toBe(
       `other%20key,/old%20post,${identifier}`,
     );
   });

@@ -122,8 +122,12 @@ const checkComments = async ({ request, token, options, second }) => {
     count: 0,
     data: [],
   });
-  await expect(getThread(second)).resolves.toStrictEqual({ path: '/post', ...thread });
-  await expect(getThread(options)).resolves.toStrictEqual({ path: '/post' });
+  await expect(getThread(second)).resolves.toStrictEqual({
+    identifier: '/post',
+    path: '/post',
+    ...thread,
+  });
+  await expect(getThread(options)).resolves.toStrictEqual({ identifier: '/post', path: '/post' });
   await expect(
     request('comment?site_id=second', 'POST', { ...comment, pid: 7, rid: 7 }),
   ).resolves.not.toMatchObject({ errno: 0 });

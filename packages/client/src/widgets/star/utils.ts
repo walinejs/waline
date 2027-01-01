@@ -5,7 +5,7 @@ export interface StarWidgetProps {
 
   /** Public site identifier. Omit to use the default site. */
   site_id?: string;
-  path: string;
+  identifier: string;
   lang: string;
 }
 
@@ -13,7 +13,7 @@ export const fetchReaction = async ({
   serverURL,
   site_id,
   lang,
-  path,
+  identifier,
 }: StarWidgetProps): Promise<{ value: number[]; abort: () => void }> => {
   const reaction = [1, 2, 3, 4, 5];
   const controller = new AbortController();
@@ -24,7 +24,7 @@ export const fetchReaction = async ({
     serverURL,
     site_id,
     lang,
-    paths: [path],
+    identifiers: [identifier],
     type: Array.from({ length: 5 }, (_, index) => `reaction${index}`),
     signal: controller.signal,
   })) as Record<string, number>[];

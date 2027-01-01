@@ -604,13 +604,13 @@ describe('createD1Models', () => {
         {
           method: 'PUT',
           headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ path, url }),
+          body: JSON.stringify({ identifier: path, url }),
         },
         env,
       );
 
     try {
-      const created = await submit({ comment: 'Hello!', thread });
+      const created = await submit({ identifier: path, url: 'ignored', comment: 'Hello!', thread });
 
       expect(await created.json()).toMatchObject({
         errno: 0,
@@ -636,7 +636,11 @@ describe('createD1Models', () => {
         data: { path, url, title: thread.title },
       });
 
-      const fetched = await app.request('/api/thread?path=post%3A123', { headers }, env);
+      const fetched = await app.request(
+        '/api/thread?identifier=post%3A123&path=ignored',
+        { headers },
+        env,
+      );
 
       expect(await fetched.json()).toMatchObject({
         errno: 0,
@@ -686,6 +690,10 @@ describe('createD1Models', () => {
       expect(xml).toContain('commented on A &amp; B');
       expect(xml).toContain('https://blog.example.test/?lang=en&amp;waline-comment=2#/moved');
       expect(xml.match(/<link>/gu)).toHaveLength(3);
+
+      const filtered = await app.request('/api/comment/rss?identifier=post:123&path=other:456');
+
+      expect(await filtered.text()).toContain('commented on A &amp; B');
     } finally {
       sqlite.close();
     }

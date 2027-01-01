@@ -47,7 +47,13 @@ module.exports = class extends BaseRest {
   }
 
   async renderFeed(models, site, lookup) {
-    const { path, email, user_id: userId, count } = this.get();
+    const {
+      path: legacyPath,
+      identifier: path = legacyPath,
+      email,
+      user_id: userId,
+      count,
+    } = this.get();
     const limit = Number.isFinite(Number(count)) ? Number(count) : 20;
     const safeLimit = Math.min(Math.max(limit, 1), 50);
 

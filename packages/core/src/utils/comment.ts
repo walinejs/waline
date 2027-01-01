@@ -169,7 +169,7 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     delete result.updated_at;
     if (!admin) delete result.ip;
 
-    return result;
+    return { ...result, identifier: source.url };
   };
 };
 

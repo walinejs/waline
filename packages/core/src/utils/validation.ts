@@ -6,6 +6,33 @@ export const requiredString = (value: unknown, field: string): string => {
   return value as string;
 };
 
+export type CommentIdentifierInput =
+  | { identifier: string; url?: string }
+  | { identifier?: undefined; url: string };
+
+export type DiscussionInput =
+  | { identifier: string; path?: string }
+  | { identifier?: undefined; path: string };
+
+export const discussionIdentifier = (
+  input: { identifier?: string; path?: string; url?: string },
+  legacy: 'path' | 'url' = 'path',
+): string => {
+  const field = input.identifier === undefined ? legacy : 'identifier';
+
+  return requiredString(input[field], field);
+};
+
+export const checkCommentIdentifier = (
+  input: { identifier?: string; url?: string },
+  stored: string,
+): void => {
+  const field = input.identifier === undefined ? 'url' : 'identifier';
+  if (input[field] !== undefined && input[field] !== stored) {
+    badRequest({ field, rule: 'immutable' });
+  }
+};
+
 export const positiveInt = (
   value: unknown,
   fallback: number,
@@ -58,6 +85,15 @@ export const stringList = (value: unknown, field: string): string[] => {
     badRequest({ field, rule: 'stringArray' });
   }
   return items as string[];
+};
+
+export const discussionList = (
+  input: { identifier?: string | string[]; path?: string | string[]; url?: string | string[] },
+  legacy: 'path' | 'url',
+): string[] => {
+  const field = input.identifier === undefined ? legacy : 'identifier';
+
+  return stringList(input[field], field);
 };
 
 export const requiredRecord = (value: unknown, field: string): void => {

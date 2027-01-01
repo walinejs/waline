@@ -398,15 +398,15 @@ describe('multi-site Worker routes', () => {
       { errno: 0, data: [{ time: 1, reaction1: 0 }] },
     );
     await expect(
-      request('/api/thread?site_id=blog&path=/same&type=time&type=reaction1'),
+      request('/api/thread?site_id=blog&identifier=/same&type=time&type=reaction1'),
     ).resolves.toStrictEqual({ errno: 0, data: [{ time: 2, reaction1: 1 }] });
     await expect(request('/api/thread?path=/same')).resolves.toStrictEqual({
       errno: 0,
-      data: { path, title: 'Default' },
+      data: { identifier: path, path, title: 'Default' },
     });
     await expect(request('/api/thread?site_id=blog&path=/same')).resolves.toStrictEqual({
       errno: 0,
-      data: blog,
+      data: { ...blog, identifier: path },
     });
     await expect(admin('/api/db?site_id=blog')).resolves.toMatchObject({
       errno: 0,

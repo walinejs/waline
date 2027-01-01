@@ -1,4 +1,8 @@
-import type { GetCommentOptions, WalineAnchorItem, WalineRootComment } from '@waline/api';
+import type {
+  CommentRequestOptions as RequestOptions,
+  WalineAnchorItem,
+  WalineRootComment,
+} from '@waline/api';
 import { getComment, getCommentAnchors } from '@waline/api';
 
 import { createAnnotationDOM } from './dom.js';
@@ -22,8 +26,6 @@ interface AnnotationIndex {
   markdown: boolean;
   threads: Map<string, WalineRootComment>;
 }
-
-type RequestOptions = Omit<GetCommentOptions, 'ids' | 'page' | 'pageSize' | 'sortBy'>;
 
 const loadIndex = async (
   options: RequestOptions,

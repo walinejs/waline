@@ -257,7 +257,7 @@ const submitComment = async (): Promise<void> => {
     nick: userMeta.value.nick,
     mail: userMeta.value.mail,
     link: userMeta.value.link,
-    url: identifier,
+    identifier,
     ua: '',
   };
 

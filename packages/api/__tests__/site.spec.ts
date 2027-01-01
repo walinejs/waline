@@ -46,7 +46,7 @@ const mockFetch = (): Mock<typeof fetch> => {
 describe('site-aware API calls', () => {
   it('passes one site query parameter on all reads and writes', async () => {
     const transport = mockFetch();
-    const thread = { path, url: 'https://example.org/page', title: 'Page' };
+    const thread = { identifier: path, url: 'https://example.org/page', title: 'Page' };
     const user = { ...options, token: 'token', objectId: 2 };
     const comment = { url: path, nick: 'Me', comment: 'Hello', ua: '' };
     await Promise.all([
@@ -105,7 +105,7 @@ describe('site-aware API calls', () => {
 
     expect(Object.fromEntries(url.searchParams)).toStrictEqual({
       site_id: options.site_id,
-      path,
+      identifier: path,
       user_id: '3',
     });
   });

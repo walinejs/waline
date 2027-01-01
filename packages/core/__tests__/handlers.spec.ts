@@ -351,6 +351,26 @@ describe('discussion metadata', () => {
   const thread = { url: 'https://blog.example.com/hello', title: 'Hello' };
   const input = { url: path, comment: 'Nice!', thread };
 
+  it('prioritizes identifier and prevents moving an existing comment', async () => {
+    const { core } = setup();
+    const ctx = context(administrator);
+    const saved = await core.comment.create({ ...input, identifier: 'post:new' }, ctx);
+
+    expect(saved).toMatchObject({ identifier: 'post:new', url: 'post:new' });
+    await expect(
+      core.comment.update(
+        {
+          objectId: String(saved.objectId),
+          data: { identifier: 'post:other', comment: 'Changed' },
+        },
+        ctx,
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(core.comment.list({ identifier: '', path }, ctx)).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
   it.each([
     'page_url',
     'Page_Url',
@@ -390,7 +410,10 @@ describe('discussion metadata', () => {
     });
     await expect(core.comment.create(input, context())).resolves.toMatchObject({ url: path });
     expect(Counter.rows).toHaveLength(0);
-    await expect(core.thread.get({ path }, context())).resolves.toStrictEqual({ path });
+    await expect(core.thread.get({ path }, context())).resolves.toStrictEqual({
+      identifier: path,
+      path,
+    });
   });
 
   it.each([
@@ -461,7 +484,10 @@ describe('discussion metadata', () => {
       { ...input, thread: replacement },
       context(administrator),
     );
-    const fields = { thread: { path, ...thread }, commentUrl: `${thread.url}#${saved.objectId}` };
+    const fields = {
+      thread: { identifier: path, path, ...thread },
+      commentUrl: `${thread.url}#${saved.objectId}`,
+    };
 
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ overwrite: false }));
     expect(saved).toMatchObject(fields);
@@ -495,7 +521,7 @@ describe('discussion metadata', () => {
 
     expect(Counter.select).toHaveBeenCalledExactlyOnceWith({ url: ['IN', [path, 'opaque']] });
     expect(recent[1]).toMatchObject({ thread: { path, ...thread }, commentUrl: `${thread.url}#2` });
-    expect(recent[2].thread).toStrictEqual({ path: 'opaque' });
+    expect(recent[2].thread).toStrictEqual({ identifier: 'opaque', path: 'opaque' });
     expect(recent[2]).not.toHaveProperty('commentUrl');
 
     Counter.select.mockClear();
@@ -2183,8 +2209,13 @@ describe('site isolation', () => {
     await core.thread.update({ path, title: 'Default title' }, admin);
 
     expect(Counter.rows).toHaveLength(2);
-    await expect(core.thread.get({ path }, other)).resolves.toStrictEqual({ path, ...thread });
+    await expect(core.thread.get({ path }, other)).resolves.toStrictEqual({
+      identifier: path,
+      path,
+      ...thread,
+    });
     await expect(core.thread.get({ path }, reader)).resolves.toStrictEqual({
+      identifier: path,
       path,
       title: 'Default title',
     });
@@ -2195,7 +2226,7 @@ describe('site isolation', () => {
       undefined,
       undefined,
       expect.objectContaining(blog),
-      { path, ...thread },
+      { identifier: path, path, ...thread },
     );
 
     await core.comment.create(
@@ -2204,6 +2235,7 @@ describe('site isolation', () => {
     );
 
     await expect(core.thread.get({ path: '/untrusted' }, other)).resolves.toStrictEqual({
+      identifier: '/untrusted',
       path: '/untrusted',
     });
 
@@ -2256,6 +2288,7 @@ describe('site isolation', () => {
       { time: 9 },
     ]);
     await expect(restored.thread.get({ path }, other)).resolves.toStrictEqual({
+      identifier: path,
       path,
       title: 'Blog',
     });
