@@ -9,7 +9,7 @@ export default function Access(props) {
   useEffect(() => {
     const meta = props.meta ?? {};
     const basename = props.basename ?? '';
-    const emptyUser = !user?.objectId;
+    const emptyUser = user?.id == null;
     if (emptyUser) {
       location.href = getAdminLoginUrl(location);
       return;

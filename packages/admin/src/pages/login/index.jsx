@@ -28,7 +28,7 @@ export default function Login() {
   const query = useMemo(() => new URLSearchParams(location.search), []);
 
   useEffect(() => {
-    if (!user || !user.objectId) {
+    if (user?.id == null) {
       return;
     }
 

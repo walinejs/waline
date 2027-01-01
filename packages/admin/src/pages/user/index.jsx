@@ -35,7 +35,7 @@ export default function User() {
           event.preventDefault();
 
           await updateUser({
-            id: user.objectId,
+            id: user.id,
             type: 'administrator',
           });
           user.type = 'administrator';
@@ -48,14 +48,14 @@ export default function User() {
         show: user.type === 'administrator',
         async action(event) {
           event.preventDefault();
-          if (user.objectId === currentUser.objectId) {
+          if (String(user.id) === String(currentUser.id)) {
             alert(t("You can't set yourself to be guest!"));
 
             return;
           }
 
           await updateUser({
-            id: user.objectId,
+            id: user.id,
             type: 'guest',
           });
           user.type = 'guest';
@@ -72,7 +72,7 @@ export default function User() {
           const label = prompt(t('please enter an exclusive label'));
 
           await updateUser({
-            id: user.objectId,
+            id: user.id,
             label,
           });
           user.label = label;
@@ -82,7 +82,7 @@ export default function User() {
       {
         key: 'delete',
         name: t('delete'),
-        show: user.objectId !== currentUser.objectId,
+        show: String(user.id) !== String(currentUser.id),
         async action(event) {
           event.preventDefault();
 
@@ -91,11 +91,11 @@ export default function User() {
           }
 
           await deleteUser({
-            id: user.objectId,
+            id: user.id,
           });
           setList({
             ...list,
-            data: list.data.filter(({ objectId }) => objectId !== user.objectId),
+            data: list.data.filter(({ id }) => id !== user.id),
           });
         },
       },
@@ -145,7 +145,7 @@ export default function User() {
                     </thead>
                     <tbody>
                       {list.data.filter(Boolean).map((user) => (
-                        <tr id={`user-${user.objectId}`} key={user.objectId}>
+                        <tr id={`user-${user.id}`} key={user.id}>
                           <td style={{ verticalAlign: 'top' }}>
                             <div className="user-avatar">
                               <img

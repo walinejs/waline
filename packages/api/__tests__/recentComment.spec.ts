@@ -4,7 +4,7 @@ import { getRecentComment } from '../src/recentComment.js';
 
 const comments = [
   {
-    objectId: 1,
+    id: 1,
     time: 1700000000000,
     comment: 'Hello',
     orig: 'Hello',

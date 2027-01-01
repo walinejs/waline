@@ -68,14 +68,14 @@ export const resolvePageUrl = (thread: WalineThread, siteUrl?: string): string |
 
 export const resolveCommentUrl = (
   thread: WalineThread,
-  objectId: string | number,
+  commentId: string | number,
   siteUrl?: string,
 ): string | undefined => {
   const pageUrl = resolvePageUrl(thread, siteUrl);
   if (!pageUrl) return;
 
   const url = new URL(pageUrl);
-  const id = String(objectId);
+  const id = String(commentId);
   if (!url.hash) {
     if (url.searchParams.has('waline-comment')) url.searchParams.delete('waline-comment');
     url.hash = encodeURIComponent(id);

@@ -53,19 +53,23 @@ export const renderFeed = async ({
           ...(userId ? { user_id: userId } : {}),
         },
       },
-      { field: ['objectId'] },
+      { field: ['id'] },
     );
 
-    where.pid = ['IN', parents.map(({ objectId }) => String(objectId))];
+    where.pid = ['IN', parents.map(({ id }) => String(id))];
   }
 
   const comments = await models.Comment.select(where, { desc: 'inserted_at', limit });
-  const ids = [...new Set(comments.flatMap(({ user_id }) => (user_id ? [user_id] : [])))];
+  const ids = [
+    ...new Set(
+      comments.flatMap(({ user_id }) => (user_id == null || user_id === '' ? [] : [user_id])),
+    ),
+  ];
   const [threads, users] = await Promise.all([
     lookup(path ? [path] : comments.map((comment) => comment.url)),
-    ids.length ? models.Users.select({ objectId: ['IN', ids] }, { field: ['display_name'] }) : [],
+    ids.length ? models.Users.select({ id: ['IN', ids] }, { field: ['display_name'] }) : [],
   ]);
-  const displayNames = new Map(users.map(({ objectId, display_name }) => [objectId, display_name]));
+  const displayNames = new Map(users.map(({ id, display_name }) => [String(id), display_name]));
   const page = path ? threads.get(path) : undefined;
   const pageName = page?.title ?? path;
   const title = path
@@ -74,16 +78,17 @@ export const renderFeed = async ({
   const items = await Promise.all(
     comments.map(async (comment) => {
       const author =
-        [displayNames.get(comment.user_id ?? ''), comment.nick].find(Boolean) ?? 'Anonymous';
+        [displayNames.get(String(comment.user_id ?? '')), comment.nick].find(Boolean) ??
+        'Anonymous';
       const thread = threads.get(comment.url) ?? { path: comment.url };
-      const link = resolveCommentUrl(thread, comment.objectId, siteUrl);
+      const link = resolveCommentUrl(thread, comment.id, siteUrl);
       const name = thread.title ?? comment.url;
       const itemTitle = `${author} commented${name ? ` on ${name}` : ''}`;
       const body = comment.comment || '';
       const description = markdown ? await markdown.render(body) : body;
 
       return `<item>
-      <guid isPermaLink="false">${escapeXml(String(comment.objectId))}</guid>
+      <guid isPermaLink="false">${escapeXml(String(comment.id))}</guid>
       <title>${escapeXml(itemTitle)}</title>
       <description>${escapeXml(description)}</description>
       ${link ? `<link>${escapeXml(link)}</link>` : ''}

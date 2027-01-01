@@ -17,10 +17,10 @@ export default function Forgot() {
 
   useEffect(() => {
     // if logged
-    if (user?.objectId) {
+    if (user?.id != null) {
       navigate('/ui', { replace: true });
     }
-  }, [navigate, user?.objectId]);
+  }, [navigate, user?.id]);
 
   const onSubmit = async (event) => {
     event.preventDefault();

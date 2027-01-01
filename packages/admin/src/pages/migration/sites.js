@@ -1,29 +1,44 @@
+import { normalizeRecord } from '../../utils/transformImport.js';
+
 const TABLES = ['Site', 'Comment', 'Thread', 'Users'];
 
 export const normalizeBackup = (backup) => {
-  if (!backup.tables?.includes('Counter')) return backup;
-  if (backup.tables.includes('Thread')) throw new TypeError('Ambiguous thread data');
-  return {
-    ...backup,
-    tables: backup.tables.map((table) => (table === 'Counter' ? 'Thread' : table)),
-    data: { ...backup.data, Thread: backup.data.Counter },
-  };
+  if (!Array.isArray(backup.tables)) return backup;
+  if (backup.tables.includes('Counter') && backup.tables.includes('Thread')) {
+    throw new TypeError('Ambiguous thread data');
+  }
+
+  const tables = backup.tables.map((table) => (table === 'Counter' ? 'Thread' : table));
+  const data = { ...backup.data };
+  if (backup.tables.includes('Counter')) {
+    data.Thread = data.Counter;
+    delete data.Counter;
+  }
+  for (const table of TABLES) {
+    if (Array.isArray(data[table])) data[table] = data[table].map(normalizeRecord);
+  }
+  return { ...backup, tables, data };
 };
 
 const assertImport = (condition) => {
   if (!condition) throw new TypeError('Invalid Waline backup');
 };
 
+// An old key must identify exactly one target when we reconnect replies and authors.
+const indexRecords = (records) => {
+  const byId = new Map();
+  for (const record of records) {
+    if (record.id == null) continue;
+    const key = String(record.id);
+    assertImport(!byId.has(key));
+    byId.set(key, record);
+  }
+  return byId;
+};
+
 // Parents must be linked before their replies, even when the export is newest first.
 const orderComments = (comments) => {
-  const byId = new Map();
-  for (const comment of comments) {
-    if (comment.objectId == null) continue;
-    const key = String(comment.objectId);
-    assertImport(!byId.has(key));
-    byId.set(key, comment);
-  }
-
+  const byId = indexRecords(comments);
   const ordered = [];
   const visited = new Set();
 
@@ -53,6 +68,7 @@ const orderComments = (comments) => {
 export const planImport = ({ tables, data, version }) => {
   assertImport(Array.isArray(tables) && data);
   assertImport(tables.every((name) => TABLES.includes(name) && Array.isArray(data[name])));
+  if (tables.includes('Users')) indexRecords(data.Users);
   const withSites = tables.includes('Site');
   assertImport(withSites || (version !== 2 && !data.Site));
 

@@ -7,14 +7,14 @@ import { positiveInt, stringList } from '../src/utils/validation.js';
 
 const admin: WalineContext = {
   headers: {},
-  state: { userInfo: { objectId: 'admin', email: 'admin@example.com', type: 'administrator' } },
+  state: { userInfo: { id: 'admin', email: 'admin@example.com', type: 'administrator' } },
 };
 const anonymous: WalineContext = { headers: {}, state: {} };
 const setup = () => {
   const model = {
     select: vi.fn(async () => []),
     count: vi.fn(async () => 0),
-    add: vi.fn(async (data) => ({ objectId: 'new', ...data })),
+    add: vi.fn(async (data) => ({ id: 'new', ...data })),
     update: vi.fn(async () => []),
     delete: vi.fn(async () => undefined),
   };
@@ -58,7 +58,7 @@ const cases: { name: string; call: (core: WalineCore) => Promise<unknown> }[] = 
   },
   {
     name: 'comment update body',
-    call: (core) => core.comment.update({ objectId: 'one', data: [] as any }, admin),
+    call: (core) => core.comment.update({ id: 'one', data: [] as any }, admin),
   },
   {
     name: 'login email format',
@@ -83,18 +83,31 @@ const cases: { name: string; call: (core: WalineCore) => Promise<unknown> }[] = 
   },
   {
     name: 'profile id',
-    call: (core) => core.user.update({ objectId: ['IN', []] as any, data: {} }, admin),
+    call: (core) => core.user.update({ id: ['IN', []] as any, data: {} }, admin),
   },
   { name: 'profile body', call: (core) => core.user.update({ data: null as any }, admin) },
   {
     name: 'user deletion id',
-    call: (core) => core.user.remove({ objectId: ['IN', []] as any }, admin),
+    call: (core) => core.user.remove({ id: ['IN', []] as any }, admin),
   },
   { name: 'database table', call: (core) => core.database.clear({ table: [] as any }, admin) },
   {
     name: 'database update id',
     call: (core) =>
-      core.database.update({ table: 'Users', objectId: ['IN', []] as any, data: {} }, admin),
+      core.database.update({ table: 'Users', id: ['IN', []] as any, data: {} }, admin),
+  },
+  {
+    name: 'database import ID',
+    call: (core) => core.database.import({ table: 'Users', data: { id: ['IN', []] } }, admin),
+  },
+  {
+    name: 'legacy database import ID',
+    call: (core) => core.database.import({ table: 'Comment', data: { objectId: {} } }, admin),
+  },
+  {
+    name: 'conflicting backup IDs',
+    call: (core) =>
+      core.database.import({ table: 'Site', data: { id: 123, objectId: '0123' } }, admin),
   },
   {
     name: 'database import body',
@@ -218,13 +231,13 @@ describe('core permissions without ThinkJS logic', () => {
     const { core, model } = setup();
     const guest: WalineContext = {
       headers: {},
-      state: { userInfo: { objectId: 'guest', email: 'guest@example.com', type: 'guest' } },
+      state: { userInfo: { id: 'guest', email: 'guest@example.com', type: 'guest' } },
     };
 
     await expect(
-      core.user.update({ objectId: 'other', data: { display_name: 'Changed' } }, guest),
+      core.user.update({ id: 'other', data: { display_name: 'Changed' } }, guest),
     ).rejects.toMatchObject({ status: 403 });
-    await expect(core.user.remove({ objectId: 'other' }, guest)).rejects.toMatchObject({
+    await expect(core.user.remove({ id: 'other' }, guest)).rejects.toMatchObject({
       status: 403,
     });
     await expect(core.comment.listForAdmin({}, guest)).rejects.toMatchObject({ status: 403 });
@@ -239,7 +252,7 @@ describe('numeric storage user IDs', () => {
     const ctx: WalineContext = {
       headers: {},
       state: {
-        userInfo: { objectId: 42 as any, email: 'user@example.com', type: 'guest' },
+        userInfo: { id: 42, email: 'user@example.com', type: 'guest' },
         oauthServices: [{ name: 'github' }],
       },
     };
@@ -262,7 +275,7 @@ describe('numeric storage user IDs', () => {
         password: 'hash',
         github: '',
       },
-      { objectId: 42 },
+      { id: 42 },
     );
     expect(services.password.hash).toHaveBeenCalledWith('new-password');
   });

@@ -9,7 +9,7 @@ import { configKey, getLocale } from '../src/config/index.js';
 import { getConfig } from '../src/utils/config.js';
 
 const user = {
-  objectId: 'owner',
+  id: 'owner',
   token: 'previous',
   type: 'guest',
   display_name: 'Reader',
@@ -29,7 +29,7 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): Ap
   vi.stubGlobal('alert', notify);
 
   const app = createApp(CommentBox, {
-    edit: mode === 'edit' ? { objectId: 'A', orig: 'Original' } : null,
+    edit: mode === 'edit' ? { id: 'A', orig: 'Original' } : null,
     onSubmitResult: vi.fn<() => void>(),
   });
   const config = getConfig({
@@ -71,7 +71,7 @@ describe('comment submission', () => {
       site_id: 'blog',
       page: { url: 'https://example.org/post', title: 'Post' },
     });
-    transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 1 } }));
+    transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 1 } }));
     await submit();
 
     const [[url, init]] = transport.mock.calls;

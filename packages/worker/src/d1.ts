@@ -1,11 +1,12 @@
 /* oxlint-disable unicorn/no-array-callback-reference, eslint/curly, eslint/no-underscore-dangle, eslint/no-await-in-loop, typescript/no-explicit-any, typescript/no-unnecessary-type-parameters, typescript/no-unnecessary-type-assertion, typescript/no-unsafe-assignment, typescript/strict-boolean-expressions, typescript/no-unnecessary-type-conversion, typescript/no-unnecessary-type-arguments */
-import { fromSqlRow, sqlColumn, WalineError } from '@waline/core';
+import { WalineError } from '@waline/core';
 import type {
   CountOptions,
   GroupedCount,
   SelectOptions,
   WalineComment,
   WalineCounter,
+  WalineId,
   WalineModel,
   WalineModels,
   WalineSite,
@@ -20,7 +21,6 @@ const identifier = (value: string): string => {
   return `"${value}"`;
 };
 
-const column = (value: string): string => identifier(sqlColumn(value));
 const normalize = (value: unknown): unknown =>
   value instanceof Date ? value.toISOString() : typeof value === 'boolean' ? Number(value) : value;
 
@@ -29,14 +29,14 @@ const normalize = (value: unknown): unknown =>
 const parameter = (value: unknown, values: unknown[], key?: string): string => {
   if (value === null) return 'NULL';
 
-  // Reply references are TEXT. A numeric SQLite binding can otherwise store 101 as '101.0'.
-  const replyId = key === 'rid' || key === 'pid';
-  values.push(replyId && typeof value === 'number' ? String(value) : normalize(value));
+  // Record references are TEXT. A numeric SQLite binding can otherwise store 101 as '101.0'.
+  const reference = key === 'rid' || key === 'pid' || key === 'user_id';
+  values.push(reference && typeof value === 'number' ? String(value) : normalize(value));
   return '?';
 };
 
 const mapRow = <T extends object>(row: Record<string, unknown>): T =>
-  ({ ...fromSqlRow(row), objectId: String(row.id) }) as T;
+  (Object.hasOwn(row, 'id') ? { ...row, id: String(row.id) } : row) as T;
 
 const listSql = (list: unknown[], key: string, values: unknown[]): string => {
   // A reply feed can target hundreds of parents. Keep room for site,
@@ -52,7 +52,7 @@ const whereSql = (where: Where<any>, values: unknown[]): string => {
   const clauses: string[] = [];
   for (const [key, expected] of Object.entries(where)) {
     if (key === '_complex') continue;
-    const name = column(key);
+    const name = identifier(key);
     if (expected === undefined || expected === null) {
       clauses.push(`${name} IS NULL`);
       continue;
@@ -105,7 +105,7 @@ class D1Model<T extends object> implements WalineModel<T> {
   async select(where: Where<T>, options: SelectOptions<T> = {}): Promise<T[]> {
     const values: unknown[] = [];
     const fields = options.field?.length
-      ? [...new Set([...options.field.map(String), 'objectId'])].map(column).join(', ')
+      ? [...new Set([...options.field.map(String), 'id'])].map(identifier).join(', ')
       : '*';
     let sql = `SELECT ${fields} FROM ${this.table} WHERE ${whereSql(where, values)}`;
     const orders =
@@ -122,7 +122,7 @@ class D1Model<T extends object> implements WalineModel<T> {
                 AND reply."url" = ${this.table}."url"
                 AND reply."status" NOT IN ('waiting', 'spam')
             ))`
-            : column(String(field));
+            : identifier(String(field));
 
         return `${expression} ${direction.toUpperCase()}${nulls ? ` NULLS ${nulls.toUpperCase()}` : ''}`;
       });
@@ -150,31 +150,32 @@ class D1Model<T extends object> implements WalineModel<T> {
     const values: unknown[] = [];
     const groups = options.group?.map(String) ?? [];
     const fields = groups.length
-      ? `${groups.map(column).join(', ')}, COUNT(*) AS count`
+      ? `${groups.map(identifier).join(', ')}, COUNT(*) AS count`
       : 'COUNT(*) AS count';
     let sql = `SELECT ${fields} FROM ${this.table} WHERE ${whereSql(where, values)}`;
-    if (groups.length) sql += ` GROUP BY ${groups.map(column).join(', ')}`;
+    if (groups.length) sql += ` GROUP BY ${groups.map(identifier).join(', ')}`;
     const result = await this.database
       .prepare(sql)
       .bind(...values)
       .all<GroupedCount>();
     return groups.length
-      ? (result.results ?? []).map((row) => fromSqlRow(row) as GroupedCount)
+      ? (result.results ?? []).map(mapRow<GroupedCount>)
       : Number(result.results?.[0]?.count ?? 0);
   }
 
   async add(input: Partial<T>): Promise<T> {
     const data = { ...input } as Record<string, unknown>;
-    const suppliedId = data.objectId;
-    delete data.objectId;
-    if (suppliedId !== undefined) data.id = suppliedId;
+    // D1 can restore integer keys exactly. Allocate a new key for imports
+    // from other stores when conversion would change the identifier.
+    const id = Number(data.id);
+    if (!Number.isSafeInteger(id) || String(id) !== String(data.id)) delete data.id;
     const now = new Date().toISOString();
     data.created_at ??= now;
     data.updated_at ??= now;
     const entries = Object.entries(data).filter(([, value]) => value !== undefined);
     const values: unknown[] = [];
     const placeholders = entries.map(([key, value]) => parameter(value, values, key)).join(', ');
-    const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => column(key)).join(', ')}) VALUES (${placeholders}) RETURNING *`;
+    const sql = `INSERT INTO ${this.table} (${entries.map(([key]) => identifier(key)).join(', ')}) VALUES (${placeholders}) RETURNING *`;
     const row = await this.database
       .prepare(sql)
       .bind(...values)
@@ -185,11 +186,11 @@ class D1Model<T extends object> implements WalineModel<T> {
 
   private async updateWhere(data: Partial<T>, where: Where<T>): Promise<T[]> {
     const entries = Object.entries({ ...data, updated_at: new Date().toISOString() }).filter(
-      ([key, value]) => key !== 'objectId' && value !== undefined,
+      ([key, value]) => key !== 'id' && value !== undefined,
     );
     const values: unknown[] = [];
     const assignments = entries
-      .map(([key, value]) => `${column(key)} = ${parameter(value, values, key)}`)
+      .map(([key, value]) => `${identifier(key)} = ${parameter(value, values, key)}`)
       .join(', ');
     const predicate = whereSql(where, values);
     const result = await this.database
@@ -206,8 +207,8 @@ class D1Model<T extends object> implements WalineModel<T> {
     const rows = await this.select(where);
     const updated: T[] = [];
     for (const row of rows) {
-      const { objectId } = row as { objectId: string };
-      updated.push(...(await this.updateWhere(data(row), { ...where, objectId })));
+      const { id } = row as { id: string };
+      updated.push(...(await this.updateWhere(data(row), { ...where, id })));
     }
 
     return updated;
@@ -228,11 +229,11 @@ const createCommentModel = (
 ): WalineModels['Comment'] =>
   Object.assign(new D1Model<WalineComment>(database, 'Comment', prefix), {
     async adjustLike(
-      id: string,
+      id: WalineId,
       delta: number,
       site_id = 'default',
     ): Promise<WalineComment | undefined> {
-      const table = column(`${prefix}comment`);
+      const table = identifier(`${prefix}comment`);
       const row = await database
         .prepare(
           `UPDATE ${table} SET "like" = MAX(COALESCE("like", 0) + CAST(? AS REAL), 0), updated_at = ?
@@ -259,7 +260,7 @@ const createCounterModel = (
       overwrite,
       updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
-      const table = column(`${prefix}${tableName}`);
+      const table = identifier(`${prefix}${tableName}`);
       const values: unknown[] = [site_id, path, normalize(updated_at), normalize(updated_at)];
       const page = parameter(page_url ?? null, values);
       const label = parameter(title ?? null, values);
@@ -286,8 +287,8 @@ const createCounterModel = (
       action,
       updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['change']>>[0]): Promise<number | undefined> {
-      const table = column(`${prefix}${tableName}`);
-      const field = column(type);
+      const table = identifier(`${prefix}${tableName}`);
+      const field = identifier(type);
       const created = tableName === 'Counter' ? 'createdAt' : 'created_at';
       const updated = tableName === 'Counter' ? 'updatedAt' : 'updated_at';
       const timestamp = updated_at instanceof Date ? updated_at.toISOString() : updated_at;
@@ -354,13 +355,13 @@ const createUserModel = (
 ): WalineModels['Users'] =>
   Object.assign(new D1Model<WalineUser>(database, 'Users', prefix), {
     async createAccount(data: Partial<WalineUser>, replacePending = false) {
-      const table = column(`${prefix}users`);
+      const table = identifier(`${prefix}users`);
       const now = new Date().toISOString();
       const entries = Object.entries({ ...data, created_at: now, updated_at: now }).filter(
         ([key, value]) => key !== 'type' && value !== undefined,
       );
       const values: unknown[] = [];
-      const names = entries.map(([key]) => column(key));
+      const names = entries.map(([key]) => identifier(key));
       const placeholders = entries.map(([, value]) => parameter(value, values));
       const normalType = parameter(data.type ?? 'guest', values);
       const updates = [...names.filter((name) => name !== '"created_at"'), 'type']

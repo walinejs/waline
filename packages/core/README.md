@@ -11,6 +11,34 @@ Use `createWalineCore({ models, config, services })` to create the handlers.
 The package supports Node.js 22 and later. It ships ESM and CommonJS entry points
 with TypeScript declarations.
 
+## Migrating record IDs for Server 3 and Client 4
+
+Upgrade Core, the Node or Worker host, Admin, API and Client together.
+Update custom models, SDK calls, hooks and webhook consumers from `objectId` to
+`id`. A record ID can be a string or number. Preserve its value and type,
+including leading zeros in string keys. Keep `pid`, `rid`, `user_id`, the
+discussion key, `site_id` and the subject of existing login tokens unchanged.
+
+```ts
+const [comment] = await models.Comment.select({ id }, { field: ['id', 'comment'] });
+await core.comment.update({ id: comment.id, data: { like: true } }, ctx);
+```
+
+- Return `id` from `select`, `add` and `update`, including projected rows.
+  Pass the same shape to update callbacks and atomic methods. Translate `id`
+  in filters (including `_complex` and `IN`), projections, groups and ordering.
+- SQL and D1 already use `id`. Remove calls to `sqlColumn` and `fromSqlRow`.
+  Keep native keys such as MongoDB's `_id` and its ObjectId conversion inside
+  the adapter. Existing stores need no schema or data rewrite for this rename.
+- During a restore, `add` may receive an explicit `id`. Preserve it when the
+  store supports it and return the key actually inserted. Never overwrite an
+  existing row. For a different key, use the returned value to remap dependent
+  references. Import users and parents before linking replies, or use Admin
+  to restore the relationships in a second pass.
+
+Only `core.database.import` accepts `objectId` in a legacy row. It rejects
+conflicting values of `id` and `objectId`. Exports and API responses use `id`.
+
 ## Multiple sites
 
 Pass the request's optional `site_id` in `WalineContext`. Core validates it
@@ -32,7 +60,7 @@ Older single-site hosts can mix data once multiple sites exist.
 ## Discussion metadata
 
 Use `core.thread.get({ path }, ctx)` or `core.thread.lookup(paths, ctx)` to read page
-metadata from the thread table. Call `resolveCommentUrl(thread, objectId, config.siteUrl)`
+metadata from the thread table. Call `resolveCommentUrl(thread, id, config.siteUrl)`
 to link to a comment. It returns `undefined` when no address is available.
 
 Set `config.secureDomains` to a list of trusted page hostnames or domain rules.

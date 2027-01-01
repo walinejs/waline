@@ -51,7 +51,7 @@ const notificationData = (self, parent, site) => {
       site_id: site?.site_id ?? 'default',
       name: SITE_NAME || 'Waline',
       url: SITE_URL,
-      postUrl: self.commentUrl || resolveCommentUrl(thread, self.objectId, SITE_URL) || '',
+      postUrl: self.commentUrl || resolveCommentUrl(thread, self.id, SITE_URL) || '',
     },
   };
 };
@@ -498,10 +498,12 @@ module.exports = class NotifyService extends think.Service {
     const mailList = [];
     const isAdminComment = comment.type === 'administrator';
     const isReplyAdmin = parent?.type === 'administrator';
+    const authorId = String(comment.user_id ?? '');
+    const parentId = String(parent?.user_id ?? '');
     const isCommentSelf =
       parent &&
-      (parent.user_id && comment.user_id
-        ? parent.user_id === comment.user_id
+      (parentId && authorId
+        ? parentId === authorId
         : (parent.mail || '').toLowerCase() === (comment.mail || '').toLowerCase());
 
     const title = mailSubjectAdmin || 'MAIL_SUBJECT_ADMIN';

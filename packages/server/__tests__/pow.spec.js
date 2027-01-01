@@ -18,7 +18,7 @@ const setupServer = () => {
       ? Promise.resolve(Response.json({ services: [] }))
       : originalFetch(url, options),
   );
-  const select = vi.fn().mockResolvedValue([{ objectId: 'duplicate' }]);
+  const select = vi.fn().mockResolvedValue([{ id: 'duplicate' }]);
   const handler = require('../index.js')({
     oauthUrl,
     customModel: (name) => (name === 'Comment' ? { select } : undefined),

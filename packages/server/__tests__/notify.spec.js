@@ -10,7 +10,7 @@ const originalThinkService = globalThis.think.Service;
 globalThis.think.Service = function Service(controller) {
   this.controller = controller;
 };
-globalThis.think.config = (name) => (name === 'DiscordTemplate' ? 'New comment' : undefined);
+globalThis.think.config = (name) => (name === 'DiscordTemplate' ? 'New comment' : {});
 
 process.env.DISCORD_WEBHOOK = 'https://discord.example/webhook';
 process.env.SITE_NAME = 'Waline Test';
@@ -21,6 +21,18 @@ const nunjucks = require('nunjucks');
 const locales = require('../src/locales/index.js');
 
 describe('comment notification emails', () => {
+  it('does not email users who reply to their own comments across ID representations', async () => {
+    const service = new NotifyService({ ctx: { state: { oauthServices: [] } } });
+    const mail = vi.spyOn(service, 'mail').mockResolvedValue('sent');
+    await service.run(
+      { user_id: 42, mail: 'new@example.com' },
+      { user_id: '42', mail: 'old@example.com' },
+      true,
+    );
+
+    expect(mail).not.toHaveBeenCalled();
+  });
+
   it.each(Object.keys(locales))(
     'escapes titles and omits unavailable links in %s',
     async (lang) => {
@@ -30,7 +42,7 @@ describe('comment notification emails', () => {
           locale: (template, data) => nunjucks.renderString(template, data),
         });
         service.transporter = { sendMail: ({ html }) => html };
-        const self = { objectId: '42', url: 'post:123', nick: 'Guest', comment: 'Hello' };
+        const self = { id: '42', url: 'post:123', nick: 'Guest', comment: 'Hello' };
         const thread = {
           path: self.url,
           title: 'A <b>title</b>',
@@ -79,7 +91,7 @@ describe('discord notification', () => {
         content: 'Ignored content',
       },
       {
-        objectId: 1,
+        id: 1,
         url: '/posts/test/',
       },
     );

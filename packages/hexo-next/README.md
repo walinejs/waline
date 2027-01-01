@@ -13,6 +13,8 @@ npm install @waline/hexo-next
 
 ## Configure
 
+The default scripts load Waline Client v4 for Waline Server v3 or its matching Worker. If you set `libUrl` or `cssUrl`, update both URLs when you upgrade the server. Plugins that read comments or user profiles should use `id` in place of `objectId` and keep string IDs intact.
+
 Set the value `enable` to `true`, add `serverURL`, and edit other configurations in `waline` section in the config file as following. You can config those in both **hexo** or **theme** `_config.yml`:
 
 ```yml next/_config.yml
@@ -31,10 +33,10 @@ waline:
   comment: true
 
   # Waline library CDN url, you can set this to your preferred CDN
-  # libUrl: https://unpkg.com/@waline/client@v3/dist/waline.umd.js
+  # libUrl: https://unpkg.com/@waline/client@v4/dist/waline.umd.js
 
   # Waline CSS styles CDN url, you can set this to your preferred CDN
-  cssUrl: https://unpkg.com/@waline/client@v3/dist/waline.css
+  cssUrl: https://unpkg.com/@waline/client@v4/dist/waline.css
 
   # If false, comment count will only be displayed in post page, not in home page
   commentCount: true

@@ -27,7 +27,7 @@ const withPopularity = (roots, comments) => {
 
   return roots.map((root) => ({
     ...root,
-    [POPULARITY]: (Number(root.like) || 0) + (scores.get(key(root, root.objectId ?? root.id)) ?? 0),
+    [POPULARITY]: (Number(root.like) || 0) + (scores.get(key(root, root.id)) ?? 0),
   }));
 };
 

@@ -15,11 +15,11 @@ module.exports = class UserController extends BaseRest {
 
   putAction() {
     return this.runCore((core, ctx) =>
-      core.user.update({ objectId: this.id || undefined, data: this.post() }, ctx),
+      core.user.update({ id: this.id || undefined, data: this.post() }, ctx),
     );
   }
 
   deleteAction() {
-    return this.runCore((core, ctx) => core.user.remove({ objectId: this.id }, ctx));
+    return this.runCore((core, ctx) => core.user.remove({ id: this.id }, ctx));
   }
 };

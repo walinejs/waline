@@ -276,10 +276,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/comment/:id?`,
       wrap(
         run(async ({ core, context }, request) =>
-          core.comment.update(
-            { objectId: requestId(request) ?? '', data: await body(request) },
-            context,
-          ),
+          core.comment.update({ id: requestId(request) ?? '', data: await body(request) }, context),
         ),
       ),
     );
@@ -287,7 +284,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/comment/:id?`,
       wrap(
         run(({ core, context }, request) =>
-          core.comment.remove({ objectId: requestId(request) ?? '' }, context),
+          core.comment.remove({ id: requestId(request) ?? '' }, context),
         ),
       ),
     );
@@ -322,7 +319,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/user/:id?`,
       wrap(
         run(async ({ core, context }, request) =>
-          core.user.update({ objectId: requestId(request), data: await body(request) }, context),
+          core.user.update({ id: requestId(request), data: await body(request) }, context),
         ),
       ),
     );
@@ -330,7 +327,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       `${prefix}/user/:id?`,
       wrap(
         run(({ core, context }, request) =>
-          core.user.remove({ objectId: requestId(request) ?? '' }, context),
+          core.user.remove({ id: requestId(request) ?? '' }, context),
         ),
       ),
     );
@@ -428,7 +425,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
               ? `?${new URLSearchParams({ redirect: callback.href, state: context.state.token ?? '' })}`
               : input.state;
           const result = await core.oauth.authorize({ type, code, state } as any, context);
-          if (context.state.userInfo?.objectId && !result.token) {
+          if (context.state.userInfo && !result.token) {
             return request.redirect('/ui/profile');
           }
           if (redirect && result.token) {
@@ -460,7 +457,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
           return core.database.update(
             {
               table: String(input.table ?? ''),
-              objectId: String(input.objectId ?? ''),
+              id: String(input.id ?? ''),
               data: await body(request),
             },
             context,

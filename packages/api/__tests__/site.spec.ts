@@ -47,7 +47,7 @@ describe('site-aware API calls', () => {
   it('passes one site query parameter on all reads and writes', async () => {
     const transport = mockFetch();
     const thread = { path, url: 'https://example.org/page', title: 'Page' };
-    const user = { ...options, token: 'token', objectId: 2 };
+    const user = { ...options, token: 'token', id: 2 };
     const comment = { url: path, nick: 'Me', comment: 'Hello', ua: '' };
     await Promise.all([
       getComment({ ...options, path, page: 1, pageSize: 10, sortBy: 'time' }),
@@ -82,6 +82,42 @@ describe('site-aware API calls', () => {
     expect(init?.method).toBe('PUT');
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer token');
   });
+
+  it.each(['.', '..', 'rss'])('keeps reserved IDs out of URL paths (%s)', async (id) => {
+    const transport = mockFetch();
+    await deleteComment({ ...options, token: 'token', id });
+    const url = new URL(new Request(transport.mock.calls[0][0]).url);
+
+    expect(url.pathname).toBe('/base/api/comment');
+    expect(url.searchParams.get('id')).toBe(id);
+  });
+
+  it.each([12, '0012', 'x+y/字#'])(
+    'uses the encoded record ID %j for updates and deletes',
+    async (id) => {
+      const transport = mockFetch();
+      const record = { ...options, token: 'token', id };
+
+      await updateComment({ ...record, comment: { like: true } });
+      await deleteComment(record);
+
+      const url = `${options.serverURL}api/comment/${encodeURIComponent(id)}?lang=en&site_id=my-blog`;
+
+      expect(transport).toHaveBeenNthCalledWith(
+        1,
+        url,
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ like: true }),
+        }),
+      );
+      expect(transport).toHaveBeenNthCalledWith(
+        2,
+        url,
+        expect.objectContaining({ method: 'DELETE' }),
+      );
+    },
+  );
 
   it.each(['', 'a&site_id=default'])(
     'preserves invalid site IDs for server validation (%j)',

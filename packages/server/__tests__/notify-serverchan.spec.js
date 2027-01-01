@@ -21,7 +21,7 @@ const comment = {
   mail: 'guest@example.test',
   comment: 'Hello ServerChan',
   url: '/post',
-  objectId: '42',
+  id: '42',
 };
 
 const withEnv = async (env, fn) => {

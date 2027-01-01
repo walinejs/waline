@@ -100,14 +100,14 @@ try {
     const { token } = await api('token', account);
     assert.ok(token);
     const created = await api('comment', comment, token);
-    assert.ok(created.objectId);
+    assert.ok(created.id);
 
-    return created.objectId;
+    return created.id;
   });
 
   await checkServer(['node_modules/@waline/server/vanilla.js'], async (api) => {
     const { data } = await api(`comment?path=${comment.url}`);
-    assert.equal(data[0].objectId, commentId);
+    assert.equal(data[0].id, commentId);
     assert.ok(data[0].comment.includes(comment.comment));
   });
 } finally {

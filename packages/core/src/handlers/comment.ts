@@ -25,6 +25,9 @@ import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
 import {
+  isRecordId,
+  requiredId,
+  sameId,
   positiveInt,
   requiredString,
   optionalString,
@@ -66,10 +69,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       if (input.ids !== undefined) {
         const ids = requestedCommentIds(input.ids);
         const rows = await selectBatches(ids, (batch) =>
-          models.Comment.select({ ...rootWhere, objectId: ['IN', batch] }),
+          models.Comment.select({ ...rootWhere, id: ['IN', batch] }),
         );
         // SQL adapters can return numeric IDs. IN queries do not preserve input order.
-        const byId = new Map(rows.map((row) => [String(row.objectId), row]));
+        const byId = new Map(rows.map((row) => [String(row.id), row]));
         const roots = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
         const [result, metadata] = await Promise.all([
           formatThreads(models, roots, where, ctx),
@@ -132,18 +135,18 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const [total, roots] = await Promise.all([
         models.Comment.count(rootWhere) as Promise<number>,
         models.Comment.select(rootWhere, {
-          field: ['anchor'],
+          field: ['id', 'anchor'],
           limit: pageSize,
           offset: (page - 1) * pageSize,
-          order: [{ field: 'objectId', direction: 'asc' }],
+          order: [{ field: 'id', direction: 'asc' }],
         }),
       ]);
-      const anchors = roots.flatMap(({ objectId, anchor: stored }) => {
+      const anchors = roots.flatMap(({ id, anchor: stored }) => {
         const anchor = readAnchor(stored);
-        return anchor ? [{ objectId, anchor, replyCount: 0 }] : [];
+        return anchor ? [{ id, anchor, replyCount: 0 }] : [];
       });
 
-      const rootIds = anchors.map(({ objectId }) => objectId);
+      const rootIds = anchors.map(({ id }) => id);
       const counts = await selectBatches(
         rootIds,
         (batch) =>
@@ -152,7 +155,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
           >,
       );
       const replies = new Map(counts.map(({ rid, count }) => [String(rid), count]));
-      for (const item of anchors) item.replyCount = replies.get(String(item.objectId)) ?? 0;
+      for (const item of anchors) item.replyCount = replies.get(String(item.id)) ?? 0;
       return { anchors, page, totalPages: Math.ceil(total / pageSize) };
     },
 
@@ -166,7 +169,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
             _complex: {
               _logic: 'or',
               status: ['NOT IN', ['waiting', 'spam']],
-              user_id: current.objectId,
+              user_id: current.id,
             },
           }
         : { status: ['NOT IN', ['waiting', 'spam']] };
@@ -174,10 +177,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         desc: 'inserted_at',
         limit: count,
       });
-      const ids = [
-        ...new Set(rows.map(({ user_id }) => user_id).filter((id): id is string => Boolean(id))),
-      ];
-      const users = ids.length ? await models.Users.select({ objectId: ['IN', ids] }) : [];
+      const ids = [...new Set(rows.map(({ user_id }) => user_id).filter((id) => isRecordId(id)))];
+      const users = ids.length ? await models.Users.select({ id: ['IN', ids] }) : [];
 
       return threads.list(rows, (row) => formatComment(row, ctx, users));
     },
@@ -239,7 +240,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         where._complex = {
           _logic: 'or',
           status: ['NOT IN', ['waiting', 'spam']],
-          user_id: current.objectId,
+          user_id: current.id,
         };
       } else {
         where.status = ['NOT IN', ['waiting', 'spam']];
@@ -317,13 +318,13 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         link: input.link,
         mail: input.mail,
         nick: input.nick,
-        pid: parent?.objectId,
+        pid: parent?.id,
         rid: reply?.rootId,
         ua: input.ua,
         url,
         ip: ctx.ip,
         inserted_at: now(),
-        user_id: current?.objectId,
+        user_id: current?.id,
       };
       if (input.anchor !== undefined) data.anchor = serializeAnchor(input.anchor);
 
@@ -378,8 +379,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
       const saved = await models.Comment.add(data);
       let parentUser: WalineUser | undefined;
-      if (parent?.user_id) {
-        [parentUser] = await models.Users.select({ objectId: parent.user_id });
+      if (isRecordId(parent?.user_id)) {
+        [parentUser] = await models.Users.select({ id: parent.user_id });
       }
 
       const fields = await threads.forComment(saved, input.thread);
@@ -406,14 +407,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         );
       }
       await hook('postSave', saved, parent, ctx);
-      logger.debug('Comment added', saved.objectId);
+      logger.debug('Comment added', saved.id);
 
       return cmtReturn;
     },
 
     async update(
       input: SiteInput & {
-        objectId: string;
+        id: string | number;
         data: Omit<Partial<WalineComment>, 'like' | 'anchor'> & {
           like?: boolean | number;
           anchor?: WalineCommentAnchor;
@@ -421,7 +422,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       },
       ctx: WalineContext,
     ) {
-      const id = requiredString(input.objectId, 'objectId');
+      const id = requiredId(input.id);
       requiredRecord(input.data, 'data');
       if (input.data.comment !== undefined) requiredString(input.data.comment, 'comment');
       if (
@@ -433,7 +434,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
       const { models, site } = await siteScope(runtime, ctx, input, input.data);
       const threads = threadsFor(models, site);
-      const [old] = await models.Comment.select({ objectId: id });
+      const [old] = await models.Comment.select({ id });
       if (!old) throw new WalineError('COMMENT_NOT_FOUND', 404);
 
       const isLikeOnly =
@@ -446,14 +447,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         isLikeOnly &&
         ['waiting', 'spam'].includes(old.status ?? '') &&
         !isAdmin(ctx) &&
-        (!current || old.user_id !== current.objectId)
+        (!current || !sameId(old.user_id, current.id))
       ) {
         forbidden();
       }
 
       if (!isLikeOnly) {
         const user = current ?? requireUser(ctx);
-        if (!isAdmin(ctx) && old.user_id !== user.objectId) forbidden();
+        if (!isAdmin(ctx) && !sameId(old.user_id, user.id)) forbidden();
       }
 
       // Only copy the fields that were actually sent. A like-only request has no
@@ -483,7 +484,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         data.like = Math.max((Number(old.like) || 0) + likeDelta, 0);
       }
 
-      const rejected = await hook('preUpdate', { ...data, objectId: id }, undefined, ctx);
+      const rejected = await hook('preUpdate', { ...data, id: old.id }, undefined, ctx);
       if (rejected) {
         throw new WalineError('HOOK_REJECTED', 400, undefined, rejected);
       }
@@ -491,8 +492,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const atomicDelta = isLikeOnly && models.Comment.adjustLike ? likeDelta : undefined;
       const [updated] =
         atomicDelta === undefined
-          ? await models.Comment.update(data, { objectId: id })
-          : [await models.Comment.adjustLike?.(id, atomicDelta)];
+          ? await models.Comment.update(data, { id: old.id })
+          : [await models.Comment.adjustLike?.(old.id, atomicDelta)];
       if (!updated) return;
       const fields = isLikeOnly ? { thread: undefined } : await threads.forComment(updated);
 
@@ -502,7 +503,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         old.pid &&
         services.notification
       ) {
-        const [parent] = await models.Comment.select({ objectId: old.pid, url: old.url });
+        const [parent] = await models.Comment.select({ id: old.pid, url: old.url });
         if (parent) {
           await services.notification.send(
             { ...updated, ...fields },
@@ -515,20 +516,21 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       if (atomicDelta !== undefined) data.like = updated.like;
-      await hook('postUpdate', data, undefined, ctx);
+      await hook('postUpdate', { ...data, id: updated.id }, undefined, ctx);
 
       return { ...(await formatComment(updated, ctx)), ...fields };
     },
 
-    async remove(input: SiteInput & { objectId: string }, ctx: WalineContext) {
-      const id = requiredString(input.objectId, 'objectId');
+    async remove(input: SiteInput & { id: string | number }, ctx: WalineContext) {
+      const requestedId = requiredId(input.id);
       const current = requireUser(ctx);
 
       const { models } = await siteScope(runtime, ctx, input);
-      const [target] = await models.Comment.select({ objectId: id });
+      const [target] = await models.Comment.select({ id: requestedId });
       if (!target) throw new WalineError('COMMENT_NOT_FOUND', 404);
-      if (!isAdmin(ctx) && target.user_id !== current.objectId) forbidden();
+      if (!isAdmin(ctx) && !sameId(target.user_id, current.id)) forbidden();
 
+      const { id } = target;
       const rejected = await hook('preDelete', id, undefined, ctx);
       if (rejected) {
         throw new WalineError('HOOK_REJECTED', 400, undefined, rejected);
@@ -536,7 +538,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
       await models.Comment.delete({
         url: target.url,
-        _complex: { _logic: 'or', objectId: id, pid: id, rid: id },
+        _complex: { _logic: 'or', id, pid: id, rid: id },
       });
       await hook('postDelete', id, undefined, ctx);
     },

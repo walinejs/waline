@@ -52,7 +52,7 @@ export const resolveSite = async (runtime: CoreRuntime, id: string): Promise<Wal
     name: runtime.config.siteName ?? 'Waline',
     url: runtime.config.siteUrl ?? '',
   };
-  if (!Site) return { ...data, objectId: defaultSiteId };
+  if (!Site) return { ...data, id: defaultSiteId };
 
   // Seed lazily so both fresh and upgraded databases inherit the deployment settings.
   try {
@@ -104,7 +104,7 @@ export const siteScope = async (
   };
   const adjustLike = Comment.adjustLike?.bind(Comment);
   if (adjustLike) {
-    models.Comment.adjustLike = (objectId, delta) => adjustLike(objectId, delta, id);
+    models.Comment.adjustLike = (commentId, delta) => adjustLike(commentId, delta, id);
   }
   const registerThread = Counter.registerThread?.bind(Counter);
   if (registerThread) {

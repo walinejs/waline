@@ -6,6 +6,7 @@ const { parse, writeToString } = require('fast-csv');
 
 const Base = require('./base.js');
 const { singleCounter, threadFields } = require('./counter.js');
+const { stringIdFilter } = require('./document.js');
 const likeRegExp = require('../../utils/like.js');
 const { compareByOrder, normalizeOrder } = require('./order.js');
 const {
@@ -28,9 +29,9 @@ const csvChunks = async function* (source) {
 };
 
 const CSV_HEADERS = {
-  Site: ['objectId', 'site_id', 'name', 'url', 'created_at', 'updated_at'],
+  Site: ['id', 'site_id', 'name', 'url', 'created_at', 'updated_at'],
   Comment: [
-    'objectId',
+    'id',
     'user_id',
     'comment',
     'inserted_at',
@@ -47,9 +48,9 @@ const CSV_HEADERS = {
     'updated_at',
     'anchor',
   ],
-  Thread: ['objectId', 'time', 'url', 'created_at', 'updated_at'],
+  Thread: ['id', 'time', 'url', 'created_at', 'updated_at'],
   Users: [
-    'objectId',
+    'id',
     'display_name',
     'email',
     'password',
@@ -147,7 +148,7 @@ module.exports = class GithubStorage extends Base {
 
     data.sha = file.sha;
 
-    const parser = parse({ headers: true }).on('data', (row) => {
+    const parser = parse({ headers: true }).on('data', ({ objectId, ...row }) => {
       if (tableName === 'Thread') {
         for (const key of Object.keys(row)) {
           if (/^(?:time|reaction[0-8])$/u.test(key) && row[key] !== '') {
@@ -156,12 +157,14 @@ module.exports = class GithubStorage extends Base {
         }
       }
 
-      if (row.objectId) {
-        row.id = row.objectId;
-      } else {
+      if (row.id && objectId && row.id !== objectId) {
+        parser.destroy(new Error('Conflicting id and objectId in GitHub CSV'));
+        return;
+      }
+      row.id ||= objectId;
+      if (!row.id) {
         row.id = `legacy-${legacyId}`;
         legacyId += 1;
-        row.objectId = row.id;
       }
 
       data.push(row);
@@ -172,26 +175,14 @@ module.exports = class GithubStorage extends Base {
     return data;
   }
 
-  async save(tableName, data, sha) {
+  async save(tableName, rows, sha) {
     const filename = path.join(this.basePath, `${tableName}.csv`);
-    const rows = data.map((item) => {
-      if (!('id' in item)) return item;
-
-      const { id: _id, ...row } = item;
-
-      return row;
-    });
-    let headers = sha ? true : CSV_HEADERS[tableName];
-    if (tableName === 'Thread' || tableName === 'Comment') {
-      // A legacy CSV may have neither metadata nor reaction columns yet.
-      // Include fields added to any row, including custom numeric counters.
-      const keys = new Set(CSV_HEADERS[tableName]);
-      for (const row of rows) {
-        for (const key of Object.keys(row)) keys.add(key);
-      }
-      headers = [...keys];
+    // The first row may predate fields such as OAuth bindings, 2FA or reactions.
+    const keys = new Set(CSV_HEADERS[tableName]);
+    for (const row of rows) {
+      for (const key of Object.keys(row)) keys.add(key);
     }
-    const csv = await writeToString(rows, { headers, writeHeaders: true });
+    const csv = await writeToString(rows, { headers: [...keys], writeHeaders: true });
 
     return this.git.set(filename, csv, { sha });
   }
@@ -210,7 +201,7 @@ module.exports = class GithubStorage extends Base {
         row = {
           url: path,
           site_id,
-          objectId: Math.random().toString(36).slice(2, 15),
+          id: Math.random().toString(36).slice(2, 15),
           created_at: updated_at,
         };
         rows.push(row);
@@ -252,64 +243,46 @@ module.exports = class GithubStorage extends Base {
         continue;
       }
 
-      if (k === 'objectId') {
-        const expected = where[k];
-
-        if (think.isString(expected)) {
-          filters.push((item) => item.id === expected);
-        } else if (expected === undefined) {
-          filters.push((item) => item.id === '' || item.id === null || item.id === undefined);
-        } else if (Array.isArray(expected) && expected[0]) {
-          const handler = expected[0].toUpperCase();
-
-          if (handler === 'IN') {
-            filters.push((item) => expected[1].includes(item.id));
-          } else if (handler === 'NOT IN') {
-            filters.push((item) => !expected[1].includes(item.id));
-          } else if (handler === '!=') {
-            filters.push((item) => item.id !== expected[1]);
-          } else if (handler === '=') {
-            filters.push((item) => item.id === expected[1]);
-          }
-        }
-
+      const value = k === 'id' ? stringIdFilter(where[k]) : where[k];
+      if (think.isString(value)) {
+        filters.push((item) => item[k] === value);
         continue;
       }
-      if (think.isString(where[k])) {
-        filters.push((item) => item[k] === where[k]);
-        continue;
-      }
-      if (where[k] === undefined) {
+      if (value === undefined) {
         filters.push((item) => item[k] === '' || item[k] === null || item[k] === undefined);
       }
 
-      if (!Array.isArray(where[k]) || !where[k][0]) {
+      if (!Array.isArray(value) || !value[0]) {
         continue;
       }
 
-      const handler = where[k][0].toUpperCase();
+      const handler = value[0].toUpperCase();
 
       switch (handler) {
         case 'IN': {
-          filters.push((item) => where[k][1].includes(item[k]));
+          filters.push((item) => value[1].includes(item[k]));
           break;
         }
         case 'NOT IN': {
-          filters.push((item) => !where[k][1].includes(item[k]));
+          filters.push((item) => !value[1].includes(item[k]));
           break;
         }
         case 'LIKE': {
-          const regex = likeRegExp(where[k][1]);
+          const regex = likeRegExp(value[1]);
 
           filters.push((item) => regex.test(item[k]));
           break;
         }
+        case '=': {
+          filters.push((item) => item[k] === value[1]);
+          break;
+        }
         case '!=': {
-          filters.push((item) => item[k] !== where[k][1]);
+          filters.push((item) => item[k] !== value[1]);
           break;
         }
         case '>': {
-          filters.push((item) => item[k] >= where[k][1]);
+          filters.push((item) => item[k] >= value[1]);
           break;
         }
         default:
@@ -349,9 +322,7 @@ module.exports = class GithubStorage extends Base {
     const instance = await this.collection(this.tableName);
     let data = this.where(instance, where);
 
-    const normalizedOrder = normalizeOrder(order, desc, (orderField) =>
-      orderField === 'objectId' ? 'id' : orderField,
-    );
+    const normalizedOrder = normalizeOrder(order, desc);
 
     if (isPopularityOrder(normalizedOrder)) {
       data = withPopularity(data, instance);
@@ -370,22 +341,13 @@ module.exports = class GithubStorage extends Base {
 
     data = data.slice(offset ?? 0, limit ? (offset ?? 0) + limit : undefined);
     if (field) {
-      field.push('id');
-      const fieldObj = {};
-
-      field.forEach((f) => (fieldObj[f] = true));
-      data = data.map((item) => {
-        const ret = {};
-
-        for (const k in item) {
-          if (fieldObj[k]) ret[k] = item[k];
-        }
-
-        return ret;
-      });
+      const fields = new Set([...field, 'id']);
+      data = data.map((item) =>
+        Object.fromEntries(Object.entries(item).filter(([key]) => fields.has(key))),
+      );
     }
 
-    return data.map(({ id, ...cmt }) => ({ ...withoutPopularity(cmt), objectId: id }));
+    return data.map(withoutPopularity);
   }
 
   async count(where = {}, { group } = {}) {
@@ -417,6 +379,7 @@ module.exports = class GithubStorage extends Base {
     data,
     // { access: { read = true, write = true } = { read: true, write: true } } = {}
   ) {
+    if (data.id != null) data = { ...data, id: String(data.id) };
     if (this.tableName === 'Thread') {
       return this.writeCounter(
         { path: data.url, site_id: data.site_id, updated_at: data.updated_at },
@@ -429,7 +392,7 @@ module.exports = class GithubStorage extends Base {
     }
 
     const instance = await this.collection(this.tableName);
-    const id = Math.random().toString(36).slice(2, 15);
+    const id = data.id ?? Math.random().toString(36).slice(2, 15);
 
     if (this.tableName === 'Site') {
       if (instance.some((row) => row.site_id === data.site_id)) {
@@ -438,23 +401,19 @@ module.exports = class GithubStorage extends Base {
       data.created_at ??= new Date().toISOString();
       data.updated_at ??= data.created_at;
     }
-    instance.push({ ...data, objectId: id });
+    instance.push({ ...data, id });
     const saved = await this.save(this.tableName, instance, instance.sha);
     if (!saved.ok) throw new Error('Failed to save GitHub data');
 
-    return { ...data, objectId: id };
+    return { ...data, id };
   }
 
   async update(data, where) {
-    delete data.objectId;
-
     const instance = await this.collection(this.tableName);
     const list = this.where(instance, where);
 
     list.forEach((item) => {
-      const updateData = typeof data === 'function' ? data(item) : data;
-
-      for (const k in updateData) item[k] = updateData[k];
+      Object.assign(item, this.updateFields(data, item));
     });
     const saved = await this.save(this.tableName, instance, instance.sha);
     if (!saved.ok) throw new Error('Failed to save GitHub data');

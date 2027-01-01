@@ -16,10 +16,10 @@ waline:
   comment: true
 
   # Waline library CDN url, you can set this to your preferred CDN
-  # libUrl: https://unpkg.com/@waline/client@v3/dist/waline.umd.js
+  # libUrl: https://unpkg.com/@waline/client@v4/dist/waline.umd.js
 
   # Waline CSS styles CDN url, you can set this to your preferred CDN
-  cssUrl: https://unpkg.com/@waline/client@v3/dist/waline.css
+  cssUrl: https://unpkg.com/@waline/client@v4/dist/waline.css
 
   # If false, comment count will only be displayed in post page, not in home page
   commentCount: true

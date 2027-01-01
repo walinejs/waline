@@ -22,7 +22,7 @@ export default function Header() {
   }, [i18n.language]);
 
   useEffect(() => {
-    if (!user?.objectId || !user?.__version || window.WALINE_SERVER_PACKAGE === '@waline/worker') {
+    if (user?.id == null || !user?.__version || window.WALINE_SERVER_PACKAGE === '@waline/worker') {
       return;
     }
 
@@ -38,7 +38,7 @@ export default function Header() {
         setLatestVersion(newer ? pkg.version : null);
       })
       .catch(() => setLatestVersion(null));
-  }, [user?.objectId, user?.__version]);
+  }, [user?.id, user?.__version]);
 
   const updateLanguage = (event) => {
     i18n.changeLanguage(event.target.value);

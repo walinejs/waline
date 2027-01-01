@@ -34,7 +34,7 @@ module.exports = class DatabaseLogic extends Base {
         required: true,
         method: 'GET',
       },
-      objectId: {
+      id: {
         required: true,
         method: 'GET',
       },

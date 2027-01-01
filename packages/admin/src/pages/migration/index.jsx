@@ -6,7 +6,7 @@ import download from '../../utils/download.js';
 import readFileAsync from '../../utils/readFileAsync.js';
 import request from '../../utils/request.js';
 import { transformImport } from '../../utils/transformImport.js';
-import { restoreCommentRelationships } from './relationships.js';
+import { importRecord, restoreCommentRelationships } from './relationships.js';
 import { normalizeBackup, planImport } from './sites.js';
 
 const IMPORT_SOURCES = [
@@ -97,49 +97,10 @@ export default function Migration() {
         }
 
         idMaps[tableName] = Object.create(null);
-        for (const data of tableData) {
-          let existUserObjectId = false;
-
-          if (tableName === 'Users') {
-            // oxlint-disable-next-line no-await-in-loop
-            const user = await request(`user?email=${encodeURIComponent(data.email)}`);
-
-            if (user.objectId) {
-              existUserObjectId = user.objectId;
-            }
-          }
-
-          const shouldEditorUser = tableName === 'Users' && existUserObjectId;
-          const method = shouldEditorUser ? 'PUT' : 'POST';
-          const body =
-            tableName === 'Comment'
-              ? {
-                  ...data,
-                  // add default approved status to avoid unsetted status comments import issue
-                  status: data.status ?? 'approved',
-                  // reset relationship fields
-                  rid: undefined,
-                  pid: undefined,
-                  user_id: undefined,
-                }
-              : data;
-
-          for (const key in body) {
-            if (body[key] === null || body[key] === undefined) {
-              // oxlint-disable-next-line typescript/no-dynamic-delete
-              delete body[key];
-            }
-          }
-
+        for (const record of tableData) {
           // oxlint-disable-next-line no-await-in-loop
-          const resp = await request({
-            url: `db?table=${tableName}${method === 'PUT' ? `&objectId=${existUserObjectId}` : ''}`,
-            method,
-            site_id: tableName === 'Users' ? undefined : data.site_id,
-            body,
-          });
-
-          idMaps[tableName][data.objectId] = resp.objectId ?? existUserObjectId;
+          const id = await importRecord(tableName, record, !importSource);
+          if (record.id != null) idMaps[tableName][record.id] = id;
           importedLength += 1;
           setImportLoading([
             'importing {{importedLength}}/{{maxLength}}',

@@ -16,7 +16,7 @@ const databases = [];
 const order = [
   { field: 'sticky', direction: 'desc', nulls: 'last' },
   { field: 'popularity', direction: 'desc' },
-  { field: 'objectId', direction: 'desc' },
+  { field: 'id', direction: 'desc' },
 ];
 const where = { url: '/post', rid: undefined, status: ['NOT IN', ['waiting', 'spam']] };
 
@@ -73,17 +73,17 @@ describe('comment popularity in SQLite', () => {
       ctx,
     );
 
-    expect(first.data.map((row) => row.objectId)).toStrictEqual([4, 2]);
-    expect(second.data.map((row) => row.objectId)).toStrictEqual([3, 1]);
+    expect(first.data.map((row) => row.id)).toStrictEqual([4, 2]);
+    expect(second.data.map((row) => row.id)).toStrictEqual([3, 1]);
     expect(first).toMatchObject({ totalPages: 3, count: 7 });
     expect(first.data[1]).toMatchObject({
       like: 0,
-      children: [{ objectId: 20 }, { objectId: 21 }],
+      children: [{ id: 20 }, { id: 21 }],
     });
 
     const byTime = await core.comment.list({ path: '/post', sortBy: 'insertedAt_desc' }, ctx);
 
-    expect(byTime.data.map((row) => row.objectId)).toStrictEqual([4, 5, 3, 2, 1]);
+    expect(byTime.data.map((row) => row.id)).toStrictEqual([4, 5, 3, 2, 1]);
   });
 
   it('ranks whole public threads before pagination, preserving pinned comments and ties', async () => {
@@ -93,8 +93,8 @@ describe('comment popularity in SQLite', () => {
     const first = await storage.select(where, { order, limit: 2 });
     const second = await storage.select(where, { order, limit: 2, offset: 2 });
 
-    expect(first.map((row) => row.objectId)).toStrictEqual([4, 2]);
-    expect(second.map((row) => row.objectId)).toStrictEqual([3, 1]);
+    expect(first.map((row) => row.id)).toStrictEqual([4, 2]);
+    expect(second.map((row) => row.id)).toStrictEqual([3, 1]);
     expect(first[1]).not.toHaveProperty('popularity');
   });
 
@@ -110,20 +110,20 @@ describe('comment popularity in SQLite', () => {
     const list = (type) =>
       core.comment.list(
         { path: '/post', sortBy: 'like_desc' },
-        { state: { userInfo: { objectId: 'u1', type } }, headers: {} },
+        { state: { userInfo: { id: 'u1', type } }, headers: {} },
       );
     const author = await list('guest');
     const admin = await list('administrator');
 
-    expect(author.data.map((row) => row.objectId)).toStrictEqual([4, 2, 3, 1, 5]);
-    expect(admin.data.map((row) => row.objectId)).toStrictEqual([4, 2, 3, 1, 5]);
-    expect(author.data[3].children.map((row) => row.objectId)).toStrictEqual([22]);
-    expect(admin.data[3].children.map((row) => row.objectId)).toStrictEqual([22, 23]);
+    expect(author.data.map((row) => row.id)).toStrictEqual([4, 2, 3, 1, 5]);
+    expect(admin.data.map((row) => row.id)).toStrictEqual([4, 2, 3, 1, 5]);
+    expect(author.data[3].children.map((row) => row.id)).toStrictEqual([22]);
+    expect(admin.data[3].children.map((row) => row.id)).toStrictEqual([22, 23]);
   });
 
   it('reflects likes, moderation, deletion and imported replies without a backfill', async () => {
     const { storage, db } = setup();
-    const ids = async () => (await storage.select(where, { order })).map((row) => row.objectId);
+    const ids = async () => (await storage.select(where, { order })).map((row) => row.id);
 
     await expect(ids()).resolves.toStrictEqual([4, 2, 3, 1, 5]);
 
@@ -182,8 +182,8 @@ describe('comment popularity in PostgreSQL', () => {
         const first = await storage.select(where, { order, limit: 1 });
         const second = await storage.select(where, { order, offset: 1, limit: 1 });
 
-        expect(first.map((row) => row.objectId)).toStrictEqual([3]);
-        expect(second.map((row) => row.objectId)).toStrictEqual([2]);
+        expect(first.map((row) => row.id)).toStrictEqual([3]);
+        expect(second.map((row) => row.id)).toStrictEqual([2]);
       } finally {
         await client.query('ROLLBACK');
         await client.end();
