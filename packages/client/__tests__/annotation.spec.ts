@@ -108,7 +108,7 @@ const mount = (
   const instance = init({
     el,
     serverURL: 'https://example.org',
-    path: '/article',
+    identifier: '/article',
     ...(mode === 'disabled'
       ? {}
       : { annotation: annotation({ root: article, images: Boolean(image) }) }),
@@ -573,13 +573,13 @@ describe('annotation integration', () => {
       lang: 'en',
     });
 
-    instance.update({ path: '/next' });
+    instance.update({ identifier: 'post:next' });
     await vi.waitFor(() => expect(el.querySelector('.wl-empty')).toBeTruthy());
 
     expect(document.querySelector(panel)).toBeNull();
     expect(document.querySelector(marker)).toBeNull();
 
-    instance.update({ path: '/next', annotation: false });
+    instance.update({ identifier: 'post:next', annotation: false });
     await nextTick();
 
     expect(document.querySelector('.wl-annotations')).toBeNull();

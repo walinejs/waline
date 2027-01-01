@@ -12,23 +12,22 @@ Waline server address url
 
 ## site_id
 
-Optional string. Defaults to `default`. If your server hosts [multiple sites](../../guide/features/multi-site.md), use the ID registered in the dashboard. Comments and counters for a given `path` are independent on each site.
+Optional string. Defaults to `default`. If your server hosts [multiple sites](../../guide/features/multi-site.md), use the ID registered in the dashboard. Comments and counters for a given `identifier` are independent on each site.
 
-## path
+## identifier
 
 - Type: `string`
 - Default: `window.location.pathname`
 
 The discussion identifier shared by comments, pageviews and reactions. Use a page path or a stable key such as `post:123`. Keep this value unchanged when moving a page to retain its discussion and counts.
 
-::: warning
+Use a unique identifier for each discussion within a site. To share comments across translations or alternate URLs, pass the same identifier on each page. For example, `window.location.pathname.replace(/\/$/, '')` gives `/example/` and `/example` the same identifier.
 
-Please ensure the uniqueness of each _article page_ path, otherwise the same comment list may be loaded .
+## path
 
-- e.g. 1: If on your site `/example/path/` and `/example/path` is the same page, you should probably set `window.location.pathname.replace(/\/$/,'')`.
-- e.g. 2: If you store en docs at root, while serve other language docs at `/zh/`, `/ja/`, etc, you should probably set `window.location.pathname.replace(/^\/(fr|jp|zh)\//, '/')`.
+Deprecated alias for [`identifier`](#identifier). If you pass both options, `identifier` takes precedence.
 
-:::
+Waline uses `identifier` and `data-identifier` as supplied. If your existing paths contain percent escapes, keep the old configuration or match the stored values before switching. With `path` or the default pathname, Waline decodes the path for comments but keeps it encoded for pageviews.
 
 ## page
 
@@ -42,11 +41,11 @@ Optional string containing the absolute HTTP(S) address readers can visit. Walin
 
 Optional string that defaults to `document.title`. The dashboard, notifications and RSS use the registered title.
 
-In a single-page application, pass new values to `update()` when navigating. Changing `path` resets omitted page metadata to the current page defaults.
+In a single-page application, pass new values to `update()` when navigating. Changing `identifier` resets omitted page metadata to the current page defaults.
 
 ```ts
 waline.update({
-  path: 'post:123',
+  identifier: 'post:123',
   page: {
     url: 'https://example.com/#/posts/hello',
     title: 'Hello World',

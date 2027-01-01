@@ -1,9 +1,15 @@
 import { fetchCommentCount } from '@waline/api';
 
-import type { WalineAbort } from './typings/index.js';
-import { decodePath, errorHandler, getQuery, getServerURL } from './utils/index.js';
+import type { WalineAbort, WalineIdentifierOptions } from './typings/index.js';
+import {
+  decodePath,
+  errorHandler,
+  getQuery,
+  getServerURL,
+  resolveIdentifiers,
+} from './utils/index.js';
 
-export interface WalineCommentCountOptions {
+export interface WalineCommentCountOptions extends WalineIdentifierOptions {
   /**
    * Waline 服务端地址
    *
@@ -24,15 +30,6 @@ export interface WalineCommentCountOptions {
   selector?: string;
 
   /**
-   * 需要获取的默认路径
-   *
-   * Path to be fetched by default
-   *
-   * @default window.location.pathname
-   */
-  path?: string;
-
-  /**
    * 错误提示消息所使用的语言
    *
    * Language of error message
@@ -45,10 +42,11 @@ export interface WalineCommentCountOptions {
 export const commentCount = ({
   serverURL,
   site_id,
-  path = window.location.pathname,
   selector = '.waline-comment-count',
   lang = navigator.language,
+  ...options
 }: WalineCommentCountOptions): WalineAbort => {
+  const { identifier } = resolveIdentifiers(options);
   const controller = new AbortController();
 
   // comment count
@@ -58,7 +56,7 @@ export const commentCount = ({
     void fetchCommentCount({
       serverURL: getServerURL(serverURL),
       site_id,
-      paths: Array.from(elements, (element) => decodePath(getQuery(element) ?? path)),
+      paths: Array.from(elements, (element) => getQuery(element, decodePath) ?? identifier),
       lang,
       signal: controller.signal,
     })

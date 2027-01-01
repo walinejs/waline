@@ -49,13 +49,16 @@ waline.update({
 
 该方法的默认行为是: 对于未设置过的参数永远**重新生成默认值**，对于设置过的参数**使用历史值**。
 
-这里有两个选项你可能需要特别留意: `path` 和 `locale`。
+::: warning 更新讨论标识
 
-::: warning path 注意事项
+每次调用 `update()` 时，如果没有传入 `identifier` 或旧选项 `path`，Waline 都会使用当前的 `window.location.pathname`。如果你使用自定义标识，即使只更新语言，也要再次传入该标识。
 
-在 V2 中，`path` 参数在 `update()` 时**总是被重置**。
-
-这意味着在任何一次更新中只要你不指定 `path`，`path` 就会在被重置为 `window.location.pathname`。
+```js
+waline.update({
+  identifier: 'post:123',
+  lang: 'en',
+});
+```
 
 :::
 
@@ -71,7 +74,7 @@ waline.update({
 
 同时，`update()` 选项已经针对异步网络请求优化，这包括:
 
-- 只有当路径的确发生改变时才刷新评论区重新请求
+- 切换讨论标识时会重新加载评论
 - 新的 `update()` 调用会自动终止上一个 `update()` 发出的不再需要的请求。
 
 ### el

@@ -75,7 +75,7 @@ describe('thread metadata', () => {
     const instance = init({
       el,
       serverURL,
-      path: 'post:1',
+      identifier: 'post:1',
       page: {
         url: 'https://example.com/?x=1#/first',
         title: 'First',
@@ -101,7 +101,7 @@ describe('thread metadata', () => {
       thread: { url: 'https://example.com/?x=1#/first', title: 'First' },
     });
 
-    instance?.update({ path: 'post:2' });
+    instance?.update({ identifier: 'post:2' });
     await nextTick();
     history.replaceState(null, '', '/second');
     document.title = 'Second';

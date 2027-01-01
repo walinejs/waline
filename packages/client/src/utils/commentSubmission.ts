@@ -8,7 +8,7 @@ export type CommentSubmitHandler = (result: {
   operation: CommentOperation;
   comment: WalineComment;
   anchor?: WalineCommentAnchor;
-  path: string;
+  identifier: string;
   serverURL: string;
   site_id?: string;
 }) => void;

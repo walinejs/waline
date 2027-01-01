@@ -174,7 +174,7 @@ const locale = {
 Waline.init({
   el: '#waline',
   serverURL: 'YOUR_SERVER_URL',
-  path: location.pathname,
+  identifier: location.pathname,
   // ...
   locale,
 });

@@ -31,7 +31,7 @@ For KaTeX options, see [KaTeX API](https://katex.org/docs/api.html#server-side-r
       init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         texRenderer: (blockMode, tex) =>
           katex.renderToString(tex, {
@@ -66,7 +66,7 @@ For MathJax options, see [MathJax API](http://docs.mathjax.org/en/latest/web/typ
       init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         texRenderer: (blockMode, tex) =>
           window.MathJax.startup.adaptor.outerHTML(

@@ -4,11 +4,15 @@ import { getConfig } from '../src/utils/config.js';
 
 const baseConfig = {
   serverURL: 'https://waline.example.com',
-  path: '/',
+  identifier: '/',
   lang: 'en-US',
 };
 
 describe(getConfig, () => {
+  it('can render without a browser location or explicit identifier', () => {
+    expect(getConfig({ serverURL: baseConfig.serverURL }).identifier).toBe('/');
+  });
+
   it('keeps required fields that are rendered', () => {
     const config = getConfig({
       ...baseConfig,

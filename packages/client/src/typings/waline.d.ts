@@ -12,7 +12,21 @@ import type {
 } from './base.js';
 import type { WalineLocale } from './locale.js';
 
-export interface WalineProps {
+export interface WalineIdentifierOptions {
+  /**
+   * 站点内唯一且稳定的讨论标识，例如 `post:123`。
+   *
+   * A stable discussion identifier unique within the site, such as `post:123`.
+   *
+   * @default window.location.pathname
+   */
+  identifier?: string;
+
+  /** @deprecated Use `identifier` instead. Ignored when `identifier` is set. */
+  path?: string;
+}
+
+export interface WalineProps extends WalineIdentifierOptions {
   /** Optional annotation plugin from @waline/client/annotation. */
   annotation?: WalineAnnotation | false;
 
@@ -25,18 +39,6 @@ export interface WalineProps {
 
   /** Public site identifier. Omit to use the default site. */
   site_id?: string;
-
-  /**
-   * 当前 _文章页_ 路径，用于区分不同的 _文章页_ ，以保证正确读取该 _文章页_ 下的评论列表
-   *
-   * 你可以将其设置为 `window.location.pathname`
-   *
-   * Article path id. Used to distinguish different _article pages_ to ensure loading the correct
-   * comment list under the _article page_.
-   *
-   * You can set it to `window.location.pathname`
-   */
-  path: string;
 
   page?: {
     /**

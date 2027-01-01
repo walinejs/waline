@@ -34,7 +34,7 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): Ap
   });
   const config = getConfig({
     serverURL: 'https://comments.example.org',
-    path: '/',
+    identifier: '/',
     lang: 'en',
     emoji: [],
     pow: mode !== 'edit',

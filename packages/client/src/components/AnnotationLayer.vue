@@ -128,7 +128,7 @@ provide(annotationKey, { anchor, markdown });
 const request = (signal: AbortSignal): Parameters<WalineAnnotation['loadIndex']>[0] => ({
   serverURL: config.value.serverURL,
   site_id: config.value.site_id,
-  path: config.value.path,
+  path: config.value.identifier,
   lang: config.value.lang,
   token: user.value.token,
   signal,

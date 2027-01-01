@@ -11,7 +11,7 @@ describe('pageview count', () => {
     document.body.innerHTML = `
       <span class="waline-pageview-count"></span>
       <span class="waline-pageview-count" data-path="/other"></span>
-      <span class="waline-pageview-count" data-path="/post"></span>
+      <span class="waline-pageview-count" data-identifier="/post" data-path="/ignored"></span>
     `;
     vi.stubGlobal(
       'fetch',
@@ -21,7 +21,7 @@ describe('pageview count', () => {
         .mockResolvedValueOnce(countResponse(5)),
     );
 
-    pageviewCount({ serverURL: 'https://comments.example', path: '/post', lang: 'en' });
+    pageviewCount({ serverURL: 'https://comments.example', identifier: '/post', lang: 'en' });
 
     await vi.waitFor(() => {
       const counts = Array.from(

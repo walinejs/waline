@@ -20,7 +20,7 @@ import type {
   WalineSearchOptions,
   WalineTeXRenderer,
 } from '../typings/index.js';
-import { decodePath, isLinkHttp, removeEndingSplash } from './path.js';
+import { isLinkHttp, removeEndingSplash, resolveIdentifiers } from './path.js';
 
 export interface WalineEmojiConfig {
   tabs: Pick<WalineEmojiInfo, 'name' | 'icon' | 'items'>[];
@@ -33,6 +33,7 @@ export interface WalineConfig
       Omit<
         WalineProps,
         | 'site_id'
+        | 'path'
         | 'emoji'
         | 'imageUploader'
         | 'highlighter'
@@ -72,8 +73,8 @@ const withFallback = <T = unknown>(value: T | boolean | undefined, fallback: T):
 
 export const getConfig = ({
   serverURL,
-  // oxlint-disable-next-line typescript/no-useless-default-assignment
-  path = location.pathname,
+  site_id,
+  page,
   lang = typeof navigator === 'undefined' ? 'en-US' : navigator.language,
   locale,
   meta = ['nick', 'mail', 'link'],
@@ -95,10 +96,12 @@ export const getConfig = ({
   texRenderer,
   search,
   reaction,
-  ...more
+  ...options
 }: WalineProps): WalineConfig => ({
   serverURL: getServerURL(serverURL),
-  path: decodePath(path),
+  site_id,
+  page,
+  identifier: resolveIdentifiers(options).identifier,
   lang: getLang(lang),
   locale: {
     ...getLocale(getLang(lang)),
@@ -117,7 +120,6 @@ export const getConfig = ({
   turnstileKey,
   pow,
   annotation,
-  ...more,
   // oxlint-disable-next-line typescript/strict-boolean-expressions, typescript/prefer-nullish-coalescing
   reaction: reaction === true ? DEFAULT_REACTION : reaction || null,
   imageUploader: withFallback(imageUploader, defaultUploadImage),

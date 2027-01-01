@@ -249,7 +249,7 @@ const submitComment = async (): Promise<void> => {
     recaptchaV3Key,
     turnstileKey,
     pow,
-    path,
+    identifier,
   } = config.value;
 
   const comment: WalineCommentData = {
@@ -257,7 +257,7 @@ const submitComment = async (): Promise<void> => {
     nick: userMeta.value.nick,
     mail: userMeta.value.mail,
     link: userMeta.value.link,
-    url: path,
+    url: identifier,
     ua: '',
   };
 
@@ -398,7 +398,7 @@ const submitComment = async (): Promise<void> => {
       operation,
       // oxlint-disable-next-line typescript/no-non-null-assertion
       comment: response.data!,
-      path,
+      identifier,
       serverURL,
       site_id,
       ...(anchor ? { anchor } : {}),

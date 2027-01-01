@@ -78,7 +78,7 @@ init({
 
 ```vue
 <template>
-  <Waline :serverURL="serverURL" :path="path" />
+  <Waline :serverURL="serverURL" :identifier="identifier" />
 </template>
 <script setup>
 import { Waline } from '@waline/client/component';
@@ -87,11 +87,12 @@ import { useRoute } from 'vue-router';
 import '@waline/client/style';
 
 const serverURL = 'https://waline.vercel.app';
-const path = computed(() => useRoute().path);
+const route = useRoute();
+const identifier = computed(() => route.path);
 </script>
 ```
 
-由于我们使用了响应式的 `path`，当路由变动时，`@waline/client` 会自动刷新并显示相应路由的评论。
+由于我们使用了响应式的 `identifier`，当路由变动时，`@waline/client` 会自动刷新并显示相应路由的评论。
 
 :::
 
@@ -104,7 +105,7 @@ import { type WalineInstance, type WalineInitOptions, init } from '@waline/clien
 import React, { useEffect, useRef } from 'react';
 import '@waline/client/style';
 
-export type WalineOptions = Omit<WalineInitOptions, 'el'> & { path: string };
+export type WalineOptions = Omit<WalineInitOptions, 'el'> & { identifier: string };
 
 export const Waline = (props: WalineOptions) => {
   const walineInstanceRef = useRef<WalineInstance | null>(null);

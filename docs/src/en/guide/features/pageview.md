@@ -20,27 +20,24 @@ Waline.init({
 });
 ```
 
-Waline will automatically find the elements with the `class` value of `waline-pageview-count` in the page, and get their `data-path` as the query condition. And fill it with the obtained value:
-
-If you need a different selector, you can set the `pageview` option to this selector.
+On initialization and whenever `identifier` changes, Waline increments the current page's view count once and displays it in each `.waline-pageview-count` element. Use `data-identifier` to display another page's count without incrementing it. It takes precedence over the deprecated `data-path` attribute.
 
 ```html
-<!-- data-path will be the query condition -->
-Pageviews: <span class="waline-pageview-count" data-path="<Your/Path/Name>"></span>
+Pageviews: <span class="waline-pageview-count" data-identifier="post:123"></span>
 ```
 
-Every time you call `WalineInstance.update()`, Waline will re-search the page content and automatically update the pageviews.
+To use a different CSS selector, pass it as the `pageview` option.
 
 ::: tip Examples
 
 ```html
 The current page has been viewed
-<span class="waline-pageview-count" data-path="/en/guide/client/count.html" />
+<span class="waline-pageview-count"></span>
 times.
 ```
 
 The current page has been viewed
-<span class="waline-pageview-count" data-path="/en/guide/client/count.html" /> times.
+<span class="waline-pageview-count" /> times.
 
 :::
 
@@ -52,11 +49,11 @@ If you only need to use the pageview statistics function, you can import the pag
 <ul>
   <li>
     Current page views:
-    <span class="waline-pageview-count" />
+    <span class="waline-pageview-count"></span>
   </li>
   <li>
     Page Views:
-    <span class="waline-pageview-count" data-path="/" />
+    <span class="waline-pageview-count" data-identifier="/"></span>
   </li>
 </ul>
 <script type="module">
@@ -64,10 +61,10 @@ If you only need to use the pageview statistics function, you can import the pag
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
-    path: window.location.pathname,
+    identifier: 'post:123',
 
     // optional, for custom selectors, defaults to `'.waline-pageview-count'`
-    // selector: 'waline-pageview-count',
+    // selector: '.waline-pageview-count',
 
     // optional, whether to increase the number of visits when fetching, the default is `true`
     // update: true,
@@ -77,7 +74,7 @@ If you only need to use the pageview statistics function, you can import the pag
 
 - Current pageviews: <span class="waline-pageview-count" />
 
-- Homepage Pageviews: <span class="waline-pageview-count" data-path="/" />
+- Homepage Pageviews: <span class="waline-pageview-count" data-identifier="/" />
 
 ::: info Abort
 
@@ -89,9 +86,9 @@ Since pageview fetching is an asynchronous network operation, you may need to ca
 <script type="module">
   import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
 
-  const abort = Waline.pageviewCount({
+  const abort = pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
-    path: window.location.pathname,
+    identifier: 'post:123',
   });
 
   // After 500ms, if the network request has not been completed, cancel this operation

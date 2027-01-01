@@ -1,15 +1,14 @@
 import { createApp } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 
-import { getRoot } from '../../utils/index.js';
+import type { WalineIdentifierOptions } from '../../typings/index.js';
+import { getRoot, resolveIdentifiers } from '../../utils/index.js';
 import WalineStarWidget from './WalineStarWidget.vue';
 
 /** Options for the star rating widget. */
-export interface WalineStarOptions {
+export interface WalineStarOptions extends WalineIdentifierOptions {
   /** Element or CSS selector on which to mount the widget. */
   el?: string | HTMLElement;
-  /** Path identifying the current page or article. */
-  path: string;
   /** Language code used by the widget, such as `en` or `zh-CN`. */
   lang?: string;
   /** Waline server URL. */
@@ -32,11 +31,11 @@ export interface WalineStarResult {
 
 export const Star = ({
   el,
-  path,
   lang = navigator.language,
   serverURL,
   site_id,
   onRate,
+  ...options
 }: WalineStarOptions): WalineStarResult => {
   const root = getRoot(el);
 
@@ -49,7 +48,7 @@ export const Star = ({
   }
 
   const app = createApp(WalineStarWidget, {
-    path,
+    path: resolveIdentifiers(options).rawIdentifier,
     lang,
     serverURL,
     site_id,

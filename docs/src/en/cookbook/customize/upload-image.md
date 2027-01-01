@@ -30,7 +30,7 @@ An example of using the `lsky-pro` graph bed.
       const waline = init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         imageUploader: (file) => {
           let formData = new FormData();

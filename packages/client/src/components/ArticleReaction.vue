@@ -29,13 +29,13 @@ const reaction = computed(() => {
 });
 
 const reactionsInfo = computed<ReactionItem[] | null>(() => {
-  const { path } = config.value;
+  const { identifier } = config.value;
 
   return (
     reaction.value?.map((icon, index) => ({
       icon,
       desc: locale.value[`reaction${index}` as keyof WalineReactionLocale],
-      active: reactionStorage.value[path] === index,
+      active: reactionStorage.value[identifier] === index,
     })) ?? null
   );
 });
@@ -43,7 +43,7 @@ const reactionsInfo = computed<ReactionItem[] | null>(() => {
 let abort: (() => void) | undefined;
 
 const fetchReaction = async (): Promise<void> => {
-  const { serverURL, site_id, lang, path } = config.value;
+  const { serverURL, site_id, lang, identifier } = config.value;
 
   if (!reaction.value) {
     return;
@@ -59,7 +59,7 @@ const fetchReaction = async (): Promise<void> => {
       serverURL,
       site_id,
       lang,
-      paths: [path],
+      paths: [identifier],
       type: reaction.value.map((_, index) => `reaction${index}`),
       signal: controller.signal,
     })) as Record<string, number>[];
@@ -81,8 +81,8 @@ const vote = async (index: number): Promise<void> => {
     return;
   }
 
-  const { serverURL, site_id, lang, path } = config.value;
-  const currentVoteItemIndex = reactionStorage.value[path];
+  const { serverURL, site_id, lang, identifier } = config.value;
+  const currentVoteItemIndex = reactionStorage.value[identifier];
   const prevVoteNumbers = [...voteNumbers.value];
 
   // mark voting status
@@ -95,7 +95,7 @@ const vote = async (index: number): Promise<void> => {
         serverURL,
         site_id,
         lang,
-        path,
+        path: identifier,
         type: `reaction${currentVoteItemIndex}`,
         action: 'desc',
       });
@@ -112,7 +112,7 @@ const vote = async (index: number): Promise<void> => {
         serverURL,
         site_id,
         lang,
-        path,
+        path: identifier,
         type: `reaction${index}`,
       });
       voteNumbers.value[index] = (voteNumbers.value[index] ?? 0) + 1;
@@ -121,9 +121,9 @@ const vote = async (index: number): Promise<void> => {
     // update vote info in local storage
     if (currentVoteItemIndex === index) {
       // oxlint-disable-next-line typescript/no-dynamic-delete
-      delete reactionStorage.value[path];
+      delete reactionStorage.value[identifier];
     } else {
-      reactionStorage.value[path] = index;
+      reactionStorage.value[identifier] = index;
     }
   } catch (err) {
     // Revert optimistic updates and keep the widget usable after a failed request.
@@ -131,9 +131,9 @@ const vote = async (index: number): Promise<void> => {
 
     if (currentVoteItemIndex == null) {
       // oxlint-disable-next-line typescript/no-dynamic-delete
-      delete reactionStorage.value[path];
+      delete reactionStorage.value[identifier];
     } else {
-      reactionStorage.value[path] = currentVoteItemIndex;
+      reactionStorage.value[identifier] = currentVoteItemIndex;
     }
 
     // oxlint-disable-next-line no-console
@@ -145,7 +145,7 @@ const vote = async (index: number): Promise<void> => {
 
 onMounted(() => {
   watchImmediate(
-    () => [config.value.serverURL, config.value.path],
+    [(): string => config.value.serverURL, (): string => config.value.identifier, reaction],
     () => fetchReaction(),
   );
 });
