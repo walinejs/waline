@@ -65,7 +65,7 @@ module.exports = class extends BaseRest {
     };
 
     if (path) {
-      where.url = path;
+      where.identifier = path;
     } else if (email || userId) {
       const parentWhere = {
         status: ['NOT IN', ['waiting', 'spam']],
@@ -105,13 +105,13 @@ module.exports = class extends BaseRest {
     const comments = await models.Comment.select(where, {
       desc: 'inserted_at',
       limit: safeLimit,
-      field: ['comment', 'inserted_at', 'link', 'nick', 'url', 'user_id'],
+      field: ['comment', 'inserted_at', 'link', 'nick', 'identifier', 'user_id'],
     });
 
     const userModel = this.getModel('Users');
     const userIds = [...new Set(comments.map(({ user_id }) => user_id).filter(Boolean))];
     const [threads, users, md] = await Promise.all([
-      lookup(path ? [path] : comments.map((comment) => comment.url)),
+      lookup(path ? [path] : comments.map((comment) => comment.identifier)),
       userIds.length
         ? userModel.select({ objectId: ['IN', userIds] }, { field: ['display_name'] })
         : [],
@@ -120,7 +120,7 @@ module.exports = class extends BaseRest {
     const items = comments.map((comment) => {
       const user = users.find(({ objectId }) => objectId === comment.user_id);
       const nick = user?.display_name || comment.nick || 'Anonymous';
-      const thread = threads.get(comment.url) || { path: comment.url };
+      const thread = threads.get(comment.identifier) || { path: comment.identifier };
       const name = thread.title || thread.path;
       const description = md(comment.comment || '');
 

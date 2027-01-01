@@ -83,7 +83,7 @@ export const countByAuthor = async (
 };
 
 export const visibleComments = (path: string, ctx: WalineContext): Where<WalineComment> => {
-  const where: Where<WalineComment> = { url: path };
+  const where: Where<WalineComment> = { identifier: path };
   const current = currentUser(ctx);
 
   if (!current) where.status = ['NOT IN', ['waiting', 'spam']];
@@ -169,13 +169,13 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
     delete result.updated_at;
     if (!admin) delete result.ip;
 
-    return { ...result, identifier: source.url };
+    return { ...result, url: source.identifier };
   };
 };
 
 export const replyTarget = async (
   model: WalineModels['Comment'],
-  url: string,
+  identifier: string,
   pid: unknown,
   rid: unknown,
 ) => {
@@ -184,8 +184,8 @@ export const replyTarget = async (
   if (!parentId && !rootId) return;
 
   const objectId = parentId ?? rootId;
-  const [parent] = await model.select({ objectId, url });
-  if (!parent || parent.url !== url || String(parent.objectId) !== String(objectId)) {
+  const [parent] = await model.select({ objectId, identifier });
+  if (!parent || parent.identifier !== identifier || String(parent.objectId) !== String(objectId)) {
     return badRequest({ field: 'pid' });
   }
   // Missing reply references are null in SQL and empty strings in CSV.
@@ -193,10 +193,10 @@ export const replyTarget = async (
 
   if (rootId && String(rootId) !== String(expected)) badRequest({ field: 'rid' });
   if (parent.rid) {
-    const [root] = await model.select({ objectId: parent.rid, url });
+    const [root] = await model.select({ objectId: parent.rid, identifier });
     if (
       !root ||
-      root.url !== url ||
+      root.identifier !== identifier ||
       String(root.objectId) !== String(expected) ||
       root.pid ||
       root.rid

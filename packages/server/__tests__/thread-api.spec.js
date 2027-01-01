@@ -73,7 +73,9 @@ const verifyBackup = async (request, options, thread) => {
   const [row] = backup.data.Thread;
   const [comment] = backup.data.Comment;
 
+  expect(['url' in comment, 'page_url' in row]).toStrictEqual([false, false]);
   expect(comment).toMatchObject({
+    identifier: thread.path,
     inserted_at: expect.anything(),
     created_at: expect.anything(),
     updated_at: expect.anything(),
@@ -88,8 +90,8 @@ const verifyBackup = async (request, options, thread) => {
   }
 
   expect(row).toMatchObject({
-    url: thread.path,
-    page_url: thread.url,
+    identifier: thread.path,
+    url: thread.url,
     title: thread.title,
     time: 1,
     reaction8: 1,

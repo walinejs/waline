@@ -26,14 +26,14 @@ CREATE TABLE wl_comment (
   status varchar(50) NOT NULL DEFAULT '',
   "like" int DEFAULT NULL,
   ua text,
-  url varchar(255) DEFAULT NULL,
+  identifier varchar(255) DEFAULT NULL,
   created_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ;
 
-CREATE INDEX wl_comment_site_url ON wl_comment (site_id, url);
-CREATE INDEX wl_comment_site_thread ON wl_comment (site_id, rid, url, status);
+CREATE INDEX wl_comment_site_identifier ON wl_comment (site_id, identifier);
+CREATE INDEX wl_comment_site_thread ON wl_comment (site_id, rid, identifier, status);
 
 
 CREATE SEQUENCE wl_thread_seq;
@@ -41,7 +41,7 @@ CREATE SEQUENCE wl_thread_seq;
 CREATE TABLE wl_thread (
   id int check (id > 0) NOT NULL DEFAULT NEXTVAL ('wl_thread_seq'),
   site_id varchar(64) NOT NULL DEFAULT 'default',
-  page_url text,
+  url text,
   title text,
   time int DEFAULT NULL,
   reaction0 int DEFAULT NULL,
@@ -53,14 +53,14 @@ CREATE TABLE wl_thread (
   reaction6 int DEFAULT NULL,
   reaction7 int DEFAULT NULL,
   reaction8 int DEFAULT NULL,
-  url varchar(255) NOT NULL DEFAULT '',
+  identifier varchar(255) NOT NULL DEFAULT '',
   created_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at timestamp(0) without time zone NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ;
 
 
-CREATE UNIQUE INDEX wl_thread_site_url ON wl_thread (site_id, url);
+CREATE UNIQUE INDEX wl_thread_site_identifier ON wl_thread (site_id, identifier);
 
 CREATE SEQUENCE wl_users_seq;
 

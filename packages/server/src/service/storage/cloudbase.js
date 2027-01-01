@@ -174,7 +174,7 @@ module.exports = class extends CounterStorage {
     if (isPopularityOrder(normalizedOrder)) {
       const sameThread = $.and([
         $.eq(['$rid', '$$root']),
-        $.eq(['$url', '$$url']),
+        $.eq(['$identifier', '$$identifier']),
         $.eq(['$site_id', '$$site']),
       ]);
       const replyScore = $.add([1, $.ifNull(['$like', 0])]);
@@ -183,7 +183,7 @@ module.exports = class extends CounterStorage {
       pipeline = pipeline
         .lookup({
           from: this.tableName,
-          let: { root: '$_id', url: '$url', site: '$site_id' },
+          let: { root: '$_id', identifier: '$identifier', site: '$site_id' },
           pipeline: $.pipeline()
             .match({ status: _.nin(['waiting', 'spam']) })
             .match(_.expr(sameThread))
@@ -302,7 +302,7 @@ module.exports = class extends CounterStorage {
     }
     if (
       this.tableName === 'Thread' &&
-      data.url &&
+      data.identifier &&
       !data.objectId &&
       process.env.WALINE_SITE_INDEXES_READY !== 'true'
     ) {
@@ -311,7 +311,7 @@ module.exports = class extends CounterStorage {
       data = {
         ...data,
         objectId: createHash('sha256')
-          .update(JSON.stringify([data.site_id ?? 'default', data.url]))
+          .update(JSON.stringify([data.site_id ?? 'default', data.identifier]))
           .digest('hex')
           .slice(0, 32),
       };

@@ -105,7 +105,7 @@ export interface WalineComment<Anchor = string | null, Thread = WalineThread> ex
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
   anchor?: Anchor;
-  url: string;
+  identifier: string;
   /** Computed for notifications and responses, never stored with the comment. */
   thread?: Thread;
   commentUrl?: string;
@@ -126,8 +126,8 @@ export interface WalineComment<Anchor = string | null, Thread = WalineThread> ex
 
 export interface WalineCounter extends BaseEntity {
   site_id?: string;
-  url: string;
-  page_url?: string | null;
+  identifier: string;
+  url?: string | null;
   title?: string | null;
   time?: number;
   reaction0?: number;
@@ -183,7 +183,7 @@ export interface WalineModels {
     registerThread?(input: {
       site_id?: string;
       path: string;
-      page_url?: string;
+      url?: string;
       title?: string;
       overwrite: boolean;
       updated_at: Date | string;

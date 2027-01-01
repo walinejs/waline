@@ -21,35 +21,36 @@ request. Users and authentication are global.
 
 Legacy custom stores can omit `models.Site` to serve only `default`. To opt in,
 implement the Site model, backfill `site_id` on existing comments and counters,
-and enforce uniqueness on `Site.site_id` and `Counter(site_id, url)`.
+and enforce uniqueness on `Site.site_id` and `Counter(site_id, identifier)`.
+Store the discussion key in `Comment.identifier` and `Counter.identifier`.
 Complete schema changes and reconcile duplicate counters before starting
 the new server. Core does not migrate storage on request.
 Include the site in custom popularity joins, caches and atomic operations
-(`adjustLike`, `change` and `registerThread`). The Counter fields `page_url`
+(`adjustLike`, `change` and `registerThread`). The Counter fields `url`
 and `title` are optional page details. Back up your store before upgrading.
 Older single-site hosts can mix data once multiple sites exist.
 
 ## Discussion metadata
 
-Use `core.thread.get({ path }, ctx)` or `core.thread.lookup(paths, ctx)` to read page
+Use `core.thread.get({ identifier }, ctx)` or `core.thread.lookup(identifiers, ctx)` to read page
 metadata from the thread table. Call `resolveCommentUrl(thread, objectId, config.siteUrl)`
 to link to a comment. It returns `undefined` when no address is available.
 
 Set `config.secureDomains` to a list of trusted page hostnames or domain rules.
 Without that list, public submissions may only register addresses on the
 origin of `config.siteUrl`. An administrator can call
-`core.thread.update({ path, url, title }, ctx)` to change either field.
+`core.thread.update({ identifier, url, title }, ctx)` to change either field.
 
-Use `core.thread.getCounters({ path, type }, ctx)` for batch reads and
-`core.thread.changeCounter({ path, type, action }, ctx)` for atomic changes.
+Use `core.thread.getCounters({ identifier, type }, ctx)` for batch reads and
+`core.thread.changeCounter({ identifier, type, action }, ctx)` for atomic changes.
 Existing adapters keep the `models.Counter` property. Point it at `wl_thread`
 for SQL or the `Thread` collection for document stores. Exports use `Thread`,
 and imports accept both `Counter` and `Thread`.
 
 Custom storage adapters can implement `Counter.registerThread` and
-`Counter.change` using the same unique `(site_id, url)` key. Reconcile duplicate records
+`Counter.change` using the same unique `(site_id, identifier)` key. Reconcile duplicate records
 against backups before adding the constraint. Atomically fill only missing
-`page_url` and `title` fields unless `overwrite` is true. Never change an
+`url` and `title` fields unless `overwrite` is true. Never change an
 omitted field or increment a counter during registration. Counter updates
 must atomically adjust only the requested numeric field. Return both metadata
 columns from `select` and preserve them on backup import. Adapters without

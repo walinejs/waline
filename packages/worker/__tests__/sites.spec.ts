@@ -20,7 +20,10 @@ describe('multi-site D1 upgrade', () => {
         DELETE FROM wl_Comment WHERE id = 33;
         INSERT INTO wl_Counter (id, url, time, reaction4) VALUES (42, '/same', 8, 2);
       `);
-      migrate(db, 3);
+      migrate(db, 3, 6);
+      db.exec("UPDATE wl_thread SET page_url = 'https://old.example.org/page' WHERE id = 42");
+      migrate(db, 5, 6);
+      migrate(db, 6);
     });
     try {
       const app = createWalineWorker();
@@ -50,11 +53,10 @@ describe('multi-site D1 upgrade', () => {
 
       sqlite.exec(`
         INSERT INTO wl_Site (site_id, name) VALUES ('other', 'Other');
-        INSERT INTO wl_Comment (site_id, url, comment) VALUES ('other', '/same', 'new');
-        INSERT INTO wl_thread (site_id, url, time, page_url, title)
+        INSERT INTO wl_Comment (site_id, identifier, comment) VALUES ('other', '/same', 'new');
+        INSERT INTO wl_thread (site_id, identifier, time, url, title)
         VALUES ('other', '/same', 3, 'https://other.example.org/page', 'Another page');
       `);
-      migrate(sqlite, 5, 6);
 
       const { Comment, Counter, Users, Site } = createD1Models(database);
 
@@ -85,12 +87,21 @@ describe('multi-site D1 upgrade', () => {
         {
           site_id: 'other',
           time: 3,
-          page_url: 'https://other.example.org/page',
+          url: 'https://other.example.org/page',
           title: 'Another page',
         },
-        { site_id: 'default', objectId: '42', time: 8, reaction4: 2 },
+        {
+          site_id: 'default',
+          objectId: '42',
+          identifier: '/same',
+          url: 'https://old.example.org/page',
+          time: 8,
+          reaction4: 2,
+        },
       ]);
-      await expect(Counter.add({ site_id: 'other', url: '/same' })).rejects.toThrow(/UNIQUE/u);
+      await expect(Counter.add({ site_id: 'other', identifier: '/same' })).rejects.toThrow(
+        /UNIQUE/u,
+      );
     } finally {
       sqlite.close();
     }
@@ -102,8 +113,8 @@ describe('multi-site D1 upgrade', () => {
       sqlite.exec(`
         INSERT INTO wl_users (id, email, type, password) VALUES (1, 'admin@example.org', 'administrator', 'hash');
         INSERT INTO wl_site (site_id, name) VALUES ('default', 'A'), ('other', 'B');
-        INSERT INTO wl_comment (site_id, url, comment) VALUES ('default', '/', 'first'), ('other', '/', 'second');
-        INSERT INTO wl_thread (site_id, url, time) VALUES ('default', '/', 1), ('other', '/', 2);
+        INSERT INTO wl_comment (site_id, identifier, comment) VALUES ('default', '/', 'first'), ('other', '/', 'second');
+        INSERT INTO wl_thread (site_id, identifier, time) VALUES ('default', '/', 1), ('other', '/', 2);
       `);
       const app = createWalineWorker();
       const env = { DB: database, JWT_TOKEN: 'test-signing-secret' };
@@ -359,9 +370,9 @@ describe('multi-site Worker routes', () => {
       WITH RECURSIVE ids(id) AS (
         SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 110
       )
-      INSERT INTO wl_Comment (id, site_id, mail, url, comment)
+      INSERT INTO wl_Comment (id, site_id, mail, identifier, comment)
       SELECT id, 'blog', 'parent@example.org', '/same', 'Post' FROM ids;
-      INSERT INTO wl_Comment (site_id, url, comment, pid, rid) VALUES
+      INSERT INTO wl_Comment (site_id, identifier, comment, pid, rid) VALUES
         ('blog', '/same', 'Blog reply', '110', '110'),
         ('default', '/same', 'Other reply', '110', '110');
     `);
@@ -417,10 +428,10 @@ describe('multi-site Worker routes', () => {
           Thread: [
             {
               site_id: 'blog',
-              url: path,
+              identifier: path,
               time: 2,
               reaction1: 1,
-              page_url: blog.url,
+              url: blog.url,
               title: 'Blog',
             },
           ],

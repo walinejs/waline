@@ -183,7 +183,7 @@ describe('core validation without ThinkJS logic', () => {
       core.thread.changeCounter({ path: '/a', type: 'custom_count' }, anonymous),
     ).resolves.toStrictEqual([{ custom_count: 1 }]);
     expect(model.add).toHaveBeenCalledWith(
-      { url: '/a', custom_count: 1 },
+      { identifier: '/a', custom_count: 1 },
       { access: { read: true, write: true } },
     );
     expect(stringList(['/a', '/b'], 'url')).toStrictEqual(['/a', '/b']);

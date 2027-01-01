@@ -24,17 +24,17 @@ CREATE TABLE IF NOT EXISTS "wl_comment" (
 	"status"	TEXT NOT NULL,
 	"like"	INTEGER,
 	"ua"	TEXT,
-	"url"	TEXT,
+	"identifier"	TEXT,
 	"created_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	"updated_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE INDEX IF NOT EXISTS "wl_comment_site_url" ON "wl_comment" ("site_id", "url");
-CREATE INDEX IF NOT EXISTS "wl_comment_site_thread" ON "wl_comment" ("site_id", "rid", "url", "status");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_identifier" ON "wl_comment" ("site_id", "identifier");
+CREATE INDEX IF NOT EXISTS "wl_comment_site_thread" ON "wl_comment" ("site_id", "rid", "identifier", "status");
 CREATE TABLE IF NOT EXISTS "wl_thread" (
 	"id"	INTEGER,
 	"site_id"	TEXT NOT NULL DEFAULT 'default',
-	"page_url"	TEXT,
+	"url"	TEXT,
 	"title"	TEXT,
 	"time"	INTEGER,
 	"reaction0"	INTEGER,
@@ -46,12 +46,12 @@ CREATE TABLE IF NOT EXISTS "wl_thread" (
 	"reaction6"	INTEGER,
 	"reaction7"	INTEGER,
 	"reaction8"	INTEGER,
-	"url"	TEXT,
+	"identifier"	TEXT,
 	"created_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	"updated_at"	DATETIME DEFAULT (datetime('now', 'localtime')),
 	PRIMARY KEY("id" AUTOINCREMENT)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS "wl_thread_site_url" ON "wl_thread" ("site_id", "url");
+CREATE UNIQUE INDEX IF NOT EXISTS "wl_thread_site_identifier" ON "wl_thread" ("site_id", "identifier");
 CREATE TABLE IF NOT EXISTS "wl_users" (
 	"id"	INTEGER,
 	"display_name"	TEXT NOT NULL DEFAULT "",

@@ -26,10 +26,10 @@ GET /api/comment
 
 熱度在查詢時、分頁前計算，既有留言及後續按讚、審核、刪除、資料匯入都不需要額外回填。SQL、MongoDB 與 CloudBase 在資料庫內完成排序；GitHub 儲存原本就會將 CSV 載入記憶體。
 
-既有 SQL 資料庫建議新增 `(rid, url, status)` 索引，避免每個主留言都掃描整張表；新部署的 SQL 範本已包含索引。例如（請依部署調整資料表名稱與前綴）：
+既有 SQL 資料庫建議新增 `(site_id, rid, identifier, status)` 索引，避免每個主留言都掃描整張表；新部署的 SQL 範本已包含索引。例如（請依部署調整資料表名稱與前綴）：
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
+CREATE INDEX idx_comment_rid_identifier_status ON wl_comment (site_id, rid, identifier, status);
 ```
 
 MongoDB／CloudBase 請建立相同欄位順序的複合索引。

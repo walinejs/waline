@@ -48,9 +48,11 @@ const startServer = async () => {
     socket.releaseConnection(connection);
   }
   await db.execute(
-    "INSERT INTO wl_comment (id, url, comment, status, inserted_at) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
+    "INSERT INTO wl_comment (id, identifier, comment, status, inserted_at) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
   );
-  await db.execute("INSERT INTO wl_thread (id, url, time, reaction1) VALUES (4, '/post', 11, 3)");
+  await db.execute(
+    "INSERT INTO wl_thread (id, identifier, time, reaction1) VALUES (4, '/post', 11, 3)",
+  );
   const { PasswordHash } = require('phpass');
   const password = new PasswordHash().hashPassword('test-password');
   await db.execute(

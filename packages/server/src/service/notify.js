@@ -40,7 +40,7 @@ const resolveServerChanUrl = (sendKey) => {
 const notificationData = (self, parent, site) => {
   const SITE_NAME = site?.name || process.env.SITE_NAME;
   const SITE_URL = site?.url || process.env.SITE_URL;
-  const thread = self.thread || { path: self.url };
+  const thread = self.thread || { path: self.identifier ?? self.url };
 
   return {
     self,

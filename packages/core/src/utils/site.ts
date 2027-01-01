@@ -110,16 +110,16 @@ export const siteScope = async (
   if (registerThread) {
     models.Counter.registerThread = (fields) => registerThread({ ...fields, site_id: id });
   } else {
-    models.Counter.registerThread = async ({ path, page_url, title, overwrite, updated_at }) => {
-      const where = { url: path };
+    models.Counter.registerThread = async ({ path, url, title, overwrite, updated_at }) => {
+      const where = { identifier: path };
       const [row] = await models.Counter.select(where);
       if (!row) {
-        await models.Counter.add({ ...where, time: 0, page_url, title });
+        await models.Counter.add({ ...where, time: 0, url, title });
         return;
       }
       await models.Counter.update(
         {
-          ...(page_url && (overwrite || !row.page_url) && { page_url }),
+          ...(url && (overwrite || !row.url) && { url }),
           ...(title && (overwrite || !row.title) && { title }),
           updated_at,
         },

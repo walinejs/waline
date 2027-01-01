@@ -36,7 +36,7 @@ const tableModel = async (
   return requiredCapability(runtime.models.get?.(table), `model:${table}`);
 };
 
-const recordData = (input: TableInput) => {
+const recordData = (input: TableInput, updating = false) => {
   // SQL identifiers can be case-insensitive. Never pass internal IDs or aliases
   // for routing and relationship fields through to an adapter.
   const data = Object.fromEntries(
@@ -46,7 +46,9 @@ const recordData = (input: TableInput) => {
         badRequest({ field: 'site_id' });
       }
       if (['id', '_id', 'objectid', 'siteid', 'site_id'].includes(field)) return false;
-      if (['pid', 'rid', 'url', 'page_url'].includes(field) && key !== field) badRequest({ field });
+      if (['pid', 'rid', 'identifier', 'url', 'page_url'].includes(field) && key !== field) {
+        badRequest({ field });
+      }
       return true;
     }),
   );
@@ -60,8 +62,21 @@ const recordData = (input: TableInput) => {
       Reflect.deleteProperty(data, oldName);
     }
   }
-  if (['Counter', 'Thread'].includes(input.table) && data.page_url) {
-    httpUrl(data.page_url, 'page_url');
+  if (input.table === 'Comment') {
+    if (data.identifier === undefined && data.url !== undefined) data.identifier = data.url;
+    Reflect.deleteProperty(data, 'url');
+  }
+  if (['Counter', 'Thread'].includes(input.table)) {
+    // Old backup rows used url for the key and page_url for the actual address.
+    if (data.identifier === undefined && (!updating || 'page_url' in data)) {
+      if (data.url !== undefined) data.identifier = data.url;
+      Reflect.deleteProperty(data, 'url');
+    }
+    if ('page_url' in data) {
+      data.url ??= data.page_url;
+      Reflect.deleteProperty(data, 'page_url');
+    }
+    if (data.url) httpUrl(data.url, 'url');
   }
   return data;
 };
@@ -103,7 +118,7 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
     if (input.table === 'Comment' && (data.pid || data.rid)) {
       await replyTarget(
         model as typeof runtime.models.Comment,
-        requiredString(data.url, 'url'),
+        requiredString(data.identifier, 'identifier'),
         data.pid,
         data.rid,
       );
@@ -116,18 +131,20 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
     requiredRecord(input.data, 'data');
     const objectId = requiredString(input.objectId, 'objectId');
     const model = await tableModel(runtime, ctx, input);
-    const { created_at: _createdAt, updated_at: _updatedAt, ...data } = recordData(input);
+    const { created_at: _createdAt, updated_at: _updatedAt, ...data } = recordData(input, true);
     if (input.table === 'Comment' || ['Counter', 'Thread'].includes(input.table)) {
       const [current] = await model.select({ objectId });
       if (!current) throw new WalineError('RECORD_NOT_FOUND', 404);
-      if (data.url !== undefined && data.url !== current.url) badRequest({ field: 'url' });
+      if (data.identifier !== undefined && data.identifier !== current.identifier) {
+        badRequest({ field: 'identifier' });
+      }
       if (input.table === 'Comment' && (data.pid !== undefined || data.rid !== undefined)) {
         const pid = data.pid ?? current.pid;
         const rid = data.rid ?? current.rid;
         if (String(pid) === objectId || String(rid) === objectId) badRequest({ field: 'pid' });
         await replyTarget(
           model as typeof runtime.models.Comment,
-          requiredString(current.url, 'url'),
+          requiredString(current.identifier, 'identifier'),
           pid,
           rid,
         );

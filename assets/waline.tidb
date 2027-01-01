@@ -30,18 +30,18 @@ CREATE TABLE `wl_comment` (
   `status` varchar(50) NOT NULL DEFAULT '',
   `like` int DEFAULT NULL,
   `ua` text,
-  `url` varchar(255) DEFAULT NULL,
+  `identifier` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  INDEX `wl_comment_site_url` (`site_id`, `url`),
-  INDEX `wl_comment_site_thread` (`site_id`, `rid`, `url`, `status`)
+  INDEX `wl_comment_site_identifier` (`site_id`, `identifier`),
+  INDEX `wl_comment_site_thread` (`site_id`, `rid`, `identifier`, `status`)
 ) CHARSET=utf8mb4;
 
 CREATE TABLE `wl_thread` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `site_id` varchar(64) NOT NULL DEFAULT 'default',
-  `page_url` text,
+  `url` text,
   `title` text,
   `time` int DEFAULT NULL,
   `reaction0` int DEFAULT NULL,
@@ -53,11 +53,11 @@ CREATE TABLE `wl_thread` (
   `reaction6` int DEFAULT NULL,
   `reaction7` int DEFAULT NULL,
   `reaction8` int DEFAULT NULL,
-  `url` varchar(255) NOT NULL DEFAULT '',
+  `identifier` varchar(255) NOT NULL DEFAULT '',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE INDEX `wl_thread_site_url` (`site_id`, `url`)
+  UNIQUE INDEX `wl_thread_site_identifier` (`site_id`, `identifier`)
 ) CHARSET=utf8mb4;
 
 CREATE TABLE `wl_users` (

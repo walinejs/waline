@@ -271,9 +271,9 @@ const verifyImportedAccountAndCounters = async (request, token) => {
   });
   const backup = await request('/api/db', { token });
   assert.ok(backup.data.Users.some(({ objectId }) => objectId === user.objectId));
-  const counter = backup.data.Thread.find(({ url }) => url === '/imported');
+  const counter = backup.data.Thread.find(({ identifier }) => identifier === '/imported');
   assert.equal(counter.time, counts.time);
-  assert.equal(counter.page_url, pageUrl);
+  assert.equal(counter.url, pageUrl);
   assert.equal(counter.title, 'Updated');
   assert.deepEqual(await request('/api/thread?identifier=/imported&type=time&type=reaction0'), [
     counts,

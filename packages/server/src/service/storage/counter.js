@@ -2,14 +2,14 @@ const Base = require('./base.js');
 
 const singleCounter = (rows) => {
   if (rows.length > 1) {
-    throw new Error('Duplicate Thread.url. Reconcile the stored counts before writing.');
+    throw new Error('Duplicate Thread.identifier. Reconcile the stored counts before writing.');
   }
   return rows[0];
 };
 
-const threadFields = (row, { page_url, title, overwrite }) => {
+const threadFields = (row, { url, title, overwrite }) => {
   const fields = {};
-  if (page_url && (overwrite || !row.page_url)) fields.page_url = page_url;
+  if (url && (overwrite || !row.url)) fields.url = url;
   if (title && (overwrite || !row.title)) fields.title = title;
   return fields;
 };
@@ -17,7 +17,9 @@ const threadFields = (row, { page_url, title, overwrite }) => {
 class CounterStorage extends Base {
   async getCounter(path, create, site_id) {
     const read = async () =>
-      singleCounter(await this.select({ url: path, ...(site_id && { site_id }) }, { limit: 2 }));
+      singleCounter(
+        await this.select({ identifier: path, ...(site_id && { site_id }) }, { limit: 2 }),
+      );
     const row = await read();
     if (row || !create) return row;
 
@@ -25,7 +27,7 @@ class CounterStorage extends Base {
     // in the insert: even an ambiguous insert result can safely be reread.
     try {
       return await this.add(
-        { url: path, ...(site_id && { site_id }) },
+        { identifier: path, ...(site_id && { site_id }) },
         { access: { read: true, write: false } },
       );
     } catch (err) {
@@ -40,7 +42,7 @@ class CounterStorage extends Base {
     if (!row) return;
     const delta = action === 'inc' ? 1 : -1;
     await this.adjustCounter(row, type, delta, updated_at);
-    const [updated] = await this.select({ url: path, ...(site_id && { site_id }) });
+    const [updated] = await this.select({ identifier: path, ...(site_id && { site_id }) });
     return Number(updated?.[type]) || 0;
   }
 
@@ -59,9 +61,9 @@ class CounterStorage extends Base {
       return this.setThreadFields(row, patch, expected, input.updated_at);
     };
     const applied = await apply(fields);
-    if (!applied && !input.overwrite && fields.page_url && fields.title) {
+    if (!applied && !input.overwrite && fields.url && fields.title) {
       // Another submission may have filled only one of the two fields.
-      await apply({ page_url: fields.page_url });
+      await apply({ url: fields.url });
       await apply({ title: fields.title });
     }
   }

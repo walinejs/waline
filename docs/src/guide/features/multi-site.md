@@ -38,8 +38,8 @@ init({
 **升级前请备份整个数据库并暂停写入。** 即使只使用一个站点，也要在启动新版服务端前完成迁移。服务端处理请求时不会改表、创建索引或回填历史记录。未迁移的数据库可能导致请求失败或旧评论无法显示。
 
 - 按[数据库命名要求](../database.md)准备表或集合。创建 `Site` 并确保 `site_id` 唯一。将历史 `Comment` 和 `Thread` 记录的 `site_id` 设为 `default`，保留原有 ID、回复关系、审核状态和计数。保留用户账号和登录密钥。
-- 对于 SQL 和文档数据库，先核对并处理同一站点内重复的讨论标识，再将 `Thread.url` 的单列唯一约束替换为 `(site_id, url)` 联合唯一约束。为 `Comment` 添加 `(site_id, url)` 和 `(site_id, rid, url, status)` 索引。CloudBase 用户确认索引就绪后再设置 `WALINE_SITE_INDEXES_READY=true`。
-- Cloudflare D1 请在部署前按顺序应用 Worker 迁移，包含 `0006_multi_site.sql`。如使用自定义表前缀，请确保迁移文件和 Worker 配置一致。
+- 对于 SQL 和文档数据库，先核对并处理同一站点内重复的讨论标识，再将 `Thread.url` 的单列唯一约束替换为 `(site_id, identifier)` 联合唯一约束。为 `Comment` 添加 `(site_id, identifier)` 和 `(site_id, rid, identifier, status)` 索引。CloudBase 用户确认索引就绪后再设置 `WALINE_SITE_INDEXES_READY=true`。
+- Cloudflare D1 请在部署前按顺序应用 Worker 迁移，包含 `0006_multi_site.sql` → `0007_identifier.sql`。如使用自定义表前缀，请确保迁移文件和 Worker 配置一致。
 
 数据库就绪后，如果尚无 `default` 站点记录，服务端会在首次访问时使用 `SITE_NAME` 和 `SITE_URL` 创建该记录。
 

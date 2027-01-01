@@ -26,10 +26,10 @@ GET /api/comment
 
 Scores are computed at query time, before pagination, so existing comments and subsequent likes, moderation, deletion and imports need no backfill. SQL, MongoDB and CloudBase perform the ranking in the database. GitHub storage already loads its CSV in memory.
 
-For existing SQL databases, add an index on `(rid, url, status)` to avoid scanning all comments for every root. The bundled SQL schemas include it for new installations. For example (adjust the table name/prefix to your deployment):
+For existing SQL databases, add an index on `(site_id, rid, identifier, status)` to avoid scanning all comments for every root. The bundled SQL schemas include it for new installations. For example (adjust the table name/prefix to your deployment):
 
 ```sql
-CREATE INDEX idx_comment_rid_url_status ON wl_comment (rid, url, status);
+CREATE INDEX idx_comment_rid_identifier_status ON wl_comment (site_id, rid, identifier, status);
 ```
 
 For MongoDB/CloudBase, create the corresponding compound index on `rid`, `url` and `status`.

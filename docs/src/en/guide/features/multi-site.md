@@ -38,8 +38,8 @@ Use `identifier` to distinguish discussions within a site, for example `post:123
 **Back up the database and stop writes before upgrading.** Complete the migration before starting the new server, even for a single site. Requests do not alter the schema, create indexes or backfill historical records. An unprepared database may return errors or hide existing comments.
 
 - Follow the [database naming requirements](../database.md). Create `Site` with a unique `site_id`. Set `site_id` to `default` on existing `Comment` and `Thread` records, preserving IDs, replies, moderation status and counts. Keep user accounts and the signing key unchanged.
-- For SQL and document databases, reconcile duplicate discussion identifiers within each site before replacing the unique constraint on `Thread.url` with one on `(site_id, url)`. Index `Comment` by `(site_id, url)` and `(site_id, rid, url, status)`. On CloudBase, set `WALINE_SITE_INDEXES_READY=true` only after configuring the indexes.
-- For Cloudflare D1, apply the Worker migrations in order through `0006_multi_site.sql` before deployment. Use the same table prefix in the migrations and Worker.
+- For SQL and document databases, reconcile duplicate discussion identifiers within each site before replacing the unique constraint on `Thread.url` with one on `(site_id, identifier)`. Index `Comment` by `(site_id, identifier)` and `(site_id, rid, identifier, status)`. On CloudBase, set `WALINE_SITE_INDEXES_READY=true` only after configuring the indexes.
+- For Cloudflare D1, apply the Worker migrations in order through `0006_multi_site.sql` → `0007_identifier.sql` before deployment. Use the same table prefix in the migrations and Worker.
 
 Once storage is ready, Waline creates the `default` site record from `SITE_NAME` and `SITE_URL` on first access if it is missing.
 

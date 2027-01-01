@@ -7,7 +7,7 @@ const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('.
 
 module.exports = class extends CounterStorage {
   async setThreadFields(row, fields, expected, updated_at) {
-    const where = { url: row.url, site_id: row.site_id };
+    const where = { identifier: row.identifier, site_id: row.site_id };
     for (const [key, value] of Object.entries(expected)) where[key] = { $eq: value ?? null };
     return this.mongo(this.tableName)
       .where(where)
@@ -22,14 +22,16 @@ module.exports = class extends CounterStorage {
       $convert: { input: `$${type}`, to: 'double', onNull: 0, onError: 0 },
     };
     await instance.db().socket.autoRelease((db) =>
-      db.collection(instance.tableName).updateOne({ url: row.url, site_id: row.site_id }, [
-        {
-          $set: {
-            [type]: { $max: [0, { $add: [value, delta] }] },
-            updated_at,
+      db
+        .collection(instance.tableName)
+        .updateOne({ identifier: row.identifier, site_id: row.site_id }, [
+          {
+            $set: {
+              [type]: { $max: [0, { $add: [value, delta] }] },
+              updated_at,
+            },
           },
-        },
-      ]),
+        ]),
     );
   }
 
@@ -148,7 +150,7 @@ module.exports = class extends CounterStorage {
         {
           $lookup: {
             from: instance.tableName,
-            let: { root: { $toString: '$_id' }, url: '$url', site: '$site_id' },
+            let: { root: { $toString: '$_id' }, identifier: '$identifier', site: '$site_id' },
             pipeline: [
               {
                 $match: {
@@ -156,7 +158,7 @@ module.exports = class extends CounterStorage {
                   $expr: {
                     $and: [
                       { $eq: ['$rid', '$$root'] },
-                      { $eq: ['$url', '$$url'] },
+                      { $eq: ['$identifier', '$$identifier'] },
                       { $eq: ['$site_id', '$$site'] },
                     ],
                   },

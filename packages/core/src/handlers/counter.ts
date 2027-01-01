@@ -18,6 +18,7 @@ const validateCounterType = (value: unknown): void => {
     !/^[a-z][a-z0-9_]*$/iu.test(type) ||
     [
       'url',
+      'identifier',
       'page_url',
       'pageurl',
       'title',
@@ -60,14 +61,14 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     if (!paths.length) return 0;
 
     const rows = await selectBatches(paths, (batch) =>
-      models.Counter.select({ url: ['IN', batch] }),
+      models.Counter.select({ identifier: ['IN', batch] }),
     );
-    const byUrl = new Map(rows.map((item) => [item.url, item]));
+    const byIdentifier = new Map(rows.map((item) => [item.identifier, item]));
     return paths.map((path) => {
       const values: Record<string, number> = {};
 
       for (const type of types) {
-        values[type] = Number(byUrl.get(path)?.[type]) || 0;
+        values[type] = Number(byIdentifier.get(path)?.[type]) || 0;
       }
 
       return values;
@@ -94,17 +95,20 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
       return [{ [type]: value }];
     }
 
-    const rows = await models.Counter.select({ url: path });
+    const rows = await models.Counter.select({ identifier: path });
 
     if (!rows.length) {
       if (action === 'desc') return [0];
 
       try {
-        await models.Counter.add({ url: path, [type]: 1 }, { access: { read: true, write: true } });
+        await models.Counter.add(
+          { identifier: path, [type]: 1 },
+          { access: { read: true, write: true } },
+        );
         return [{ [type]: 1 }];
       } catch (err) {
-        // Metadata registration may have inserted the same (site_id, url) concurrently.
-        if (!(await models.Counter.select({ url: path })).length) throw err;
+        // Metadata registration may have inserted the same (site_id, identifier) concurrently.
+        if (!(await models.Counter.select({ identifier: path })).length) throw err;
       }
     }
 
@@ -113,7 +117,7 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
         [type]: action === 'desc' ? (Number(item[type]) || 1) - 1 : (Number(item[type]) || 0) + 1,
         updated_at: now(),
       }),
-      { url: path },
+      { identifier: path },
     );
     const value = Number(updated[0]?.[type]) || 0;
 

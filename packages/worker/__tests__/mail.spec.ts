@@ -133,7 +133,7 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: 'SCT-test',
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', objectId: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://sctapi.ftqq.com/SCT-test.send',
@@ -157,15 +157,15 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: `  ${maxKey}  `,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', objectId: '42' });
       await createMailService({
         SC_KEY: sc3Key,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', objectId: '42' });
       await createMailService({
         SC_KEY: turboKey,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', objectId: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         `https://12345.max.ft07.com/${maxKey}.send`,
@@ -332,7 +332,7 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-only-mail-secret',
         SENDER_EMAIL: 'waline@example.test',
       })?.send(
-        { ...comment, objectId: '12', url: 'same-key' },
+        { ...comment, objectId: '12', identifier: 'same-key' },
         undefined,
         false,
         { objectId: '2', site_id: 'blog', name: 'Blog', url: 'https://blog.example.test' },
@@ -356,7 +356,7 @@ describe('edge comment notifications', () => {
         SITE_URL: 'https://legacy.example.test/',
         DISCORD_WEBHOOK: discord,
         DISCORD_TEMPLATE: '{{site.site_id}} {{site.postUrl}}',
-      })?.send({ ...comment, objectId: '21', url: '/post' }, undefined, false, {
+      })?.send({ ...comment, objectId: '21', identifier: '/post' }, undefined, false, {
         objectId: '2',
         site_id: 'blog',
         name: 'Blog',
@@ -388,7 +388,7 @@ describe('edge comment notifications', () => {
         MAIL_SUBJECT: 'Reply on {{thread.title}}',
         MAIL_TEMPLATE: '<a href="{{site.postUrl}}">{{thread.title}}</a>',
       })?.send(
-        { ...comment, url: thread.path, objectId: '7', thread },
+        { ...comment, identifier: thread.path, objectId: '7', thread },
         { mail: 'parent@example.test' },
       );
 

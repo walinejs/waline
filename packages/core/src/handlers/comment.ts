@@ -237,8 +237,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const { models } = await siteScope(runtime, ctx, input);
-      const urls = discussionList(input, 'url');
-      const where: Where<WalineComment> = urls.length ? { url: ['IN', urls] } : {};
+      const identifiers = discussionList(input, 'url');
+      const where: Where<WalineComment> = identifiers.length
+        ? { identifier: ['IN', identifiers] }
+        : {};
       const current = currentUser(ctx);
 
       if (current) {
@@ -251,24 +253,24 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         where.status = ['NOT IN', ['waiting', 'spam']];
       }
 
-      if (urls.length === 1) {
+      if (identifiers.length === 1) {
         const count = (await models.Comment.count(where)) as number;
         return ctx.state.deprecated ? count : [count];
       }
-      if (urls.length > 1) {
+      if (identifiers.length > 1) {
         const counts = await selectBatches(
-          urls,
+          identifiers,
           (batch) =>
             models.Comment.count(
-              { ...where, url: ['IN', batch] },
+              { ...where, identifier: ['IN', batch] },
               {
-                group: ['url'],
+                group: ['identifier'],
               },
             ) as Promise<GroupedCount[]>,
         );
-        const map = new Map(counts.map((item) => [item.url, item.count]));
+        const map = new Map(counts.map((item) => [item.identifier, item.count]));
 
-        return urls.map((url) => map.get(url) ?? 0);
+        return identifiers.map((identifier) => map.get(identifier) ?? 0);
       }
 
       return models.Comment.count(where);
@@ -286,7 +288,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const rawComment = requiredString(input.comment, 'comment');
-      const url = discussionIdentifier(input, 'url');
+      const identifier = discussionIdentifier(input, 'url');
       for (const field of ['link', 'mail', 'nick', 'ua', 'at'] as const) {
         if (input[field] !== undefined && typeof input[field] !== 'string') {
           badRequest({ field, rule: 'string' });
@@ -315,7 +317,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         forbidden();
       }
 
-      const reply = await replyTarget(models.Comment, url, pid, rid);
+      const reply = await replyTarget(models.Comment, identifier, pid, rid);
       const parent = reply?.parent;
       const data: Partial<WalineComment> = {
         ...(runtime.models.Site && { site_id: site.site_id }),
@@ -326,7 +328,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         pid: parent?.objectId,
         rid: reply?.rootId,
         ua: input.ua,
-        url,
+        identifier,
         ip: ctx.ip,
         inserted_at: now(),
         user_id: current?.objectId,
@@ -343,7 +345,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         if (ctx.ip && config.disallowIPList?.includes(ctx.ip)) forbidden();
 
         const duplicate = await models.Comment.select({
-          url,
+          identifier,
           mail: data.mail,
           nick: data.nick,
           link: data.link,
@@ -471,7 +473,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const data = Object.fromEntries(
         allowed.filter((key) => input.data[key] !== undefined).map((key) => [key, input.data[key]]),
       ) as Partial<WalineComment>;
-      checkCommentIdentifier(input.data, old.url);
+      checkCommentIdentifier(input.data, old.identifier);
       for (const key of ['pid', 'rid'] as const) {
         if (input.data[key] !== undefined && input.data[key] !== old[key]) {
           badRequest({ field: key, rule: 'immutable' });
@@ -510,7 +512,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         old.pid &&
         services.notification
       ) {
-        const [parent] = await models.Comment.select({ objectId: old.pid, url: old.url });
+        const [parent] = await models.Comment.select({
+          objectId: old.pid,
+          identifier: old.identifier,
+        });
         if (parent) {
           await services.notification.send(
             { ...updated, ...fields },
@@ -543,7 +548,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       await models.Comment.delete({
-        url: target.url,
+        identifier: target.identifier,
         _complex: { _logic: 'or', objectId: id, pid: id, rid: id },
       });
       await hook('postDelete', id, undefined, ctx);

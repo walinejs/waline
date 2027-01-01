@@ -550,7 +550,7 @@ describe('createD1Models', () => {
   it('shares an atomic row between registration, pageviews and reactions in either order', async () => {
     const { database, sqlite } = sqliteD1();
     const { Counter } = createD1Models(database);
-    const metadata = { page_url: 'https://example.com/post', title: 'First post' };
+    const metadata = { url: 'https://example.com/post', title: 'First post' };
     const updated_at = new Date();
     const register = (path: string, fields: Partial<typeof metadata>) =>
       Counter.registerThread?.({ path, ...fields, overwrite: false, updated_at });
@@ -559,9 +559,9 @@ describe('createD1Models', () => {
 
     try {
       await Promise.all([
-        register('post:1', { page_url: metadata.page_url }),
+        register('post:1', { url: metadata.url }),
         increment('post:2', 'time'),
-        register('post:1', { ...metadata, page_url: 'https://example.com/other' }),
+        register('post:1', { ...metadata, url: 'https://example.com/other' }),
         register('post:2', metadata),
         register('post:2', { title: 'Replacement' }),
         ...Array.from({ length: 10 }, () => increment('post:1', 'reaction8')),
@@ -569,10 +569,10 @@ describe('createD1Models', () => {
       ]);
 
       await expect(
-        Counter.select({}, { order: [{ field: 'url', direction: 'asc' }] }),
+        Counter.select({}, { order: [{ field: 'identifier', direction: 'asc' }] }),
       ).resolves.toMatchObject([
-        { ...metadata, url: 'post:1', time: 0, reaction8: 10 },
-        { ...metadata, url: 'post:2', time: 11, reaction8: 0 },
+        { ...metadata, identifier: 'post:1', time: 0, reaction8: 10 },
+        { ...metadata, identifier: 'post:2', time: 11, reaction8: 0 },
       ]);
     } finally {
       sqlite.close();
@@ -647,7 +647,7 @@ describe('createD1Models', () => {
         data: { path, url, title: thread.title },
       });
       await expect(storage.Comment.select({ pid: '1' })).resolves.toMatchObject([
-        { objectId: '2', pid: '1', rid: '1', url: path },
+        { objectId: '2', pid: '1', rid: '1', identifier: path },
       ]);
 
       const ignored = await submit({
@@ -657,7 +657,7 @@ describe('createD1Models', () => {
       });
 
       expect(await ignored.json()).toMatchObject({ errno: 0 });
-      await expect(storage.Counter.select({ url: 'post:other' })).resolves.toEqual([]);
+      await expect(storage.Counter.select({ identifier: 'post:other' })).resolves.toEqual([]);
     } finally {
       sqlite.close();
     }
@@ -667,17 +667,17 @@ describe('createD1Models', () => {
     const { database, sqlite } = sqliteD1();
     const storage = createD1Models(database);
     const app = createWalineWorker({ models: storage });
-    const url = 'post:123';
+    const identifier = 'post:123';
 
     try {
       await storage.Counter.add({
-        url,
-        page_url: 'https://blog.example.test/?lang=en#/moved',
+        identifier,
+        url: 'https://blog.example.test/?lang=en#/moved',
         title: 'A & B',
       });
-      await storage.Comment.add({ url, comment: 'One' });
-      await storage.Comment.add({ url, comment: 'Two' });
-      await storage.Comment.add({ url: 'other:456', comment: 'No metadata' });
+      await storage.Comment.add({ identifier, comment: 'One' });
+      await storage.Comment.add({ identifier, comment: 'Two' });
+      await storage.Comment.add({ identifier: 'other:456', comment: 'No metadata' });
       const lookup = vi.spyOn(storage.Counter, 'select');
       const feed = await app.request(
         '/api/comment/rss',
@@ -717,7 +717,7 @@ describe('createD1Models', () => {
     try {
       sqlite.exec(
         `ALTER TABLE wl_thread DROP COLUMN title;
-         ALTER TABLE wl_thread DROP COLUMN page_url;
+         ALTER TABLE wl_thread DROP COLUMN url;
          ALTER TABLE wl_thread RENAME COLUMN created_at TO createdAt;
          ALTER TABLE wl_thread RENAME COLUMN updated_at TO updatedAt;
          ALTER TABLE wl_thread RENAME TO wl_Counter;`,
@@ -754,13 +754,13 @@ describe('createD1Models', () => {
         quote: { exact: '雨🌧', prefix: '听', suffix: '声' },
         position: { start: 1, end: 4 },
       };
-      const url = '/article';
+      const identifier = '/article';
       const saved = await app.request(
         '/api/comment',
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ url, comment: 'My **note**', anchor, nick: 'Guest' }),
+          body: JSON.stringify({ identifier, comment: 'My **note**', anchor, nick: 'Guest' }),
         },
         { AKISMET_KEY: 'false' },
       );
@@ -773,7 +773,7 @@ describe('createD1Models', () => {
         { anchor: JSON.stringify(anchor), comment: 'My **note**' },
       ]);
 
-      const reply = { rid: '1', pid: '1', url, comment: 'A visible reply' };
+      const reply = { rid: '1', pid: '1', identifier, comment: 'A visible reply' };
       await storage.Comment.add({ ...reply, rid: 1, pid: 1 });
 
       await expect(storage.Comment.select({ rid: ['IN', [1]] })).resolves.toMatchObject([
@@ -781,9 +781,9 @@ describe('createD1Models', () => {
       ]);
 
       await storage.Comment.add({ ...reply, status: 'waiting' });
-      await storage.Comment.add({ ...reply, url: '/another' });
-      await storage.Comment.add({ url, comment: 'Ordinary comment' });
-      await storage.Comment.add({ url, status: 'spam', anchor: JSON.stringify(anchor) });
+      await storage.Comment.add({ ...reply, identifier: '/another' });
+      await storage.Comment.add({ identifier, comment: 'Ordinary comment' });
+      await storage.Comment.add({ identifier, status: 'spam', anchor: JSON.stringify(anchor) });
       const anchors = await app.request(
         '/api/comment?type=anchors&path=/article&page=1&pageSize=100',
       );
@@ -837,7 +837,7 @@ describe('createD1Models', () => {
         WITH RECURSIVE ids(id) AS (
           SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 101
         )
-        INSERT INTO wl_comment (id, user_id, mail, url, comment, pid, rid)
+        INSERT INTO wl_comment (id, user_id, mail, identifier, comment, pid, rid)
         SELECT id, id, id || '@example.org', '/article', 'Test',
           CASE WHEN id = 101 THEN 100 END, CASE WHEN id = 101 THEN 100 END
         FROM ids
@@ -878,10 +878,10 @@ describe('createD1Models', () => {
         return this;
       }
       async all<T>(): Promise<D1Result<T>> {
-        return { success: true, results: [{ id: 3, url: '/a', time: 2 }] as T[] };
+        return { success: true, results: [{ id: 3, identifier: '/a', time: 2 }] as T[] };
       }
       async first<T>(): Promise<T | null> {
-        return { id: 4, url: '/b' } as T;
+        return { id: 4, identifier: '/b' } as T;
       }
       async run<T>(): Promise<D1Result<T>> {
         return { success: true };
@@ -896,10 +896,10 @@ describe('createD1Models', () => {
 
     await expect(
       storage.Counter.select(
-        { url: ['IN', ['/a']] },
+        { identifier: ['IN', ['/a']] },
         { limit: 10, offset: 2, order: [{ field: 'objectId', direction: 'desc' }] },
       ),
-    ).resolves.toEqual([{ objectId: '3', url: '/a', time: 2 }]);
+    ).resolves.toEqual([{ objectId: '3', identifier: '/a', time: 2 }]);
     expect(calls[0].sql).toContain('FROM "wl_thread"');
     expect(calls[0].sql).toContain('"id" DESC');
     expect(calls[0].values).toEqual(['/a', 10, 2]);
@@ -910,7 +910,11 @@ describe('createD1Models', () => {
     try {
       const { Comment } = createD1Models(database);
       const time = '2026-01-02T00:00:00.000Z';
-      const created = await Comment.add({ url: '/test', inserted_at: time, created_at: time });
+      const created = await Comment.add({
+        identifier: '/test',
+        inserted_at: time,
+        created_at: time,
+      });
 
       expect(created).toMatchObject({
         inserted_at: time,
@@ -948,8 +952,8 @@ describe('createD1Models', () => {
     const { database, sqlite } = sqliteD1();
     try {
       const { Comment } = createD1Models(database);
-      await Comment.add({ url: '/demo', status: 'waiting' });
-      await Comment.add({ url: '/demo', status: 'waiting' });
+      await Comment.add({ identifier: '/demo', status: 'waiting' });
+      await Comment.add({ identifier: '/demo', status: 'waiting' });
       const prepare = vi.spyOn(database, 'prepare');
 
       const updated = await Comment.update({ status: 'approved' }, { status: 'waiting' });
@@ -1002,7 +1006,7 @@ describe('createD1Models', () => {
   it('runs the bundled migration and model operations against SQLite', async () => {
     const { database, sqlite } = sqliteD1();
     const storage = createD1Models(database);
-    const created = await storage.Counter.add({ url: '/sqlite', time: 1 });
+    const created = await storage.Counter.add({ identifier: '/sqlite', time: 1 });
 
     expect(created.objectId).toBe('1');
 
@@ -1010,24 +1014,24 @@ describe('createD1Models', () => {
       objectId: created.objectId,
     });
 
-    await expect(storage.Counter.select({ url: '/sqlite' })).resolves.toMatchObject([
-      { objectId: '1', time: 2, url: '/sqlite' },
+    await expect(storage.Counter.select({ identifier: '/sqlite' })).resolves.toMatchObject([
+      { objectId: '1', time: 2, identifier: '/sqlite' },
     ]);
 
     const first = await storage.Comment.add({
-      url: '/rank',
+      identifier: '/rank',
       comment: 'First',
       status: 'approved',
       like: 5,
     });
     const second = await storage.Comment.add({
-      url: '/rank',
+      identifier: '/rank',
       comment: 'Second',
       status: 'approved',
       like: 0,
     });
     await storage.Comment.add({
-      url: '/rank',
+      identifier: '/rank',
       comment: 'Reply',
       status: 'approved',
       rid: second.objectId,
@@ -1035,7 +1039,7 @@ describe('createD1Models', () => {
       like: 6,
     });
     await storage.Comment.add({
-      url: '/rank',
+      identifier: '/rank',
       comment: 'Reply',
       status: 'waiting',
       rid: first.objectId,
@@ -1044,7 +1048,7 @@ describe('createD1Models', () => {
     });
     await storage.Comment.add({
       site_id: 'other',
-      url: '/rank',
+      identifier: '/rank',
       comment: 'Unrelated imported reply',
       rid: first.objectId,
       pid: first.objectId,
