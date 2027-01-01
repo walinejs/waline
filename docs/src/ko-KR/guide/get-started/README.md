@@ -86,9 +86,9 @@ Waline에 오신 것을 환영합니다. 몇 가지 간단한 단계만으로 �
 
 다음은 웹 페이지 또는 웹사이트에 Waline을 추가하는 방법입니다:
 
-1. `<head>`에서 스타일시트 `https://unpkg.com/@waline/client@v3/dist/waline.css`를 가져오세요
+1. `<head>`에서 스타일시트 `https://unpkg.com/@waline/client@v4/dist/waline.css`를 가져오세요
 
-1. `<script>` 태그를 만들고 `https://unpkg.com/@waline/client@v3/dist/waline.js`에서 `init()`를 사용하여 필수 `el` 및 `serverURL` 옵션을 전달하며 초기화하세요.
+1. `<script>` 태그를 만들고 `https://unpkg.com/@waline/client@v4/dist/waline.js`에서 `init()`를 사용하여 필수 `el` 및 `serverURL` 옵션을 전달하며 초기화하세요.
    - `el` 옵션은 Waline 렌더링에 사용되는 요소입니다. 문자열 형식의 CSS 선택자 또는 HTMLElement 객체를 설정할 수 있습니다.
    - `serverURL`은 방금 Vercel에서 생성한 배포 서버의 링크입니다.
    - 더 많은 옵션은 [컴포넌트 속성 페이지](https://waline.js.org/ko-KR/reference/client/props.html)를 참조하세요
@@ -98,13 +98,13 @@ Waline에 오신 것을 환영합니다. 몇 가지 간단한 단계만으로 �
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

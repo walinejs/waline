@@ -18,10 +18,10 @@ order: 1
 
 ```html
 <!-- 样式文件 -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
 <!-- 脚本文件 -->
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     // options
@@ -37,7 +37,7 @@ order: 1
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     // options
@@ -49,7 +49,7 @@ order: 1
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     // options

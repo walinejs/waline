@@ -86,9 +86,9 @@ Selamat datang di Waline. Hanya dalam beberapa langkah, Anda dapat mengaktifkan 
 
 Berikut cara menambahkan Waline ke halaman web atau website Anda:
 
-1. Impor stylesheet `https://unpkg.com/@waline/client@v3/dist/waline.css` di `<head>`
+1. Impor stylesheet `https://unpkg.com/@waline/client@v4/dist/waline.css` di `<head>`
 
-1. Buat tag `<script>` dan inisialisasi dengan `init()` dari `https://unpkg.com/@waline/client@v3/dist/waline.js` sambil meneruskan opsi wajib `el` dan `serverURL`.
+1. Buat tag `<script>` dan inisialisasi dengan `init()` dari `https://unpkg.com/@waline/client@v4/dist/waline.js` sambil meneruskan opsi wajib `el` dan `serverURL`.
    - Opsi `el` adalah elemen yang digunakan untuk rendering Waline. Anda dapat mengatur CSS selector dalam bentuk string atau objek HTMLElement.
    - `serverURL` adalah tautan ke server deployment Anda, yang baru saja dibuat di Vercel.
    - Untuk opsi lainnya, kunjungi [halaman Props Komponen](https://waline.js.org/id/reference/client/props.html)
@@ -98,13 +98,13 @@ Berikut cara menambahkan Waline ke halaman web atau website Anda:
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

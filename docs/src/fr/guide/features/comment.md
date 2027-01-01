@@ -14,7 +14,7 @@ Vous pouvez activer le comptage des commentaires dans la fonction `init` en déf
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -55,7 +55,7 @@ En plus de la mise à jour automatique via la fonction `init`, vous pouvez mettr
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,
@@ -91,7 +91,7 @@ Il est parfois utile d'afficher le nombre de commentaires de certaines pages dan
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,

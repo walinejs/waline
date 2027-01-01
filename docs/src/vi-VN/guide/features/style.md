@@ -39,7 +39,7 @@ Với người dùng CDN, bạn có thể nhập qua liên kết sau:
 
 ```html
 <!-- Meta icon (optional) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 Với người dùng NPM, bạn có thể nhập qua:

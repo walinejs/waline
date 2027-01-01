@@ -84,22 +84,22 @@ order: 1
 
 Настройте страницу следующим образом:
 
-1. Импортируйте стили Waline из `https://unpkg.com/@waline/client@v3/dist/waline.css`.
-2. Создайте тег `<script>`, который использует `init()` из `https://unpkg.com/@waline/client@v3/dist/waline.js`, и передайте обязательные параметры `el` и `serverURL`.
+1. Импортируйте стили Waline из `https://unpkg.com/@waline/client@v4/dist/waline.css`.
+2. Создайте тег `<script>`, который использует `init()` из `https://unpkg.com/@waline/client@v4/dist/waline.js`, и передайте обязательные параметры `el` и `serverURL`.
    - `el` — элемент, в котором отображается Waline. Это может быть строка CSS-селектора или HTMLElement.
    - `serverURL` — адрес вашего сервера, полученный на предыдущем шаге.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

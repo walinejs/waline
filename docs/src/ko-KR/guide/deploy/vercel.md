@@ -84,22 +84,22 @@ Waline Node.js 서버(`@waline/server`)는 Vercel에 배포하는 것을 권장�
 
 웹 페이지에서 다음과 같이 설정합니다:
 
-1. `https://unpkg.com/@waline/client@v3/dist/waline.css`에서 Waline 스타일을 가져옵니다.
-2. `https://unpkg.com/@waline/client@v3/dist/waline.js`에서 `init()`을 사용하는 `<script>` 태그를 생성하고, 필수 옵션 `el`과 `serverURL`을 전달합니다.
+1. `https://unpkg.com/@waline/client@v4/dist/waline.css`에서 Waline 스타일을 가져옵니다.
+2. `https://unpkg.com/@waline/client@v4/dist/waline.js`에서 `init()`을 사용하는 `<script>` 태그를 생성하고, 필수 옵션 `el`과 `serverURL`을 전달합니다.
    - `el`은 Waline을 렌더링하는 데 사용되는 요소입니다. CSS 선택자 문자열 또는 HTMLElement가 될 수 있습니다.
    - `serverURL`은 이전 단계에서 얻은 서버 주소입니다.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

@@ -60,7 +60,7 @@ If you only need to use the pageview statistics function, you can import the pag
   </li>
 </ul>
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -87,7 +87,7 @@ Since pageview fetching is an asynchronous network operation, you may need to ca
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   const abort = Waline.pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',

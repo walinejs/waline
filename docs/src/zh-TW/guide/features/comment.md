@@ -14,7 +14,7 @@ Waline 支援顯示留言數。
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -54,7 +54,7 @@ Waline 會在初始化以及每次 path 更新時，自動尋找頁面中 `class
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   commentCount({
     serverURL,
@@ -90,7 +90,7 @@ setTimeout(() => abort(), 500);
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,

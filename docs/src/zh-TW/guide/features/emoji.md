@@ -147,7 +147,7 @@ Waline 不含有上述 Emoji 表情符號的任何著作權，你需要自行承
 ```html
 <div id="waline"></div>
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',

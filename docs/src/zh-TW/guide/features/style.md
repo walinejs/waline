@@ -39,7 +39,7 @@ order: -2
 
 ```html
 <!-- Meta 圖示 (選填) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 對於 NPM 使用者，你可以透過以下方式匯入:

@@ -84,22 +84,22 @@ We recommend deploying the Waline Node.js server (`@waline/server`) on Vercel.
 
 Set up as follows in your webpage:
 
-1. Import Waline styles from `https://unpkg.com/@waline/client@v3/dist/waline.css`.
-2. Create a `<script>` tag that uses `init()` from `https://unpkg.com/@waline/client@v3/dist/waline.js`, and pass required options `el` and `serverURL`.
+1. Import Waline styles from `https://unpkg.com/@waline/client@v4/dist/waline.css`.
+2. Create a `<script>` tag that uses `init()` from `https://unpkg.com/@waline/client@v4/dist/waline.js`, and pass required options `el` and `serverURL`.
    - `el` is the element used to render Waline. It can be a CSS selector string or an HTMLElement.
    - `serverURL` is your server address obtained in the previous step.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

@@ -30,7 +30,7 @@ O formato de dados retornado pelo componente é `Promise<{ users: WalineUser[], 
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   UserList({
     el: '#waline-users',
@@ -45,7 +45,7 @@ O formato de dados retornado pelo componente é `Promise<{ users: WalineUser[], 
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   UserList({
     el: '#waline-users',
@@ -65,7 +65,7 @@ Exemplo:
 ```html
 <div id="waline-users"></div>
 <script type="module">
-  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { UserList } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   UserList({ serverURL: 'http://waline.vercel.app', count: 10 }).then(({ users }) => {
     document.getElementById('waline-users').innerHTML = users.map(

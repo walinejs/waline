@@ -25,7 +25,7 @@ O formato de dados retornado pelo componente é `Promise<{ comment: WalineCommen
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     el: '#waline-recent',
@@ -50,7 +50,7 @@ Exemplo:
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     serverURL: 'http://waline.vercel.app',

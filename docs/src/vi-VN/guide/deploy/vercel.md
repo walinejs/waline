@@ -84,22 +84,22 @@ Chúng tôi khuyên bạn nên triển khai máy chủ Node.js của Waline (`@w
 
 Thiết lập như sau trong trang web của bạn:
 
-1. Nhập kiểu dáng của Waline từ `https://unpkg.com/@waline/client@v3/dist/waline.css`.
-2. Tạo thẻ `<script>` sử dụng `init()` từ `https://unpkg.com/@waline/client@v3/dist/waline.js`, và truyền các tùy chọn bắt buộc `el` và `serverURL`.
+1. Nhập kiểu dáng của Waline từ `https://unpkg.com/@waline/client@v4/dist/waline.css`.
+2. Tạo thẻ `<script>` sử dụng `init()` từ `https://unpkg.com/@waline/client@v4/dist/waline.js`, và truyền các tùy chọn bắt buộc `el` và `serverURL`.
    - `el` là phần tử dùng để hiển thị Waline. Nó có thể là chuỗi chọn CSS hoặc một HTMLElement.
    - `serverURL` là địa chỉ máy chủ bạn đã lấy ở bước trước.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',
