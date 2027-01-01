@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Umstieg auf Server 3 und Client 4
+
+Aktualisieren Sie Server oder Worker zusammen mit Core, API, Client und Admin. Antworten enthalten nur `id`. Ersetzen Sie `objectId` durch `id` in SDK-Optionen, Plugins, Hooks, Webhooks und eigenen Modellen. Behalten Sie den ursprünglichen Wert als Zeichenfolge oder Zahl bei. Die Diskussionskennung und `site_id` sind unabhängig davon.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+Die Umbenennung erfordert keine Datenbankänderung. `pid`, `rid` und `user_id` bleiben unverändert. Anmeldetoken und Links zu Kommentaren und Anmerkungen bleiben gültig. Neue Sicherungen verwenden `id`. Der Import akzeptiert auch `objectId` aus älteren Sicherungen und weist widersprüchliche Werte zurück.
+
 ## Kommentar
 
 ### Kommentarliste
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Parameter**:
 
-| Parameter | Typ    | Beschreibung                                  |
-| --------- | ------ | --------------------------------------------- |
-| comment   | string | Kommentarinhalt                               |
-| link      | string | Website des Kommentators                      |
-| mail      | string | E-Mail des Kommentators                       |
-| nick      | string | Nickname des Kommentators                     |
-| pid       | string | Kommentar-ID, auf die geantwortet wurde       |
-| rid       | string | Wurzel-Kommentar-ID, zu der sie gehört        |
-| ua        | string | User-Agent des Kommentators                   |
-| url       | string | Artikel-ID für Kommentar                      |
-| at        | string | Kommentar-Nickname, auf den geantwortet wurde |
+| Parameter | Typ             | Beschreibung                                  |
+| --------- | --------------- | --------------------------------------------- |
+| comment   | string          | Kommentarinhalt                               |
+| link      | string          | Website des Kommentators                      |
+| mail      | string          | E-Mail des Kommentators                       |
+| nick      | string          | Nickname des Kommentators                     |
+| pid       | string / number | Kommentar-ID, auf die geantwortet wurde       |
+| rid       | string / number | Wurzel-Kommentar-ID, zu der sie gehört        |
+| ua        | string          | User-Agent des Kommentators                   |
+| url       | string          | Artikel-ID für Kommentar                      |
+| at        | string          | Kommentar-Nickname, auf den geantwortet wurde |
 
 ## Lesestatistik
 

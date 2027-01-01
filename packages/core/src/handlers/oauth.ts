@@ -2,7 +2,12 @@ import { WalineError } from '../error.js';
 import type { OAuthAuthorizeInput, WalineContext } from '../types.js';
 import { currentUser } from '../utils/auth.js';
 import type { CoreRuntime } from '../utils/runtime.js';
-import { requiredCapability, requiredString, optionalString } from '../utils/validation.js';
+import {
+  isRecordId,
+  requiredCapability,
+  requiredString,
+  optionalString,
+} from '../utils/validation.js';
 
 export const createOAuthHandler = ({ models, random, services }: CoreRuntime) => ({
   async authorize(input: OAuthAuthorizeInput, ctx: WalineContext) {
@@ -10,6 +15,7 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
     optionalString(input.state, 'state');
     if (
       typeof input.type !== 'string' ||
+      input.type === 'id' ||
       !/^[a-z][a-z0-9-]*$/u.test(input.type) ||
       !ctx.state.oauthServices?.some(({ name }) => name === input.type)
     ) {
@@ -22,10 +28,7 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
     const profileId: unknown = profile?.id;
     if (
       !profile ||
-      !(
-        (typeof profileId === 'string' && profileId.length > 0) ||
-        (typeof profileId === 'number' && Number.isSafeInteger(profileId))
-      ) ||
+      !isRecordId(profileId) ||
       ['email', 'name', 'url', 'avatar'].some(
         (key) =>
           profile[key as keyof typeof profile] !== undefined &&
@@ -40,7 +43,7 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
     });
 
     if (linked) {
-      return { token: await tokenService.sign(linked.objectId), user: linked };
+      return { token: await tokenService.sign(String(linked.id)), user: linked };
     }
 
     const user = currentUser(ctx);
@@ -50,7 +53,7 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
         ...(!user.avatar && profile.avatar ? { avatar: profile.avatar } : {}),
       };
       const [updated] = await models.Users.update(update, {
-        objectId: user.objectId,
+        id: user.id,
       });
 
       return { user: updated };
@@ -73,7 +76,7 @@ export const createOAuthHandler = ({ models, random, services }: CoreRuntime) =>
     if (!created) throw new WalineError('OAUTH_FAILED', 400);
 
     return {
-      token: await tokenService.sign(created.objectId),
+      token: await tokenService.sign(String(created.id)),
       user: created,
     };
   },

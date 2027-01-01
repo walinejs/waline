@@ -28,7 +28,7 @@ const render = (orig: string): string => marked.parse(orig, { async: false });
 const rootComment = (orig: string, comment = render(orig)): WalineRootComment => ({
   orig,
   comment,
-  objectId: 42,
+  id: 42,
   time: 1,
   like: 0,
   nick: 'reader',
@@ -56,8 +56,8 @@ const params = (fetcher: Mock<typeof fetch>): URLSearchParams[] =>
 
 describe('annotation index storage', () => {
   it('requests every native page with the same path, identity and cancellation signal', async () => {
-    const first = { objectId: 11, anchor: text, replyCount: 3 };
-    const second = { objectId: 'abc', anchor: photo, replyCount: 0 };
+    const first = { id: 11, anchor: text, replyCount: 3 };
+    const second = { id: 'abc', anchor: photo, replyCount: 0 };
     const fetcher = transport(
       page({ page: 1, totalPages: 2, anchors: [first] }),
       page({ page: 2, totalPages: 2, anchors: [second] }),
@@ -86,8 +86,8 @@ describe('annotation index storage', () => {
   });
 
   it('uses a legacy probe response as page one and reads the remaining normal pages once', async () => {
-    const first = { ...legacy(text), objectId: 7, rid: null, children: undefined };
-    const second = { ...legacy(photo), objectId: '8', children: [{ objectId: 'reply' }] };
+    const first = { ...legacy(text), id: 7, rid: null, children: undefined };
+    const second = { ...legacy(photo), id: '8', children: [{ id: 'reply' }] };
     const fetcher = transport(
       page({ page: 1, totalPages: 2, data: [{ comment: '<p>ordinary post</p>' }, first] }),
       page({ page: 2, totalPages: 2, data: [second] }),
@@ -100,8 +100,8 @@ describe('annotation index storage', () => {
     ]);
     expect(result.markdown).toBe(true);
     expect(result.anchors).toStrictEqual([
-      { objectId: 7, anchor: text, replyCount: 0 },
-      { objectId: '8', anchor: photo, replyCount: 1 },
+      { id: 7, anchor: text, replyCount: 0 },
+      { id: '8', anchor: photo, replyCount: 1 },
     ]);
     expect(result.threads.get('7')).not.toHaveProperty('rid');
     expect(result.threads.get('7')).toMatchObject({

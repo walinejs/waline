@@ -19,7 +19,7 @@ const anchor = {
   position: { start: 3, end: 5 },
 } as const;
 const thread = {
-  objectId: '42',
+  id: '42',
   user_id: 'owner',
   nick: 'Reader',
   time: 0,
@@ -41,7 +41,7 @@ const page = (data: unknown[]): Response =>
 
 const mount = (
   mode: 'empty' | 'older' | 'visible' | 'disabled' | 'legacy' = 'empty',
-  entries: WalineAnchorItem[] = [{ objectId: '42', anchor, replyCount: 0 }],
+  entries: WalineAnchorItem[] = [{ id: '42', anchor, replyCount: 0 }],
   image?: HTMLImageElement,
 ): {
   el: HTMLElement;
@@ -97,7 +97,7 @@ const mount = (
   vi.stubGlobal('confirm', () => true);
   const user = getUserInfo();
   user.value = {
-    objectId: 'owner',
+    id: 'owner',
     token: 'token',
     type: 'guest',
     display_name: 'Reader',
@@ -334,9 +334,7 @@ describe('annotation integration', () => {
     expect(post).toHaveBeenCalledWith(expect.objectContaining({ anchor, comment: 'Roof' }));
 
     await click(`${panel} .wl-reply`);
-    post.mockResolvedValueOnce(
-      ok({ objectId: '43', pid: '42', rid: '42', comment: 'Rain', time: 0 }),
-    );
+    post.mockResolvedValueOnce(ok({ id: '43', pid: '42', rid: '42', comment: 'Rain', time: 0 }));
     await submit('Rain');
     await vi.waitFor(() => expect(el.querySelector('.wl-count .wl-num')?.textContent).toBe('2'));
 
@@ -366,7 +364,7 @@ describe('annotation integration', () => {
       document.querySelector<HTMLLabelElement>(`${panel} label[for]`)?.control?.closest(panel),
     ).toBeTruthy();
 
-    post.mockResolvedValueOnce(ok({ objectId: '41', comment: 'Page draft', children: [] }));
+    post.mockResolvedValueOnce(ok({ id: '41', comment: 'Page draft', children: [] }));
     el.querySelector<HTMLButtonElement>('.wl-comment .wl-btn.primary')!.click();
     await vi.waitFor(() => expect(editor.value).toBe(''));
 
@@ -378,9 +376,9 @@ describe('annotation integration', () => {
   it('shares one composer across a passage and appends a new root without reselecting', async () => {
     const { el } = mount(
       'visible',
-      ['42', '43'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+      ['42', '43'].map((id) => ({ id, anchor, replyCount: 0 })),
     );
-    fetchByIds.mockResolvedValueOnce(page([{ ...thread, objectId: '43' }]));
+    fetchByIds.mockResolvedValueOnce(page([{ ...thread, id: '43' }]));
     await click(marker);
     await vi.waitFor(() =>
       expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(2),
@@ -389,7 +387,7 @@ describe('annotation integration', () => {
     expect(document.querySelectorAll(`${panel} textarea`)).toHaveLength(1);
 
     await typeText(el.querySelector('textarea')!, 'Page draft');
-    post.mockResolvedValueOnce(ok({ ...thread, objectId: '44', comment: 'Clouds' }));
+    post.mockResolvedValueOnce(ok({ ...thread, id: '44', comment: 'Clouds' }));
     await submit('Clouds');
     await vi.waitFor(() =>
       expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(3),
@@ -411,9 +409,7 @@ describe('annotation integration', () => {
     const pageReply = el.querySelector<HTMLTextAreaElement>('.wl-reply-wrapper textarea')!;
     await typeText(pageReply, 'Page reply');
     await click(`${panel} .wl-reply`);
-    post.mockResolvedValueOnce(
-      ok({ objectId: '45', rid: '42', pid: '42', comment: 'Rain', time: 0 }),
-    );
+    post.mockResolvedValueOnce(ok({ id: '45', rid: '42', pid: '42', comment: 'Rain', time: 0 }));
     await submit('Rain');
     await vi.waitFor(() => expect(document.querySelector(`${panel} .wl-reply-wrapper`)).toBeNull());
 
@@ -446,7 +442,7 @@ describe('annotation integration', () => {
     post.mockResolvedValueOnce(
       ok({
         ...thread,
-        objectId: '43',
+        id: '43',
         comment: 'Another passage',
         anchor: {
           version: 1,
@@ -467,14 +463,14 @@ describe('annotation integration', () => {
       position: { start: 0, end: 3 },
     } as const;
     mount('visible', [
-      { objectId: '42', anchor, replyCount: 0 },
-      { objectId: '43', anchor: other, replyCount: 0 },
-      { objectId: '44', anchor: other, replyCount: 0 },
+      { id: '42', anchor, replyCount: 0 },
+      { id: '43', anchor: other, replyCount: 0 },
+      { id: '44', anchor: other, replyCount: 0 },
     ]);
     fetchByIds.mockResolvedValueOnce(
       page([
-        { ...thread, objectId: '43', anchor: other, comment: 'Rain' },
-        { ...thread, objectId: '44', anchor: other, comment: 'Clouds' },
+        { ...thread, id: '43', anchor: other, comment: 'Rain' },
+        { ...thread, id: '44', anchor: other, comment: 'Clouds' },
       ]),
     );
     await click(marker);
@@ -525,7 +521,7 @@ describe('annotation integration', () => {
     const { el } = mount('legacy');
     const render = async ({ comment }: WalineCommentData): Promise<Response> =>
       ok({
-        objectId: '42',
+        id: '42',
         rid: null,
         user_id: 'owner',
         nick: 'Reader',
@@ -586,7 +582,7 @@ describe('annotation integration', () => {
   });
 
   it('shows just the count at the top right of the first line without requiring a margin', async () => {
-    const { el } = mount('visible', [{ objectId: '42', anchor, replyCount: 0 }]);
+    const { el } = mount('visible', [{ id: '42', anchor, replyCount: 0 }]);
     vi.stubGlobal('innerWidth', 320);
     const article = document.querySelector('article')!;
     vi.spyOn(article, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 500));
@@ -613,12 +609,12 @@ describe('annotation integration', () => {
   });
 
   it('groups identical passages and only fetches uncached discussions in a single request', async () => {
-    const entries = ['42', '43', '44'].map((objectId) => ({ objectId, anchor, replyCount: 0 }));
+    const entries = ['42', '43', '44'].map((id) => ({ id, anchor, replyCount: 0 }));
     const { el } = mount('visible', entries);
     fetchByIds.mockResolvedValueOnce(
       page([
-        { ...thread, objectId: '44', comment: 'Clouds' },
-        { ...thread, objectId: 43, comment: 'Rain' },
+        { ...thread, id: '44', comment: 'Clouds' },
+        { ...thread, id: 43, comment: 'Rain' },
       ]),
     );
     await vi.waitFor(() => expect(el.querySelector('.wl-card-item')).toBeTruthy());
@@ -646,10 +642,10 @@ describe('annotation integration', () => {
   it('keeps the other discussions open after deleting a root comment', async () => {
     mount(
       'older',
-      ['42', '43', '44'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+      ['42', '43', '44'].map((id) => ({ id, anchor, replyCount: 0 })),
     );
     fetchByIds.mockResolvedValueOnce(
-      page([thread, { ...thread, objectId: '43' }, { ...thread, objectId: '44' }]),
+      page([thread, { ...thread, id: '43' }, { ...thread, id: '44' }]),
     );
     await click(marker);
     await click(`${panel} .wl-delete`);
@@ -671,10 +667,10 @@ describe('annotation integration', () => {
     const ids = Array.from({ length: 101 }, (_, i) => String(i + 1));
     mount(
       'older',
-      ids.map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+      ids.map((id) => ({ id, anchor, replyCount: 0 })),
     );
-    const roots = ids.map((objectId) => ({
-      objectId,
+    const roots = ids.map((id) => ({
+      id,
       anchor,
       comment: 'Roof',
       time: 0,
@@ -701,11 +697,11 @@ describe('annotation integration', () => {
       position: { start: 3, end: 6 },
     } as const;
     mount('older', [
-      { objectId: '42', anchor, replyCount: 0 },
-      { objectId: '43', anchor: other, replyCount: 0 },
+      { id: '42', anchor, replyCount: 0 },
+      { id: '43', anchor: other, replyCount: 0 },
     ]);
     fetchByIds.mockResolvedValueOnce(
-      page([thread, { ...thread, objectId: '43', anchor: other, comment: 'Rain' }]),
+      page([thread, { ...thread, id: '43', anchor: other, comment: 'Rain' }]),
     );
     await vi.waitFor(() => expect(document.querySelectorAll(marker)).toHaveLength(2));
     const [first, second] = document.querySelectorAll<HTMLElement>(marker);
@@ -728,7 +724,7 @@ describe('annotation integration', () => {
   it('skips a now-hidden first comment while keeping other matching discussions visible', async () => {
     mount(
       'older',
-      ['41', '42'].map((objectId) => ({ objectId, anchor, replyCount: 0 })),
+      ['41', '42'].map((id) => ({ id, anchor, replyCount: 0 })),
     );
     fetchByIds.mockResolvedValueOnce(page([thread]));
     await click(marker);
@@ -740,6 +736,22 @@ describe('annotation integration', () => {
       '#waline-annotation-42',
     );
     expect(document.querySelectorAll(`${panel} .wl-card-item`)).toHaveLength(1);
+  });
+
+  it('opens an opaque annotation ID from a URL fragment', async () => {
+    const id = 'a+b/#';
+    const hash = '#waline-annotation-a%2Bb%2F%23';
+    history.replaceState(null, '', `/${hash}`);
+    mount('older', [{ id, anchor, replyCount: 0 }]);
+    fetchByIds.mockResolvedValueOnce(page([{ ...thread, id }]));
+
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector(`${panel} .wl-annotation-heading a`)?.getAttribute('href'),
+      ).toBe(hash),
+    );
+
+    expect(fetchByIds.mock.calls[0][0].get('ids')).toBe(id);
   });
 
   it('follows a deep link, reattaches a quote as the author and removes its marker on deletion', async () => {

@@ -8,7 +8,7 @@ import { likeStorageKey, useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
-import { getTimeAgo, isLinkHttp } from '../utils/index.js';
+import { getTimeAgo, isLinkHttp, sameId } from '../utils/index.js';
 import CommentBox from './CommentBox.vue';
 import {
   AdministratorIcon,
@@ -64,17 +64,17 @@ const link = computed(() => {
   return link ? (isLinkHttp(link) ? link : `https://${link}`) : '';
 });
 
-const like = computed(() => likes.value.includes(comment.objectId));
+const like = computed(() => likes.value.some((id) => sameId(id, comment.id)));
 
 const time = computed(() => getTimeAgo(new Date(comment.time), now.value, locale.value));
 
 const isAdmin = computed(() => userInfo.value.type === 'administrator');
 
-const isOwner = computed(() => comment.user_id && userInfo.value.objectId === comment.user_id);
+const isOwner = computed(() => sameId(userInfo.value.id, comment.user_id));
 
-const isReplyingCurrent = computed(() => comment.objectId === reply?.objectId);
+const isReplyingCurrent = computed(() => sameId(comment.id, reply?.id));
 
-const isEditingCurrent = computed(() => comment.objectId === edit?.objectId);
+const isEditingCurrent = computed(() => sameId(comment.id, edit?.id));
 
 const card = useTemplateRef<HTMLDivElement>('card');
 
@@ -82,7 +82,7 @@ onMounted(() => {
   if (inPanel) return;
 
   // Async comments may appear after the browser has already tried to follow the fragment.
-  const id = String(comment.objectId);
+  const id = String(comment.id);
   if (
     location.hash === `#${encodeURIComponent(id)}` ||
     new URLSearchParams(location.search).get('waline-comment') === id
@@ -93,7 +93,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="card" :id="inPanel ? undefined : comment.objectId.toString()" class="wl-card-item">
+  <div ref="card" :id="inPanel ? undefined : comment.id.toString()" class="wl-card-item">
     <div class="wl-user" aria-hidden="true">
       <img v-if="comment.avatar" class="wl-user-avatar" :src="comment.avatar" alt="" />
 
@@ -216,13 +216,13 @@ onMounted(() => {
           <button
             v-if="config.annotation"
             type="button"
-            @click="emit('locate', String(comment.objectId))"
+            @click="emit('locate', String(comment.id))"
             v-text="annotationLabel(comment.anchor)"
           />
           <template v-else>{{ annotationLabel(comment.anchor) }}</template>
         </blockquote>
         <p v-if="'reply_user' in comment && comment.reply_user" class="wl-reply-to">
-          <a :href="'#' + comment.pid">@{{ comment.reply_user.nick }}</a>
+          <a :href="'#' + encodeURIComponent(comment.pid)">@{{ comment.reply_user.nick }}</a>
 
           <span>: </span>
         </p>
@@ -264,7 +264,7 @@ onMounted(() => {
         <CommentBox
           :key="isEditingCurrent ? 'edit' : 'reply'"
           :edit="isEditingCurrent ? edit : null"
-          :reply-id="isEditingCurrent ? undefined : reply?.objectId"
+          :reply-id="isEditingCurrent ? undefined : reply?.id"
           :reply-user="comment.nick"
           :root-id="rootId"
           :on-submit-result="onSubmitResult"
@@ -277,7 +277,7 @@ onMounted(() => {
       <div v-if="'children' in comment" class="wl-quote">
         <CommentCard
           v-for="child in comment.children"
-          :key="child.objectId"
+          :key="child.id"
           :comment="child"
           :reply="reply"
           :edit="edit"

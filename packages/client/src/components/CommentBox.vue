@@ -36,6 +36,7 @@ import {
   isValidEmail,
   parseEmoji,
   parseMarkdown,
+  sameId,
   userAgent,
 } from '../utils/index.js';
 import { getThreadMetadata } from '../utils/thread.js';
@@ -233,7 +234,7 @@ const submitComment = async (): Promise<void> => {
 
   const { edit, replyId, rootId, replyUser, onSubmitResult } = props;
   const operation: CommentOperation = edit
-    ? { type: 'edit', objectId: edit.objectId }
+    ? { type: 'edit', id: edit.id }
     : { type: replyId != null && rootId != null ? 'reply' : 'post' };
   const submittedDraft = editor.value;
   const { token } = userInfo.value;
@@ -373,7 +374,7 @@ const submitComment = async (): Promise<void> => {
 
     const response = await (operation.type === 'edit'
       ? updateComment({
-          objectId: operation.objectId,
+          id: operation.id,
           ...options,
         })
       : addComment(options));
@@ -595,10 +596,7 @@ watch(showGif, async (value) => {
 
 // An edit can contain another author's raw Markdown. Only preview edits
 // when the signed-in user owns the comment.
-const canPreview = computed(
-  () =>
-    !props.edit || Boolean(props.edit.user_id && props.edit.user_id === userInfo.value.objectId),
-);
+const canPreview = computed(() => !props.edit || sameId(props.edit.user_id, userInfo.value.id));
 
 const updatePreview = (value: string): void => {
   if (!canPreview.value) {
@@ -651,7 +649,7 @@ onMounted(() => {
 
 <template>
   <div :key="userInfo.token" class="wl-comment">
-    <div v-if="config.login !== 'disable' && isLogin && !edit?.objectId" class="wl-login-info">
+    <div v-if="config.login !== 'disable' && isLogin && !edit" class="wl-login-info">
       <div class="wl-avatar">
         <button type="submit" class="wl-logout-btn" :title="locale.logout" @click="onLogout">
           <CloseIcon :size="14" />
@@ -920,11 +918,11 @@ onMounted(() => {
     </div>
 
     <button
-      v-if="replyId || edit?.objectId"
+      v-if="replyId != null || edit"
       type="button"
       class="wl-close"
       :title="locale.cancelReply"
-      @click="replyId ? emit('cancelReply') : emit('cancelEdit')"
+      @click="replyId != null ? emit('cancelReply') : emit('cancelEdit')"
     >
       <CloseIcon :size="24" />
     </button>

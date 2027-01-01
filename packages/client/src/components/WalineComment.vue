@@ -20,7 +20,7 @@ import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
 import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
-import { getConfig, getDarkStyle } from '../utils/index.js';
+import { getConfig, getDarkStyle, isRecordId, sameId } from '../utils/index.js';
 import { version } from '../version.js';
 import AnnotationLayer from './AnnotationLayer.vue';
 import ArticleReaction from './ArticleReaction.vue';
@@ -182,7 +182,7 @@ const onStatusChange = async ({
       site_id,
       lang,
       token: userInfo.value.token,
-      objectId: comment.objectId,
+      id: comment.id,
       comment: { status },
     });
 
@@ -205,7 +205,7 @@ const onSticky = async (comment: WalineComment): Promise<void> => {
       site_id,
       lang,
       token: userInfo.value.token,
-      objectId: comment.objectId,
+      id: comment.id,
       comment: { sticky: comment.sticky ? 0 : 1 },
     });
 
@@ -216,7 +216,7 @@ const onSticky = async (comment: WalineComment): Promise<void> => {
 };
 
 const onDelete = async (comment: WalineComment): Promise<void> => {
-  const { objectId } = comment;
+  const { id } = comment;
 
   if (!confirm(i18n.value.deleteConfirm ?? 'Are you sure you want to delete this comment?')) return;
 
@@ -230,7 +230,7 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
       site_id,
       lang,
       token: userInfo.value.token,
-      objectId,
+      id,
     });
 
     if (
@@ -244,10 +244,10 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
     // Root deletion cascades to the whole thread, reply deletion to its direct children.
     let removed = layer.value?.remove(comment) ?? 0;
     if ('rid' in comment && comment.rid) {
-      const root = data.value.find((item) => item.objectId === comment.rid);
-      if (!removed && root) removed = removeReplies(root, objectId);
+      const root = data.value.find((item) => sameId(item.id, comment.rid));
+      if (!removed && root) removed = removeReplies(root, id);
     } else {
-      data.value = data.value.filter((item) => item.objectId !== objectId);
+      data.value = data.value.filter((item) => !sameId(item.id, id));
       removed = 1 + ('children' in comment ? (comment.children?.length ?? 0) : 0);
     }
     count.value = Math.max(count.value - removed, 0);
@@ -260,24 +260,24 @@ const onLike = async (comment: WalineComment): Promise<void> => {
   actionError.value = '';
 
   const { serverURL, site_id, lang } = config.value;
-  const { objectId } = comment;
-  const hasLiked = likeStorage.value.includes(objectId);
+  const { id } = comment;
+  const hasLiked = likeStorage.value.some((liked) => sameId(liked, id));
 
   try {
     await updateComment({
       serverURL,
       site_id,
       lang,
-      objectId,
+      id,
       token: userInfo.value.token,
       comment: { like: !hasLiked },
     });
 
     if (site_id !== config.value.site_id) return;
     if (hasLiked) {
-      likeStorage.value = likeStorage.value.filter((id) => id !== objectId);
+      likeStorage.value = likeStorage.value.filter((liked) => !sameId(liked, id));
     } else {
-      likeStorage.value = [...likeStorage.value, objectId];
+      likeStorage.value = [...likeStorage.value, id];
 
       if (likeStorage.value.length > 50) {
         likeStorage.value = likeStorage.value.slice(-50);
@@ -346,7 +346,7 @@ onMounted(async () => {
     return;
   }
 
-  const resp = await fetch(`${config?.value.serverURL}/token`, {
+  const resp = await fetch(`${config.value.serverURL}/api/token`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -358,7 +358,7 @@ onMounted(async () => {
       return {};
     });
 
-  if (!resp.errno && resp?.data?.objectId) {
+  if (!resp.errno && isRecordId(resp?.data?.id)) {
     userInfo.value = { ...resp.data, token };
   }
 
@@ -405,8 +405,8 @@ onUnmounted(() => {
       <template #default="{ thread }">
         <div v-if="thread" class="wl-cards">
           <CommentCard
-            :key="thread.objectId"
-            :root-id="thread.objectId"
+            :key="thread.id"
+            :root-id="thread.id"
             :comment="thread"
             :reply="panelEditor.reply"
             :edit="panelEditor.edit"
@@ -448,8 +448,8 @@ onUnmounted(() => {
     <div class="wl-cards">
       <CommentCard
         v-for="comment in data"
-        :key="comment.objectId"
-        :root-id="comment.objectId"
+        :key="comment.id"
+        :root-id="comment.id"
         :comment="comment"
         :reply="listEditor.reply"
         :edit="listEditor.edit"

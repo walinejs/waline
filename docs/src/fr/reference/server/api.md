@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Migration vers Server 3 et Client 4
+
+Mettez à jour Server ou Worker en même temps que Core, API, Client et Admin. Les réponses renvoient uniquement `id`. Remplacez `objectId` par `id` dans les options du SDK, les extensions, les hooks, les webhooks et les modèles personnalisés. Conservez la valeur initiale, chaîne ou nombre. L’identifiant de la discussion et `site_id` sont indépendants.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+Ce changement de nom ne nécessite aucune modification de la base de données. Les champs `pid`, `rid` et `user_id` restent inchangés. Les jetons de connexion et les liens vers les commentaires et annotations restent valides. Les nouvelles sauvegardes utilisent `id`. L’import accepte aussi `objectId` dans les anciennes sauvegardes et rejette les valeurs contradictoires.
+
 ## Commentaires
 
 ### Liste des commentaires
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Paramètres** :
 
-| Paramètre | Type   | Description                                            |
-| --------- | ------ | ------------------------------------------------------ |
-| comment   | string | Contenu du commentaire                                 |
-| link      | string | Site du commentateur                                   |
-| mail      | string | E-mail du commentateur                                 |
-| nick      | string | Pseudonyme du commentateur                             |
-| pid       | string | Identifiant du commentaire auquel on répond            |
-| rid       | string | Identifiant du commentaire racine d'origine            |
-| ua        | string | User agent du commentateur                             |
-| url       | string | Identifiant de l'article concerné par les commentaires |
-| at        | string | Pseudonyme du commentaire auquel on répond             |
+| Paramètre | Type            | Description                                            |
+| --------- | --------------- | ------------------------------------------------------ |
+| comment   | string          | Contenu du commentaire                                 |
+| link      | string          | Site du commentateur                                   |
+| mail      | string          | E-mail du commentateur                                 |
+| nick      | string          | Pseudonyme du commentateur                             |
+| pid       | string / number | Identifiant du commentaire auquel on répond            |
+| rid       | string / number | Identifiant du commentaire racine d'origine            |
+| ua        | string          | User agent du commentateur                             |
+| url       | string          | Identifiant de l'article concerné par les commentaires |
+| at        | string          | Pseudonyme du commentaire auquel on répond             |
 
 ## Statistiques de lecture
 

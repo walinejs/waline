@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Nâng cấp lên Server 3 và Client 4
+
+Hãy nâng cấp Server hoặc Worker cùng với Core, API, Client và Admin. Phản hồi chỉ trả về `id`. Đổi `objectId` thành `id` trong tùy chọn SDK, plugin, hook, webhook và mô hình tùy chỉnh. Giữ nguyên giá trị chuỗi hoặc số ban đầu. Mã định danh cuộc thảo luận và `site_id` là các giá trị độc lập.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+Việc đổi tên này không yêu cầu sửa cơ sở dữ liệu. Các trường `pid`, `rid` và `user_id` không thay đổi. Mã đăng nhập và liên kết tới bình luận và chú thích vẫn có hiệu lực. Bản sao lưu mới dùng `id`. Khi nhập bản sao lưu cũ, hệ thống cũng chấp nhận `objectId` và từ chối nếu hai giá trị mâu thuẫn.
+
 ## Bình luận
 
 ### Danh sách bình luận
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Tham số**:
 
-| Tham số | Kiểu   | Mô tả                                       |
-| ------- | ------ | ------------------------------------------- |
-| comment | string | Nội dung bình luận                          |
-| link    | string | Trang web của người bình luận               |
-| mail    | string | Email của người bình luận                   |
-| nick    | string | Biệt danh của người bình luận               |
-| pid     | string | ID của bình luận được trả lời               |
-| rid     | string | ID của bình luận gốc mà bình luận này thuộc |
-| ua      | string | User agent của người bình luận              |
-| url     | string | ID bài viết để bình luận                    |
-| at      | string | Biệt danh của người được trả lời            |
+| Tham số | Kiểu            | Mô tả                                       |
+| ------- | --------------- | ------------------------------------------- |
+| comment | string          | Nội dung bình luận                          |
+| link    | string          | Trang web của người bình luận               |
+| mail    | string          | Email của người bình luận                   |
+| nick    | string          | Biệt danh của người bình luận               |
+| pid     | string / number | ID của bình luận được trả lời               |
+| rid     | string / number | ID của bình luận gốc mà bình luận này thuộc |
+| ua      | string          | User agent của người bình luận              |
+| url     | string          | ID bài viết để bình luận                    |
+| at      | string          | Biệt danh của người được trả lời            |
 
 ## Thống kê lượt đọc
 

@@ -5,7 +5,7 @@ import { getFetchPrefix, requestCommentPage, siteQuery } from './utils.js';
 type AnnotationOptions = Omit<GetCommentOptions, 'ids' | 'page' | 'pageSize' | 'sortBy'>;
 
 export interface WalineAnchorItem {
-  objectId: string | number;
+  id: string | number;
   anchor: WalineCommentAnchor;
   replyCount: number;
 }

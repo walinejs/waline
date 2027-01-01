@@ -60,7 +60,7 @@ Si vous avez uniquement besoin des statistiques de pages vues, vous pouvez impor
   </li>
 </ul>
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -87,7 +87,7 @@ La récupération des pages vues étant une opération réseau asynchrone, il pe
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   const abort = Waline.pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',

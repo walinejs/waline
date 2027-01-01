@@ -12,12 +12,30 @@ const parseJSONLines = (input) => {
   }
 };
 
+const isRecordId = (value) =>
+  (typeof value === 'string' && value.length > 0) || Number.isSafeInteger(value);
+
+export const normalizeRecord = (row) => {
+  const { id, objectId } = row;
+  if ((id !== undefined && !isRecordId(id)) || (objectId !== undefined && !isRecordId(objectId))) {
+    throw new TypeError('Invalid record ID');
+  }
+  if (objectId === undefined) return row;
+  if (id !== undefined && String(id) !== String(objectId)) {
+    throw new TypeError('Conflicting id and objectId in backup');
+  }
+
+  const record = { ...row, id: id ?? objectId };
+  delete record.objectId;
+  return record;
+};
+
 const parseValine = (input) => {
   const data = parseJSONLines(input);
   const comments = Array.isArray(data) ? data : data.results;
 
   return comments.map(({ ACL: _acl, insertedAt, createdAt, updatedAt, ...comment }) =>
-    Object.assign(comment, {
+    Object.assign(normalizeRecord(comment), {
       inserted_at: insertedAt?.iso ?? insertedAt,
       created_at: createdAt?.iso ?? createdAt,
       updated_at: updatedAt?.iso ?? updatedAt,
@@ -54,7 +72,7 @@ const transformDisqus = (input) => {
   });
 
   return posts.map((post) => {
-    const objectId = post.getAttribute('dsq:id');
+    const id = post.getAttribute('dsq:id');
     const parentId = post.querySelector('parent')?.getAttribute('dsq:id');
     let rootId = parentId;
 
@@ -63,7 +81,7 @@ const transformDisqus = (input) => {
     const createdAt = toISOString(post.querySelector('createdAt')?.textContent);
 
     return {
-      objectId,
+      id,
       comment: post.querySelector('message')?.textContent ?? '',
       inserted_at: createdAt,
       created_at: createdAt,
@@ -89,7 +107,7 @@ const transformTwikoo = (input) =>
       const updatedAt = toISOString(updated?.$numberLong ? Number(updated.$numberLong) : updated);
 
       return {
-        objectId: typeof _id === 'string' ? _id : _id?.$oid,
+        id: typeof _id === 'string' ? _id : _id?.$oid,
         comment,
         inserted_at: createdAt,
         created_at: createdAt,
@@ -146,7 +164,7 @@ const transformArtalk = (input) => {
       while (rootId && parentMap[rootId]) rootId = parentMap[rootId];
 
       const comment = {
-        objectId: id,
+        id,
         comment: content,
         inserted_at: createdAt,
         created_at: createdAt,
@@ -192,7 +210,7 @@ const transformCommento = (input) => {
 
       const commenter = commenterMap[commenterHex] ?? { nick: 'Anonymous', mail: '', link: '' };
       const comment = {
-        objectId: commentHex,
+        id: commentHex,
         comment: html || markdown,
         inserted_at: creationDate,
         created_at: creationDate,
@@ -244,7 +262,7 @@ const transformWordPress = (input) => {
       while (rootId && parentMap[rootId]) rootId = parentMap[rootId];
 
       return {
-        objectId: getText('wp:comment_id'),
+        id: getText('wp:comment_id'),
         comment: getText('wp:comment_content'),
         inserted_at: createdAt,
         created_at: createdAt,

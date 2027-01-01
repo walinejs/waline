@@ -10,7 +10,7 @@ const ctx = (): WalineContext => ({
   ip: '127.0.0.1',
 });
 
-const memoryModel = <T extends { objectId: string }>(initial: T[] = []): WalineModel<T> => {
+const memoryModel = <T extends { id: string }>(initial: T[] = []): WalineModel<T> => {
   const rows = [...initial];
 
   return {
@@ -29,7 +29,7 @@ const memoryModel = <T extends { objectId: string }>(initial: T[] = []): WalineM
       return rows.length;
     },
     async add(data) {
-      const row = { objectId: String(rows.length + 1), ...data } as T;
+      const row = { id: String(rows.length + 1), ...data } as T;
       rows.push(row);
       return row;
     },
@@ -84,16 +84,16 @@ describe('waline core', () => {
   it('enforces comment ownership in the core', async () => {
     const { core, Comment } = setup();
     await Comment.add({
-      objectId: 'c1',
+      id: 'c1',
       comment: 'test',
       url: '/',
       inserted_at: new Date(),
       user_id: 'owner',
     });
     const request = ctx();
-    request.state.userInfo = { objectId: 'other', email: 'u@example.com', type: 'guest' };
+    request.state.userInfo = { id: 'other', email: 'u@example.com', type: 'guest' };
 
-    await expect(core.comment.remove({ objectId: 'c1' }, request)).rejects.toMatchObject({
+    await expect(core.comment.remove({ id: 'c1' }, request)).rejects.toMatchObject({
       code: 'FORBIDDEN',
       status: 403,
     });
@@ -101,7 +101,7 @@ describe('waline core', () => {
 
   it('returns capability errors only when an optional service is used', async () => {
     const { core, Users } = setup();
-    await Users.add({ objectId: 'u1', email: 'u@example.com', password: 'hash', type: 'guest' });
+    await Users.add({ id: 'u1', email: 'u@example.com', password: 'hash', type: 'guest' });
 
     await expect(
       core.auth.login({ email: 'u@example.com', password: 'x' }, ctx()),

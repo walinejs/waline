@@ -208,26 +208,32 @@ export interface DeleteCommentOptions extends BaseAPIOptions {
   token: string;
 
   /**
-   * Comment objectId to be deleted
+   * Comment ID to be deleted
    *
-   * 待删除的评论对象 ID
+   * 待删除的评论 ID
    */
-  objectId: string | number;
+  id: string | number;
 }
 
 export interface DeleteCommentResponse extends ErrorStatusResponse {
   data: '';
 }
 
+// Dot segments are normalized by browsers and /comment/rss is a feed route.
+const commentEndpoint = (id: string | number): string =>
+  id === '.' || id === '..' || id === 'rss'
+    ? `comment?id=${id}&`
+    : `comment/${encodeURIComponent(id)}?`;
+
 export const deleteComment = ({
   serverURL,
   site_id,
   lang,
   token,
-  objectId,
+  id,
 }: DeleteCommentOptions): Promise<DeleteCommentResponse> =>
   fetch(
-    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
+    `${getFetchPrefix(serverURL)}${commentEndpoint(id)}lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       method: 'DELETE',
       headers: {
@@ -275,7 +281,7 @@ export interface UpdateCommentOptions extends BaseAPIOptions {
    *
    * Comment ID
    */
-  objectId: string | number;
+  id: string | number;
 
   /**
    * 评论数据
@@ -299,11 +305,11 @@ export const updateComment = ({
   site_id,
   lang,
   token,
-  objectId,
+  id,
   comment,
 }: UpdateCommentOptions): Promise<UpdateCommentResponse> =>
   fetch(
-    `${getFetchPrefix(serverURL)}comment/${encodeURIComponent(objectId)}?lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
+    `${getFetchPrefix(serverURL)}${commentEndpoint(id)}lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     {
       method: 'PUT',
       headers: {

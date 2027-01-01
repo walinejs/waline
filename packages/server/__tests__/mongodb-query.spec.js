@@ -35,17 +35,25 @@ describe('mongodb literal query values', () => {
 
   it('keeps only valid ObjectIds in the requested ID list', () => {
     const id = '507f1f77bcf86cd799439011';
-    const filter = storage.parseWhere({ objectId: ['IN', ['invalid', id, '1']] });
+    const filter = storage.parseWhere({ id: ['IN', ['invalid', id, '1']] });
 
     expect(filter._id.$in).toHaveLength(1);
     expect(filter._id.$in[0].toHexString()).toBe(id);
   });
 
   it('matches no comments if every requested ObjectId is malformed', () => {
-    expect(storage.parseWhere({ objectId: 'invalid' })).toStrictEqual({ _id: { $in: [] } });
-    expect(storage.parseWhere({ objectId: ['IN', ['invalid', '1']] })).toStrictEqual({
+    expect(storage.parseWhere({ id: 12 })).toStrictEqual({ _id: { $in: [] } });
+    expect(storage.parseWhere({ id: 'invalid' })).toStrictEqual({ _id: { $in: [] } });
+    expect(storage.parseWhere({ id: ['IN', ['invalid', '1']] })).toStrictEqual({
       _id: { $in: [] },
     });
+  });
+
+  it('compares the native ObjectId when excluding the current user', () => {
+    const id = '507f1f77bcf86cd799439011';
+
+    expect(storage.parseWhere({ id: ['!=', id] })._id.$ne.toHexString()).toBe(id);
+    expect(storage.parseWhere({ id: ['NOT IN', [id]] })._id.$nin[0].toHexString()).toBe(id);
   });
 
   it.each([

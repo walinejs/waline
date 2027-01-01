@@ -31,7 +31,7 @@ TypeScript에 더 익숙하다면, 아래의 타입 정의를 참조할 수 있�
 ```typescript
 type strNum = string | number;
 type UserFields =
-  | 'objectId'
+  | 'id'
   | 'display_name'
   | 'email'
   | 'password'

@@ -30,7 +30,7 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
 
       const [account] = await models.Users.select(
         {
-          objectId: id,
+          id,
           type: ['!=', 'banned'],
         },
         {
@@ -82,10 +82,7 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
         try {
           const password = await passwordService.upgrade(input.password, account.password);
           if (password) {
-            await models.Users.update(
-              { password },
-              { objectId: account.objectId, password: account.password },
-            );
+            await models.Users.update({ password }, { id: account.id, password: account.password });
           }
         } catch {
           logger.warn('Unable to upgrade password hash after login');
@@ -96,7 +93,7 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
         ...account,
         password: undefined,
         avatar: await avatar(account),
-        token: await tokenService.sign(account.objectId),
+        token: await tokenService.sign(String(account.id)),
       };
     },
 
@@ -115,12 +112,12 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
 
       if (user['2fa'] && user['2fa'].length === 32) {
         return {
-          otpauth_url: `otpauth://totp/waline_${user.objectId}?secret=${user['2fa']}`,
+          otpauth_url: `otpauth://totp/waline_${encodeURIComponent(user.id)}?secret=${user['2fa']}`,
           secret: user['2fa'],
         };
       }
 
-      return twoFactor.create(user.objectId);
+      return twoFactor.create(String(user.id));
     },
 
     async enableTwoFactor(input: { secret: string; code: string }, ctx: WalineContext) {
@@ -134,7 +131,7 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
         throw new WalineError('TWO_FACTOR_AUTH_ERROR', 400, 'TWO_FACTOR_AUTH_ERROR_DETAIL');
       }
 
-      await models.Users.update({ '2fa': input.secret }, { objectId: user.objectId });
+      await models.Users.update({ '2fa': input.secret }, { id: user.id });
     },
 
     async requestPasswordReset(input: { email: string }, _ctx: WalineContext) {
@@ -165,7 +162,7 @@ export const createAuthHandler = (runtime: CoreRuntime) => {
         'notification.passwordReset',
       );
       const tokenService = requiredCapability(services.token, 'token');
-      const profileUrl = `${baseUrl.href.replace(/\/$/u, '')}/ui/profile?token=${encodeURIComponent(await tokenService.sign(account.objectId))}`;
+      const profileUrl = `${baseUrl.href.replace(/\/$/u, '')}/ui/profile?token=${encodeURIComponent(await tokenService.sign(String(account.id)))}`;
 
       await reset(account, profileUrl);
     },

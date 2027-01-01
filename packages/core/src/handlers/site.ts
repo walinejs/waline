@@ -48,7 +48,13 @@ export const registerSite = async (
   if (site_id !== defaultSiteId) await Site.requireMultiSite?.();
   const current = sites.find((site) => site.site_id === site_id);
 
-  if (!current) return Site.add({ site_id, ...data });
+  if (!current) {
+    const { id } = input;
+    if (restore && id !== undefined && !(await Site.select({ id }, { field: ['id'] })).length) {
+      return Site.add({ id, site_id, ...data });
+    }
+    return Site.add({ site_id, ...data });
+  }
   if (!restore) throw new WalineError('SITE_EXISTS', 409);
   await Site.update({ ...data, updated_at: runtime.now() }, { site_id });
   return { ...current, ...data };

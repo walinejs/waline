@@ -13,7 +13,7 @@ import { readAnchor } from './anchor.js';
 import { currentUser, isAdmin } from './auth.js';
 import { createAvatarFormatter } from './avatar.js';
 import type { CoreRuntime } from './runtime.js';
-import { levelFor, optionalReplyId } from './validation.js';
+import { isRecordId, levelFor, optionalReplyId, sameId } from './validation.js';
 
 export const commentOrder = (sortBy = 'insertedAt_desc') => {
   if (!['insertedAt_desc', 'insertedAt_asc', 'like_desc'].includes(sortBy)) {
@@ -26,7 +26,7 @@ export const commentOrder = (sortBy = 'insertedAt_desc') => {
   return [
     { field: 'sticky', direction: 'desc' as const, nulls: 'last' as const },
     { field, direction, nulls: 'last' as const },
-    { field: 'objectId', direction },
+    { field: 'id', direction },
   ];
 };
 
@@ -61,10 +61,10 @@ export const selectBatches = async <Key, Row>(
 
 export const countByAuthor = async (
   model: WalineModel<WalineComment>,
-  userIds: string[],
+  userIds: (string | number)[],
   emails: string[],
 ) => {
-  const count = (ids: string[], mails: string[]) => {
+  const count = (ids: (string | number)[], mails: string[]) => {
     const where: Where<WalineComment> = { status: ['NOT IN', ['waiting', 'spam']] };
     if (ids.length || mails.length) {
       where._complex = { _logic: 'or' };
@@ -91,7 +91,7 @@ export const visibleComments = (path: string, ctx: WalineContext): Where<WalineC
     where._complex = {
       _logic: 'or',
       status: ['NOT IN', ['waiting', 'spam']],
-      user_id: current.objectId,
+      user_id: current.id,
     };
   }
 
@@ -124,7 +124,7 @@ export const createCommentFormatter = (runtime: CoreRuntime) => {
 
     if (admin) result.ua = uaText;
 
-    const author = users.find((item) => item.objectId === source.user_id);
+    const author = users.find((item) => sameId(item.id, source.user_id));
 
     if (author) {
       result.nick = author.display_name;
@@ -183,24 +183,18 @@ export const replyTarget = async (
   const rootId = optionalReplyId(rid === '' ? undefined : rid, 'rid');
   if (!parentId && !rootId) return;
 
-  const objectId = parentId ?? rootId;
-  const [parent] = await model.select({ objectId, url });
-  if (!parent || parent.url !== url || String(parent.objectId) !== String(objectId)) {
+  const id = parentId ?? rootId;
+  const [parent] = await model.select({ id, url });
+  if (!parent || parent.url !== url || String(parent.id) !== String(id)) {
     return badRequest({ field: 'pid' });
   }
   // Missing reply references are null in SQL and empty strings in CSV.
-  const expected = parent.rid === '' ? parent.objectId : (parent.rid ?? parent.objectId);
+  const expected = parent.rid === '' ? parent.id : (parent.rid ?? parent.id);
 
   if (rootId && String(rootId) !== String(expected)) badRequest({ field: 'rid' });
   if (parent.rid) {
-    const [root] = await model.select({ objectId: parent.rid, url });
-    if (
-      !root ||
-      root.url !== url ||
-      String(root.objectId) !== String(expected) ||
-      root.pid ||
-      root.rid
-    ) {
+    const [root] = await model.select({ id: parent.rid, url });
+    if (!root || root.url !== url || String(root.id) !== String(expected) || root.pid || root.rid) {
       badRequest({ field: 'rid' });
     }
   }
@@ -218,20 +212,16 @@ export const createThreadFormatter = (runtime: CoreRuntime) => {
     ctx: WalineContext,
   ) => {
     if (!roots.length) return { data: [], count: 0 };
-    const rootIds = roots.map(({ objectId }) => objectId);
+    const rootIds = roots.map(({ id }) => id);
     const children = await selectBatches(rootIds, (batch) =>
       models.Comment.select({ ...where, rid: ['IN', batch] }),
     );
     const ids = [
       ...new Set(
-        [...roots, ...children]
-          .map(({ user_id }) => user_id)
-          .filter((id): id is string => Boolean(id)),
+        [...roots, ...children].map(({ user_id }) => user_id).filter((id) => isRecordId(id)),
       ),
     ];
-    const users = await selectBatches(ids, (batch) =>
-      models.Users.select({ objectId: ['IN', batch] }),
-    );
+    const users = await selectBatches(ids, (batch) => models.Users.select({ id: ['IN', batch] }));
     const comments = [...roots, ...children];
 
     if (Array.isArray(config.levels)) {
@@ -240,7 +230,9 @@ export const createThreadFormatter = (runtime: CoreRuntime) => {
 
       for (const comment of comments) {
         const count = counts.find((item) =>
-          comment.user_id ? item.user_id === comment.user_id : item.mail === comment.mail,
+          isRecordId(comment.user_id)
+            ? sameId(item.user_id, comment.user_id)
+            : item.mail === comment.mail,
         )?.count;
         comment.level = levelFor(config.levels, count ?? 0);
       }
@@ -251,17 +243,17 @@ export const createThreadFormatter = (runtime: CoreRuntime) => {
         const item = await formatComment(root, ctx, users);
         const formattedChildren = await Promise.all(
           children
-            .filter(({ rid }) => rid === root.objectId)
+            .filter(({ rid }) => sameId(rid, root.id))
             .map((child) => formatComment(child, ctx, users)),
         );
         item.children = formattedChildren;
         const map = new Map([
-          [item.objectId, item],
-          ...formattedChildren.map((child) => [child.objectId, child] as const),
+          [String(item.id), item],
+          ...formattedChildren.map((child) => [String(child.id), child] as const),
         ]);
 
         for (const child of formattedChildren) {
-          const parent = child.pid === undefined ? undefined : map.get(child.pid);
+          const parent = child.pid === undefined ? undefined : map.get(String(child.pid));
           if (parent) {
             child.reply_user = {
               nick: parent.nick,

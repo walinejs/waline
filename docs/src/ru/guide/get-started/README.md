@@ -86,9 +86,9 @@ dir:
 
 Вот как добавить Waline на веб-страницу или сайт:
 
-1. Подключите таблицу стилей `https://unpkg.com/@waline/client@v3/dist/waline.css` в `<head>`
+1. Подключите таблицу стилей `https://unpkg.com/@waline/client@v4/dist/waline.css` в `<head>`
 
-1. Создайте тег `<script>` и инициализируйте Waline с помощью `init()` из `https://unpkg.com/@waline/client@v3/dist/waline.js`, передав необходимые параметры `el` и `serverURL`.
+1. Создайте тег `<script>` и инициализируйте Waline с помощью `init()` из `https://unpkg.com/@waline/client@v4/dist/waline.js`, передав необходимые параметры `el` и `serverURL`.
    - Параметр `el` — это элемент, в котором отрисовывается Waline. В качестве него можно указать CSS-селектор в виде строки или объект HTMLElement.
    - `serverURL` — ссылка на ваш сервер развёртывания, который вы только что создали в Vercel.
    - Другие параметры см. на странице [Параметры компонента](https://waline.js.org/ru/reference/client/props.html)
@@ -98,13 +98,13 @@ dir:
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

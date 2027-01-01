@@ -84,22 +84,22 @@ Nous recommandons de déployer le serveur Node.js de Waline (`@waline/server`) s
 
 Configurez les éléments suivants dans votre page web :
 
-1. Importez les styles Waline depuis `https://unpkg.com/@waline/client@v3/dist/waline.css`.
-2. Créez une balise `<script>` qui utilise `init()` depuis `https://unpkg.com/@waline/client@v3/dist/waline.js`, et passez les options requises `el` et `serverURL`.
+1. Importez les styles Waline depuis `https://unpkg.com/@waline/client@v4/dist/waline.css`.
+2. Créez une balise `<script>` qui utilise `init()` depuis `https://unpkg.com/@waline/client@v4/dist/waline.js`, et passez les options requises `el` et `serverURL`.
    - `el` est l'élément utilisé pour afficher Waline. Il peut s'agir d'une chaîne de sélecteur CSS ou d'un HTMLElement.
    - `serverURL` est l'adresse de votre serveur obtenue à l'étape précédente.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

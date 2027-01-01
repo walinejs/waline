@@ -19,8 +19,8 @@ describe('popup origins', () => {
       },
       localStorage: storage,
       sessionStorage: storage,
-      getUserInfo: async () => ({ objectId: 1 }),
-      login: async () => ({ token: 'secret', objectId: 1 }),
+      getUserInfo: async () => ({ id: 1 }),
+      login: async () => ({ token: 'secret', id: 1 }),
       updateProfile: async () => {},
     };
     vm.createContext(context);

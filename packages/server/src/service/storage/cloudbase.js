@@ -3,6 +3,12 @@ const { createHash } = require('node:crypto');
 const cloudbase = require('@cloudbase/node-sdk');
 
 const { CounterStorage } = require('./counter.js');
+const {
+  documentField,
+  documentProjection,
+  fromDocument,
+  stringIdFilter,
+} = require('./document.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
@@ -40,7 +46,7 @@ module.exports = class extends CounterStorage {
   }
 
   async setThreadFields(row, fields, expected, updated_at) {
-    const where = { _id: row.objectId, site_id: row.site_id };
+    const where = { _id: row.id, site_id: row.site_id };
     for (const [key, value] of Object.entries(expected)) {
       where[key] = value === undefined ? _.exists(false) : _.eq(value);
     }
@@ -48,7 +54,7 @@ module.exports = class extends CounterStorage {
   }
 
   async adjustCounter(row, type, delta, updated_at) {
-    const where = { _id: row.objectId, site_id: row.site_id };
+    const where = { _id: row.id, site_id: row.site_id };
     if (delta < 0) where[type] = _.gt(0);
     if (delta > 0 && row[type] === null) {
       const updated = await this.updateCounter(
@@ -93,43 +99,45 @@ module.exports = class extends CounterStorage {
     }
 
     const filter = {};
-    const parseKey = (k) => (k === 'objectId' ? '_id' : k);
 
     for (const k in where) {
       if (k === '_complex') {
         continue;
       }
 
-      if (think.isString(where[k])) {
-        filter[parseKey(k)] = _.eq(where[k]);
+      const key = documentField(k);
+      const value = k === 'id' ? stringIdFilter(where[k]) : where[k];
+
+      if (think.isString(value)) {
+        filter[key] = _.eq(value);
         continue;
       }
-      if (where[k] === undefined) {
-        filter[parseKey(k)] = _.eq(null);
+      if (value === undefined) {
+        filter[key] = _.eq(null);
       }
 
-      if (Array.isArray(where[k]) && where[k][0]) {
-        const handler = where[k][0].toUpperCase();
+      if (Array.isArray(value) && value[0]) {
+        const handler = value[0].toUpperCase();
 
         switch (handler) {
           case 'IN': {
-            filter[parseKey(k)] = _.in(where[k][1]);
+            filter[key] = _.in(value[1]);
             break;
           }
           case 'NOT IN': {
-            filter[parseKey(k)] = _.nin(where[k][1]);
+            filter[key] = _.nin(value[1]);
             break;
           }
           case 'LIKE': {
-            filter[parseKey(k)] = likeRegExp(where[k][1]);
+            filter[key] = likeRegExp(value[1]);
             break;
           }
           case '!=': {
-            filter[parseKey(k)] = _.neq(where[k][1]);
+            filter[key] = _.neq(value[1]);
             break;
           }
           case '>': {
-            filter[parseKey(k)] = _.gt(where[k][1]);
+            filter[key] = _.gt(value[1]);
             break;
           }
           default: {
@@ -167,9 +175,7 @@ module.exports = class extends CounterStorage {
 
   async _select(where, { desc, field, limit, offset, order } = {}) {
     const collection = await this.collection(this.tableName);
-    const normalizedOrder = normalizeOrder(order, desc, (orderField) =>
-      orderField === 'objectId' ? '_id' : orderField,
-    );
+    const normalizedOrder = normalizeOrder(order, desc, documentField);
 
     if (isPopularityOrder(normalizedOrder)) {
       const sameThread = $.and([
@@ -206,18 +212,11 @@ module.exports = class extends CounterStorage {
       if (offset) pipeline = pipeline.skip(offset);
       if (limit) pipeline = pipeline.limit(limit);
       pipeline = pipeline.project(
-        field
-          ? Object.fromEntries(
-              ['_id', ...field].map((key) => [key === 'objectId' ? '_id' : key, 1]),
-            )
-          : { [POPULARITY]: 0, [REPLIES]: 0 },
+        field ? documentProjection(field) : { [POPULARITY]: 0, [REPLIES]: 0 },
       );
       const { data } = await pipeline.end();
 
-      return data.map(({ _id, ...cmt }) => ({
-        ...withoutPopularity(cmt),
-        objectId: _id.toString(),
-      }));
+      return data.map((row) => fromDocument(withoutPopularity(row)));
     }
 
     let instance = this.where(collection, where);
@@ -235,18 +234,12 @@ module.exports = class extends CounterStorage {
     }
 
     if (field) {
-      const filedObj = {};
-
-      field.forEach((f) => (filedObj[f] = true));
-      instance = instance.field(filedObj);
+      instance = instance.field(documentProjection(field, true));
     }
 
     const { data } = await instance.get();
 
-    return data.map(({ _id, ...cmt }) => ({
-      ...cmt,
-      objectId: _id.toString(),
-    }));
+    return data.map(fromDocument);
   }
 
   async select(where, options = {}) {
@@ -287,7 +280,7 @@ module.exports = class extends CounterStorage {
     const _id = {};
 
     group.forEach((f) => {
-      _id[f] = `$${f}`;
+      _id[f] = `$${documentField(f)}`;
     });
     const pipeline = this.where(instance.aggregate(), where, 'match');
     const { data } = await pipeline.group({ _id, count: $.sum(1) }).end();
@@ -295,7 +288,7 @@ module.exports = class extends CounterStorage {
     return data.map(({ _id, count }) => ({ ..._id, count }));
   }
 
-  async add(data) {
+  async add({ id, ...data }) {
     if (this.tableName === 'Site') {
       data.created_at ??= new Date();
       data.updated_at ??= data.created_at;
@@ -303,30 +296,26 @@ module.exports = class extends CounterStorage {
     if (
       this.tableName === 'Thread' &&
       data.url &&
-      !data.objectId &&
+      id == null &&
       process.env.WALINE_SITE_INDEXES_READY !== 'true'
     ) {
       // Only single-site collections without a unique index need a path-derived ID.
       // Once sites can be renamed, the old ID must be reusable by another site.
-      data = {
-        ...data,
-        objectId: createHash('sha256')
-          .update(JSON.stringify([data.site_id ?? 'default', data.url]))
-          .digest('hex')
-          .slice(0, 32),
-      };
-    }
-    if (data.objectId) {
-      // oxlint-disable-next-line no-underscore-dangle
-      data._id = data.objectId;
-      delete data.objectId;
+      id = createHash('sha256')
+        .update(JSON.stringify([data.site_id ?? 'default', data.url]))
+        .digest('hex')
+        .slice(0, 32);
     }
 
     const instance = await this.collection(this.tableName);
-    const { id, code, message } = await instance.add(data);
+    const {
+      id: insertedId,
+      code,
+      message,
+    } = await instance.add(id == null ? data : { ...data, _id: String(id) });
     if (code) throw new Error(message || code);
 
-    return { ...data, objectId: id };
+    return { ...data, id: insertedId };
   }
 
   async update(data, where) {
@@ -334,10 +323,11 @@ module.exports = class extends CounterStorage {
 
     return Promise.all(
       list.map(async (item) => {
-        const updateData = typeof data === 'function' ? data(item) : data;
+        const updateData = this.updateFields(data, item);
+        if (!Object.keys(updateData).length) return item;
         const instance = await this.collection(this.tableName);
 
-        await this.where(instance, { ...where, objectId: item.objectId }).update(updateData);
+        await this.where(instance, { ...where, id: item.id }).update(updateData);
 
         return { ...item, ...updateData };
       }),

@@ -62,7 +62,7 @@ Clique no destaque ou no contador de comentários para ver todas as discussões 
 
 Com o painel aberto, selecione outro trecho e clique em **Comentar seleção** para ver as discussões desse trecho.
 
-Use as abas para alternar entre trechos parcialmente sobrepostos. No celular, o painel aparece na parte inferior da tela. Copie o **Link para a discussão** para compartilhar um endereço que termina em `#waline-annotation-<objectId>`.
+Use as abas para alternar entre trechos parcialmente sobrepostos. No celular, o painel aparece na parte inferior da tela. Copie o **Link para a discussão** para compartilhar um endereço que termina em `#waline-annotation-<id>`.
 
 Após uma edição, o plugin usa o trecho original e seu contexto para localizar o texto. Se não houver uma correspondência clara, a citação permanece na lista de comentários. Com o armazenamento nativo, o autor ou um administrador pode fazer login, abrir a discussão, clicar em **Vincular novamente**, selecionar o novo local e confirmar.
 

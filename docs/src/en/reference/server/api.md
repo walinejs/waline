@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Upgrading to Server 3 and Client 4
+
+Upgrade Server or Worker, Core, API, Client and Admin together. Responses return only `id`. Replace `objectId` with `id` in SDK options, plugins, hooks, webhooks and custom models. Keep the original string or numeric value. The discussion key and `site_id` are independent.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+This rename requires no database changes. Keep `pid`, `rid` and `user_id`. Login tokens and existing comment and annotation links remain valid. New backups use `id`. Imports also accept `objectId` from older backups and reject conflicting values.
+
 ## Comment
 
 ### Comment List
@@ -70,17 +81,17 @@ POST /api/comment
 
 **Parameters**:
 
-| Parameter | Type   | Description                         |
-| --------- | ------ | ----------------------------------- |
-| comment   | string | comment content                     |
-| link      | string | commentator site                    |
-| mail      | string | commentator email                   |
-| nick      | string | commentator nick                    |
-| pid       | string | comment id which one replied        |
-| rid       | string | root comment id which one owned     |
-| ua        | string | commentator's user agent            |
-| url       | string | Article id for comment              |
-| at        | string | comment nick name which one replied |
+| Parameter | Type            | Description                         |
+| --------- | --------------- | ----------------------------------- |
+| comment   | string          | comment content                     |
+| link      | string          | commentator site                    |
+| mail      | string          | commentator email                   |
+| nick      | string          | commentator nick                    |
+| pid       | string / number | comment id which one replied        |
+| rid       | string / number | root comment id which one owned     |
+| ua        | string          | commentator's user agent            |
+| url       | string          | Article id for comment              |
+| at        | string          | comment nick name which one replied |
 
 ## Threads
 

@@ -144,16 +144,16 @@ describe('thread HTTP API with SQLite', () => {
       const reply = await request('comment', {
         url: path,
         comment: 'Reply',
-        pid: comment.objectId,
-        rid: comment.objectId,
+        pid: comment.id,
+        rid: comment.id,
       });
 
       expect(notify).toHaveBeenLastCalledWith(
         expect.objectContaining({
           thread: { path, ...metadata },
-          commentUrl: `${metadata.url}#${reply.objectId}`,
+          commentUrl: `${metadata.url}#${reply.id}`,
         }),
-        expect.objectContaining({ objectId: comment.objectId }),
+        expect.objectContaining({ id: comment.id }),
         undefined,
       );
 
@@ -170,8 +170,8 @@ describe('thread HTTP API with SQLite', () => {
         count: 2,
         data: [
           {
-            objectId: comment.objectId,
-            children: [{ objectId: reply.objectId, pid: comment.objectId, rid: comment.objectId }],
+            id: comment.id,
+            children: [{ id: reply.id, pid: comment.id, rid: comment.id }],
           },
         ],
       });
@@ -181,7 +181,7 @@ describe('thread HTTP API with SQLite', () => {
       );
 
       expect(feed).toContain('commented on A page');
-      expect(feed).toContain(`https://blog.example.org/?waline-comment=${reply.objectId}#/new`);
+      expect(feed).toContain(`https://blog.example.org/?waline-comment=${reply.id}#/new`);
 
       await verifyBackup(request, options, thread);
       await verifyRemovedRoutes(serverURL);

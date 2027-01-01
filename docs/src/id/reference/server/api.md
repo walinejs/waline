@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Pembaruan ke Server 3 dan Client 4
+
+Perbarui Server atau Worker bersama Core, API, Client, dan Admin. Respons hanya mengembalikan `id`. Ganti `objectId` dengan `id` di opsi SDK, plugin, hook, webhook, dan model khusus. Pertahankan nilai asli berupa string atau angka. Pengenal diskusi dan `site_id` tetap terpisah.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+Perubahan nama ini tidak memerlukan perubahan basis data. `pid`, `rid`, dan `user_id` tetap sama. Token masuk dan tautan komentar serta anotasi tetap berlaku. Cadangan baru menggunakan `id`. Impor juga menerima `objectId` dari cadangan lama dan menolak nilai yang bertentangan.
+
 ## Komentar
 
 ### Daftar Komentar
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Parameter**:
 
-| Parameter | Tipe   | Deskripsi                            |
-| --------- | ------ | ------------------------------------ |
-| comment   | string | isi komentar                         |
-| link      | string | situs komentator                     |
-| mail      | string | email komentator                     |
-| nick      | string | nama panggilan komentator            |
-| pid       | string | ID komentar yang dibalas             |
-| rid       | string | ID komentar root yang dimiliki       |
-| ua        | string | user agent komentator                |
-| url       | string | ID artikel untuk komentar            |
-| at        | string | nama panggilan komentar yang dibalas |
+| Parameter | Tipe            | Deskripsi                            |
+| --------- | --------------- | ------------------------------------ |
+| comment   | string          | isi komentar                         |
+| link      | string          | situs komentator                     |
+| mail      | string          | email komentator                     |
+| nick      | string          | nama panggilan komentator            |
+| pid       | string / number | ID komentar yang dibalas             |
+| rid       | string / number | ID komentar root yang dimiliki       |
+| ua        | string          | user agent komentator                |
+| url       | string          | ID artikel untuk komentar            |
+| at        | string          | nama panggilan komentar yang dibalas |
 
 ## Statistik pembacaan
 

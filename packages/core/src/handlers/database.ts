@@ -5,7 +5,13 @@ import { replyTarget } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { listSites, requestSiteId, siteScope, validateSiteId } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
-import { requiredCapability, requiredString, requiredRecord } from '../utils/validation.js';
+import {
+  requiredCapability,
+  requiredString,
+  requiredRecord,
+  requiredId,
+  sameId,
+} from '../utils/validation.js';
 import { httpUrl, registerSite } from './site.js';
 
 export interface TableInput extends SiteInput {
@@ -36,16 +42,30 @@ const tableModel = async (
   return requiredCapability(runtime.models.get?.(table), `model:${table}`);
 };
 
+// Only the backup reader accepts the historical LeanCloud field.
+const importedId = ({ id, objectId }: Record<string, unknown>) => {
+  if (id !== undefined && objectId !== undefined && !sameId(id, objectId)) {
+    return badRequest({ field: 'id', rule: 'conflict' });
+  }
+  if (id !== undefined) return requiredId(id);
+  if (objectId !== undefined) return requiredId(objectId);
+};
+
 const recordData = (input: TableInput) => {
   // SQL identifiers can be case-insensitive. Never pass internal IDs or aliases
   // for routing and relationship fields through to an adapter.
   const data = Object.fromEntries(
     Object.entries(input.data).filter(([key]) => {
+      if (key === 'ACL') return false;
       const field = key.toLowerCase();
       if (['site_id', 'siteid'].includes(field) && key !== 'site_id') {
         badRequest({ field: 'site_id' });
       }
-      if (['id', '_id', 'objectid', 'siteid', 'site_id'].includes(field)) return false;
+      if (
+        ['id', '_id', 'objectid', 'rowid', '_rowid_', 'oid', 'siteid', 'site_id'].includes(field)
+      ) {
+        return false;
+      }
       if (['pid', 'rid', 'url', 'page_url'].includes(field) && key !== field) badRequest({ field });
       return true;
     }),
@@ -56,7 +76,9 @@ const recordData = (input: TableInput) => {
     ['updatedAt', 'updated_at'],
   ]) {
     if (Object.hasOwn(data, oldName)) {
-      data[column] ??= data[oldName];
+      const value = data[oldName];
+      // Older LeanCloud exports can wrap timestamps in { __type: 'Date', iso }.
+      data[column] ??= value && typeof value === 'object' && 'iso' in value ? value.iso : value;
       Reflect.deleteProperty(data, oldName);
     }
   }
@@ -94,9 +116,10 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
   async import(input: TableInput, ctx: WalineContext) {
     requireAdmin(ctx);
     requiredRecord(input.data, 'data');
+    const id = importedId(input.data);
     if (input.table === 'Site') {
       requestSiteId(ctx, importSite(input), input.data);
-      return registerSite(runtime, input.data, true);
+      return registerSite(runtime, { ...input.data, id }, true);
     }
     const model = await tableModel(runtime, ctx, input);
     const data = recordData(input);
@@ -108,23 +131,30 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
         data.rid,
       );
     }
+    // Primary keys are global even for a single-site restore. Never overwrite
+    // a different site's row. Admin rebuilds references using the returned ID.
+    const table = input.table === 'Thread' ? 'Counter' : input.table;
+    if (id !== undefined && (table === 'Comment' || table === 'Counter' || table === 'Users')) {
+      const existing = await runtime.models[table].select({ id }, { field: ['id'] });
+      if (!existing.length) data.id = id;
+    }
     return model.add(data);
   },
 
-  async update(input: TableInput & { objectId: string }, ctx: WalineContext) {
+  async update(input: TableInput & { id: string | number }, ctx: WalineContext) {
     requireAdmin(ctx);
     requiredRecord(input.data, 'data');
-    const objectId = requiredString(input.objectId, 'objectId');
+    const id = requiredId(input.id);
     const model = await tableModel(runtime, ctx, input);
     const { created_at: _createdAt, updated_at: _updatedAt, ...data } = recordData(input);
     if (input.table === 'Comment' || ['Counter', 'Thread'].includes(input.table)) {
-      const [current] = await model.select({ objectId });
+      const [current] = await model.select({ id });
       if (!current) throw new WalineError('RECORD_NOT_FOUND', 404);
       if (data.url !== undefined && data.url !== current.url) badRequest({ field: 'url' });
       if (input.table === 'Comment' && (data.pid !== undefined || data.rid !== undefined)) {
         const pid = data.pid ?? current.pid;
         const rid = data.rid ?? current.rid;
-        if (String(pid) === objectId || String(rid) === objectId) badRequest({ field: 'pid' });
+        if (sameId(pid, current.id) || sameId(rid, current.id)) badRequest({ field: 'pid' });
         await replyTarget(
           model as typeof runtime.models.Comment,
           requiredString(current.url, 'url'),
@@ -133,7 +163,7 @@ export const createDatabaseHandler = (runtime: CoreRuntime) => ({
         );
       }
     }
-    return model.update(data, { objectId });
+    return model.update(data, { id });
   },
 
   async clear(input: SiteInput & { table: string }, ctx: WalineContext) {

@@ -18,10 +18,10 @@ Thông thường, bạn có thể muốn Waline hiển thị danh sách bình lu
 
 ```html
 <!-- style file -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
 <!-- script file -->
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     // options
@@ -37,7 +37,7 @@ Lượt xem:
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     // options
@@ -49,7 +49,7 @@ Số bình luận:
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     // options

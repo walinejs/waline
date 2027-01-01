@@ -18,10 +18,10 @@ Normalerweise möchten Sie möglicherweise, dass Waline eine Liste von Kommentar
 
 ```html
 <!-- Stildatei -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
 <!-- Skriptdatei -->
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     // Optionen
@@ -37,7 +37,7 @@ Seitenaufrufe:
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     // Optionen
@@ -49,7 +49,7 @@ Kommentarzählung:
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     // Optionen

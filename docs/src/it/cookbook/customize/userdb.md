@@ -31,7 +31,7 @@ Se hai più familiarità con TypeScript, puoi fare riferimento alle definizioni 
 ```typescript
 type strNum = string | number;
 type UserFields =
-  | 'objectId'
+  | 'id'
   | 'display_name'
   | 'email'
   | 'password'

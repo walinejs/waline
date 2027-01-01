@@ -41,11 +41,11 @@ export interface UserInfo {
   avatar: string;
 
   /**
-   * 用户对象 ID
+   * 用户 ID
    *
-   * User object ID
+   * User ID
    */
-  objectId: string | number;
+  id: string | number;
 
   /**
    * 用户身份

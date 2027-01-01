@@ -62,7 +62,7 @@ Nhấn vào đoạn được tô sáng hoặc số bình luận để xem tất 
 
 Khi bảng đang mở, hãy chọn đoạn khác và nhấn **Bình luận về phần đã chọn** để chuyển sang đoạn đó và xem các thảo luận hiện có.
 
-Dùng các thẻ để chuyển giữa những đoạn trùng nhau một phần. Trên thiết bị di động, bảng mở ở cuối màn hình. Sao chép **Liên kết đến cuộc thảo luận** để chia sẻ URL kết thúc bằng `#waline-annotation-<objectId>`.
+Dùng các thẻ để chuyển giữa những đoạn trùng nhau một phần. Trên thiết bị di động, bảng mở ở cuối màn hình. Sao chép **Liên kết đến cuộc thảo luận** để chia sẻ URL kết thúc bằng `#waline-annotation-<id>`.
 
 Sau khi bài viết thay đổi, plugin tìm lại vị trí dựa vào văn bản gốc và ngữ cảnh. Nếu không xác định được vị trí, trích dẫn vẫn còn trong danh sách bình luận. Với cơ chế lưu trữ tích hợp, tác giả bình luận hoặc quản trị viên đã đăng nhập có thể mở thảo luận, chọn **Liên kết lại**, chọn vị trí mới rồi xác nhận.
 

@@ -60,7 +60,7 @@ Nếu chỉ cần dùng chức năng thống kê lượt xem, bạn có thể nh
   </li>
 </ul>
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -87,7 +87,7 @@ Vì việc lấy lượt xem là một thao tác mạng bất đồng bộ, tron
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   const abort = Waline.pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',

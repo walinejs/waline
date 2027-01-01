@@ -14,7 +14,7 @@ Sie können die Kommentarzählung in der Funktion `init` aktivieren, indem Sie d
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -54,7 +54,7 @@ Neben der automatischen Aktualisierung über die Funktion `init` können Sie die
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,
@@ -90,7 +90,7 @@ Manchmal möchten Sie möglicherweise die Kommentarzahl einiger Seiten in der Ar
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,

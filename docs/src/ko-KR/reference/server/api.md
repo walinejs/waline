@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Server 3 및 Client 4로 업그레이드
+
+Server 또는 Worker와 함께 Core, API, Client, Admin을 업그레이드하세요. 응답은 `id`만 반환합니다. SDK 옵션, 플러그인, 훅, 웹훅, 사용자 정의 모델에서 `objectId`를 `id`로 바꾸세요. 기존 문자열 또는 숫자 값을 유지하세요. 토론 식별자와 `site_id`는 별개입니다.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+이름 변경을 위해 데이터베이스를 수정할 필요가 없습니다. `pid`, `rid`, `user_id`는 그대로 유지되며 로그인 토큰과 기존 댓글 및 주석 링크도 유효합니다. 새 백업은 `id`를 사용합니다. 이전 백업의 `objectId`도 지원하지만 두 값이 다르면 가져오기를 거부합니다.
+
 ## 댓글
 
 ### 댓글 목록
@@ -58,17 +69,17 @@ POST /api/comment
 
 **매개변수**:
 
-| 매개변수 | 타입   | 설명                         |
-| -------- | ------ | ---------------------------- |
-| comment  | string | 댓글 내용                    |
-| link     | string | 댓글 작성자 사이트           |
-| mail     | string | 댓글 작성자 이메일           |
-| nick     | string | 댓글 작성자 닉네임           |
-| pid      | string | 답글 대상 댓글 ID            |
-| rid      | string | 소속 루트 댓글 ID            |
-| ua       | string | 댓글 작성자의 User Agent     |
-| url      | string | 댓글의 게시글 ID             |
-| at       | string | 답글 대상 댓글 작성자 닉네임 |
+| 매개변수 | 타입            | 설명                         |
+| -------- | --------------- | ---------------------------- |
+| comment  | string          | 댓글 내용                    |
+| link     | string          | 댓글 작성자 사이트           |
+| mail     | string          | 댓글 작성자 이메일           |
+| nick     | string          | 댓글 작성자 닉네임           |
+| pid      | string / number | 답글 대상 댓글 ID            |
+| rid      | string / number | 소속 루트 댓글 ID            |
+| ua       | string          | 댓글 작성자의 User Agent     |
+| url      | string          | 댓글의 게시글 ID             |
+| at       | string          | 답글 대상 댓글 작성자 닉네임 |
 
 ## 조회수 통계
 

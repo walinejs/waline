@@ -86,9 +86,9 @@ Waline へようこそ。わずか数ステップで、あなたのサイトに 
 
 ウェブページやウェブサイトに Waline を追加する方法は次のとおりです：
 
-1. `<head>` 内でスタイルシート `https://unpkg.com/@waline/client@v3/dist/waline.css` をインポートします。
+1. `<head>` 内でスタイルシート `https://unpkg.com/@waline/client@v4/dist/waline.css` をインポートします。
 
-1. `<script>` タグを作成し、`https://unpkg.com/@waline/client@v3/dist/waline.js` の `init()` で初期化します。その際、必要な `el` と `serverURL` オプションを渡します。
+1. `<script>` タグを作成し、`https://unpkg.com/@waline/client@v4/dist/waline.js` の `init()` で初期化します。その際、必要な `el` と `serverURL` オプションを渡します。
    - `el` オプションは Waline のレンダリングに使う要素です。文字列形式の CSS セレクターまたは HTMLElement オブジェクトを設定できます。
    - `serverURL` は、先ほど Vercel で作成したデプロイサーバーへのリンクです。
    - その他のオプションは [コンポーネントのプロパティページ](https://waline.js.org/jp/reference/client/props.html) を参照してください。
@@ -98,13 +98,13 @@ Waline へようこそ。わずか数ステップで、あなたのサイトに 
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

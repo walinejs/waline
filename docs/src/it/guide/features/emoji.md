@@ -147,7 +147,7 @@ Waline non detiene alcun diritto d'autore sulle emoji elencate: usale a tuo risc
 ```html
 <div id="waline"></div>
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',

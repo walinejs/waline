@@ -25,7 +25,7 @@ El formato de datos que devuelve el componente debe ser `Promise<{ comment: Wali
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     el: '#waline-recent',
@@ -50,7 +50,7 @@ Ejemplo:
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     serverURL: 'http://waline.vercel.app',

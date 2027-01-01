@@ -86,23 +86,23 @@ dir:
 
 在你的網頁中進行如下設定:
 
-1. 匯入 Waline 樣式 `https://unpkg.com/@waline/client@v3/dist/waline.css`。
+1. 匯入 Waline 樣式 `https://unpkg.com/@waline/client@v4/dist/waline.css`。
 
-1. 建立 `<script>` 標籤使用來自 `https://unpkg.com/@waline/client@v3/dist/waline.js` 的 `init()` 函式初始化，並傳入必要的 `el` 與 `serverURL` 選項。
+1. 建立 `<script>` 標籤使用來自 `https://unpkg.com/@waline/client@v4/dist/waline.js` 的 `init()` 函式初始化，並傳入必要的 `el` 與 `serverURL` 選項。
    - `el` 選項是 Waline 渲染使用的元素，你可以設定一個字串形式的 CSS 選擇器或者一個 HTMLElement 物件。
    - `serverURL` 是伺服器的位址，即上一步取得的值。
 
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
      <!-- ... -->
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

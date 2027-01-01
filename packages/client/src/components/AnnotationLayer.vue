@@ -30,6 +30,7 @@ import { annotationKey, configKey, getLocale } from '../config/index.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
 import type { CommentOperation } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
+import { sameId } from '../utils/type.js';
 import type { AnnotationSelection } from './AnnotationActions.vue';
 import AnnotationActions from './AnnotationActions.vue';
 import AnnotationImageRegion from './AnnotationImageRegion.vue';
@@ -76,6 +77,8 @@ const regionAvailable = computed(() => {
     imageBounds(image),
   );
 });
+// An empty ID cannot collide with a stored annotation.
+const draftId = '';
 const draftKey = ref(0);
 const active = ref('');
 const matches = shallowRef<string[][]>([]);
@@ -85,7 +88,7 @@ const failed = ref(false);
 const ready = ref(false);
 const index = ref(new Map<string, WalineAnchorItem>());
 const threads = ref(new Map<string, WalineRootComment>());
-const visible = computed(() => new Map(comments.map((item) => [String(item.objectId), item])));
+const visible = computed(() => new Map(comments.map((item) => [String(item.id), item])));
 const threadFor = (id: string): WalineRootComment | undefined =>
   visible.value.get(id) ?? threads.value.get(id);
 const thread = computed(() => threadFor(active.value));
@@ -105,8 +108,7 @@ const canRelocate = (id: string): boolean => {
   return Boolean(
     current &&
     !plugin.isMarkdownQuote(current) &&
-    (user.value.type === 'administrator' ||
-      (user.value.objectId && user.value.objectId === current.user_id)),
+    (user.value.type === 'administrator' || sameId(user.value.id, current.user_id)),
   );
 };
 const relocate = (id: string): void => {
@@ -142,7 +144,7 @@ const layout = (): void => {
     if (!regionBounds.value) selectingRegion.value = null;
   }
   const { right } = root.getBoundingClientRect();
-  const rect = dom.rect(active.value || 'draft');
+  const rect = dom.rect(active.value || draftId);
   missing.value = Boolean(active.value && !rect);
   const top = rect?.top ?? initialTop;
   panelStyle.value = {
@@ -161,8 +163,8 @@ const layout = (): void => {
 const draw = (): void => {
   if (!dom) return;
   const items = Array.from(index.value, ([id, item]) => ({ id, anchor: item.anchor }));
-  if (pending.value) items.push({ id: 'draft', anchor: pending.value });
-  dom.draw(items, active.value || (pending.value ? 'draft' : null));
+  if (pending.value) items.push({ id: draftId, anchor: pending.value });
+  dom.draw(items, active.value || (pending.value ? draftId : null));
   layout();
 };
 
@@ -193,7 +195,7 @@ const loadThreads = async (ids: string[], signal: AbortSignal): Promise<void> =>
     // oxlint-disable-next-line no-await-in-loop
     const { data } = await getComment({ ...request(signal), ids: batch });
     if (signal.aborted) return;
-    const returned = new Map(data.map((comment) => [String(comment.objectId), comment]));
+    const returned = new Map(data.map((comment) => [String(comment.id), comment]));
     for (const id of batch) {
       const comment = returned.get(id);
       if (comment?.anchor) threads.value.set(id, comment);
@@ -254,7 +256,7 @@ const fromHash = (): void => {
 
 const compose = async (chosen: NonNullable<typeof selection.value>): Promise<void> => {
   const group = dom?.groupFor(chosen.anchor) ?? [];
-  const existing = group.find((id) => id !== 'draft');
+  const existing = group.find((id) => id !== draftId);
   initialTop = chosen.rect.top;
 
   if (group.includes(active.value) && thread.value && !busy.value) {
@@ -265,7 +267,7 @@ const compose = async (chosen: NonNullable<typeof selection.value>): Promise<voi
     pending.value = null;
     await activate([existing]);
     if (!group.includes(active.value) || busy.value) return;
-  } else if (!group.includes('draft')) {
+  } else if (!group.includes(draftId)) {
     fetching?.abort();
     busy.value = false;
     active.value = '';
@@ -297,7 +299,7 @@ const chooseSelection = async (chosen: AnnotationSelection | null): Promise<void
         site_id: config.value.site_id,
         lang: config.value.lang,
         token: user.value.token,
-        objectId: current.objectId,
+        id: current.id,
         comment: { anchor: chosen.anchor },
       });
       if (controller.signal.aborted) return;
@@ -313,7 +315,7 @@ const chooseSelection = async (chosen: AnnotationSelection | null): Promise<void
       matches.value = [];
       relocating.value = false;
       index.value.set(active.value, {
-        objectId: current.objectId,
+        id: current.id,
         anchor: data.anchor,
         replyCount: current.children.length,
       });
@@ -395,7 +397,7 @@ const load = async (): Promise<void> => {
     if (controller.signal.aborted) return;
     markdown.value = result.markdown;
     threads.value = result.threads;
-    for (const item of result.anchors) index.value.set(String(item.objectId), item);
+    for (const item of result.anchors) index.value.set(String(item.id), item);
     ready.value = true;
     draw();
     fromHash();
@@ -445,7 +447,7 @@ watch([visible, ready], () => {
     if (item.anchor) {
       threads.value.set(id, item);
       index.value.set(id, {
-        objectId: item.objectId,
+        id: item.id,
         anchor: item.anchor,
         replyCount: item.children?.length ?? 0,
       });
@@ -475,7 +477,7 @@ const submitted = (
     if (submittedAnchor && pending.value === submittedAnchor) {
       if ('anchor' in comment && comment.anchor) {
         pending.value = null;
-        active.value = String(comment.objectId);
+        active.value = String(comment.id);
       } else {
         close();
       }
@@ -486,7 +488,7 @@ const submitted = (
       comment.anchor
     ) {
       // Keep the active editor mounted and include the new root in this passage only.
-      const id = String(comment.objectId);
+      const id = String(comment.id);
       const group = panelIds.value;
       const updated = [...group, id];
       matches.value = matches.value.length
@@ -496,7 +498,7 @@ const submitted = (
     return;
   }
 
-  const id = String('rid' in comment ? comment.rid : comment.objectId);
+  const id = String('rid' in comment ? comment.rid : comment.id);
   const cached = threads.value.get(id);
   if (cached && !visible.value.has(id)) applyCommentSubmission([cached], operation, comment);
   const item = index.value.get(id);
@@ -504,12 +506,12 @@ const submitted = (
 };
 
 const remove = (comment: WalineComment): number => {
-  const id = String(comment.objectId);
+  const id = String(comment.id);
   if ('rid' in comment && comment.rid) {
     const key = String(comment.rid);
     const rootComment = visible.value.get(key) ?? threads.value.get(key);
     if (!rootComment) return 0;
-    const removed = removeReplies(rootComment, comment.objectId);
+    const removed = removeReplies(rootComment, comment.id);
     const item = index.value.get(key);
     if (item) item.replyCount = rootComment.children.length;
 

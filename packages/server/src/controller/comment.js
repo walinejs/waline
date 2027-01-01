@@ -47,11 +47,11 @@ module.exports = class CommentController extends BaseRest {
 
   putAction() {
     return this.runCore((core, ctx) =>
-      core.comment.update({ objectId: this.id, data: this.post() }, ctx),
+      core.comment.update({ id: this.id, data: this.post() }, ctx),
     );
   }
 
   deleteAction() {
-    return this.runCore((core, ctx) => core.comment.remove({ objectId: this.id }, ctx));
+    return this.runCore((core, ctx) => core.comment.remove({ id: this.id }, ctx));
   }
 };

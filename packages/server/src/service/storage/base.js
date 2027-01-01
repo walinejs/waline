@@ -6,6 +6,13 @@ module.exports = class extends think.Service {
     this.tableName = tableName;
   }
 
+  // Callbacks may return a complete record. Its primary key is immutable.
+  updateFields(data, current) {
+    const { id, _id, objectId, ...patch } =
+      typeof data === 'function' ? data({ ...current }) : data;
+    return patch;
+  }
+
   async select(where, { desc, field, limit, offset, order } = {}) {
     //to be implemented
   }

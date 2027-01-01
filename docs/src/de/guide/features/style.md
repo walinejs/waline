@@ -39,7 +39,7 @@ Für CDN-Benutzer können Sie über den folgenden Link importieren:
 
 ```html
 <!-- Meta-Symbol (optional) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 Für NPM-Benutzer können Sie über importieren:
