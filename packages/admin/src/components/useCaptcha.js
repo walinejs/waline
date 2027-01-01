@@ -1,19 +1,17 @@
-import { useRecaptcha } from './useRecaptchaV3.js';
-import { useTurnstile } from './useTurnstile.js';
+import { getCaptchaFields } from '@waline/api/captcha';
+import { useEffect, useRef } from 'react';
 
-export const useCaptcha = (config) => {
-  const recaptchaV3 = useRecaptcha(config);
-  const turnstile = useTurnstile(config);
+export const useCaptcha = () => {
+  const captchaRef = useRef(null);
+  const pending = useRef(null);
 
-  if (window.turnstileKey) {
-    return turnstile;
-  }
+  useEffect(() => () => pending.current?.abort(), []);
 
-  if (window.recaptchaV3Key) {
-    return recaptchaV3;
-  }
-
-  return () => {
-    // do nothing
+  const execute = (action) => {
+    pending.current?.abort();
+    pending.current = new AbortController();
+    return getCaptchaFields(window, captchaRef.current, action, pending.current.signal);
   };
+
+  return { captchaRef, execute };
 };

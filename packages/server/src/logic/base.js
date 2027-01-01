@@ -1,6 +1,5 @@
 const path = require('node:path');
-const qs = require('node:querystring');
-const { matchesSecureDomain } = require('@waline/core');
+const { matchesSecureDomain, verifyCaptcha } = require('@waline/core');
 
 module.exports = class BaseLogic extends think.Logic {
   constructor(...args) {
@@ -106,61 +105,8 @@ module.exports = class BaseLogic extends think.Logic {
     return '';
   }
 
-  async useCaptchaCheck() {
-    const { RECAPTCHA_V3_SECRET, TURNSTILE_SECRET } = process.env;
-    const { turnstile, recaptchaV3 } = this.post();
-
-    if (TURNSTILE_SECRET) {
-      return this.useRecaptchaOrTurnstileCheck({
-        secret: TURNSTILE_SECRET,
-        token: turnstile,
-        api: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-        method: 'POST',
-      });
-    }
-
-    if (RECAPTCHA_V3_SECRET) {
-      return this.useRecaptchaOrTurnstileCheck({
-        secret: RECAPTCHA_V3_SECRET,
-        token: recaptchaV3,
-        api: 'https://recaptcha.net/recaptcha/api/siteverify',
-        method: 'GET',
-      });
-    }
-  }
-
-  async useRecaptchaOrTurnstileCheck({ secret, token, api, method }) {
-    if (!secret) {
-      return;
-    }
-
-    if (!token) {
-      return this.ctx.throw(403);
-    }
-
-    const query = qs.stringify({
-      secret,
-      response: token,
-      remoteip: this.ctx.ip,
-    });
-
-    const requestUrl = method === 'GET' ? `${api}?${query}` : api;
-    const options =
-      method === 'GET'
-        ? {}
-        : {
-            method,
-            headers: {
-              'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            },
-            body: query,
-          };
-
-    const response = await fetch(requestUrl, options).then((resp) => resp.json());
-
-    if (!response.success) {
-      think.logger.debug('RecaptchaV3 or Turnstile Result:', JSON.stringify(response, null, '\t'));
-
+  async useCaptchaCheck(action) {
+    if (!(await verifyCaptcha(process.env, this.post(), this.ctx.ip, action))) {
       return this.ctx.throw(403);
     }
   }

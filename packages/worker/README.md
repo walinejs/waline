@@ -248,7 +248,7 @@ export default (request: Request) => app.fetch(request, { JWT_TOKEN: process.env
 
 `models`, `config`, `services`, `hooks`, and `logger` can be values or per-request resolver functions. Resolvers receive `{ bindings, context, request }`.
 
-The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, Turnstile/reCAPTCHA and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking and `WEBHOOK` to send Waline events.
+The package includes Worker-safe authentication, TOTP, Markdown with emoji, spoilers, and KaTeX, OAuth, CAPTCHA verification and the Waline dashboard shell. Set `AKISMET_KEY` to enable spam checking and `WEBHOOK` to send Waline events.
 Markdown renders with raw HTML disabled and supports `MARKDOWN_CONFIG`,
 `MARKDOWN_EMOJI`, `MARKDOWN_SUB`, `MARKDOWN_SUP`, and `MARKDOWN_TEX`.
 Use `MARKDOWN_TEX=false` to disable math rendering. The bundled edge renderer
@@ -297,7 +297,23 @@ preserved. Users whose account IDs change during import need to sign in again.
 
 ## Environment bindings
 
-The common `@waline/server` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
+The common `@waline/server` options `JWT_TOKEN`, `SECURE_DOMAINS`, `SITE_NAME`, `SITE_URL`, `OAUTH_URL`, `LOGIN`, `COMMENT_AUDIT`, `LEVELS`, `CAPTCHA_*`, `TURNSTILE_*`, `RECAPTCHA_V3_*`, and `WALINE_ADMIN_MODULE_ASSET_URL` are recognized as Worker bindings.
+
+To verify anonymous comments, password logins and registrations, set
+`CAPTCHA_PROVIDER` and the public site key `CAPTCHA_KEY` as bindings.
+Store `CAPTCHA_SECRET` as a Worker secret. Use the provider's API key for
+Friendly Captcha and Private Captcha. The dashboard and demo page use the
+public settings automatically. For a separate client, use the same values
+in `captcha`, for example `{ provider: 'hcaptcha', sitekey: 'your-public-site-key' }`.
+
+Supported providers are `turnstile`, `recaptcha`, `recaptcha-v3`, `hcaptcha`,
+`captcha-fox`, `friendly-captcha`, `geetest`, `private-captcha` and `prosopo`.
+For GeeTest v4 (`geetest`), set `CAPTCHA_KEY` to `captcha_id` and
+`CAPTCHA_SECRET` to `captcha_key`.
+With `recaptcha-v3`, the Worker checks the action and `CAPTCHA_MIN_SCORE`
+(0 to 1, default 0.5). Incomplete settings cause verification to fail.
+Leave all three provider bindings unset to keep using `TURNSTILE_SECRET`
+or `RECAPTCHA_V3_SECRET`, in that order.
 
 For site-author comment notifications, configure `DISCORD_WEBHOOK` or both
 `TG_BOT_TOKEN` and `TG_CHAT_ID`. Store the webhook URL and bot token as secrets.

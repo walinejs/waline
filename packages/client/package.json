@@ -76,7 +76,6 @@
     "autosize": "^6.0.1",
     "marked": "catalog:",
     "marked-highlight": "^2.2.4",
-    "recaptcha-v3": "^1.11.3",
     "vue": "catalog:"
   },
   "devDependencies": {

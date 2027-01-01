@@ -25,13 +25,13 @@ const define = {
 };
 
 const alwaysBundle = [
+  /^@better-captcha\/core(?:\/|$)/u,
   '@vueuse/core',
-  '@waline/api',
+  /^@waline\/api(?:\/|$)/u,
   '@webc.site/math',
   'autosize',
   'marked',
   'marked-highlight',
-  'recaptcha-v3',
   'vue',
 ];
 

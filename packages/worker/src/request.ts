@@ -54,7 +54,7 @@ export const createRequestContext = (
 
 export const body = async (
   request: Context,
-  runtime?: { context: WalineContext; services: WalineServices },
+  runtime?: { context: WalineContext; services: WalineServices; action: 'login' | 'register' },
 ): Promise<Record<string, unknown>> => {
   const input = request.req.header('content-type')?.includes('application/json')
     ? await request.req.json<Record<string, unknown>>().catch(() => ({}))
@@ -62,7 +62,7 @@ export const body = async (
 
   if (
     runtime?.services.captcha &&
-    !(await runtime.services.captcha.verify(input, runtime.context))
+    !(await runtime.services.captcha.verify(input, runtime.context, runtime.action))
   ) {
     throw new WalineError('FORBIDDEN', 403);
   }

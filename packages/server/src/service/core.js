@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const speakeasy = require('speakeasy');
 const parser = require('ua-parser-js');
 
-const { createPow, createWalineCore } = require('@waline/core');
+const { createPow, createWalineCore, verifyCaptcha } = require('@waline/core');
 const Storage = require('./storage/base.js');
 const { getMarkdownParser } = require('./markdown/index.js');
 
@@ -89,33 +89,7 @@ module.exports = class extends think.Service {
         userAgent: { parse: (value) => parser(value) },
         pow: createPow(process.env),
         captcha: {
-          verify: async (input, ctx) => {
-            const secret = process.env.TURNSTILE_SECRET || process.env.RECAPTCHA_V3_SECRET;
-
-            if (!secret) return true;
-
-            const isTurnstile = Boolean(process.env.TURNSTILE_SECRET);
-            const token = isTurnstile ? input?.turnstile : input?.recaptchaV3;
-
-            if (!token) return false;
-
-            const query = new URLSearchParams({ secret, response: token, remoteip: ctx.ip || '' });
-            const api = isTurnstile
-              ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-              : 'https://recaptcha.net/recaptcha/api/siteverify';
-            const response = await fetch(
-              isTurnstile ? api : `${api}?${query}`,
-              isTurnstile
-                ? {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                    body: query,
-                  }
-                : undefined,
-            ).then((resp) => resp.json());
-
-            return response.success === true;
-          },
+          verify: (input, ctx, action) => verifyCaptcha(process.env, input, ctx.ip, action),
         },
         oauth: {
           authorize: (input) =>

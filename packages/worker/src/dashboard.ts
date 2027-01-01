@@ -1,3 +1,4 @@
+import { getCaptchaConfig } from '@waline/core';
 import type { OAuthServiceInfo } from '@waline/core';
 
 import type { WalineWorkerBindings } from './types.js';
@@ -17,6 +18,7 @@ window.WALINE_SERVER_PACKAGE = '@waline/worker';
 window.SECURE_DOMAINS = ${inlineJson(secureDomains)};
 window.SITE_URL = ${inlineJson(bindings.SITE_URL)};
 window.SITE_NAME = ${inlineJson(bindings.SITE_NAME)};
+window.captcha = ${inlineJson(getCaptchaConfig(bindings))};
 window.recaptchaV3Key = ${inlineJson(bindings.RECAPTCHA_V3_KEY)};
 window.turnstileKey = ${inlineJson(bindings.TURNSTILE_KEY)};
 window.oauthServices = ${inlineJson(services)};

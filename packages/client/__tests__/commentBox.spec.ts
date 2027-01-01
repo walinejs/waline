@@ -56,16 +56,67 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): Ap
   return app;
 };
 
-const submit = async (): Promise<void> => {
+const clickSubmit = async (): Promise<void> => {
   const editor = root.querySelector('textarea')!;
   editor.value = 'Unsaved draft';
   editor.dispatchEvent(new Event('input'));
   await nextTick();
   root.querySelector<HTMLButtonElement>('.wl-btn.primary')!.click();
+};
+
+const submit = async (): Promise<void> => {
+  await clickSubmit();
   await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
 };
 
 describe('comment submission', () => {
+  it('lets the user cancel a pending challenge and retry with the draft intact', async () => {
+    const remove = vi.fn<() => void>();
+    const render = vi.fn<() => string>().mockReturnValue('widget');
+    vi.stubGlobal('turnstile', { render, remove });
+    mountEditor('anonymous', { pow: false, turnstileKey: 'key' });
+    await clickSubmit();
+    await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1));
+    root.querySelector<HTMLButtonElement>('.wl-captcha-cancel')!.click();
+    await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+
+    expect(transport).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    expect(root.querySelector('textarea')?.value).toBe('Unsaved draft');
+
+    root.querySelector<HTMLButtonElement>('.wl-btn.primary')!.click();
+    await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(2));
+  });
+
+  it('sends one CAPTCHA response for an anonymous comment', async () => {
+    const execute = vi.fn<() => Promise<string>>().mockResolvedValue('solution');
+    vi.stubGlobal('grecaptcha', { ready: queueMicrotask, execute });
+    mountEditor('anonymous', {
+      pow: false,
+      captcha: { provider: 'recaptcha-v3', sitekey: 'public' },
+      turnstileKey: 'legacy',
+    });
+    transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 1 } }));
+    await submit();
+    const body = JSON.parse(transport.mock.calls[0][1]?.body as string) as Record<string, unknown>;
+
+    expect(execute).toHaveBeenCalledExactlyOnceWith('public', { action: 'social' });
+    expect(body.captcha).toBe('solution');
+    expect(body).not.toHaveProperty('turnstile');
+    expect(body).not.toHaveProperty('recaptchaV3');
+  });
+
+  it.each(['signed-in', 'edit'] as const)('skips CAPTCHA in %s mode', async (mode) => {
+    const execute = vi.fn<() => Promise<string>>().mockResolvedValue('unexpected');
+    vi.stubGlobal('grecaptcha', { ready: queueMicrotask, execute });
+    mountEditor(mode, { captcha: { provider: 'recaptcha-v3', sitekey: 'public' } });
+    transport.mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 1 } }));
+    await submit();
+
+    expect(execute).not.toHaveBeenCalled();
+    expect(JSON.parse(transport.mock.calls[0][1]?.body as string)).not.toHaveProperty('captcha');
+  });
+
   it('submits explicit page metadata with a site-scoped comment', async () => {
     mountEditor('signed-in', {
       site_id: 'blog',

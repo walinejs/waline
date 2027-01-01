@@ -3,6 +3,7 @@
 import { useDebounceFn, useEventListener, watchImmediate } from '@vueuse/core';
 import type { WalineComment, WalineCommentData, UserInfo } from '@waline/api';
 import { addComment, login, solvePow, updateComment } from '@waline/api';
+import { getCaptchaFields } from '@waline/api/captcha';
 import autosize from 'autosize';
 import type { DeepReadonly, CSSProperties } from 'vue';
 import {
@@ -13,18 +14,13 @@ import {
   onUnmounted,
   reactive,
   ref,
+  shallowRef,
   useId,
   useTemplateRef,
   watch,
 } from 'vue';
 
-import {
-  useEditor,
-  useReCaptcha,
-  useTurnstile,
-  useUserInfo,
-  useUserMeta,
-} from '../composables/index.js';
+import { useEditor, useUserInfo, useUserMeta } from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
 import type { WalineSearchResult } from '../typings/index.js';
 import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
@@ -74,11 +70,11 @@ const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
 const captcha = useTemplateRef<HTMLElement>('captcha');
 const editor = useEditor(props.edit, Boolean(panel), config.value.site_id);
 let unmounted = false;
-let powController: AbortController | undefined;
+const verification = shallowRef<AbortController>();
 
 onUnmounted(() => {
   unmounted = true;
-  powController?.abort();
+  verification.value?.abort();
 });
 const userMeta = useUserMeta();
 const userInfo = useUserInfo();
@@ -239,19 +235,8 @@ const submitComment = async (): Promise<void> => {
   const submittedDraft = editor.value;
   const { token } = userInfo.value;
 
-  const {
-    serverURL,
-    site_id,
-
-    lang,
-    login,
-    wordLimit,
-    requiredMeta,
-    recaptchaV3Key,
-    turnstileKey,
-    pow,
-    identifier,
-  } = config.value;
+  const settings = config.value;
+  const { serverURL, site_id, lang, login, wordLimit, requiredMeta, pow, identifier } = settings;
 
   const comment: WalineCommentData = {
     comment: content.value,
@@ -348,20 +333,14 @@ const submitComment = async (): Promise<void> => {
   try {
     comment.ua = await userAgent();
 
-    if (recaptchaV3Key) {
-      comment.recaptchaV3 = await useReCaptcha(recaptchaV3Key).execute('social');
-    }
-
-    if (turnstileKey) {
-      comment.turnstile = await useTurnstile(turnstileKey, captcha.value).execute('social');
-    }
-
-    if (pow && operation.type !== 'edit' && !token) {
+    if (operation.type !== 'edit' && !token) {
       if (unmounted) return;
-      powController = new AbortController();
-      comment.pow = await solvePow(serverURL, powController.signal);
-      powController = undefined;
-      if (unmounted) return;
+      verification.value = new AbortController();
+      const { signal } = verification.value;
+      Object.assign(comment, await getCaptchaFields(settings, captcha.value, 'social', signal));
+      if (pow) comment.pow = await solvePow(serverURL, signal);
+      signal.throwIfAborted();
+      verification.value = undefined;
     }
 
     const options = {
@@ -378,8 +357,6 @@ const submitComment = async (): Promise<void> => {
           ...options,
         })
       : addComment(options));
-
-    isSubmitting.value = false;
 
     if (response.errno === 401 && token && token === userInfo.value.token) {
       onLogout();
@@ -419,13 +396,12 @@ const submitComment = async (): Promise<void> => {
     if (operation.type === 'reply') emit('cancelReply');
     if (operation.type === 'edit') emit('cancelEdit');
   } catch (err: unknown) {
-    isSubmitting.value = false;
-
-    if (powController?.signal.aborted && err instanceof Error && err.name === 'AbortError') {
-      return;
-    }
+    if (verification.value && err instanceof Error && err.name === 'AbortError') return;
 
     alert(err instanceof Error ? err.message : String(err));
+  } finally {
+    verification.value = undefined;
+    isSubmitting.value = false;
   }
 };
 
@@ -729,6 +705,8 @@ onMounted(() => {
         <div class="wl-content" v-html="previewText" />
       </div>
 
+      <div ref="captcha" class="wl-captcha-container" />
+
       <div class="wl-footer">
         <div class="wl-actions">
           <a
@@ -799,8 +777,6 @@ onMounted(() => {
         </div>
 
         <div class="wl-info">
-          <div ref="captcha" class="wl-captcha-container" />
-
           <div class="wl-text-number">
             {{ wordNumber }}
 
@@ -821,7 +797,14 @@ onMounted(() => {
           />
 
           <button
-            v-if="config.login !== 'force' || isLogin"
+            v-if="verification && (config.captcha || config.turnstileKey || config.recaptchaV3Key)"
+            type="button"
+            class="wl-btn wl-captcha-cancel"
+            @click="verification.abort()"
+            v-text="locale.annotationClose ?? 'Close'"
+          />
+          <button
+            v-else-if="config.login !== 'force' || isLogin"
             type="submit"
             class="primary wl-btn"
             title="Cmd|Ctrl + Enter"

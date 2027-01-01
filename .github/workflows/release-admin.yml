@@ -29,6 +29,9 @@ jobs:
           runtime: node@^26.15.1
           require-lockfile: true
 
+      - name: Build API
+        run: pnpm run api:build
+
       - name: Build Admin
         run: pnpm run admin:build
 

@@ -19,10 +19,7 @@ export default function Login() {
   const [error, setError] = useState(false);
   // oxlint-disable-next-line react/hook-use-state
   const [is2FAEnabled, enable2FA] = useState(false);
-  const execute = useCaptcha({
-    sitekey: window.turnstileKey ?? window.recaptchaV3Key,
-    hideDefaultBadge: true,
-  });
+  const { captchaRef, execute } = useCaptcha();
 
   const basePath = location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/';
   const query = useMemo(() => new URLSearchParams(location.search), []);
@@ -65,6 +62,7 @@ export default function Login() {
 
   const onSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setError(false);
     setLoading(true);
 
@@ -88,19 +86,24 @@ export default function Login() {
       return setError(t('please input 2fa code'));
     }
 
+    let captcha;
     try {
-      const token = await execute('login');
+      captcha = await execute('login');
+    } catch (err) {
+      setLoading(false);
+      return setError(err.message);
+    }
 
+    try {
       await dispatch.user.login({
         email,
         password,
         code,
         remember,
-        recaptchaV3: window.recaptchaV3Key ? token : undefined,
-        turnstile: window.turnstileKey ? token : undefined,
+        ...captcha,
       });
-    } catch {
-      setError(t('email or password error'));
+    } catch (err) {
+      setError(err.status === 403 ? err.message : t('email or password error'));
     } finally {
       setLoading(false);
     }
@@ -186,7 +189,7 @@ export default function Login() {
                 />
               </p>
             )}
-            <p className="captcha-container" />
+            <div ref={captchaRef} className="captcha-container" />
             <p className="submit">
               <button type="submit" className="btn btn-l w-100 primary" disabled={loading}>
                 {t('login')}

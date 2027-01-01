@@ -41,6 +41,7 @@
     "@babel/preset-env": "8.1.5",
     "@babel/preset-react": "8.1.5",
     "@rematch/core": "2.2.0",
+    "@waline/api": "workspace:*",
     "base-icon": "2.3.2",
     "classnames": "2.5.1",
     "i18next": "27.2.16",

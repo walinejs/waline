@@ -1,14 +1,13 @@
+import { getCaptchaConfig } from '@waline/core';
+
 import type { WalineWorkerBindings } from './types.js';
 
-export const demo = ({
-  POW_SECRET,
-  RECAPTCHA_V3_KEY,
-  TURNSTILE_KEY,
-}: WalineWorkerBindings): string => {
+export const demo = (bindings: WalineWorkerBindings): string => {
   const captcha = JSON.stringify({
-    recaptchaV3Key: RECAPTCHA_V3_KEY,
-    pow: Boolean(POW_SECRET?.trim()),
-    turnstileKey: TURNSTILE_KEY,
+    captcha: getCaptchaConfig(bindings),
+    recaptchaV3Key: bindings.RECAPTCHA_V3_KEY,
+    pow: Boolean(bindings.POW_SECRET?.trim()),
+    turnstileKey: bindings.TURNSTILE_KEY,
   }).replaceAll('<', String.raw`\u003c`);
 
   return `<!doctype html>

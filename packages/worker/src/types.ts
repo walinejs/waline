@@ -41,6 +41,10 @@ export interface WalineWorkerBindings {
   POW_SECRET?: string;
   POW_MAX?: string;
   POW_TTL?: string;
+  CAPTCHA_PROVIDER?: string;
+  CAPTCHA_KEY?: string;
+  CAPTCHA_SECRET?: string;
+  CAPTCHA_MIN_SCORE?: string;
   TURNSTILE_SECRET?: string;
   TURNSTILE_KEY?: string;
   RECAPTCHA_V3_SECRET?: string;

@@ -1,4 +1,6 @@
+const { getCaptchaConfig } = require('@waline/core');
 const { version } = require('../../package.json');
+const inlineJson = require('../utils/inline-json.js');
 
 module.exports = class extends think.Controller {
   indexAction() {
@@ -29,9 +31,10 @@ module.exports = class extends think.Controller {
           path: params.get('identifier') || params.get('path') || '/',
           lang: params.get('lng') || undefined,
           serverURL: location.protocol + '//' + location.host + location.pathname.replace(/\\/+$/, ''),
-          recaptchaV3Key: '${process.env.RECAPTCHA_V3_KEY || ''}',
+          captcha: ${inlineJson(getCaptchaConfig(process.env))},
+          recaptchaV3Key: ${inlineJson(process.env.RECAPTCHA_V3_KEY)},
           pow: ${Boolean(process.env.POW_SECRET?.trim())},
-          turnstileKey: '${process.env.TURNSTILE_KEY || ''}',
+          turnstileKey: ${inlineJson(process.env.TURNSTILE_KEY)},
         });
       </script>
     </body>

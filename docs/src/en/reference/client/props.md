@@ -337,19 +337,53 @@ We hope you can keep it on to support Waline.
 
 Whether to hide RSS subscription links.
 
+## captcha
+
+Optional object. Waline uses Better Captcha to obtain a token when a visitor posts an anonymous comment or reply. [Configure the server](../server/env.md#captcha) first. Set `provider` to the value of `CAPTCHA_PROVIDER` and `sitekey` to the public `CAPTCHA_KEY`. Never include `CAPTCHA_SECRET` in client code.
+
+This example uses the optional `options` field to select hCaptcha's dark theme. Waline manages the site key and verification callbacks.
+
+```ts
+init({
+  el: '#waline',
+  serverURL: 'https://waline.example.com',
+  captcha: {
+    provider: 'hcaptcha',
+    sitekey: 'your-public-site-key',
+    options: { theme: 'dark' },
+  },
+});
+```
+
+| Service              | `provider`         |
+| -------------------- | ------------------ |
+| Cloudflare Turnstile | `turnstile`        |
+| Google reCAPTCHA v2  | `recaptcha`        |
+| Google reCAPTCHA v3  | `recaptcha-v3`     |
+| hCaptcha             | `hcaptcha`         |
+| CaptchaFox           | `captcha-fox`      |
+| Friendly Captcha v2  | `friendly-captcha` |
+| GeeTest v4           | `geetest`          |
+| Private Captcha      | `private-captcha`  |
+| Prosopo Procaptcha   | `prosopo`          |
+
+For GeeTest v4, set `sitekey` to the public `captcha_id`. Waline automatically serializes the verification result before submitting it.
+
+Waline uses one provider at a time. The client checks `captcha` first, then the legacy options `turnstileKey` and `recaptchaV3Key` in that order.
+
 ## recaptchaV3Key
 
 - Type: `string`
 - Required: No
 
-reCAPTCHA V3 is a captcha service provided by Google. You can add reCAPTCHA V3 site key with `recaptchaV3Key` to enable it. Notice you should also set environment variable `RECAPTCHA_V3_SECRET` for server.
+Legacy Google reCAPTCHA v3 site key. Set `RECAPTCHA_V3_SECRET` on the server.
 
 ## turnstileKey
 
 - Type: `string`
 - Required: No
 
-Turnstile is a captcha service provided by Cloudflare. You can add turnstile site key with `turnstileKey` to enable it. Notice you should also set environment variable `TURNSTILE_SECRET` for server.
+Legacy Cloudflare Turnstile site key. Set `TURNSTILE_SECRET` on the server.
 
 ## pow
 
