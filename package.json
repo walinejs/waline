@@ -49,7 +49,7 @@
     "nano-staged": "1.0.2",
     "oxc-config-hope": "0.3.16",
     "oxfmt": "0.84.0",
-    "oxlint": "1.99.0",
+    "oxlint": "1.100.0",
     "picocolors": "1.1.1",
     "postcss": "8.5.35",
     "publint": "0.3.25",
