@@ -71,7 +71,7 @@ const mount = (
     if (mode === 'legacy') return ok({ page: 1, totalPages: 0, count: 0, data: [] });
     const existing =
       ['older', 'visible'].includes(mode) &&
-      params.get('path') === '/article' &&
+      params.get('identifier') === '/article' &&
       new Headers(options?.headers).has('Authorization');
     if (params.get('type') === 'anchors') {
       const anchors = existing ? entries : [];
@@ -108,7 +108,7 @@ const mount = (
   const instance = init({
     el,
     serverURL: 'https://example.org',
-    path: '/article',
+    identifier: '/article',
     ...(mode === 'disabled'
       ? {}
       : { annotation: annotation({ root: article, images: Boolean(image) }) }),
@@ -564,18 +564,18 @@ describe('annotation integration', () => {
 
     expect(fetchByIds).toHaveBeenCalledTimes(1);
     expect(Object.fromEntries(fetchByIds.mock.calls[0][0])).toStrictEqual({
-      path: '/article',
+      identifier: '/article',
       ids: '42',
       lang: 'en',
     });
 
-    instance.update({ path: '/next' });
+    instance.update({ identifier: 'post:next' });
     await vi.waitFor(() => expect(el.querySelector('.wl-empty')).toBeTruthy());
 
     expect(document.querySelector(panel)).toBeNull();
     expect(document.querySelector(marker)).toBeNull();
 
-    instance.update({ path: '/next', annotation: false });
+    instance.update({ identifier: 'post:next', annotation: false });
     await nextTick();
 
     expect(document.querySelector('.wl-annotations')).toBeNull();

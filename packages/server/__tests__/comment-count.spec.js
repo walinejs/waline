@@ -77,15 +77,15 @@ describe('comment count API', () => {
     expect(body.data).toStrictEqual([7]);
     expect(commentCount).toHaveBeenCalledExactlyOnceWith({
       status: ['NOT IN', ['waiting', 'spam']],
-      url: ['IN', ['/single']],
+      identifier: ['IN', ['/single']],
     });
     expect(commentSelect).not.toHaveBeenCalled();
   });
 
   it('uses grouped counts for multiple URLs and fills missing values', async () => {
     commentCount.mockResolvedValueOnce([
-      { url: '/first', count: 3 },
-      { url: '/third', count: 1 },
+      { identifier: '/first', count: 3 },
+      { identifier: '/third', count: 1 },
     ]);
 
     const body = await fetchCount(['/first', '/second', '/third']);
@@ -94,9 +94,9 @@ describe('comment count API', () => {
     expect(commentCount).toHaveBeenCalledExactlyOnceWith(
       {
         status: ['NOT IN', ['waiting', 'spam']],
-        url: ['IN', ['/first', '/second', '/third']],
+        identifier: ['IN', ['/first', '/second', '/third']],
       },
-      { group: ['url'] },
+      { group: ['identifier'] },
     );
     expect(commentSelect).not.toHaveBeenCalled();
   });
@@ -112,16 +112,16 @@ describe('comment count API', () => {
     expect(commentCount).toHaveBeenCalledExactlyOnceWith(
       {
         status: ['NOT IN', ['waiting', 'spam']],
-        url: ['IN', ['/post-a/', '/post-b/']],
+        identifier: ['IN', ['/post-a/', '/post-b/']],
       },
-      { group: ['url'] },
+      { group: ['identifier'] },
     );
   });
 
   it('preserves CSV request order, duplicate URLs and missing counts', async () => {
     commentCount.mockResolvedValueOnce([
-      { url: '/first', count: 3 },
-      { url: '/third', count: 1 },
+      { identifier: '/first', count: 3 },
+      { identifier: '/third', count: 1 },
     ]);
 
     const body = await fetchCount(['/third,/second,/first,/third']);
@@ -130,9 +130,9 @@ describe('comment count API', () => {
     expect(commentCount).toHaveBeenCalledExactlyOnceWith(
       {
         status: ['NOT IN', ['waiting', 'spam']],
-        url: ['IN', ['/third', '/second', '/first', '/third']],
+        identifier: ['IN', ['/third', '/second', '/first', '/third']],
       },
-      { group: ['url'] },
+      { group: ['identifier'] },
     );
   });
 });

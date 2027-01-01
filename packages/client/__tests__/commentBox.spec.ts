@@ -34,7 +34,7 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): Ap
   });
   const config = getConfig({
     serverURL: 'https://comments.example.org',
-    path: '/',
+    identifier: '/',
     lang: 'en',
     emoji: [],
     pow: mode !== 'edit',
@@ -78,7 +78,7 @@ describe('comment submission', () => {
 
     expect(new URL(new Request(url).url).searchParams.get('site_id')).toBe('blog');
     expect(JSON.parse(init?.body as string)).toMatchObject({
-      url: '/',
+      identifier: '/',
       thread: { url: 'https://example.org/post', title: 'Post' },
     });
   });

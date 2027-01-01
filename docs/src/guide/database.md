@@ -16,9 +16,19 @@ Waline 支持多种数据库，包括 MySQL, PostgreSQL, SQLite 以及 MongoDB�
 
 SQL 表名统一为 `wl_comment`、`wl_users` 和 `wl_thread`（原 `wl_Counter`）。时间列使用 `inserted_at`、`created_at` 和 `updated_at`。API 和备份也使用相同的时间字段名。文档数据库、GitHub CSV 和自定义存储适配器也需同步调整时间字段。此版本已移除 LeanCloud 存储支持，升级前请先将数据迁移到其他数据库。
 
-文档数据库的集合名和新备份中的表名为 `Thread`，导入仍兼容旧备份中的 `Counter`。原有 `url` 字段继续保存讨论标识。可选的 `page_url` 和 `title` 分别保存页面地址和标题。升级时保留评论、回复关系、浏览量和表情计数。
+文档数据库和新备份使用 `Thread`。同一站点内，评论和讨论通过 `identifier` 关联，`Thread.url` 存储真实页面地址。导入兼容旧版 `Counter` 备份，并自动转换旧的 `url` 和 `page_url` 字段。
 
-先备份并暂停写入。按 `url` 查找重复的 Counter 记录。遇到重复项时，请逐组比对备份和历史统计，确认每个计数器的正确值，再将每组整理为一条记录。直接求和可能重复统计，直接保留某一条也可能丢失数据。
+先备份并暂停写入。按站点和旧字段 `url` 查找重复的 Counter 记录。遇到重复项时，请逐组比对备份和历史统计，确认每个计数器的正确值，再将每组整理为一条记录。直接求和可能重复统计，直接保留某一条也可能丢失数据。
+
+已有多站点表且包含旧字段时，请在启动新版服务端前按顺序执行以下语句，**只执行一次**。如有自定义表前缀，请相应替换。D1 请直接按顺序应用 Worker 迁移至 `0007_identifier.sql`。如果旧讨论表没有 `page_url`，请将最后一条语句替换为新增可空的 `url TEXT` 列。
+
+```sql
+ALTER TABLE wl_comment RENAME COLUMN url TO identifier;
+ALTER TABLE wl_thread RENAME COLUMN url TO identifier;
+ALTER TABLE wl_thread RENAME COLUMN page_url TO url;
+```
+
+文档数据库和 CSV 文件也按上述顺序改字段名。文档数据库先移除旧的 `url` 唯一索引，恢复写入前重建 `(site_id, identifier)` 联合唯一索引。对照备份检查回复关系、计数和页面地址。
 
 - **MySQL、TiDB、PostgreSQL 和 SQLite** 请在部署前完成表结构升级。切勿对现有数据库执行初始化脚本。
 - **MongoDB** 请先查重，再执行 `db.Counter.renameCollection("Thread")`。启动服务前请准备好[站点字段和索引](./features/multi-site.md)。

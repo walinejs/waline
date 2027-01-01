@@ -24,28 +24,23 @@ You can enable comment counting in the `init` function by setting the `comment` 
 </script>
 ```
 
-Waline will try to fill in or update comment count whenever you called `init` function or update the path.
-
-waline finds the elements having `waline-comment-count` class in the page, and get their `data-path` attribute as the query condition. And fill it with the obtained value:
+On initialization and whenever `identifier` changes, Waline fills each `.waline-comment-count` element with the current discussion's comment count. Use `data-identifier` to show the count for another discussion. It takes precedence over the deprecated `data-path` attribute.
 
 ```html
-<!-- data-path will be the query condition -->
-<span data-path="<Your/Path/Name>" class="waline-comment-count" /> comments
+<span class="waline-comment-count" data-identifier="post:123"></span> comments
 ```
 
-If you need a different selector, you can set the `comment` option to that selector.
-
-Every time you call `WalineInstance.update()`, Waline will search the page content and automatically update the comment count.
+To use a different CSS selector, pass it as the `comment` option.
 
 ::: tip Examples
 
 ```html
-The current page has <span class="waline-comment-count" /> comments, the home page has
-<span data-path="/en/" class="waline-comment-count" /> comments.
+The current page has <span class="waline-comment-count"></span> comments, the home page has
+<span data-identifier="/en/" class="waline-comment-count"></span> comments.
 ```
 
 The current page has <span class="waline-comment-count" /> comments, the home
-page has <span data-path="/en/" class="waline-comment-count" /> comments.
+page has <span data-identifier="/en/" class="waline-comment-count" /> comments.
 
 :::
 
@@ -58,11 +53,11 @@ Besides automatically update via the `init` function, you can manually update th
   import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
-    serverURL,
-    path,
+    serverURL: '<YOUR_SERVER_URL>',
+    identifier: 'post:123',
 
-    // optional, for custom selectors, defaults to `'.waline-pageview-count'`
-    // selector: '.waline-pageview-count',
+    // optional, for custom selectors, defaults to `'.waline-comment-count'`
+    // selector: '.waline-comment-count',
   });
 </script>
 ```
@@ -74,9 +69,9 @@ Since the comment count fetch is an asynchronous network operation, you may need
 `commentCount` returns a function that can be called to cancel the update:
 
 ```js
-const abort = Waline.commentCount({
+const abort = commentCount({
   serverURL: '<YOUR_SERVER_URL>',
-  path: window.location.pathname,
+  identifier: 'post:123',
 });
 
 // After 500ms, if the network request has not been completed, cancel this operation
@@ -94,11 +89,11 @@ Sometimes, you may want to display the comment count of some pages in the articl
   import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
-    serverURL,
-    path,
+    serverURL: '<YOUR_SERVER_URL>',
+    identifier: 'post:123',
 
-    // optional, for custom selectors, defaults to `'.waline-pageview-count'`
-    // selector: '.waline-pageview-count',
+    // optional, for custom selectors, defaults to `'.waline-comment-count'`
+    // selector: '.waline-comment-count',
   });
 </script>
 ```
@@ -112,10 +107,10 @@ import { useRoute } from 'vuepress/client'
 const { serverURL } = walineOptions
 const route = useRoute()
 
-onMounted(()=>{
+onMounted(() => {
   commentCount({
-    serverURL: serverURL,
-    path: route.path,
+    serverURL,
+    identifier: route.path,
   })
 })
 </script>

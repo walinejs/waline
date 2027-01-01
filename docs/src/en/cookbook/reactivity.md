@@ -49,13 +49,16 @@ When calling `update`, the current option and history option will be merged by *
 
 The default behavior of this method is to always **regenerate default values** for options that haven't been set yet, and **use historical values** for options that have been set.
 
-There are two options you may need to pay special attention to: `path` and `locale`.
+::: warning Updating the discussion identifier
 
-::: warning Path precautions
+Each call to `update()` uses the current `window.location.pathname` if you omit both `identifier` and the legacy `path`. If you use a custom identifier, pass it on every update, even when changing only the language.
 
-In V2, the `path` parameter **always reset** on `update()`.
-
-This means that in any update as long as you don't specify `path`, `path` will be reset to `window.location.pathname`.
+```js
+waline.update({
+  identifier: 'post:123',
+  lang: 'en',
+});
+```
 
 :::
 
@@ -71,7 +74,7 @@ If you really need to update one or more certain fields in `locale`, you need to
 
 Meanwhile, the `update()` option has been optimized for asynchronous network requests, including:
 
-- Refresh the comment area and re-request only when the path does change
+- Reload comments when the discussion identifier changes.
 - The new `update()` call will automatically terminate the no longer needed request from the previous `update()`.
 
 ### el

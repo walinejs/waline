@@ -4,7 +4,7 @@ icon: site
 order: 10
 ---
 
-两个网站可以使用同一个 Waline 服务端。先在管理后台的「站点」页创建站点，再把它的标识传给客户端。即便两站的文章路径相同，评论、划词评论、浏览量和表情反应也会分别保存。
+两个网站可以使用同一个 Waline 服务端。先在管理后台的「站点」页创建站点，再把它的标识传给客户端。即便两站的讨论标识相同，评论、划词评论、浏览量和表情反应也会分别保存。
 
 <!-- more -->
 
@@ -21,7 +21,7 @@ init({
   el: '#waline',
   serverURL: 'https://comments.example.com',
   site_id: 'my-blog',
-  path: '/hello.html',
+  identifier: 'post:123',
 });
 ```
 
@@ -31,15 +31,15 @@ init({
 
 ## 文章链接和标题
 
-`path` 仍然是讨论标识，例如 `post:123`。可以额外设置 `page.url` 和 `page.title`，客户端会在提交评论时发送这些信息。未配置 `SECURE_DOMAINS` 时，公开提交的页面网址必须是与已登记站点同源的 HTTP(S) 地址，仅补充缺失的信息。管理员可以从评论列表点击「页面数据」，按讨论标识查询和修改页面信息。这些修改会更新通知和 RSS 的链接，不会改变评论或计数。
+`identifier` 用于区分同一站点内的讨论，例如 `post:123`。可以额外设置 `page.url` 和 `page.title`，客户端会在提交评论时发送这些信息。未配置 `SECURE_DOMAINS` 时，公开提交的页面网址必须是与已登记站点同源的 HTTP(S) 地址，仅补充缺失的信息。管理员可以从评论列表点击「页面数据」，按讨论标识查询和修改页面信息。这些修改会更新通知和 RSS 的链接，不会改变评论或计数。
 
 ## 升级已有部署
 
 **升级前请备份整个数据库并暂停写入。** 即使只使用一个站点，也要在启动新版服务端前完成迁移。服务端处理请求时不会改表、创建索引或回填历史记录。未迁移的数据库可能导致请求失败或旧评论无法显示。
 
 - 按[数据库命名要求](../database.md)准备表或集合。创建 `Site` 并确保 `site_id` 唯一。将历史 `Comment` 和 `Thread` 记录的 `site_id` 设为 `default`，保留原有 ID、回复关系、审核状态和计数。保留用户账号和登录密钥。
-- 对于 SQL 和文档数据库，先核对并处理同一站点内重复的讨论标识，再将 `Thread.url` 的单列唯一约束替换为 `(site_id, url)` 联合唯一约束。为 `Comment` 添加 `(site_id, url)` 和 `(site_id, rid, url, status)` 索引。CloudBase 用户确认索引就绪后再设置 `WALINE_SITE_INDEXES_READY=true`。
-- Cloudflare D1 请在部署前按顺序应用 Worker 迁移，包含 `0006_multi_site.sql`。如使用自定义表前缀，请确保迁移文件和 Worker 配置一致。
+- 对于 SQL 和文档数据库，先核对并处理同一站点内重复的讨论标识，再将 `Thread.url` 的单列唯一约束替换为 `(site_id, identifier)` 联合唯一约束。为 `Comment` 添加 `(site_id, identifier)` 和 `(site_id, rid, identifier, status)` 索引。CloudBase 用户确认索引就绪后再设置 `WALINE_SITE_INDEXES_READY=true`。
+- Cloudflare D1 请在部署前按顺序应用 Worker 迁移，包含 `0006_multi_site.sql` → `0007_identifier.sql`。如使用自定义表前缀，请确保迁移文件和 Worker 配置一致。
 
 数据库就绪后，如果尚无 `default` 站点记录，服务端会在首次访问时使用 `SITE_NAME` 和 `SITE_URL` 创建该记录。
 

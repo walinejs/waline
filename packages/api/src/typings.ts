@@ -32,14 +32,19 @@ export type WalineCommentAnchor =
 
 /** An identifier remains stable when the page URL or title changes. */
 export interface WalineThread {
+  identifier?: string;
+  /** Legacy discussion key. */
   path: string;
   url?: string;
   title?: string;
 }
 
-export interface WalineCommentData {
+export type WalineCommentData = (
+  | { identifier: string; url?: string }
+  | { identifier?: undefined; url: string }
+) & {
   /** Optional page metadata for this discussion. */
-  thread?: Omit<WalineThread, 'path'>;
+  thread?: Pick<WalineThread, 'url' | 'title'>;
 
   /** Optional selection for a root comment. */
   anchor?: WalineCommentAnchor;
@@ -58,10 +63,6 @@ export interface WalineCommentData {
 
   /** User Agent */
   ua: string;
-
-  /** Discussion identifier */
-  // FIXME: Rename it to `path`
-  url: string;
 
   /**
    * Parent comment id
@@ -94,9 +95,10 @@ export interface WalineCommentData {
 
   /** Proof of work for anonymous comments */
   pow?: { salt: string; answer: number; expires: number; signature: string };
-}
+};
 
 export interface BaseWalineResponseComment {
+  identifier?: string;
   /** Page metadata returned with comments from multiple discussions. */
   thread?: WalineThread;
 

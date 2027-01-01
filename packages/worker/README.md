@@ -178,11 +178,11 @@ API responses and backups use the same snake_case timestamp fields.
 Set `SECURE_DOMAINS` to accept page URLs from the listed hosts. Without a
 domain list, URLs submitted with comments must share the origin of `SITE_URL`.
 Comments can fill missing metadata. To move a page, send an authenticated
-administrator request to `PUT /api/thread` with `path` and the new `url`,
-`title`, or both. Read it back with `GET /api/thread?path=post%3A123`.
+administrator request to `PUT /api/thread` with `identifier` and the new `url`,
+`title`, or both. Read it back with `GET /api/thread?identifier=post%3A123`.
 
-Use `GET /api/thread?path=post%3A123&type=time,reaction0` to read counters.
-Send `POST /api/thread?type=reaction0` with `{"path":"post:123","action":"inc"}`
+Use `GET /api/thread?identifier=post%3A123&type=time,reaction0` to read counters.
+Send `POST /api/thread?type=reaction0` with `{"identifier":"post:123","action":"inc"}`
 to increment a counter. Use `desc` to decrement it. Upgrade the client and
 server together. The article routes have been removed.
 
@@ -194,6 +194,11 @@ rebuilds the bundled `wl_comment` and `wl_thread` tables. If you customized thei
 columns or indexes, adapt the migration to preserve those changes. Duplicate
 or missing counter paths must be resolved before the migration can complete.
 Wrangler rolls back a failed migration so you can correct the data and retry.
+
+Apply `0007_identifier.sql` after the multi-site migration. It renames the old
+`url` key to `identifier` on comments and threads, then renames `wl_thread.page_url`
+to `url`. The unique key is now `(site_id, identifier)`. Do not rerun older migrations
+on this schema.
 
 Existing comments, pageviews and reactions belong to `default`. On first use
 the Worker initializes that site's display settings from `SITE_NAME` and

@@ -42,7 +42,7 @@ export const renderFeed = async ({
   const where: Where<WalineComment> = { status: ['NOT IN', ['waiting', 'spam']] };
   const replies = !path && (Boolean(email) || Boolean(userId));
 
-  if (path) where.url = path;
+  if (path) where.identifier = path;
   else if (replies) {
     const parents = await models.Comment.select(
       {
@@ -66,7 +66,7 @@ export const renderFeed = async ({
     ),
   ];
   const [threads, users] = await Promise.all([
-    lookup(path ? [path] : comments.map((comment) => comment.url)),
+    lookup(path ? [path] : comments.map((comment) => comment.identifier)),
     ids.length ? models.Users.select({ id: ['IN', ids] }, { field: ['display_name'] }) : [],
   ]);
   const displayNames = new Map(users.map(({ id, display_name }) => [String(id), display_name]));
@@ -80,9 +80,9 @@ export const renderFeed = async ({
       const author =
         [displayNames.get(String(comment.user_id ?? '')), comment.nick].find(Boolean) ??
         'Anonymous';
-      const thread = threads.get(comment.url) ?? { path: comment.url };
+      const thread = threads.get(comment.identifier) ?? { path: comment.identifier };
       const link = resolveCommentUrl(thread, comment.id, siteUrl);
-      const name = thread.title ?? comment.url;
+      const name = thread.title ?? comment.identifier;
       const itemTitle = `${author} commented${name ? ` on ${name}` : ''}`;
       const body = comment.comment || '';
       const description = markdown ? await markdown.render(body) : body;

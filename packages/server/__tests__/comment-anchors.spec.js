@@ -36,7 +36,7 @@ describe('comment anchor storage', () => {
     db.exec(readFileSync(new URL('../../../assets/waline.sqlite.sql', import.meta.url), 'utf8'));
     const anchor = { version: 1, image: { src: '/rain.png', alt: '雨' } };
     db.prepare(
-      `INSERT INTO wl_comment (id, url, comment, status, rid, anchor) VALUES
+      `INSERT INTO wl_comment (id, identifier, comment, status, rid, anchor) VALUES
         (1, '/post', 'existing', 'approved', NULL, NULL),
         (2, '/post', 'note', 'approved', NULL, ?),
         (3, '/post', 'hidden', 'spam', NULL, ?),

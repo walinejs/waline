@@ -16,9 +16,19 @@ Before sharing one database across websites, read the [multi-site setup and migr
 
 SQL tables use the names `wl_comment`, `wl_users` and `wl_thread` (formerly `wl_Counter`). Timestamp columns use `inserted_at`, `created_at` and `updated_at`. API responses and backups use the same timestamp names. Document stores, GitHub CSV headers and custom storage adapters must use these names too. LeanCloud storage has been removed. Move your data to a supported database before upgrading.
 
-Document stores and new backups use `Thread`. Imports also accept `Counter` from older backups. The `url` field remains the discussion identifier. The optional `page_url` and `title` fields store the page address and title. The upgrade preserves comments, reply relationships, pageviews and reactions.
+Document stores and new backups use `Thread`. Comments and threads share a stable `identifier` within each site. Only `Thread.url` stores the page address. Imports accept legacy `Counter` backups and convert the old `url` and `page_url` fields.
 
-Back up your database and pause writes. Check for duplicate Counter records grouped by `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
+Back up your database and pause writes. Check for duplicate Counter records by site and legacy `url`. Compare each group against backups and historical statistics before reconciling it into one row. Adding copies can double-count visits or reactions, while keeping only one copy can discard counts.
+
+For existing multi-site tables with both legacy columns, run the following **once** before starting the new server. Adjust the table prefix as needed. For D1, use Worker migrations through `0007_identifier.sql` instead. If the old table has no `page_url`, add a nullable `url TEXT` column in place of the last statement.
+
+```sql
+ALTER TABLE wl_comment RENAME COLUMN url TO identifier;
+ALTER TABLE wl_thread RENAME COLUMN url TO identifier;
+ALTER TABLE wl_thread RENAME COLUMN page_url TO url;
+```
+
+For document stores and CSV files, rename the same fields in this order. Drop old unique indexes on `url` before renaming document fields. Rebuild the unique index on `(site_id, identifier)` before resuming writes. Verify reply relationships, counts and page addresses against the backup.
 
 - **MySQL, TiDB, PostgreSQL and SQLite** require a schema upgrade before deployment. Do not run initialization scripts on existing databases.
 - **MongoDB** users should check for duplicates, then run `db.Counter.renameCollection("Thread")`. Prepare the [site fields and indexes](./features/multi-site.md) before starting Waline.

@@ -4,13 +4,14 @@ import { getPostUrl } from './utils.js';
 
 export default function PostLink({ comment }) {
   const href = getPostUrl(comment);
-  const label = comment.thread?.title || comment.url;
+  const identifier = comment.identifier ?? comment.url;
+  const label = comment.thread?.title || identifier;
 
   return href ? (
-    <a href={href} title={comment.url} target="_blank" rel="noreferrer">
+    <a href={href} title={identifier} target="_blank" rel="noreferrer">
       {label}
     </a>
   ) : (
-    <span title={comment.url}>{label}</span>
+    <span title={identifier}>{label}</span>
   );
 }

@@ -133,7 +133,7 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: 'SCT-test',
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', id: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://sctapi.ftqq.com/SCT-test.send',
@@ -157,15 +157,15 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: `  ${maxKey}  `,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', id: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
       await createMailService({
         SC_KEY: sc3Key,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', id: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
       await createMailService({
         SC_KEY: turboKey,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, url: '/post', id: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         `https://12345.max.ft07.com/${maxKey}.send`,
@@ -355,7 +355,7 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-only-mail-secret',
         SENDER_EMAIL: 'waline@example.test',
       })?.send(
-        { ...comment, id: '12', url: 'same-key' },
+        { ...comment, id: '12', identifier: 'same-key' },
         undefined,
         false,
         { id: '2', site_id: 'blog', name: 'Blog', url: 'https://blog.example.test' },
@@ -379,7 +379,7 @@ describe('edge comment notifications', () => {
         SITE_URL: 'https://legacy.example.test/',
         DISCORD_WEBHOOK: discord,
         DISCORD_TEMPLATE: '{{site.site_id}} {{site.postUrl}}',
-      })?.send({ ...comment, id: '21', url: '/post' }, undefined, false, {
+      })?.send({ ...comment, id: '21', identifier: '/post' }, undefined, false, {
         id: '2',
         site_id: 'blog',
         name: 'Blog',
@@ -410,7 +410,10 @@ describe('edge comment notifications', () => {
         SENDER_EMAIL: 'waline@example.test',
         MAIL_SUBJECT: 'Reply on {{thread.title}}',
         MAIL_TEMPLATE: '<a href="{{site.postUrl}}">{{thread.title}}</a>',
-      })?.send({ ...comment, url: thread.path, id: '7', thread }, { mail: 'parent@example.test' });
+      })?.send(
+        { ...comment, identifier: thread.path, id: '7', thread },
+        { mail: 'parent@example.test' },
+      );
 
       expect(transport.mock.calls[0]?.[1]?.body).toContain(
         `A & B | ${thread.url} | ${thread.url}#7`,

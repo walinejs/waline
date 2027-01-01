@@ -45,7 +45,8 @@ interface WalineInstance {
   /**
    * Update Waline instance
    *
-   * When not setting `path` option, it will be reset to `window.location.pathname`
+   * Omitting both `identifier` and the legacy `path` resets the discussion to
+   * `window.location.pathname`.
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
@@ -104,10 +105,13 @@ interface WalineCommentCountOptions {
   selector?: string;
 
   /**
-   * Path to be fetched by default
+   * Default discussion identifier
    *
    * @default window.location.pathname
    */
+  identifier?: string;
+
+  /** @deprecated Use identifier instead. */
   path?: string;
 }
 ```
@@ -143,14 +147,17 @@ interface WalinePageviewCountOptions {
   selector?: string;
 
   /**
-   * Path to be fetched and updated
+   * Discussion identifier for the current page
    *
    * @default window.location.pathname
    */
+  identifier?: string;
+
+  /** @deprecated Use identifier instead. */
   path?: string;
 
   /**
-   * Whether update pageviews when fetching path result
+   * Whether to increment the current page’s view count
    *
    * @default true
    */
@@ -165,6 +172,20 @@ type WalineAbort = (reason?: any) => void;
 ```
 
 ## Widgets
+
+### Star
+
+Pass the same [`identifier`](props.md#identifier) to `Star` and `init` to associate ratings with the discussion.
+
+```ts
+import { Star } from '@waline/client/full';
+
+Star({
+  el: '#rating',
+  serverURL: 'https://comments.example.com',
+  identifier: 'post:123',
+});
+```
 
 ### RecentComments
 

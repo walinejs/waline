@@ -47,7 +47,13 @@ module.exports = class extends BaseRest {
   }
 
   async renderFeed(models, site, lookup) {
-    const { path, email, user_id: userId, count } = this.get();
+    const {
+      path: legacyPath,
+      identifier: path = legacyPath,
+      email,
+      user_id: userId,
+      count,
+    } = this.get();
     const limit = Number.isFinite(Number(count)) ? Number(count) : 20;
     const safeLimit = Math.min(Math.max(limit, 1), 50);
 
@@ -59,7 +65,7 @@ module.exports = class extends BaseRest {
     };
 
     if (path) {
-      where.url = path;
+      where.identifier = path;
     } else if (email || userId) {
       const parentWhere = {
         status: ['NOT IN', ['waiting', 'spam']],
@@ -99,7 +105,7 @@ module.exports = class extends BaseRest {
     const comments = await models.Comment.select(where, {
       desc: 'inserted_at',
       limit: safeLimit,
-      field: ['id', 'comment', 'inserted_at', 'link', 'nick', 'url', 'user_id'],
+      field: ['id', 'comment', 'inserted_at', 'link', 'nick', 'identifier', 'user_id'],
     });
 
     const userModel = this.getModel('Users');
@@ -107,7 +113,7 @@ module.exports = class extends BaseRest {
       ...new Set(comments.map(({ user_id }) => user_id).filter((id) => id != null && id !== '')),
     ];
     const [threads, users, md] = await Promise.all([
-      lookup(path ? [path] : comments.map((comment) => comment.url)),
+      lookup(path ? [path] : comments.map((comment) => comment.identifier)),
       userIds.length
         ? userModel.select({ id: ['IN', userIds] }, { field: ['id', 'display_name'] })
         : [],
@@ -118,7 +124,7 @@ module.exports = class extends BaseRest {
         ({ id }) => comment.user_id != null && String(id) === String(comment.user_id),
       );
       const nick = user?.display_name || comment.nick || 'Anonymous';
-      const thread = threads.get(comment.url) || { path: comment.url };
+      const thread = threads.get(comment.identifier) || { path: comment.identifier };
       const name = thread.title || thread.path;
       const description = md(comment.comment || '');
 

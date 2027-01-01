@@ -144,10 +144,10 @@ curl -X PUT 'https://comments.example.com/api/thread' \
   -H "Authorization: Bearer $WALINE_TOKEN" \
   -H 'Origin: https://example.com' \
   -H 'Content-Type: application/json' \
-  -d '{"path":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
+  -d '{"identifier":"post:123","url":"https://example.com/posts/hello","title":"Hello World"}'
 ```
 
-用 `GET /api/thread?path=post%3A123` 查询已保存的信息。普通页面的评论链接使用 `#评论ID`，哈希路由页面使用 `?waline-comment=评论ID` 保留路由。已登记的地址不依赖 `SITE_URL`。历史讨论只有在标识为站内路径且配置了 `SITE_URL` 时才生成后备链接。
+用 `GET /api/thread?identifier=post%3A123` 查询已保存的信息。普通页面的评论链接使用 `#评论ID`，哈希路由页面使用 `?waline-comment=评论ID` 保留路由。已登记的地址不依赖 `SITE_URL`。历史讨论只有在标识为站内路径且配置了 `SITE_URL` 时才生成后备链接。
 
 ## 通知模板
 

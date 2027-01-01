@@ -57,10 +57,12 @@ describe('site storage', () => {
     expect(file.prepare(schema).all()).toStrictEqual(db.prepare(schema).all());
 
     db.exec("INSERT INTO wl_Site (site_id,name) VALUES ('default','A'), ('another','B')");
-    db.exec("INSERT INTO wl_thread (url) VALUES ('/post')");
-    db.exec("INSERT INTO wl_thread (site_id,url) VALUES ('another','/post')");
+    db.exec("INSERT INTO wl_thread (identifier) VALUES ('/post')");
+    db.exec("INSERT INTO wl_thread (site_id,identifier) VALUES ('another','/post')");
 
-    expect(() => db.exec("INSERT INTO wl_thread (url) VALUES ('/post')")).toThrow(/unique/iu);
+    expect(() => db.exec("INSERT INTO wl_thread (identifier) VALUES ('/post')")).toThrow(
+      /unique/iu,
+    );
   });
 
   it('keeps page metadata and reactions separate in prepared GitHub CSVs', async () => {
@@ -68,8 +70,8 @@ describe('site storage', () => {
     const Storage = require('../src/service/storage/github.js');
     const files = new Map([
       ['Site.csv', 'objectId,site_id,name,url'],
-      ['Thread.csv', 'objectId,site_id,time,url,reaction1\na,default,88,/post,5'],
-      ['Comment.csv', 'objectId,site_id,comment,url\nb,default,hello,/post'],
+      ['Thread.csv', 'objectId,site_id,time,identifier,reaction1\na,default,88,/post,5'],
+      ['Comment.csv', 'objectId,site_id,comment,identifier\nb,default,hello,/post'],
     ]);
     const create = (table) => {
       const storage = new Storage(table);
@@ -87,8 +89,8 @@ describe('site storage', () => {
 
     await site.add({ site_id: 'default', name: 'Initial' });
     await site.add({ site_id: 'second', name: 'Second' });
-    await counter.add({ site_id: 'second', url: '/post', title: 'Page', reaction1: 1 });
-    await counter.update({ page_url: 'https://second.test/' }, { site_id: 'second' });
+    await counter.add({ site_id: 'second', identifier: '/post', title: 'Page', reaction1: 1 });
+    await counter.update({ url: 'https://second.test/' }, { site_id: 'second' });
 
     await expect(site.select({})).resolves.toHaveLength(2);
     await expect(create('Comment').select({ site_id: 'default' })).resolves.toMatchObject([
@@ -98,9 +100,9 @@ describe('site storage', () => {
       { id: 'a', reaction1: 5, time: 88 },
     ]);
     await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([
-      { reaction1: 1, title: 'Page', page_url: 'https://second.test/' },
+      { reaction1: 1, title: 'Page', url: 'https://second.test/' },
     ]);
-    await expect(counter.add({ site_id: 'second', url: '/post' })).rejects.toThrow(
+    await expect(counter.add({ site_id: 'second', identifier: '/post' })).rejects.toThrow(
       'Duplicate Thread',
     );
   });

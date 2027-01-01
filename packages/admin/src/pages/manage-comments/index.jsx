@@ -239,7 +239,7 @@ export default function ManageComments({ site, selector }) {
       },
     ].filter(({ show }) => show);
 
-  const cmtReply = async ({ pid, rid, url, at }) => {
+  const cmtReply = async ({ pid, rid, identifier, at }) => {
     const comment = replyTextAreaRef.current.value;
 
     if (!comment) {
@@ -255,7 +255,7 @@ export default function ManageComments({ site, selector }) {
           mail: email,
           ua: navigator.userAgent,
           link: link ?? '',
-          url,
+          identifier,
           comment,
           pid,
           rid: rid || pid,
@@ -415,6 +415,7 @@ export default function ManageComments({ site, selector }) {
                             ip,
                             addr,
                             url,
+                            identifier = url,
 
                             status,
                             rid,
@@ -571,7 +572,7 @@ export default function ManageComments({ site, selector }) {
                                   <PostLink comment={list.data[idx]} />
                                   {site_id && (
                                     <Link
-                                      to={`/ui/sites?${new URLSearchParams({ site_id, path: url })}`}
+                                      to={`/ui/sites?${new URLSearchParams({ site_id, identifier })}`}
                                     >
                                       {t('page data')}
                                     </Link>
@@ -604,7 +605,7 @@ export default function ManageComments({ site, selector }) {
                                           cmtReply({
                                             rid,
                                             pid: id,
-                                            url,
+                                            identifier,
                                             at: nick,
                                           });
                                         }}

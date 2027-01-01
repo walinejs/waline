@@ -5,7 +5,7 @@ import { commentCount } from './comment.js';
 import Waline from './components/WalineComment.vue';
 import { pageviewCount } from './pageview.js';
 import type { WalineInitOptions } from './typings/index.js';
-import { getRoot, isString } from './utils/index.js';
+import { getRoot, isString, resolveIdentifiers } from './utils/index.js';
 
 export interface WalineInstance {
   /**
@@ -20,9 +20,10 @@ export interface WalineInstance {
   /**
    * 更新 Waline 实例
    *
-   * 只要不设置`path` 选项，更新时它就会被重置为 `windows.location.pathname` Update Waline instance
+   * 未指定 `identifier` 或旧选项 `path` 时，使用当前的 `window.location.pathname`。
    *
-   * When not setting `path` option, it will be reset to `window.location.pathname`
+   * Omitting both `identifier` and the legacy `path` resets the discussion to
+   * `window.location.pathname`.
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
@@ -36,11 +37,12 @@ export interface WalineInstance {
 
 export const init = ({
   el = '#waline',
-  path = window.location.pathname,
   comment = false,
   pageview = false,
-  ...initProps
+  ...options
 }: WalineInitOptions): WalineInstance | null => {
+  const { props: initProps, ...identifiers } = resolveIdentifiers(options);
+
   // check el element
   // oxlint-disable-next-line typescript/strict-boolean-expressions
   const root = el ? getRoot(el) : null;
@@ -57,7 +59,7 @@ export const init = ({
   }
 
   const props = reactive({ ...initProps });
-  const state = reactive({ comment, pageview, path });
+  const state = reactive({ comment, pageview, ...identifiers });
 
   const updateCommentCount = (): void => {
     // oxlint-disable-next-line typescript/strict-boolean-expressions
@@ -66,7 +68,7 @@ export const init = ({
         commentCount({
           serverURL: props.serverURL,
           site_id: props.site_id,
-          path: state.path,
+          identifier: state.identifier,
           ...(isString(state.comment) ? { selector: state.comment } : {}),
         }),
       );
@@ -80,7 +82,7 @@ export const init = ({
         pageviewCount({
           serverURL: props.serverURL,
           site_id: props.site_id,
-          path: state.path,
+          identifier: state.rawIdentifier,
           ...(isString(state.pageview) ? { selector: state.pageview } : {}),
         }),
       );
@@ -90,7 +92,7 @@ export const init = ({
   let app: App<Element> | null = null;
 
   if (root) {
-    app = createApp(() => h(Waline, { path: state.path, ...props }));
+    app = createApp(() => h(Waline, { identifier: state.identifier, ...props }));
 
     app.mount(root);
   }
@@ -103,11 +105,12 @@ export const init = ({
     update: ({
       comment,
       pageview,
-      path = window.location.pathname,
-      ...newProps
+      ...options
     }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
+      const { props: newProps, ...next } = resolveIdentifiers(options);
+
       if (
-        path !== state.path ||
+        next.identifier !== state.identifier ||
         ('site_id' in newProps && newProps.site_id !== props.site_id) ||
         ('serverURL' in newProps && newProps.serverURL !== props.serverURL)
       ) {
@@ -120,7 +123,7 @@ export const init = ({
         props[key] = value;
       });
 
-      state.path = path;
+      Object.assign(state, next);
       if (comment != null) {
         state.comment = comment;
       }

@@ -31,7 +31,7 @@ This cookbook guides you how to add your own code highlighter.
       const waline = init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         highlighter: (code, lang) => {
           if (!window.Prism.languages[lang]) {
             window.Prism.plugins.autoloader.loadLanguages(lang);

@@ -1,28 +1,33 @@
-import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { JSON_HEADERS, errorCheck, getFetchPrefix } from './utils.js';
+import type {
+  DiscussionKeys,
+  DiscussionKey,
+  BaseAPIOptions,
+  ErrorStatusResponse,
+} from './utils.js';
+import {
+  discussionKeys,
+  discussionKey,
+  JSON_HEADERS,
+  errorCheck,
+  getFetchPrefix,
+} from './utils.js';
 
-export interface GetThreadCounterOptions extends BaseAPIOptions {
-  /**
-   * 待获取计数器的 path
-   *
-   * Path of counters
-   */
-  paths: string[];
+export type GetThreadCounterOptions = BaseAPIOptions &
+  DiscussionKeys & {
+    /**
+     * 待获取计数器的类型
+     *
+     * Counter type to be fetched
+     */
+    type: string[];
 
-  /**
-   * 待获取计数器的类型
-   *
-   * Counter type to be fetched
-   */
-  type: string[];
-
-  /**
-   * 取消请求的信号
-   *
-   * AbortSignal to cancel request
-   */
-  signal?: AbortSignal;
-}
+    /**
+     * 取消请求的信号
+     *
+     * AbortSignal to cancel request
+     */
+    signal?: AbortSignal;
+  };
 
 export interface CounterFields {
   time?: number;
@@ -53,50 +58,48 @@ export const getThreadCounter = async ({
   serverURL,
   site_id,
   lang,
-  paths,
   type,
   signal,
+  ...keys
 }: GetThreadCounterOptions): Promise<GetThreadCounterResponse> => {
   const prefix = getFetchPrefix(serverURL);
-  const query = new URLSearchParams({ path: paths.join(','), type: type.join(','), lang });
+  const query = new URLSearchParams({
+    identifier: discussionKeys(keys),
+    type: type.join(','),
+    lang,
+  });
   if (site_id !== undefined) query.set('site_id', site_id);
   const response = await fetch(`${prefix}thread?${query}`, { signal });
 
   return readCounters(response);
 };
 
-export interface UpdateThreadCounterOptions extends BaseAPIOptions {
-  /**
-   * 待更新计数器的 path
-   *
-   * Path of counter to be updated
-   */
-  path: string;
+export type UpdateThreadCounterOptions = BaseAPIOptions &
+  DiscussionKey & {
+    /**
+     * 待更新计数器的类型
+     *
+     * Counter type to be updated
+     */
+    type: string;
 
-  /**
-   * 待更新计数器的类型
-   *
-   * Counter type to be updated
-   */
-  type: string;
-
-  /**
-   * 更新操作
-   *
-   * Update operation
-   *
-   * @default 'inc'
-   */
-  action?: 'inc' | 'desc';
-}
+    /**
+     * 更新操作
+     *
+     * Update operation
+     *
+     * @default 'inc'
+     */
+    action?: 'inc' | 'desc';
+  };
 
 export const updateThreadCounter = async ({
   serverURL,
   site_id,
   lang,
-  path,
   type,
   action,
+  ...key
 }: UpdateThreadCounterOptions): Promise<GetThreadCounterResponse> => {
   const prefix = getFetchPrefix(serverURL);
   const query = new URLSearchParams({ type, lang });
@@ -104,7 +107,7 @@ export const updateThreadCounter = async ({
   const response = await fetch(`${prefix}thread?${query}`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ path, action }),
+    body: JSON.stringify({ identifier: discussionKey(key), action }),
   });
 
   return readCounters(response);

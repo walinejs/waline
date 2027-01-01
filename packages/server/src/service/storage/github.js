@@ -43,12 +43,12 @@ const CSV_HEADERS = {
     'rid',
     'status',
     'ua',
-    'url',
+    'identifier',
     'created_at',
     'updated_at',
     'anchor',
   ],
-  Thread: ['id', 'time', 'url', 'created_at', 'updated_at'],
+  Thread: ['id', 'time', 'identifier', 'created_at', 'updated_at'],
   Users: [
     'id',
     'display_name',
@@ -193,13 +193,13 @@ module.exports = class GithubStorage extends Base {
     for (let attempt = 0; attempt < 8; attempt++) {
       const rows = await this.collection(this.tableName);
       let row = singleCounter(
-        rows.filter((item) => item.url === path && (item.site_id || 'default') === site_id),
+        rows.filter((item) => item.identifier === path && (item.site_id || 'default') === site_id),
       );
       const exists = Boolean(row);
       if (!row) {
         if (!create) return;
         row = {
-          url: path,
+          identifier: path,
           site_id,
           id: Math.random().toString(36).slice(2, 15),
           created_at: updated_at,
@@ -382,10 +382,10 @@ module.exports = class GithubStorage extends Base {
     if (data.id != null) data = { ...data, id: String(data.id) };
     if (this.tableName === 'Thread') {
       return this.writeCounter(
-        { path: data.url, site_id: data.site_id, updated_at: data.updated_at },
+        { path: data.identifier, site_id: data.site_id, updated_at: data.updated_at },
         true,
         (_row, exists) => {
-          if (exists) throw new Error('Duplicate Thread.url in import.');
+          if (exists) throw new Error('Duplicate Thread.identifier in import.');
           return data;
         },
       );

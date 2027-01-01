@@ -206,7 +206,7 @@ describe('token API', () => {
       });
       expect(commentCount).toHaveBeenCalledTimes(2);
       expect(commentSelect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ rid: undefined, url: '/unit-test' }),
+        expect.objectContaining({ rid: undefined, identifier: '/unit-test' }),
         expect.objectContaining({
           limit: 10,
           offset: 0,

@@ -41,7 +41,7 @@ describe('site-scoped client', () => {
     vi.stubGlobal('fetch', transport);
     const instance = init({
       serverURL,
-      path,
+      identifier: path,
       site_id: 'a',
       lang: 'en',
       comment: true,
@@ -77,7 +77,7 @@ describe('site-scoped client', () => {
     };
 
     await verify('a', '1');
-    instance?.update({ path, site_id: 'b' });
+    instance?.update({ identifier: path, site_id: 'b' });
     await verify('b', '2');
 
     expect(transport).toHaveBeenCalledTimes(8);
@@ -119,14 +119,21 @@ describe('site-scoped client', () => {
     }
     vi.stubGlobal('fetch', transport);
     const options = { serverURL, site_id: 'site-2', count: 3 };
-    const star = renderStar({ ...options, path, el: document.createElement('div') });
+    const star = renderStar({
+      ...options,
+      identifier: 'post:123',
+      el: document.createElement('div'),
+    });
     onTestFinished(() => {
       star.destroy();
       vi.unstubAllGlobals();
     });
     await Promise.all([renderUsers(options), renderRecent(options)]);
 
+    const starUrl = new URL(new Request(transport.mock.calls[0][0]).url);
+
     expect(transport).toHaveBeenCalledTimes(3);
+    expect(starUrl.searchParams.get('identifier')).toBe('post:123');
 
     for (const [request] of transport.mock.calls) {
       expect(new URL(new Request(request).url).searchParams.get('site_id')).toBe('site-2');

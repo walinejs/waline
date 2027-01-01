@@ -24,27 +24,23 @@ Waline 支持显示评论数。
 </script>
 ```
 
-Waline 会在初始化以及每次 path 更新时，自动查找页面中 `class` 值为 `waline-comment-count` 的元素，获取其 `data-path` 属性为查询条件，并将值填入其中。
+初始化或更改 `identifier` 时，Waline 会将当前讨论的评论数填入每个 `.waline-comment-count` 元素。要显示其他讨论的评论数，请在元素上设置 `data-identifier`，它优先于已弃用的 `data-path` 属性。
 
 ```html
-<!-- data-path 将作为查询条件 -->
-当前页共有
-<span class="waline-comment-count" data-path="/guide/client/count.html" />条评论。
+这篇文章共有 <span class="waline-comment-count" data-identifier="post:123"></span> 条评论。
 ```
 
-如果你需要一个不一样的选择器，你可以设置 `comment` 选项为这个选择器。
-
-每次当你调用 `WalineInstance.update()` 时，Waline 会重新查找页面并自动更新评论数。
+你也可以将 `comment` 设为自定义的 CSS 选择器。
 
 ::: tip 例子
 
 ```html
-当前页共有 <span class="waline-comment-count" /> 条评论，主页共有
-<span class="waline-comment-count" data-path="/" /> 条评论。
+当前页共有 <span class="waline-comment-count"></span> 条评论，主页共有
+<span class="waline-comment-count" data-identifier="/"></span> 条评论。
 ```
 
 当前页共有 <span class="waline-comment-count" /> 条评论，主页共有
-<span class="waline-comment-count" data-path="/" /> 条评论。
+<span class="waline-comment-count" data-identifier="/" /> 条评论。
 
 :::
 
@@ -57,11 +53,11 @@ Waline 会在初始化以及每次 path 更新时，自动查找页面中 `class
   import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   commentCount({
-    serverURL,
-    path,
+    serverURL: '<YOUR_SERVER_URL>',
+    identifier: 'post:123',
 
-    // 可选的，用于自定选择器，默认为 `'.waline-pageview-count'`
-    // selector: '.waline-pageview-count',
+    // 可选的，用于自定选择器，默认为 `'.waline-comment-count'`
+    // selector: '.waline-comment-count',
   });
 </script>
 ```
@@ -75,7 +71,7 @@ Waline 会在初始化以及每次 path 更新时，自动查找页面中 `class
 ```js
 const abort = commentCount({
   serverURL: '<YOUR_SERVER_URL>',
-  path: window.location.pathname,
+  identifier: 'post:123',
 });
 
 // 在 500ms 后，如果网络请求仍未完成，取消本次操作
@@ -93,11 +89,11 @@ setTimeout(() => abort(), 500);
   import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
-    serverURL,
-    path,
+    serverURL: '<YOUR_SERVER_URL>',
+    identifier: 'post:123',
 
-    // 可选的，用于自定选择器，默认为 `'.waline-pageview-count'`
-    // selector: '.waline-pageview-count',
+    // 可选的，用于自定选择器，默认为 `'.waline-comment-count'`
+    // selector: '.waline-comment-count',
   });
 </script>
 ```
@@ -111,10 +107,10 @@ import { useRoute } from 'vuepress/client'
 const { serverURL } = walineOptions
 const route = useRoute()
 
-onMounted(()=>{
+onMounted(() => {
   commentCount({
-    serverURL: serverURL,
-    path: route.path,
+    serverURL,
+    identifier: route.path,
   })
 })
 </script>

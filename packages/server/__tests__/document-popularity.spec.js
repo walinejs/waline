@@ -16,23 +16,23 @@ const order = [
 ];
 const filter = {
   site_id: 'default',
-  url: '/post',
+  identifier: '/post',
   rid: undefined,
   status: ['NOT IN', ['waiting', 'spam']],
 };
 
 const rows = (id = String) =>
   [
-    { _id: id(1), url: '/post', like: 10 },
-    { _id: id(2), url: '/post', like: 0 },
-    { _id: id(3), url: '/post', sticky: true },
-    { _id: id(4), url: '/post' },
-    { _id: id(20), url: '/post', rid: String(id(2)), like: 4 },
-    { _id: id(21), url: '/post', rid: String(id(2)), pid: String(id(20)), like: 6 },
-    { _id: id(22), url: '/post', rid: String(id(1)), status: 'waiting', like: 1000 },
-    { _id: id(23), url: '/post', rid: String(id(1)), status: 'spam', like: 1000 },
-    { _id: id(24), url: '/other', rid: String(id(1)), like: 1000 },
-    { _id: id(25), url: '/post', rid: String(id(1)), site_id: 'other', like: 1000 },
+    { _id: id(1), identifier: '/post', like: 10 },
+    { _id: id(2), identifier: '/post', like: 0 },
+    { _id: id(3), identifier: '/post', sticky: true },
+    { _id: id(4), identifier: '/post' },
+    { _id: id(20), identifier: '/post', rid: String(id(2)), like: 4 },
+    { _id: id(21), identifier: '/post', rid: String(id(2)), pid: String(id(20)), like: 6 },
+    { _id: id(22), identifier: '/post', rid: String(id(1)), status: 'waiting', like: 1000 },
+    { _id: id(23), identifier: '/post', rid: String(id(1)), status: 'spam', like: 1000 },
+    { _id: id(24), identifier: '/other', rid: String(id(1)), like: 1000 },
+    { _id: id(25), identifier: '/post', rid: String(id(1)), site_id: 'other', like: 1000 },
   ].map((item) => ({ site_id: 'default', ...item }));
 
 describe('document-store popularity', () => {
@@ -168,15 +168,17 @@ describe('document-store popularity', () => {
       site.mongo = mongo;
       counter.mongo = mongo;
       await db.collection('Site').createIndex({ site_id: 1 }, { unique: true });
-      await db.collection('Thread').createIndex({ site_id: 1, url: 1 }, { unique: true });
-      await counter.add({ site_id: 'default', url: '/post', time: 12 });
+      await db.collection('Thread').createIndex({ site_id: 1, identifier: 1 }, { unique: true });
+      await counter.add({ site_id: 'default', identifier: '/post', time: 12 });
       await site.add({ site_id: 'default', name: 'Old' });
-      await counter.add({ site_id: 'second', url: '/post', time: 15 });
-      await counter.update({ time: 5 }, { site_id: 'second', url: '/post' });
+      await counter.add({ site_id: 'second', identifier: '/post', time: 15 });
+      await counter.update({ time: 5 }, { site_id: 'second', identifier: '/post' });
 
       await expect(counter.select({ site_id: 'default' })).resolves.toMatchObject([{ time: 12 }]);
       await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([{ time: 5 }]);
-      await expect(counter.add({ site_id: 'second', url: '/post' })).rejects.toThrow(/duplicate/iu);
+      await expect(counter.add({ site_id: 'second', identifier: '/post' })).rejects.toThrow(
+        /duplicate/iu,
+      );
       await expect(site.add({ site_id: 'default', name: 'Duplicate' })).rejects.toThrow(
         /duplicate/iu,
       );

@@ -1,32 +1,26 @@
-import type { BaseAPIOptions, ErrorStatusResponse } from './utils.js';
-import { errorCheck, getFetchPrefix, siteQuery } from './utils.js';
+import type { DiscussionKeys, BaseAPIOptions, ErrorStatusResponse } from './utils.js';
+import { discussionKeys, errorCheck, getFetchPrefix, siteQuery } from './utils.js';
 
-export interface GetCommentCountOptions extends BaseAPIOptions {
-  /**
-   * 待获取评论数的 path
-   *
-   * Path of pages to be fetched
-   */
-  paths: string[];
-
-  /**
-   * 取消请求的信号
-   *
-   * AbortSignal to cancel request
-   */
-  signal?: AbortSignal;
-}
+export type GetCommentCountOptions = BaseAPIOptions &
+  DiscussionKeys & {
+    /**
+     * 取消请求的信号
+     *
+     * AbortSignal to cancel request
+     */
+    signal?: AbortSignal;
+  };
 
 export const fetchCommentCount = ({
   serverURL,
   site_id,
   lang,
-  paths,
   signal,
+  ...keys
 }: GetCommentCountOptions): Promise<number[]> =>
   fetch(
-    `${getFetchPrefix(serverURL)}comment?type=count&url=${encodeURIComponent(
-      paths.join(','),
+    `${getFetchPrefix(serverURL)}comment?type=count&identifier=${encodeURIComponent(
+      discussionKeys(keys),
     )}&lang=${encodeURIComponent(lang)}${siteQuery(site_id)}`,
     { signal },
   )

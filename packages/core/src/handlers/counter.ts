@@ -4,7 +4,13 @@ import { selectBatches } from '../utils/comment.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
-import { requiredString, stringList } from '../utils/validation.js';
+import type { DiscussionInput } from '../utils/validation.js';
+import {
+  discussionIdentifier,
+  discussionList,
+  requiredString,
+  stringList,
+} from '../utils/validation.js';
 
 const validateCounterType = (value: unknown): void => {
   const type = requiredString(value, 'type');
@@ -12,6 +18,7 @@ const validateCounterType = (value: unknown): void => {
     !/^[a-z][a-z0-9_]*$/iu.test(type) ||
     [
       'url',
+      'identifier',
       'page_url',
       'pageurl',
       'title',
@@ -38,10 +45,14 @@ const validateCounterType = (value: unknown): void => {
 
 export const createCounterHandler = (runtime: CoreRuntime) => ({
   async getCounters(
-    input: SiteInput & { path?: string | string[]; type?: string | string[] },
+    input: SiteInput & {
+      identifier?: string | string[];
+      path?: string | string[];
+      type?: string | string[];
+    },
     ctx: WalineContext,
   ) {
-    const paths = stringList(input.path, 'path');
+    const paths = discussionList(input, 'path');
     const types = input.type === undefined ? ['time'] : stringList(input.type, 'type');
     if (!types.length) types.push('time');
     types.forEach(validateCounterType);
@@ -50,14 +61,14 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
     if (!paths.length) return 0;
 
     const rows = await selectBatches(paths, (batch) =>
-      models.Counter.select({ url: ['IN', batch] }),
+      models.Counter.select({ identifier: ['IN', batch] }),
     );
-    const byUrl = new Map(rows.map((item) => [item.url, item]));
+    const byIdentifier = new Map(rows.map((item) => [item.identifier, item]));
     return paths.map((path) => {
       const values: Record<string, number> = {};
 
       for (const type of types) {
-        values[type] = Number(byUrl.get(path)?.[type]) || 0;
+        values[type] = Number(byIdentifier.get(path)?.[type]) || 0;
       }
 
       return values;
@@ -65,10 +76,10 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
   },
 
   async changeCounter(
-    input: SiteInput & { path: string; type?: string; action?: 'inc' | 'desc' },
+    input: SiteInput & DiscussionInput & { type?: string; action?: 'inc' | 'desc' },
     ctx: WalineContext,
   ) {
-    const path = requiredString(input.path, 'path');
+    const path = discussionIdentifier(input);
     const type = input.type ?? 'time';
     const action = input.action ?? 'inc';
     validateCounterType(type);
@@ -84,17 +95,20 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
       return [{ [type]: value }];
     }
 
-    const rows = await models.Counter.select({ url: path });
+    const rows = await models.Counter.select({ identifier: path });
 
     if (!rows.length) {
       if (action === 'desc') return [0];
 
       try {
-        await models.Counter.add({ url: path, [type]: 1 }, { access: { read: true, write: true } });
+        await models.Counter.add(
+          { identifier: path, [type]: 1 },
+          { access: { read: true, write: true } },
+        );
         return [{ [type]: 1 }];
       } catch (err) {
-        // Metadata registration may have inserted the same (site_id, url) concurrently.
-        if (!(await models.Counter.select({ url: path })).length) throw err;
+        // Metadata registration may have inserted the same (site_id, identifier) concurrently.
+        if (!(await models.Counter.select({ identifier: path })).length) throw err;
       }
     }
 
@@ -103,7 +117,7 @@ export const createCounterHandler = (runtime: CoreRuntime) => ({
         [type]: action === 'desc' ? (Number(item[type]) || 1) - 1 : (Number(item[type]) || 0) + 1,
         updated_at: now(),
       }),
-      { url: path },
+      { identifier: path },
     );
     const value = Number(updated[0]?.[type]) || 0;
 

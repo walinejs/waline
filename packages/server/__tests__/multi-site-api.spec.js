@@ -48,9 +48,11 @@ const startServer = async () => {
     socket.releaseConnection(connection);
   }
   await db.execute(
-    "INSERT INTO wl_comment (id, url, comment, status, inserted_at) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
+    "INSERT INTO wl_comment (id, identifier, comment, status, inserted_at) VALUES (7, '/post', 'Older post', 'approved', CURRENT_TIMESTAMP)",
   );
-  await db.execute("INSERT INTO wl_thread (id, url, time, reaction1) VALUES (4, '/post', 11, 3)");
+  await db.execute(
+    "INSERT INTO wl_thread (id, identifier, time, reaction1) VALUES (4, '/post', 11, 3)",
+  );
   const { PasswordHash } = require('phpass');
   const password = new PasswordHash().hashPassword('test-password');
   await db.execute(
@@ -122,8 +124,12 @@ const checkComments = async ({ request, token, options, second }) => {
     count: 0,
     data: [],
   });
-  await expect(getThread(second)).resolves.toStrictEqual({ path: '/post', ...thread });
-  await expect(getThread(options)).resolves.toStrictEqual({ path: '/post' });
+  await expect(getThread(second)).resolves.toStrictEqual({
+    identifier: '/post',
+    path: '/post',
+    ...thread,
+  });
+  await expect(getThread(options)).resolves.toStrictEqual({ identifier: '/post', path: '/post' });
   await expect(
     request('comment?site_id=second', 'POST', { ...comment, pid: 7, rid: 7 }),
   ).resolves.not.toMatchObject({ errno: 0 });

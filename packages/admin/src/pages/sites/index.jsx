@@ -11,7 +11,7 @@ import SiteForm from './SiteForm.jsx';
 export default function Sites({ sites, setSites }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const path = params.get('path');
+  const identifier = params.get('identifier') ?? params.get('path');
   const selected = sites.find((item) => item.site_id === params.get('site_id'));
   const [editing, setEditing] = useState();
   const [removing, setRemoving] = useState(null);
@@ -129,9 +129,9 @@ export default function Sites({ sites, setSites }) {
               </div>
             </SiteDialog>
           )}
-          {path && selected && (
+          {identifier && selected && (
             <SiteDialog title={t('page data')} onCancel={() => setParams({})}>
-              <PageData key={path} site_id={selected.site_id} path={path} />
+              <PageData key={identifier} site_id={selected.site_id} identifier={identifier} />
               <button type="button" className="btn" onClick={() => setParams({})}>
                 {t('cancel')}
               </button>

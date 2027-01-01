@@ -12,23 +12,24 @@ Waline 的服务端地址。
 
 ## site_id
 
-可选字符串，默认使用 `default`。多个网站共用服务端时，填写[后台注册的站点标识](../../guide/features/multi-site.md)。同一个 `path` 的评论和计数按站点隔离。
+可选字符串，默认使用 `default`。多个网站共用服务端时，填写[后台注册的站点标识](../../guide/features/multi-site.md)。同一个 `identifier` 的评论和计数按站点隔离。
 
-## path
+## identifier
 
 - 类型: `string`
 - 默认值: `window.location.pathname`
 
-评论、阅读量和表情反应共用的讨论标识。可以使用页面路径，也可以使用 `post:123` 这样的固定标识。页面迁址时保持 `path` 不变，就能保留原讨论和计数。
+评论、阅读量和表情反应共用的讨论标识。可以使用页面路径，也可以使用 `post:123` 这样的固定标识。页面迁址时保持 `identifier` 不变，就能保留原讨论和计数。
 
-::: warning
+同一站点内，每个独立的讨论都应使用唯一标识。要让多语言版本或不同网址共用评论，可以为它们设置相同的标识。例如，用 `window.location.pathname.replace(/\/$/, '')` 可以让 `/example/` 和 `/example` 共用评论。
 
-请保证每个 _文章页_ 路径的唯一性，否则可能会出现不同 _文章页_ 下加载相同评论列表的情况。
+请先升级服务端，再部署新版客户端。新版客户端请求使用 `identifier`，新版服务端仍接受旧版的 `path` 和 `url` 参数。启动新版服务端前，请先[迁移数据库字段](../../guide/database.md)。
 
-- 例子 1: 如果你站点的 `/example/path/` 和 `/example/path` 对应同一个页面，你可以将其设置为 `window.location.pathname.replace(/\/$/,'')`。
-- 例子 2: 如果你想在站点的根目录下存放中文文档，但在 `/en/` `/ja/` 等文件夹存放其他语言文档，你可以将其设置为 `window.location.pathname.replace(/^\/(en|fr|jp)\//, '/')`。
+## path
 
-:::
+已弃用，保留用于兼容旧配置。同时传入两个选项时，优先使用 [`identifier`](#identifier)。
+
+Waline 会原样使用 `identifier` 和 `data-identifier`。如果原路径含有百分号编码，请沿用旧配置，或在切换前核对已保存的标识。使用 `path` 或默认路径时，客户端会对评论使用的路径解码，浏览量则沿用编码后的路径。
 
 ## page
 
@@ -42,11 +43,11 @@ Waline 的服务端地址。
 
 可选字符串，默认为 `document.title`。管理后台、通知和 RSS 会显示已登记的标题。
 
-单页应用切换讨论时，可以在 `update()` 中一起传入新值。切换 `path` 后，未传入的页面信息会重新从页面读取。
+单页应用切换讨论时，可以在 `update()` 中一起传入新值。切换 `identifier` 后，未传入的页面信息会重新从页面读取。
 
 ```ts
 waline.update({
-  path: 'post:123',
+  identifier: 'post:123',
   page: {
     url: 'https://example.com/#/posts/hello',
     title: 'Hello World',

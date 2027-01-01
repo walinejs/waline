@@ -119,7 +119,7 @@ class D1Model<T extends object> implements WalineModel<T> {
               FROM ${this.table} AS reply
               WHERE reply."rid" = CAST(${this.table}."id" AS TEXT)
                 AND reply."site_id" = ${this.table}."site_id"
-                AND reply."url" = ${this.table}."url"
+                AND reply."identifier" = ${this.table}."identifier"
                 AND reply."status" NOT IN ('waiting', 'spam')
             ))`
             : identifier(String(field));
@@ -255,14 +255,14 @@ const createCounterModel = (
     async registerThread({
       site_id = 'default',
       path,
-      page_url,
+      url,
       title,
       overwrite,
       updated_at,
     }: Parameters<NonNullable<WalineModels['Counter']['registerThread']>>[0]): Promise<void> {
       const table = identifier(`${prefix}${tableName}`);
       const values: unknown[] = [site_id, path, normalize(updated_at), normalize(updated_at)];
-      const page = parameter(page_url ?? null, values);
+      const page = parameter(url ?? null, values);
       const label = parameter(title ?? null, values);
       const merge = (name: string): string =>
         overwrite
@@ -271,11 +271,11 @@ const createCounterModel = (
 
       await database
         .prepare(
-          `INSERT INTO ${table} (site_id, url, created_at, updated_at, page_url, title)
+          `INSERT INTO ${table} (site_id, identifier, created_at, updated_at, url, title)
            VALUES (?, ?, ?, ?, ${page}, ${label})
-           ON CONFLICT(site_id, url) DO UPDATE SET
-             page_url = ${merge('page_url')}, title = ${merge('title')}, updated_at = excluded.updated_at
-           WHERE page_url IS NOT ${merge('page_url')} OR title IS NOT ${merge('title')}`,
+           ON CONFLICT(site_id, identifier) DO UPDATE SET
+             url = ${merge('url')}, title = ${merge('title')}, updated_at = excluded.updated_at
+           WHERE url IS NOT ${merge('url')} OR title IS NOT ${merge('title')}`,
         )
         .bind(...values)
         .run();
@@ -296,15 +296,15 @@ const createCounterModel = (
         action === 'inc'
           ? database
               .prepare(
-                `INSERT INTO ${table} (site_id, url, ${field}, ${created}, ${updated}) VALUES (?, ?, 1, ?, ?)
-           ON CONFLICT(site_id, url) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
+                `INSERT INTO ${table} (site_id, identifier, ${field}, ${created}, ${updated}) VALUES (?, ?, 1, ?, ?)
+           ON CONFLICT(site_id, identifier) DO UPDATE SET ${field} = COALESCE(${field}, 0) + 1, ${updated} = excluded.${updated}
            RETURNING ${field} AS value`,
               )
               .bind(site_id, path, timestamp, timestamp)
           : database
               .prepare(
                 `UPDATE ${table} SET ${field} = COALESCE(NULLIF(${field}, 0), 1) - 1, ${updated} = ?
-           WHERE site_id = ? AND url = ? RETURNING ${field} AS value`,
+           WHERE site_id = ? AND identifier = ? RETURNING ${field} AS value`,
               )
               .bind(timestamp, site_id, path);
       const row = await statement.first<{ value: number }>();

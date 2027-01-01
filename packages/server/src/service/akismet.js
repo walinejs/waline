@@ -39,7 +39,7 @@ module.exports = class extends think.Service {
         this.akismet.checkComment(
           {
             user_ip: comment.ip,
-            permalink: resolvePageUrl({ path: comment.url }, SITE_URL),
+            permalink: resolvePageUrl({ path: comment.identifier }, SITE_URL),
             comment_author: comment.nick,
             comment_content: comment.comment,
           },

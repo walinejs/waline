@@ -5,10 +5,10 @@ import { getCommentAnchors } from '../src/annotation.js';
 import type { GetCommentOptions } from '../src/comment.js';
 import { getComment } from '../src/comment.js';
 
-const options: Omit<GetCommentOptions, 'page' | 'pageSize' | 'sortBy'> = {
+const options = {
   serverURL: 'https://waline.example.com/site/',
   lang: 'zh-CN',
-  path: '/文章/a b?key=a+b&n=1#top',
+  identifier: '/文章/a b?key=a+b&n=1#top',
 };
 const endpoint = 'https://waline.example.com/site/api/comment';
 const anchor = {
@@ -46,7 +46,7 @@ describe(getCommentAnchors, () => {
       type: 'anchors',
       page: '1',
       pageSize: '100',
-      path: options.path,
+      identifier: options.identifier,
       lang: options.lang,
     });
     expect(init?.headers).toStrictEqual({});
@@ -120,7 +120,7 @@ describe(getCommentAnchors, () => {
 });
 
 describe(getComment, () => {
-  const path = encodeURIComponent(options.path);
+  const path = encodeURIComponent(options.identifier);
   const empty = { page: 1, pageSize: 1, count: 0, totalPages: 0, data: [] };
 
   it('fetches multiple roots and their replies in a single comment page', async () => {
@@ -145,7 +145,7 @@ describe(getComment, () => {
 
     await expect(getComment(query)).resolves.toStrictEqual(data);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      `${endpoint}?path=${path}&ids=101,102,103&lang=zh-CN`,
+      `${endpoint}?identifier=${path}&ids=101,102,103&lang=zh-CN`,
       { signal, headers: { Authorization: 'Bearer session' } },
     );
   });
@@ -158,7 +158,7 @@ describe(getComment, () => {
       getComment({ ...options, ids, page: 4, pageSize: 10, sortBy: 'like_desc' }),
     ).resolves.toStrictEqual(empty);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      `${endpoint}?path=${path}&ids=c%2B1%26x%3D%E5%AD%97%23,a%20b%2F%252C&lang=zh-CN`,
+      `${endpoint}?identifier=${path}&ids=c%2B1%26x%3D%E5%AD%97%23,a%20b%2F%252C&lang=zh-CN`,
       { signal: undefined, headers: {} },
     );
   });
@@ -171,7 +171,7 @@ describe(getComment, () => {
       getComment({ ...options, page: 2, pageSize: 10, sortBy: 'insertedAt_desc' }),
     ).resolves.toStrictEqual(data);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      `${endpoint}?path=${path}&pageSize=10&page=2&lang=zh-CN&sortBy=insertedAt_desc`,
+      `${endpoint}?identifier=${path}&pageSize=10&page=2&lang=zh-CN&sortBy=insertedAt_desc`,
       { signal: undefined, headers: {} },
     );
   });

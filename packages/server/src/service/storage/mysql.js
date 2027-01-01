@@ -46,7 +46,7 @@ class MySQLStorage extends CounterStorage {
     // ThinkJS silently drops unknown columns. Report the missing migration
     // instead of creating an empty row and claiming the update succeeded.
     const schema = await this.model(this.tableName).db().getSchema();
-    if (!schema.page_url || !schema.title) {
+    if (!schema.identifier || !schema.url || !schema.title) {
       throw new WalineError('CAPABILITY_UNAVAILABLE', 501, undefined, {
         capability: 'Counter.registerThread',
       });

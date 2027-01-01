@@ -18,7 +18,7 @@ const order = [
   { field: 'popularity', direction: 'desc' },
   { field: 'id', direction: 'desc' },
 ];
-const where = { url: '/post', rid: undefined, status: ['NOT IN', ['waiting', 'spam']] };
+const where = { identifier: '/post', rid: undefined, status: ['NOT IN', ['waiting', 'spam']] };
 
 const setup = () => {
   globalThis.think = { ...helper, Service: Object };
@@ -27,7 +27,7 @@ const setup = () => {
   const db = new DatabaseSync(':memory:');
   databases.push(db);
   db.exec(`CREATE TABLE waline_comment (
-    id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, pid INTEGER,
+    id INTEGER PRIMARY KEY, identifier TEXT, rid INTEGER, pid INTEGER,
     status TEXT, sticky INTEGER, like INTEGER, inserted_at TEXT
   )`);
   const insert = db.prepare('INSERT INTO waline_comment VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -88,7 +88,7 @@ describe('comment popularity in SQLite', () => {
 
   it('ranks whole public threads before pagination, preserving pinned comments and ties', async () => {
     const { storage, db } = setup();
-    db.exec(`INSERT INTO waline_Comment (id, url, rid, status, like, site_id)
+    db.exec(`INSERT INTO waline_Comment (id, identifier, rid, status, like, site_id)
       VALUES (100, '/post', 1, 'approved', 1000, 'another')`);
     const first = await storage.select(where, { order, limit: 2 });
     const second = await storage.select(where, { order, limit: 2, offset: 2 });
@@ -140,7 +140,7 @@ describe('comment popularity in SQLite', () => {
     await expect(ids()).resolves.toStrictEqual([4, 1, 3, 5, 2]);
 
     db.exec(
-      "INSERT INTO waline_comment (id,url,rid,pid,status,sticky,like,inserted_at) VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
+      "INSERT INTO waline_comment (id,identifier,rid,pid,status,sticky,like,inserted_at) VALUES (25, '/post', 2, 2, 'approved', NULL, 30, '2026-01-11')",
     );
 
     await expect(ids()).resolves.toStrictEqual([4, 2, 1, 3, 5]);
@@ -159,7 +159,7 @@ describe('comment popularity in PostgreSQL', () => {
       try {
         await client.query('BEGIN');
         await client.query(
-          `CREATE TEMP TABLE wl_comment (id INTEGER PRIMARY KEY, url TEXT, rid INTEGER, status TEXT, sticky NUMERIC, "like" INTEGER)`,
+          `CREATE TEMP TABLE wl_comment (id INTEGER PRIMARY KEY, identifier TEXT, rid INTEGER, status TEXT, sticky NUMERIC, "like" INTEGER)`,
         );
         await client.query(`INSERT INTO wl_comment VALUES
         (1, '/post', NULL, 'approved', NULL, 10),

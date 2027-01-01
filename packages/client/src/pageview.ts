@@ -1,10 +1,10 @@
 import type { GetThreadCounterResponse } from '@waline/api';
 import { getPageview, updatePageview } from '@waline/api';
 
-import type { WalineAbort } from './typings/index.js';
-import { errorHandler, getQuery, getServerURL } from './utils/index.js';
+import type { WalineAbort, WalineIdentifierOptions } from './typings/index.js';
+import { errorHandler, getQuery, getServerURL, resolveIdentifiers } from './utils/index.js';
 
-export interface WalinePageviewCountOptions {
+export interface WalinePageviewCountOptions extends WalineIdentifierOptions {
   /**
    * Waline 服务端地址
    *
@@ -25,18 +25,9 @@ export interface WalinePageviewCountOptions {
   selector?: string;
 
   /**
-   * 需要更新和获取的路径
+   * 是否在查询时更新当前页面的浏览量
    *
-   * Path to be fetched and updated
-   *
-   * @default window.location.pathname
-   */
-  path?: string;
-
-  /**
-   * 是否在查询时更新 path 的浏览量
-   *
-   * Whether update pageviews when fetching path result
+   * Whether to increment the current page’s view count
    *
    * @default true
    */
@@ -70,11 +61,12 @@ const renderVisitorCount = (
 export const pageviewCount = ({
   serverURL,
   site_id,
-  path = window.location.pathname,
   selector = '.waline-pageview-count',
   update = true,
   lang = navigator.language,
+  ...options
 }: WalinePageviewCountOptions): WalineAbort => {
+  const { rawIdentifier: identifier } = resolveIdentifiers(options);
   const controller = new AbortController();
 
   const elements = [...document.querySelectorAll<HTMLElement>(selector)];
@@ -82,7 +74,7 @@ export const pageviewCount = ({
   const filter = (element: HTMLElement): boolean => {
     const query = getQuery(element);
 
-    return query != null && path !== query;
+    return query != null && identifier !== query;
   };
 
   const fetch = async (elements: HTMLElement[]): Promise<void> => {
@@ -90,7 +82,7 @@ export const pageviewCount = ({
       const counts = await getPageview({
         serverURL: getServerURL(serverURL),
         site_id,
-        paths: elements.map((element) => getQuery(element) ?? path),
+        identifiers: elements.map((element) => getQuery(element) ?? identifier),
         lang,
         signal: controller.signal,
       });
@@ -109,7 +101,7 @@ export const pageviewCount = ({
     void updatePageview({
       serverURL: getServerURL(serverURL),
       site_id,
-      path,
+      identifier,
       lang,
     })
       .then(([count]) => {

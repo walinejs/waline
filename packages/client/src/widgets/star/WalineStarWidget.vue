@@ -15,16 +15,16 @@ const emit = defineEmits<(event: 'rate', score: number) => void>();
 
 const ratingArea = ref<HTMLElement | null>(null);
 const starStorage = useStarStorage(props.site_id);
-const selectedScore = ref(getInitialScore(starStorage.value[props.path]));
+const selectedScore = ref(getInitialScore(starStorage.value[props.identifier]));
 const hoverScore = ref<number | null>(null);
 const internalDistribution = ref(normalizeDistribution([]));
 const isVoting = ref(false);
 
 onMounted(() => {
   watchImmediate(
-    () => [props.serverURL, props.path],
+    () => [props.serverURL, props.identifier],
     async () => {
-      selectedScore.value = getInitialScore(starStorage.value[props.path]);
+      selectedScore.value = getInitialScore(starStorage.value[props.identifier]);
 
       try {
         const reaction = await fetchReaction(props);
@@ -72,7 +72,7 @@ const onMouseLeave = (): void => {
 };
 
 const submitScore = async (nextScore: number): Promise<void> => {
-  const storedScore = starStorage.value[props.path];
+  const storedScore = starStorage.value[props.identifier];
   const hasVoted = storedScore != null;
   const prevScore = hasVoted ? selectedScore.value : 0;
 
@@ -96,7 +96,7 @@ const submitScore = async (nextScore: number): Promise<void> => {
 
     selectedScore.value = nextScore;
     const nextScoreKeyIndex = nextScore - 1;
-    starStorage.value[props.path] = nextScoreKeyIndex;
+    starStorage.value[props.identifier] = nextScoreKeyIndex;
     await updateThreadCounter({
       ...props,
       type: `reaction${nextScoreKeyIndex}`,
@@ -111,10 +111,10 @@ const submitScore = async (nextScore: number): Promise<void> => {
     selectedScore.value = prevScore;
     internalDistribution.value = prevDistribution;
     if (hasVoted) {
-      starStorage.value[props.path] = prevScore - 1;
+      starStorage.value[props.identifier] = prevScore - 1;
     } else {
       // oxlint-disable-next-line typescript/no-dynamic-delete
-      delete starStorage.value[props.path];
+      delete starStorage.value[props.identifier];
     }
 
     // oxlint-disable-next-line no-console

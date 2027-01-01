@@ -24,7 +24,11 @@ import {
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
+import type { CommentIdentifierInput, DiscussionInput } from '../utils/validation.js';
 import {
+  checkCommentIdentifier,
+  discussionIdentifier,
+  discussionList,
   isRecordId,
   requiredId,
   sameId,
@@ -32,7 +36,6 @@ import {
   requiredString,
   optionalString,
   optionalReplyId,
-  stringList,
   requiredRecord,
 } from '../utils/validation.js';
 import { createCommentThreads } from './thread.js';
@@ -52,16 +55,16 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async list(
-      input: SiteInput & {
-        path: string;
-        ids?: string;
-        page?: number;
-        pageSize?: number;
-        sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
-      },
+      input: SiteInput &
+        DiscussionInput & {
+          ids?: string;
+          page?: number;
+          pageSize?: number;
+          sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
+        },
       ctx: WalineContext,
     ) {
-      const path = requiredString(input.path, 'path');
+      const path = discussionIdentifier(input);
       const { models, site } = await siteScope(runtime, ctx, input);
       const threads = threadsFor(models, site);
       const where = visibleComments(path, ctx);
@@ -120,11 +123,11 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     },
 
     async anchors(
-      input: SiteInput & { path: string; page?: number; pageSize?: number },
+      input: SiteInput & DiscussionInput & { page?: number; pageSize?: number },
       ctx: WalineContext,
     ) {
       const { models } = await siteScope(runtime, ctx, input);
-      const where = visibleComments(requiredString(input.path, 'path'), ctx);
+      const where = visibleComments(discussionIdentifier(input), ctx);
       const page = positiveInt(input.page, 1);
       const pageSize = positiveInt(input.pageSize, 100, 100);
       const rootWhere: Where<WalineComment> = {
@@ -230,10 +233,14 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       };
     },
 
-    async count(input: SiteInput & { url?: string | string[] }, ctx: WalineContext) {
+    async count(
+      input: SiteInput & { identifier?: string | string[]; url?: string | string[] },
+      ctx: WalineContext,
+    ) {
       const { models } = await siteScope(runtime, ctx, input);
-      const urls = stringList(input.url, 'url');
-      const where: Where<WalineComment> = urls.length ? { url: ['IN', urls] } : {};
+      const identifiers = discussionList(input, 'url');
+      const where: Where<WalineComment> = {};
+      if (identifiers.length) where.identifier = ['IN', identifiers];
       const current = currentUser(ctx);
 
       if (current) {
@@ -246,24 +253,22 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         where.status = ['NOT IN', ['waiting', 'spam']];
       }
 
-      if (urls.length === 1) {
+      if (identifiers.length === 1) {
         const count = (await models.Comment.count(where)) as number;
         return ctx.state.deprecated ? count : [count];
       }
-      if (urls.length > 1) {
+      if (identifiers.length > 1) {
         const counts = await selectBatches(
-          urls,
+          identifiers,
           (batch) =>
             models.Comment.count(
-              { ...where, url: ['IN', batch] },
-              {
-                group: ['url'],
-              },
+              { ...where, identifier: ['IN', batch] },
+              { group: ['identifier'] },
             ) as Promise<GroupedCount[]>,
         );
-        const map = new Map(counts.map((item) => [item.url, item.count]));
+        const map = new Map(counts.map((item) => [item.identifier, item.count]));
 
-        return urls.map((url) => map.get(url) ?? 0);
+        return identifiers.map((identifier) => map.get(identifier) ?? 0);
       }
 
       return models.Comment.count(where);
@@ -271,9 +276,9 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
 
     async create(
       input: SiteInput &
-        Partial<WalineComment<WalineCommentAnchor, Omit<WalineThread, 'path'>>> & {
+        CommentIdentifierInput &
+        Partial<WalineComment<WalineCommentAnchor, Pick<WalineThread, 'url' | 'title'>>> & {
           comment: string;
-          url: string;
           at?: string;
           pow?: unknown;
           captcha?: unknown;
@@ -281,7 +286,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       ctx: WalineContext,
     ) {
       const rawComment = requiredString(input.comment, 'comment');
-      const url = requiredString(input.url, 'url');
+      const identifier = discussionIdentifier(input, 'url');
       for (const field of ['link', 'mail', 'nick', 'ua', 'at'] as const) {
         if (input[field] !== undefined && typeof input[field] !== 'string') {
           badRequest({ field, rule: 'string' });
@@ -310,7 +315,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         forbidden();
       }
 
-      const reply = await replyTarget(models.Comment, url, pid, rid);
+      const reply = await replyTarget(models.Comment, identifier, pid, rid);
       const parent = reply?.parent;
       const data: Partial<WalineComment> = {
         ...(runtime.models.Site && { site_id: site.site_id }),
@@ -321,7 +326,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         pid: parent?.id,
         rid: reply?.rootId,
         ua: input.ua,
-        url,
+        identifier,
         ip: ctx.ip,
         inserted_at: now(),
         user_id: current?.id,
@@ -338,7 +343,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         if (ctx.ip && config.disallowIPList?.includes(ctx.ip)) forbidden();
 
         const duplicate = await models.Comment.select({
-          url,
+          identifier,
           mail: data.mail,
           nick: data.nick,
           link: data.link,
@@ -416,6 +421,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       input: SiteInput & {
         id: string | number;
         data: Omit<Partial<WalineComment>, 'like' | 'anchor'> & {
+          identifier?: string;
           like?: boolean | number;
           anchor?: WalineCommentAnchor;
         };
@@ -465,7 +471,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       const data = Object.fromEntries(
         allowed.filter((key) => input.data[key] !== undefined).map((key) => [key, input.data[key]]),
       ) as Partial<WalineComment>;
-      for (const key of ['pid', 'rid', 'url'] as const) {
+      checkCommentIdentifier(input.data, old.identifier);
+      for (const key of ['pid', 'rid'] as const) {
         if (input.data[key] !== undefined && input.data[key] !== old[key]) {
           badRequest({ field: key, rule: 'immutable' });
         }
@@ -503,7 +510,10 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         old.pid &&
         services.notification
       ) {
-        const [parent] = await models.Comment.select({ id: old.pid, url: old.url });
+        const [parent] = await models.Comment.select({
+          id: old.pid,
+          identifier: old.identifier,
+        });
         if (parent) {
           await services.notification.send(
             { ...updated, ...fields },
@@ -537,7 +547,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       await models.Comment.delete({
-        url: target.url,
+        identifier: target.identifier,
         _complex: { _logic: 'or', id, pid: id, rid: id },
       });
       await hook('postDelete', id, undefined, ctx);

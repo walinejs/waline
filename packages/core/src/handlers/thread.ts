@@ -6,22 +6,24 @@ import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
 import { resolveCommentUrl, threadTitle, threadUrl } from '../utils/thread.js';
-import { requiredRecord, requiredString } from '../utils/validation.js';
+import type { DiscussionInput } from '../utils/validation.js';
+import { requiredRecord, discussionIdentifier } from '../utils/validation.js';
 
 const lookupThreads = async (
   { models, config }: CoreRuntime,
   paths: string[],
 ): Promise<Map<string, WalineThread>> => {
-  const threads = new Map<string, WalineThread>(paths.map((path) => [path, { path }]));
+  const threads = new Map<string, WalineThread>(
+    paths.map((path) => [path, { identifier: path, path }]),
+  );
 
-  // Select whole rows so pre-migration databases need no knowledge of the new columns.
   const rows = await selectBatches([...threads.keys()], (batch) =>
-    models.Counter.select({ url: ['IN', batch] }),
+    models.Counter.select({ identifier: ['IN', batch] }),
   );
   for (const row of rows) {
-    const thread = threads.get(row.url);
+    const thread = threads.get(row.identifier);
     if (!thread) continue;
-    const url = threadUrl(row.page_url, config);
+    const url = threadUrl(row.url, config);
     const title = threadTitle(row.title);
     if (url) thread.url = url;
     if (title) thread.title = title;
@@ -33,7 +35,7 @@ const lookupThreads = async (
 const registerCommentThread = async (
   { models, config, now }: CoreRuntime,
   path: string,
-  input: Omit<WalineThread, 'path'>,
+  input: Pick<WalineThread, 'url' | 'title'>,
 ): Promise<void> => {
   if (typeof input !== 'object' || Array.isArray(input)) return;
   const pageUrl = threadUrl(input.url, config, true);
@@ -43,7 +45,7 @@ const registerCommentThread = async (
 
   await models.Counter.registerThread?.({
     path,
-    page_url: pageUrl,
+    url: pageUrl,
     title,
     overwrite: false,
     updated_at: now(),
@@ -63,7 +65,10 @@ export const lookupCommentThreads = async (runtime: CoreRuntime, paths: string[]
 export const createCommentThreads = (runtime: CoreRuntime) => {
   const lookup = (paths: string[]) => lookupCommentThreads(runtime, paths);
   const fields = (item: WalineComment, threads: Map<string, WalineThread>) => {
-    const thread = threads.get(item.url) ?? { path: item.url };
+    const thread = threads.get(item.identifier) ?? {
+      identifier: item.identifier,
+      path: item.identifier,
+    };
     const commentUrl = resolveCommentUrl(thread, item.id, runtime.config.siteUrl);
 
     return {
@@ -75,19 +80,19 @@ export const createCommentThreads = (runtime: CoreRuntime) => {
 
   return {
     lookup,
-    async forComment(item: WalineComment, input?: Omit<WalineThread, 'path'>) {
+    async forComment(item: WalineComment, input?: Pick<WalineThread, 'url' | 'title'>) {
       if (input && item.status !== 'spam') {
         try {
-          await registerCommentThread(runtime, item.url, input);
+          await registerCommentThread(runtime, item.identifier, input);
         } catch (err) {
           runtime.logger.warn('Unable to register thread metadata', err);
         }
       }
 
-      return fields(item, await lookup([item.url]));
+      return fields(item, await lookup([item.identifier]));
     },
     async list<T>(rows: WalineComment[], format: (row: WalineComment) => Promise<T>) {
-      const threads = await lookup(rows.map((row) => row.url));
+      const threads = await lookup(rows.map((row) => row.identifier));
       return Promise.all(
         rows.map(async (row) => ({ ...(await format(row)), ...fields(row, threads) })),
       );
@@ -101,12 +106,12 @@ export const createThreadHandler = (runtime: CoreRuntime) => {
     return { ...runtime, models, config: { ...runtime.config, siteUrl: site.url } };
   };
   const get = async (
-    input: SiteInput & { path: string },
+    input: SiteInput & DiscussionInput,
     ctx: WalineContext,
   ): Promise<WalineThread> => {
-    const path = requiredString(input.path, 'path');
+    const path = discussionIdentifier(input);
     const threads = await lookupThreads(await scoped(input, ctx), [path]);
-    return threads.get(path) ?? { path };
+    return threads.get(path) ?? { identifier: path, path };
   };
 
   return {
@@ -114,12 +119,15 @@ export const createThreadHandler = (runtime: CoreRuntime) => {
     async lookup(paths: string[], ctx?: WalineContext) {
       return lookupCommentThreads(await scoped({}, ctx ?? { headers: {}, state: {} }), paths);
     },
-    async update(input: SiteInput & WalineThread, ctx: WalineContext): Promise<WalineThread> {
+    async update(
+      input: SiteInput & DiscussionInput & Pick<WalineThread, 'url' | 'title'>,
+      ctx: WalineContext,
+    ): Promise<WalineThread> {
       requireAdmin(ctx);
       requiredRecord(input, 'thread');
       const target = await scoped(input, ctx);
       const { config, models, now } = target;
-      const path = requiredString(input.path, 'path');
+      const path = discussionIdentifier(input);
       const pageUrl = threadUrl(input.url, config);
       const title = threadTitle(input.title);
 
@@ -130,13 +138,13 @@ export const createThreadHandler = (runtime: CoreRuntime) => {
 
       await models.Counter.registerThread({
         path,
-        page_url: pageUrl,
+        url: pageUrl,
         title,
         overwrite: true,
         updated_at: now(),
       });
 
-      return (await lookupThreads(target, [path])).get(path) ?? { path };
+      return (await lookupThreads(target, [path])).get(path) ?? { identifier: path, path };
     },
   };
 };

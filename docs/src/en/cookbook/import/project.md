@@ -78,7 +78,7 @@ All properties of components are reactive, you can find all supported properties
 
 ```vue
 <template>
-  <Waline :serverURL="serverURL" :path="path" />
+  <Waline :serverURL="serverURL" :identifier="identifier" />
 </template>
 <script setup>
 import { Waline } from '@waline/client/component';
@@ -87,11 +87,12 @@ import { useRoute } from 'vue-router';
 import '@waline/client/style';
 
 const serverURL = 'https://waline.vercel.app';
-const path = computed(() => useRoute().path);
+const route = useRoute();
+const identifier = computed(() => route.path);
 </script>
 ```
 
-Since we use responsive `path`, when the route changes, `@waline/client` will automatically refresh and display the comments of the corresponding route.
+When the route changes, the reactive `identifier` updates and Waline loads the comments for the new route.
 
 :::
 
@@ -104,7 +105,7 @@ import { type WalineInstance, type WalineInitOptions, init } from '@waline/clien
 import React, { useEffect, useRef } from 'react';
 import '@waline/client/style';
 
-export type WalineOptions = Omit<WalineInitOptions, 'el'> & { path: string };
+export type WalineOptions = Omit<WalineInitOptions, 'el'> & { identifier: string };
 
 export const Waline = (props: WalineOptions) => {
   const walineInstanceRef = useRef<WalineInstance | null>(null);
@@ -121,7 +122,7 @@ export const Waline = (props: WalineOptions) => {
 
   useEffect(() => {
     walineInstanceRef.current?.update(props);
-  }, props);
+  }, [props]);
 
   return <div ref={containerRef} />;
 };

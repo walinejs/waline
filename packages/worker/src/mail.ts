@@ -237,7 +237,7 @@ const createCommentNotification = (
   const siteName = site?.name ?? bindings.SITE_NAME ?? 'Waline';
   const siteUrl = site?.url === '' ? bindings.SITE_URL : (site?.url ?? bindings.SITE_URL);
   const siteId = site?.site_id ?? comment.site_id ?? 'default';
-  const thread = metadata ?? comment.thread ?? { path: comment.url ?? '' };
+  const thread = metadata ?? comment.thread ?? { path: comment.identifier ?? '' };
   const link =
     comment.commentUrl ?? (id === undefined ? undefined : resolveCommentUrl(thread, id, siteUrl));
   const page = thread.title ? ` on ${thread.title}` : '';

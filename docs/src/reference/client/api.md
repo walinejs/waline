@@ -45,7 +45,7 @@ interface WalineInstance {
   /**
    * 更新 Waline 实例
    *
-   * 只要不设置`path` 选项，更新时它就会被重置为 `windows.location.pathname`
+   * 未传入 `identifier` 或旧选项 `path` 时，使用当前的 `window.location.pathname`。
    */
   update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
 
@@ -104,10 +104,13 @@ interface WalineCommentCountOptions {
   selector?: string;
 
   /**
-   * 需要获取的默认路径
+   * 默认查询的讨论标识
    *
    * @default window.location.pathname
    */
+  identifier?: string;
+
+  /** @deprecated 请改用 identifier。 */
   path?: string;
 }
 ```
@@ -143,14 +146,17 @@ interface WalinePageviewCountOptions {
   selector?: string;
 
   /**
-   * 需要更新和获取的路径
+   * 当前页面的讨论标识
    *
    * @default window.location.pathname
    */
+  identifier?: string;
+
+  /** @deprecated 请改用 identifier。 */
   path?: string;
 
   /**
-   * 是否在查询时更新 path 的浏览量
+   * 是否在查询时增加当前页面的浏览量
    *
    * @default true
    */
@@ -165,6 +171,20 @@ type WalineAbort = (reason?: any) => void;
 ```
 
 ## 挂件
+
+### Star
+
+给 `Star` 和 `init` 传入相同的 [`identifier`](props.md#identifier)，即可为对应的讨论展示星级评分。
+
+```ts
+import { Star } from '@waline/client/full';
+
+Star({
+  el: '#rating',
+  serverURL: 'https://comments.example.com',
+  identifier: 'post:123',
+});
+```
 
 ### RecentComments
 

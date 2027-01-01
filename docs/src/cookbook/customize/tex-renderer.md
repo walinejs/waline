@@ -32,7 +32,7 @@ icon: tex
       init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         texRenderer: (blockMode, tex) =>
           katex.renderToString(tex, {
@@ -67,7 +67,7 @@ icon: tex
       init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         texRenderer: (blockMode, tex) =>
           window.MathJax.startup.adaptor.outerHTML(

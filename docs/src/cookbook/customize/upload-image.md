@@ -30,7 +30,7 @@ icon: pic
       const waline = init({
         el: '#waline',
         serverURL: 'https://waline.vercel.app',
-        path: '/',
+        identifier: '/',
         lang: 'en-US',
         imageUploader: (file) => {
           let formData = new FormData();

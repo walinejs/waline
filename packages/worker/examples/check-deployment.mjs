@@ -28,12 +28,14 @@ const admin = await request('/ui/');
 assert.match(await admin.text(), /Waline Management System/u);
 
 const path = '/__waline_deployment_check__';
-const comments = await request(`/api/comment?path=${encodeURIComponent(path)}&sortBy=like_desc`);
+const comments = await request(
+  `/api/comment?identifier=${encodeURIComponent(path)}&sortBy=like_desc`,
+);
 const listed = await comments.json();
 assert.equal(listed.errno, 0, JSON.stringify(listed));
 assert.ok(Array.isArray(listed.data?.data), 'Comment list does not contain an array.');
 
-const counters = await request(`/api/thread?path=${encodeURIComponent(path)}&type=time`);
+const counters = await request(`/api/thread?identifier=${encodeURIComponent(path)}&type=time`);
 const counted = await counters.json();
 assert.equal(counted.errno, 0, JSON.stringify(counted));
 assert.equal(typeof counted.data?.[0]?.time, 'number');

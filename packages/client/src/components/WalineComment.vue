@@ -41,6 +41,7 @@ const currentPage = ref(1);
 const totalPages = ref(0);
 
 const config = computed(() => getConfig(props as WalineProps));
+const discussion = computed(() => config.value.identifier);
 
 const commentSortingRef = ref(config.value.commentSorting);
 
@@ -75,7 +76,7 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 let abort: (() => void) | null = null;
 
 const getCommentData = (pageNumber: number): void => {
-  const { serverURL, site_id, path, pageSize } = config.value;
+  const { serverURL, site_id, identifier, pageSize } = config.value;
   const controller = new AbortController();
 
   status.value = 'loading';
@@ -86,7 +87,7 @@ const getCommentData = (pageNumber: number): void => {
     serverURL,
     site_id,
     lang: config.value.lang,
-    path,
+    identifier,
     pageSize,
     sortBy: sortKeyMap[commentSortingRef.value],
     page: pageNumber,
@@ -135,13 +136,13 @@ const onSortByChange = (item: WalineCommentSorting): void => {
 const onSubmit: CommentSubmitHandler = ({
   operation,
   comment,
-  path,
+  identifier,
   serverURL,
   site_id,
   anchor,
 }) => {
   if (
-    path !== config.value.path ||
+    identifier !== config.value.identifier ||
     serverURL !== config.value.serverURL ||
     site_id !== config.value.site_id
   ) {
@@ -222,7 +223,7 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
 
   actionError.value = '';
 
-  const { serverURL, site_id, lang, path } = config.value;
+  const { serverURL, site_id, lang, identifier } = config.value;
 
   try {
     await deleteComment({
@@ -234,7 +235,7 @@ const onDelete = async (comment: WalineComment): Promise<void> => {
     });
 
     if (
-      path !== config.value.path ||
+      identifier !== config.value.identifier ||
       serverURL !== config.value.serverURL ||
       site_id !== config.value.site_id
     ) {
@@ -330,7 +331,7 @@ provide(likeStorageKey, likeStorage);
 
 onMounted(async () => {
   watchImmediate(
-    () => [props.serverURL, props.site_id, props.path, props.annotation],
+    () => [props.serverURL, props.site_id, discussion.value, props.annotation],
     () => {
       resetPanel();
       listEditor.reply = null;
@@ -388,7 +389,7 @@ onUnmounted(() => {
 
     <AnnotationLayer
       v-if="config.annotation"
-      :key="JSON.stringify([config.serverURL, config.path])"
+      :key="JSON.stringify([config.serverURL, config.identifier])"
       ref="annotations"
       :plugin="config.annotation"
       :comments="data"
@@ -481,7 +482,7 @@ onUnmounted(() => {
             getCommentRssUrl({
               serverURL: config.serverURL,
               site_id: config.site_id,
-              path: config.path,
+              identifier: config.identifier,
             })
           "
           target="_blank"

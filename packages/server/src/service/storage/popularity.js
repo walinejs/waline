@@ -10,12 +10,12 @@ const sqlPopularity = (tableName, quote) => {
   const replies = quote(REPLIES);
   const column = (table, field) => `${table}.${quote(field)}`;
 
-  return `(COALESCE(${column(table, 'like')}, 0) + (SELECT COALESCE(SUM(1 + COALESCE(${column(replies, 'like')}, 0)), 0) FROM ${table} AS ${replies} WHERE ${column(replies, 'rid')} = ${column(table, 'id')} AND ${column(replies, 'site_id')} = ${column(table, 'site_id')} AND ${column(replies, 'url')} = ${column(table, 'url')} AND ${column(replies, 'status')} NOT IN ('waiting', 'spam')))`;
+  return `(COALESCE(${column(table, 'like')}, 0) + (SELECT COALESCE(SUM(1 + COALESCE(${column(replies, 'like')}, 0)), 0) FROM ${table} AS ${replies} WHERE ${column(replies, 'rid')} = ${column(table, 'id')} AND ${column(replies, 'site_id')} = ${column(table, 'site_id')} AND ${column(replies, 'identifier')} = ${column(table, 'identifier')} AND ${column(replies, 'status')} NOT IN ('waiting', 'spam')))`;
 };
 
 const withPopularity = (roots, comments) => {
   const scores = new Map();
-  const key = (row, id) => JSON.stringify([row.site_id, row.url, String(id)]);
+  const key = (row, id) => JSON.stringify([row.site_id, row.identifier, String(id)]);
 
   for (const reply of comments) {
     if (reply.rid == null || reply.rid === '' || ['waiting', 'spam'].includes(reply.status)) {

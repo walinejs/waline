@@ -75,7 +75,7 @@ describe('annotation index storage', () => {
         type: 'anchors',
         page: number,
         pageSize: '100',
-        path: request.path,
+        identifier: request.path,
         lang: request.lang,
       })),
     );

@@ -105,7 +105,7 @@ describe('gitHub storage', () => {
     { name: 'new', initial: '', legacy: [] },
     {
       name: 'legacy',
-      initial: 'objectId,url,comment,custom\nold,/post,legacy,preserve\n',
+      initial: 'objectId,identifier,comment,custom\nold,/post,legacy,preserve\n',
       legacy: [{ id: 'old', custom: 'preserve' }],
     },
   ])('saves comment anchors with $name CSV headers', async ({ initial, legacy }) => {
@@ -127,7 +127,7 @@ describe('gitHub storage', () => {
       };
 
       const anchor = JSON.stringify({ version: 1, image: { src: '/rain.png', alt: '雨' } });
-      const { id } = await storage.add({ id: 45, url: '/post', comment: 'note', anchor });
+      const { id } = await storage.add({ id: 45, identifier: '/post', comment: 'note', anchor });
 
       expect(id).toBe('45');
 
@@ -137,7 +137,7 @@ describe('gitHub storage', () => {
 
       const field = Object.freeze(['anchor']);
       const selected = await storage.select(
-        { id: ['IN', [45]], url: '/post', rid: undefined, anchor: ['LIKE', '{%'] },
+        { id: ['IN', [45]], identifier: '/post', rid: undefined, anchor: ['LIKE', '{%'] },
         { field },
       );
 
@@ -214,7 +214,7 @@ describe('gitHub storage', () => {
         }),
       };
 
-      const added = await storage.add({ time: 1, url: '/post' });
+      const added = await storage.add({ time: 1, identifier: '/post' });
 
       expect(added.id).toBeTruthy();
       await expect(readCsv(content)).resolves.toStrictEqual([
@@ -222,7 +222,7 @@ describe('gitHub storage', () => {
           id: added.id,
           site_id: 'default',
           time: '1',
-          url: '/post',
+          identifier: '/post',
           created_at: '',
           updated_at: '',
         },
@@ -230,7 +230,7 @@ describe('gitHub storage', () => {
       await expect(storage.select({ id: added.id })).resolves.toStrictEqual([
         {
           time: 1,
-          url: '/post',
+          identifier: '/post',
           created_at: '',
           updated_at: '',
           id: added.id,
@@ -247,7 +247,7 @@ describe('gitHub storage', () => {
           id: added.id,
           site_id: 'default',
           time: '2',
-          url: '/post',
+          identifier: '/post',
           created_at: '',
           updated_at: '',
         },
@@ -279,7 +279,7 @@ describe('gitHub storage', () => {
             .on('end', () => resolve(rows));
         });
 
-      let content = 'objectId,time,url,created_at,updated_at\n,3,/a,,\n,5,/b,,\n';
+      let content = 'objectId,time,identifier,created_at,updated_at\n,3,/a,,\n,5,/b,,\n';
       let sha = 'sha';
 
       storage.tableName = 'Thread';
@@ -293,7 +293,7 @@ describe('gitHub storage', () => {
         }),
       };
 
-      const selected = await storage.select({ url: '/a' });
+      const selected = await storage.select({ identifier: '/a' });
 
       expect(selected).toHaveLength(1);
       expect(selected[0].id).toBe('legacy-0');
@@ -306,14 +306,14 @@ describe('gitHub storage', () => {
         {
           id: 'legacy-0',
           time: '4',
-          url: '/a',
+          identifier: '/a',
           created_at: '',
           updated_at: '',
         },
         {
           id: 'legacy-1',
           time: '5',
-          url: '/b',
+          identifier: '/b',
           created_at: '',
           updated_at: '',
         },
@@ -337,16 +337,16 @@ describe('gitHub storage', () => {
 
       storage.tableName = 'Comment';
       storage.collection = async () => [
-        { id: 'first-1', url: '/first' },
-        { id: 'first-2', url: '/first' },
-        { id: 'third-1', url: '/third' },
+        { id: 'first-1', identifier: '/first' },
+        { id: 'first-2', identifier: '/first' },
+        { id: 'third-1', identifier: '/third' },
       ];
 
       await expect(
-        storage.count({ url: ['IN', ['/first', '/third']] }, { group: ['url'] }),
+        storage.count({ identifier: ['IN', ['/first', '/third']] }, { group: ['identifier'] }),
       ).resolves.toStrictEqual([
-        { url: '/first', count: 2 },
-        { url: '/third', count: 1 },
+        { identifier: '/first', count: 2 },
+        { identifier: '/third', count: 1 },
       ]);
     } finally {
       globalThis.think = originalThink;
