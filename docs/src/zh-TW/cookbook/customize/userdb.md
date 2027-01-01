@@ -31,7 +31,7 @@ module.exports = Application({
 ```typescript
 type strNum = string | number;
 type UserFields =
-  | 'objectId'
+  | 'id'
   | 'display_name'
   | 'email'
   | 'password'

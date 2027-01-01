@@ -220,7 +220,7 @@ const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
-    console.log(`comment ${comment.objectId} has been updated!`);
+    console.log(`comment ${comment.id} has been updated!`);
   },
 });
 ```

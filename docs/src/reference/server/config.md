@@ -229,7 +229,7 @@ const Waline = require('@waline/server');
 
 module.exports = Waline({
   async postUpdate(comment) {
-    console.log(`${comment.objectId} 评论已更新!`);
+    console.log(`${comment.id} 评论已更新!`);
   },
 });
 ```

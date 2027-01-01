@@ -31,7 +31,7 @@ Nếu bạn quen thuộc hơn với TypeScript, có thể tham khảo định ng
 ```typescript
 type strNum = string | number;
 type UserFields =
-  | 'objectId'
+  | 'id'
   | 'display_name'
   | 'email'
   | 'password'

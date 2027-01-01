@@ -62,7 +62,7 @@ Klik sorotan atau angka di sudutnya untuk melihat semua diskusi pada bagian ters
 
 Saat panel terbuka, pilih bagian lain lalu klik **Komentari bagian ini** untuk beralih dan melihat diskusi yang sudah ada di sana.
 
-Gunakan tab untuk beralih di antara bagian yang tumpang tindih. Di ponsel, panel terbuka di bagian bawah layar. Salin **Tautan ke diskusi** untuk membagikan URL berakhiran `#waline-annotation-<objectId>`.
+Gunakan tab untuk beralih di antara bagian yang tumpang tindih. Di ponsel, panel terbuka di bagian bawah layar. Salin **Tautan ke diskusi** untuk membagikan URL berakhiran `#waline-annotation-<id>`.
 
 Setelah artikel disunting, plugin mencari lokasi baru menggunakan teks asli dan konteksnya. Jika lokasi tidak dapat dipastikan, kutipan tetap ada di daftar komentar. Untuk penyimpanan bawaan, penulis komentar atau administrator yang sudah masuk dapat membuka diskusi, mengeklik **Tautkan ulang**, memilih lokasi baru, lalu mengonfirmasi.
 

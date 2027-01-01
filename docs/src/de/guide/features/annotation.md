@@ -62,7 +62,7 @@ Klicken Sie auf eine Hervorhebung oder den Zähler, um alle Diskussionen zur Tex
 
 Markieren Sie bei geöffnetem Panel eine andere Stelle. Mit **Auswahl kommentieren** wechseln Sie zu dieser Stelle und sehen die dortigen Diskussionen.
 
-Bei überlappenden Textstellen wechseln Sie über die Registerkarten. Auf Mobilgeräten öffnet sich das Panel am unteren Bildschirmrand. Mit **Link zur Diskussion** kopieren Sie einen Link mit der Endung `#waline-annotation-<objectId>`.
+Bei überlappenden Textstellen wechseln Sie über die Registerkarten. Auf Mobilgeräten öffnet sich das Panel am unteren Bildschirmrand. Mit **Link zur Diskussion** kopieren Sie einen Link mit der Endung `#waline-annotation-<id>`.
 
 Nach Änderungen sucht das Plugin die Stelle anhand des ursprünglichen Textes und seines Kontexts. Ohne eindeutigen Treffer bleibt das Zitat in der Kommentarliste. Bei nativer Speicherung können angemeldete Verfasser oder Administratoren die Diskussion öffnen, **Neu zuordnen** wählen, eine neue Stelle markieren und bestätigen.
 

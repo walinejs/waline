@@ -62,7 +62,7 @@ Pulsa un fragmento resaltado o su contador para ver todas sus conversaciones. El
 
 Con el panel abierto, selecciona otro fragmento y pulsa **Comentar la selección** para ver las conversaciones de ese fragmento.
 
-Usa las pestañas para cambiar entre fragmentos que se superponen parcialmente. En móviles, el panel aparece en la parte inferior. Copia el **Enlace a la conversación** para compartir una URL que termina en `#waline-annotation-<objectId>`.
+Usa las pestañas para cambiar entre fragmentos que se superponen parcialmente. En móviles, el panel aparece en la parte inferior. Copia el **Enlace a la conversación** para compartir una URL que termina en `#waline-annotation-<id>`.
 
 Si cambia el artículo, el complemento busca el fragmento a partir del texto original y su contexto. Si no encuentra una coincidencia inequívoca, la cita permanece en la lista de comentarios. Con almacenamiento nativo, el autor o un administrador con la sesión iniciada puede abrir la conversación, pulsar **Volver a vincular**, seleccionar otra ubicación y confirmar.
 

@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Aggiornamento a Server 3 e Client 4
+
+Aggiorna Server o Worker insieme a Core, API, Client e Admin. Le risposte restituiscono solo `id`. Sostituisci `objectId` con `id` nelle opzioni SDK, nei plugin, negli hook, nei webhook e nei modelli personalizzati. Mantieni il valore originale, stringa o numero. L’identificatore della discussione e `site_id` sono indipendenti.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+La modifica del nome non richiede interventi sul database. `pid`, `rid` e `user_id` restano invariati. I token di accesso e i link a commenti e annotazioni rimangono validi. I nuovi backup usano `id`. L’importazione accetta anche `objectId` dai vecchi backup e rifiuta valori in conflitto.
+
 ## Commenti
 
 ### Lista dei commenti
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Parametri**:
 
-| Parametro | Tipo   | Descrizione                             |
-| --------- | ------ | --------------------------------------- |
-| comment   | string | contenuto del commento                  |
-| link      | string | sito dell'utente che commenta           |
-| mail      | string | e-mail dell'utente che commenta         |
-| nick      | string | nickname dell'utente che commenta       |
-| pid       | string | ID del commento a cui si risponde       |
-| rid       | string | ID del commento radice a cui appartiene |
-| ua        | string | user agent dell'utente che commenta     |
-| url       | string | ID dell'articolo del commento           |
-| at        | string | nickname del commento a cui si risponde |
+| Parametro | Tipo            | Descrizione                             |
+| --------- | --------------- | --------------------------------------- |
+| comment   | string          | contenuto del commento                  |
+| link      | string          | sito dell'utente che commenta           |
+| mail      | string          | e-mail dell'utente che commenta         |
+| nick      | string          | nickname dell'utente che commenta       |
+| pid       | string / number | ID del commento a cui si risponde       |
+| rid       | string / number | ID del commento radice a cui appartiene |
+| ua        | string          | user agent dell'utente che commenta     |
+| url       | string          | ID dell'articolo del commento           |
+| at        | string          | nickname del commento a cui si risponde |
 
 ## Statistiche di lettura
 

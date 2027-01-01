@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## 升級至 Server 3 和 Client 4
+
+請一併升級 Server 或 Worker、Core、API、Client 和 Admin。回應只會傳回 `id`。請在 SDK 參數、外掛、鉤子、Webhook 和自訂模型中將 `objectId` 改為 `id`。記錄 ID 可以是字串或數字，請保留原值。討論識別碼與 `site_id` 各自獨立。
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+此更名無須修改資料庫。`pid`、`rid`、`user_id`、登入權杖和現有留言及註解連結仍然有效。新備份使用 `id`。匯入舊備份時也接受 `objectId`，若兩個欄位的值衝突則拒絕匯入。
+
 ## 留言 API
 
 ### 留言列表
@@ -72,17 +83,17 @@ POST /api/comment
 
 **參數**：
 
-| 欄位    | 型別   | 描述                        |
-| ------- | ------ | --------------------------- |
-| comment | string | 留言內容                    |
-| link    | string | 使用者輸入的網站            |
-| mail    | string | 使用者輸入的電子郵件        |
-| nick    | string | 使用者輸入的暱稱            |
-| pid     | string | 該則留言回覆的留言 objectId |
-| rid     | string | 該則留言的根留言 objectId   |
-| ua      | string | 使用者的 user agent         |
-| url     | string | 留言的文章識別碼            |
-| at      | string | 該則留言回覆的留言作者暱稱  |
+| 欄位    | 型別            | 描述                       |
+| ------- | --------------- | -------------------------- |
+| comment | string          | 留言內容                   |
+| link    | string          | 使用者輸入的網站           |
+| mail    | string          | 使用者輸入的電子郵件       |
+| nick    | string          | 使用者輸入的暱稱           |
+| pid     | string / number | 該則留言回覆的留言 id      |
+| rid     | string / number | 該則留言的根留言 id        |
+| ua      | string          | 使用者的 user agent        |
+| url     | string          | 留言的文章識別碼           |
+| at      | string          | 該則留言回覆的留言作者暱稱 |
 
 ## 閱讀統計 API
 

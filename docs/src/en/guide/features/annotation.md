@@ -62,7 +62,7 @@ Click a highlight or count badge to see all discussions on that passage. Use the
 
 You can select another passage while the panel is open. Click **Comment on selection** to switch the panel to that passage and see any existing discussions there.
 
-Use the tabs to switch between partially overlapping passages. On mobile, the panel opens at the bottom of the screen. Copy **Link to discussion** to share a link ending in `#waline-annotation-<objectId>`.
+Use the tabs to switch between partially overlapping passages. On mobile, the panel opens at the bottom of the screen. Copy **Link to discussion** to share a link ending in `#waline-annotation-<id>`.
 
 After an edit, the plugin uses the original passage and nearby text to find its new location. If the match is ambiguous or missing, the quote remains in the comment list. For native annotations, the signed-in author or an administrator can open the discussion, choose **Reattach**, select a new location and confirm.
 
