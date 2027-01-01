@@ -243,8 +243,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.27.0)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.21.0))(vitest@5.1.2)
       '@vue/content-mapper':
-        specifier: 4.0.0-alpha.20
-        version: 4.0.0-alpha.20(typescript@7.1.2)
+        specifier: 4.0.0-alpha.22
+        version: 4.0.0-alpha.22(typescript@7.1.2)
       cross-env:
         specifier: 10.1.0
         version: 10.1.0
@@ -4105,8 +4105,8 @@ packages:
   '@vue/compiler-ssr@3.5.48':
     resolution: {integrity: sha512-rxudMgbXZf8jf0/mUsCtEZd8i/M12aaShdDArimKTMq52saExdGsCR33yt7ylSJHwDFVF3WZp/IGnfRCAMFN1Q==}
 
-  '@vue/content-mapper@4.0.0-alpha.20':
-    resolution: {integrity: sha512-4xpiqCAHkCPX7LzaRi84mjXBNbh2GNepSrsE2eatdbwhZp5D6iLGVRt/DwEjD+UnlYGUOwiRCl/oNcAJGKiR8Q==}
+  '@vue/content-mapper@4.0.0-alpha.22':
+    resolution: {integrity: sha512-2TNF0YNJSvzMEn6R595YJeWPAn5hqvMayTGI+ZZbeQUwgrvHxS8PoCm0VE1fULeVRWd0C2xe7tuPNgVpF6YPrQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       typescript: '*'
@@ -6287,10 +6287,6 @@ packages:
 
   markdown-it@15.0.3:
     resolution: {integrity: sha512-+Az7Ojz3iRGu8KYMvJ6xVhvrxP3eE+vEtJX75Ow88XBpcQNV/0lGX5ZynIIBftREo4DC2jsveAMDaeltmm8QvQ==}
-    hasBin: true
-
-  markdown-it@15.2.0:
-    resolution: {integrity: sha512-VNZbudCJJe79woBxhGjMtsUuJ3tyh+G7hG0HQRv5QpXx0CgoprqUuGsgeFPF5SjDe1IREN5OchFqx9YWVLk3NQ==}
     hasBin: true
 
   markdown-it@15.2.1:
@@ -10149,7 +10145,7 @@ snapshots:
   '@mdit-vue/plugin-component@4.0.0':
     dependencies:
       '@mdit-vue/types': 4.0.0
-      markdown-it: 15.2.0
+      markdown-it: 15.2.1
 
   '@mdit-vue/plugin-frontmatter@4.0.0':
     dependencies:
@@ -10166,7 +10162,7 @@ snapshots:
   '@mdit-vue/plugin-sfc@4.0.0':
     dependencies:
       '@mdit-vue/types': 4.0.0
-      markdown-it: 15.2.0
+      markdown-it: 15.2.1
 
   '@mdit-vue/plugin-title@4.0.0':
     dependencies:
@@ -10187,7 +10183,7 @@ snapshots:
 
   '@mdit-vue/types@4.0.0':
     dependencies:
-      markdown-it: 15.2.0
+      markdown-it: 15.2.1
 
   '@mdit/helper@1.2.1(markdown-it@15.2.1)':
     optionalDependencies:
@@ -11869,7 +11865,7 @@ snapshots:
       '@vue/compiler-dom': 3.5.48
       '@vue/shared': 3.5.48
 
-  '@vue/content-mapper@4.0.0-alpha.20(typescript@7.1.2)':
+  '@vue/content-mapper@4.0.0-alpha.22(typescript@7.1.2)':
     dependencies:
       '@mdit-vue/plugin-component': 4.0.0
       '@mdit-vue/plugin-sfc': 4.0.0
@@ -11877,7 +11873,7 @@ snapshots:
       '@vue/shared': 3.5.48
       alien-signals: 3.2.1
       entities: 7.0.1
-      markdown-it: 15.2.0
+      markdown-it: 15.2.1
       markdown-it-container: 4.0.0
       muggle-string: 1.0.6
       path-browserify: 1.0.1
@@ -14475,15 +14471,6 @@ snapshots:
   markdown-it-container@4.0.0: {}
 
   markdown-it@15.0.3:
-    dependencies:
-      argparse: 3.0.5
-      entities: 8.1.0
-      linkify-it: 6.1.2
-      mdurl: 2.1.0
-      punycode.js: 2.3.1
-      uc.micro: 3.0.0
-
-  markdown-it@15.2.0:
     dependencies:
       argparse: 3.0.5
       entities: 8.1.0
