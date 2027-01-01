@@ -300,8 +300,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1
       vercel:
-        specifier: 69.10.0
-        version: 69.10.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)
+        specifier: 69.12.0
+        version: 69.12.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)
       vite:
         specifier: 'catalog:'
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.27.0)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.21.0)
@@ -3849,24 +3849,24 @@ packages:
     resolution: {integrity: sha512-lrO3uRPSta4VbTEeUk9YDxo1Z94jaa/gx+sOfuE/Pw9I/7/LZVG73O2wiYswFdl8R8+LC93nIrlFqYrf2I98Jg==}
     hasBin: true
 
-  '@vercel/cli-auth@0.4.10':
-    resolution: {integrity: sha512-IIIMtlWqlJYEsoF3uKozQfm4M3/bQujU6cZulJmoN6GMApZeGenJQnB4U51DW8VP2t/MiQfYYCRj8tQc8OPWBg==}
+  '@vercel/cli-auth@0.4.12':
+    resolution: {integrity: sha512-2lV3EIceNNmhKSldvnJ9qKa0IfB1tHoNe0qinQpNZZg0SX+1ttZ5oGYBGGzf/MjJImlfOXknWOsrTdUWIPzq0Q==}
     peerDependencies:
       koffi: 3.3.3
     peerDependenciesMeta:
       koffi:
         optional: true
 
-  '@vercel/cli-config@0.6.4':
-    resolution: {integrity: sha512-uzzTXQs08K3hrLRXQyk1d2D/5vc8+X4huEpi+p1q4kOka815Cruj2cuaQYeRqTOoxGSU6Vyzl7qTgEWq160g/Q==}
+  '@vercel/cli-config@0.6.6':
+    resolution: {integrity: sha512-0EThHc5czDZUj0b4Bs4x3kKFjYwFVhn+F8Una27b34AZAkRnUiS46+d6/gfqjXQuUUoiLqXKitVEVtbHeNtubg==}
 
-  '@vercel/cli-support@69.10.0':
-    resolution: {integrity: sha512-aGtqkP/HwwyM1ObgZENRB62DR6oeLV38zjad/O1OkvwtZj2oOtY/+Yw07sc776QqMtcgE+7ALzSwasfLlKV59Q==}
+  '@vercel/cli-support@69.12.0':
+    resolution: {integrity: sha512-1ugBu6S9RY4E8MLQ6eGa+wJEJ3K9e2u6juXDGzI2ow7QECd7wIAHRes8HVHlNNFlMi2w9CjhldM5b2532F1UAw==}
     engines: {node: '>= 22'}
     os: [aix, android, cloudabi, cygwin, freebsd, haiku, ios, netbsd, openbsd, openharmony, os390, os400, sunos]
 
-  '@vercel/container@39.0.1':
-    resolution: {integrity: sha512-+711pnW7JqZaZRflpfv6AMXKChAXxXdP2+Akykp+ga3MEfnrI0WbXkrzDG7HzlRvqpIzqXEe2TR6Y4hcoHmtVA==}
+  '@vercel/container@39.1.0':
+    resolution: {integrity: sha512-cR3z3EEVA2IBybKJ9rPHF6vtMQd5sr170PhCiw8QsFfRNGv9GzX3pmrK9gMTbBtHVOOjWm9W67zxZJ/AL02HtA==}
     peerDependencies:
       '@vercel/build-utils': 15.17.0
 
@@ -3932,8 +3932,8 @@ packages:
     peerDependencies:
       '@vercel/build-utils': 15.17.0
 
-  '@vercel/next@43.0.1':
-    resolution: {integrity: sha512-cmBEfwip1nr15Ur9Ii2J1a+bH5zGYSXEUr4hNQCJ+FuHfQNWROCn17h9nSpcSGnDjiQl3F/U0v/gedQmt51vRA==}
+  '@vercel/next@43.0.2':
+    resolution: {integrity: sha512-mah/PeVqjQNHRF70Rj2k9KwVKt9j55Yej1YAIkEI8PiOl+VT2DaAMeiMjkYfYTjslbUlWTIyuNJRTc7ts+J2/Q==}
     peerDependencies:
       '@vercel/build-utils': 15.17.0
 
@@ -3986,47 +3986,47 @@ packages:
   '@vercel/static-config@3.4.9':
     resolution: {integrity: sha512-kxgEF2AbAVFC9lXX/Gq0KkCHVxJoXy9UpZIse+ymP5CpwPgTNNDm7J628DLtmxDoYuuMqb/sTp0rkapjrU319Q==}
 
-  '@vercel/vc-native-darwin-arm64@69.10.0':
-    resolution: {integrity: sha512-ld79DQ2Tj22cZs942uKAvzrkjwQBp4JLxtWmDbe+DxvsuikBDakf5fuAZISDOcGColtp+w5Av9NbiYnXA9A/nQ==}
+  '@vercel/vc-native-darwin-arm64@69.12.0':
+    resolution: {integrity: sha512-7nvWZjk2Flj7kTM2sStR+GZiU4hrHTH6hnf6AorbrPyD2O2RaV2maBmnBJ3Lumijjj5og/T1x0/xaU+SMC3lOA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@vercel/vc-native-darwin-x64@69.10.0':
-    resolution: {integrity: sha512-FJET8eOcTz/xYFEMxImbEsligJMrRu8Y4gKDMRg/BZ+xawsl17iRTYTaL17ZiSoEVJ3aBxKQApAQjupqYnR2+g==}
+  '@vercel/vc-native-darwin-x64@69.12.0':
+    resolution: {integrity: sha512-9wRubpv86eXvh8ilpis8wF8hc4+CqtSLcgrCS/CbaSdImcHf75jPkSppR8CgeFiKhEaubE7s6Pj9lZSoP/t+wA==}
     cpu: [x64]
     os: [darwin]
 
-  '@vercel/vc-native-linux-arm64-musl@69.10.0':
-    resolution: {integrity: sha512-oNg5AbIpPMqNTIXB3DFZ1Dpp6doLvGyG5pTg2jJ2e3ABUAQdguJuwBjpp6IvDgPt1cwXtEGp921OuHLxGrkHRA==}
+  '@vercel/vc-native-linux-arm64-musl@69.12.0':
+    resolution: {integrity: sha512-S9oEEl7qkQhHXyI8pTpSTrCzYSSCXgL5sWR8xVVlkPVpy8r9grr1DWE6w3nH4sQrb+iASBwsgdorDD/3RrUCEQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@vercel/vc-native-linux-arm64@69.10.0':
-    resolution: {integrity: sha512-MEl15B5oSaW3jc0R8GR0/u2wnAbWrsoI/6P8rI9j3RlLW4ougzxvk1oD8tdx73BK5Ii/ME1M9dGe3sSAWa0DfA==}
+  '@vercel/vc-native-linux-arm64@69.12.0':
+    resolution: {integrity: sha512-M840lRP08g1NyesNqSZkzBuJYsVdSEOpwyOtxoi4hGsP7sxZZkcZP0rCAqhGCG611kEnuZ46Uynxyq9Mr0lhmA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@vercel/vc-native-linux-x64-musl@69.10.0':
-    resolution: {integrity: sha512-jePYF9LV8i14NCTs1C8oPpl7PiVqRJ+8HCJUok29N4JDWTYi5l8sibTv+VEV+8yncuQ8argQqUzKFLeqvY0cvg==}
+  '@vercel/vc-native-linux-x64-musl@69.12.0':
+    resolution: {integrity: sha512-CTJ7Pi9F/gsL6W6vEqkiIIc0jOeI87ERuhTPdFqo/hFhc3DO+FJHidZMw2MEY9Nt1jDiDcL5Y7hNkurE42t5EQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@vercel/vc-native-linux-x64@69.10.0':
-    resolution: {integrity: sha512-g1AJXR62oV2bGto2FSTbmG5i37fRkyakpjqyFRF1OKO2sVw1s1W4hqxLVrUjJHkwXp79t2loyhpiV/CzENy+tA==}
+  '@vercel/vc-native-linux-x64@69.12.0':
+    resolution: {integrity: sha512-8yu+6H4tnFGmEx0+0ipvIwNrKi6yTvlz6kUSxuhrC3sAKIraosx3Rqc95lNosUFrLMDD1mBlFaHBm6Uat6A+CQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@vercel/vc-native-win32-arm64@69.10.0':
-    resolution: {integrity: sha512-9+99TcwHxZuMbICoFjmZLadjutyGyHfqRNUN1cgcR8aGJxdW1jozMok1LbeexVOAlc5pQ4dpQga/t2vfZ7DhVg==}
+  '@vercel/vc-native-win32-arm64@69.12.0':
+    resolution: {integrity: sha512-0b5ZHmQ36E0IsTUUjpTa0/hlsZ9EgDVl2CNy9fK0ycGNGA8fFWc712T7sqeFMKoSA7KaiSZRKfCrSHvRJ4xaDw==}
     cpu: [arm64]
     os: [win32]
 
-  '@vercel/vc-native-win32-x64@69.10.0':
-    resolution: {integrity: sha512-3+g5yeh/ubbiZ0q3/HOFpjHq4GBjzV49dKWrw+9frMWL/wRJa180iCNTQfrECzJ7pv4c1gI0G+QohC0tM8jFfA==}
+  '@vercel/vc-native-win32-x64@69.12.0':
+    resolution: {integrity: sha512-s0/WGnbRKTSoXXZISGpfb8ghiyfrrAgB7+KsunodlfIKHPh59adAXQf7cM4t/oM2Je9Z/9AcIZvtojq/ZqCQSQ==}
     cpu: [x64]
     os: [win32]
 
@@ -8327,8 +8327,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  vercel@69.10.0:
-    resolution: {integrity: sha512-9A8HJTjebi+OjMTWd/iZkFBO08zWGviRe2kPcxZymbFor8JeiEvklOgq1rTjaW/jddOBp1HoIWU1j6EplJLPLg==}
+  vercel@69.12.0:
+    resolution: {integrity: sha512-p8eR2YeALMLXORUItBzJFI7t9JQYpCK93C8VMg4crtEclnCZ9UosxBJZkLL00XeUS2CTqANDvTxqd6Php+19rA==}
     engines: {node: '>= 22'}
     hasBin: true
 
@@ -11321,7 +11321,7 @@ snapshots:
       oxc-transform: 0.111.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       path-to-regexp: 8.3.0
       resolve.exports: 2.0.3
-      rolldown: 1.5.1
+      rolldown: 1.6.0
       srvx: 0.11.16
       ts-morph: 12.0.0
       tsx: 4.21.0
@@ -11352,28 +11352,28 @@ snapshots:
       - supports-color
     optional: true
 
-  '@vercel/cli-auth@0.4.10':
+  '@vercel/cli-auth@0.4.12':
     dependencies:
       '@napi-rs/keyring': 1.2.0
-      '@vercel/cli-config': 0.6.4
+      '@vercel/cli-config': 0.6.6
       async-listen: 3.0.0
       open: 8.4.0
       zod: 4.6.7
     optional: true
 
-  '@vercel/cli-config@0.6.4':
+  '@vercel/cli-config@0.6.6':
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
     optional: true
 
-  '@vercel/cli-support@69.10.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)':
+  '@vercel/cli-support@69.12.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)':
     dependencies:
       '@vercel/backends': 39.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
       '@vercel/build-utils': 15.17.0
-      '@vercel/cli-auth': 0.4.10
-      '@vercel/cli-config': 0.6.4
-      '@vercel/container': 39.0.1(@vercel/build-utils@15.17.0)
+      '@vercel/cli-auth': 0.4.12
+      '@vercel/cli-config': 0.6.6
+      '@vercel/container': 39.1.0(@vercel/build-utils@15.17.0)
       '@vercel/detect-agent': 2.0.2
       '@vercel/elysia': 39.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
       '@vercel/express': 39.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
@@ -11385,7 +11385,7 @@ snapshots:
       '@vercel/hydrogen': 40.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)
       '@vercel/koa': 39.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
       '@vercel/nestjs': 39.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
-      '@vercel/next': 43.0.1(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
+      '@vercel/next': 43.0.2(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
       '@vercel/node': 44.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.17.0)(supports-color@8.1.1)
       '@vercel/prepare-flags-definitions': 0.8.0
       '@vercel/python': 45.0.0(@vercel/build-utils@15.17.0)
@@ -11414,7 +11414,7 @@ snapshots:
       - supports-color
     optional: true
 
-  '@vercel/container@39.0.1(@vercel/build-utils@15.17.0)':
+  '@vercel/container@39.1.0(@vercel/build-utils@15.17.0)':
     dependencies:
       '@vercel/build-utils': 15.17.0
       smol-toml: 1.5.2
@@ -11579,10 +11579,10 @@ snapshots:
       - supports-color
     optional: true
 
-  '@vercel/next@43.0.1(@vercel/build-utils@15.17.0)(supports-color@8.1.1)':
+  '@vercel/next@43.0.2(@vercel/build-utils@15.17.0)(supports-color@8.1.1)':
     dependencies:
       '@vercel/build-utils': 15.17.0
-      '@vercel/container': 39.0.1(@vercel/build-utils@15.17.0)
+      '@vercel/container': 39.1.0(@vercel/build-utils@15.17.0)
       '@vercel/nft': 1.11.2(supports-color@8.1.1)
     transitivePeerDependencies:
       - encoding
@@ -11730,28 +11730,28 @@ snapshots:
       - '@emnapi/runtime'
     optional: true
 
-  '@vercel/vc-native-darwin-arm64@69.10.0':
+  '@vercel/vc-native-darwin-arm64@69.12.0':
     optional: true
 
-  '@vercel/vc-native-darwin-x64@69.10.0':
+  '@vercel/vc-native-darwin-x64@69.12.0':
     optional: true
 
-  '@vercel/vc-native-linux-arm64-musl@69.10.0':
+  '@vercel/vc-native-linux-arm64-musl@69.12.0':
     optional: true
 
-  '@vercel/vc-native-linux-arm64@69.10.0':
+  '@vercel/vc-native-linux-arm64@69.12.0':
     optional: true
 
-  '@vercel/vc-native-linux-x64-musl@69.10.0':
+  '@vercel/vc-native-linux-x64-musl@69.12.0':
     optional: true
 
-  '@vercel/vc-native-linux-x64@69.10.0':
+  '@vercel/vc-native-linux-x64@69.12.0':
     optional: true
 
-  '@vercel/vc-native-win32-arm64@69.10.0':
+  '@vercel/vc-native-win32-arm64@69.12.0':
     optional: true
 
-  '@vercel/vc-native-win32-x64@69.10.0':
+  '@vercel/vc-native-win32-x64@69.12.0':
     optional: true
 
   '@vitejs/plugin-react@6.4.0(vite@8.4.6(@types/node@26.6.12)(esbuild@0.27.0)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.21.0))':
@@ -16802,17 +16802,17 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vercel@69.10.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1):
+  vercel@69.12.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1):
     optionalDependencies:
-      '@vercel/cli-support': 69.10.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)
-      '@vercel/vc-native-darwin-arm64': 69.10.0
-      '@vercel/vc-native-darwin-x64': 69.10.0
-      '@vercel/vc-native-linux-arm64': 69.10.0
-      '@vercel/vc-native-linux-arm64-musl': 69.10.0
-      '@vercel/vc-native-linux-x64': 69.10.0
-      '@vercel/vc-native-linux-x64-musl': 69.10.0
-      '@vercel/vc-native-win32-arm64': 69.10.0
-      '@vercel/vc-native-win32-x64': 69.10.0
+      '@vercel/cli-support': 69.12.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(supports-color@8.1.1)
+      '@vercel/vc-native-darwin-arm64': 69.12.0
+      '@vercel/vc-native-darwin-x64': 69.12.0
+      '@vercel/vc-native-linux-arm64': 69.12.0
+      '@vercel/vc-native-linux-arm64-musl': 69.12.0
+      '@vercel/vc-native-linux-x64': 69.12.0
+      '@vercel/vc-native-linux-x64-musl': 69.12.0
+      '@vercel/vc-native-win32-arm64': 69.12.0
+      '@vercel/vc-native-win32-x64': 69.12.0
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
