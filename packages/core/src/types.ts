@@ -1,3 +1,4 @@
+import type { CaptchaAction } from './captcha.js';
 import type { PowService } from './pow.js';
 
 export type Scalar = string | number | boolean | Date | null | undefined;
@@ -240,7 +241,9 @@ export interface WalineServices {
     verify(secret: string, code: string): Promise<boolean>;
   };
   pow?: PowService;
-  captcha?: { verify(input: unknown, ctx: WalineContext): Promise<boolean> };
+  captcha?: {
+    verify(input: unknown, ctx: WalineContext, action?: CaptchaAction): Promise<boolean>;
+  };
   spam?: { check(comment: Partial<WalineComment>, ctx: WalineContext): Promise<boolean> };
   markdown?: { render(value: string): Promise<string> | string };
   avatar?: { stringify(value: Partial<WalineComment> | WalineUser): Promise<string> | string };

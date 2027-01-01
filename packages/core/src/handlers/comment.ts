@@ -311,6 +311,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         forbidden();
       }
       if (!current && services.captcha && !(await services.captcha.verify(input.captcha, ctx))) {
+        // A signed-in editor also skips CAPTCHA. Let it clear an expired session and retry.
+        if (ctx.headers.authorization?.startsWith('Bearer ')) unauthorized();
         forbidden();
       }
 

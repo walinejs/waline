@@ -27,18 +27,10 @@ module.exports = class CommentController extends BaseRest {
 
   postAction() {
     const input = this.post();
+    const { captcha, turnstile, recaptchaV3 } = input;
 
     return this.runCore((core, ctx) =>
-      core.comment.create(
-        {
-          ...input,
-          captcha: {
-            turnstile: input.turnstile,
-            recaptchaV3: input.recaptchaV3,
-          },
-        },
-        ctx,
-      ),
+      core.comment.create({ ...input, captcha: { captcha, turnstile, recaptchaV3 } }, ctx),
     );
   }
 

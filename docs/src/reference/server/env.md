@@ -64,10 +64,14 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中进�
 | `SECURE_DOMAINS`      |                | 安全域名配置，支持逗号分隔配置多个域名                                                       |
 | `AKISMET_KEY`         | `70542d86693e` | Akismet 反垃圾评论服务 Key (默认开启，不用请设置为 false)                                    |
 | `COMMENT_AUDIT`       | `false`        | 评论发布审核开关。开启后评论需要经过管理员审核后才能显示，所以建议在评论框默认文字上提供提示 |
-| `RECAPTCHA_V3_KEY`    |                | reCAPTCHA V3 key，须与客户端同时配置                                                         |
-| `RECAPTCHA_V3_SECRET` |                | reCAPTCHA V3 secret，服务端使用，不可泄漏                                                    |
-| `TURNSTILE_KEY`       |                | Turnstile key，须与客户端同时配置                                                            |
-| `TURNSTILE_SECRET`    |                | Turnstile secret，服务端使用，不可泄漏                                                       |
+| `CAPTCHA_PROVIDER`    |                | [验证码服务标识](../client/props.md#captcha)，与客户端 `captcha.provider` 一致               |
+| `CAPTCHA_KEY`         |                | 公开的网站密钥，与客户端 `captcha.sitekey` 一致，供管理后台和演示页使用                      |
+| `CAPTCHA_SECRET`      |                | 服务端验证密钥。Friendly Captcha 和 Private Captcha 使用 API Key                             |
+| `CAPTCHA_MIN_SCORE`   | `0.5`          | `CAPTCHA_PROVIDER=recaptcha-v3` 时允许的最低分数（0–1）                                      |
+| `RECAPTCHA_V3_KEY`    |                | 旧版 reCAPTCHA v3 网站密钥，对应客户端 `recaptchaV3Key`                                      |
+| `RECAPTCHA_V3_SECRET` |                | 旧版 reCAPTCHA v3 服务端验证密钥                                                             |
+| `TURNSTILE_KEY`       |                | 旧版 Turnstile 网站密钥，对应客户端 `turnstileKey`                                           |
+| `TURNSTILE_SECRET`    |                | 旧版 Turnstile 服务端验证密钥                                                                |
 | `POW_SECRET`          |                | 匿名评论工作量证明的签名密钥，仅供服务端使用。留空时关闭。                                   |
 | `POW_MAX`             | `256`          | 候选答案数量（1–4096）。                                                                     |
 | `POW_TTL`             | `120`          | 挑战有效期，单位为秒（1–86400）。                                                            |
@@ -78,11 +82,29 @@ Vercel 需要在 <kbd>Settings</kbd> - <kbd>Environment Variables</kbd> 中进�
 
 已使用的证明仅记录在当前进程或 Worker 隔离实例中。有效期内，同一证明可能在其他实例或重启后被重复使用。建议保留频率限制。
 
-::: tip Recaptcha 和 Turnstile
+### CAPTCHA
+
+Node 和 Worker 都会在匿名发布评论或回复、密码登录和注册时校验验证码。以 hCaptcha 为例，在服务端同时设置以下三项，并同步配置[客户端 `captcha`](../client/props.md#captcha)。
+
+```bash
+CAPTCHA_PROVIDER=hcaptcha
+CAPTCHA_KEY=your-public-site-key
+CAPTCHA_SECRET=your-server-secret
+```
+
+请将 `CAPTCHA_SECRET` 仅保存在服务端。三项配置不全或服务标识无效时，服务端会拒绝需要验证码的请求。只有三项都留空时，才会使用旧配置。若同时设置了 `TURNSTILE_SECRET` 和 `RECAPTCHA_V3_SECRET`，以 `TURNSTILE_SECRET` 为准。均未设置时关闭验证码。
+
+自行调用 API 时，在请求体的 `captcha` 字段中提交令牌字符串。服务端仍接受对应服务的旧字段 `turnstile` 或 `recaptchaV3`。
+
+使用[极验 v4](https://docs.geetest.com/gt4/deploy/server) 时，设置 `CAPTCHA_PROVIDER=geetest`，将 `CAPTCHA_KEY` 设为 `captcha_id`，将 `CAPTCHA_SECRET` 设为 `captcha_key`。自行调用 API 时，在极验验证成功后，将 `JSON.stringify(captchaObj.getValidate())` 返回的字符串填入 `captcha`。Waline 服务端负责签名和二次校验。
+
+设置 `CAPTCHA_PROVIDER=recaptcha-v3` 后，分数必须达到 `CAPTCHA_MIN_SCORE`，且 `action` 必须与操作匹配。评论和回复使用 `social`，登录使用 `login`，注册使用 `register`。旧版 `RECAPTCHA_V3_SECRET` 配置仍沿用原有校验规则。
+
+::: tip reCAPTCHA 和 Turnstile
 
 Turnstile Key 和 Secret 可在 <https://www.cloudflare.com/zh-cn/products/turnstile/> 申请。
 
-Recaptcha Key 和 Secret 可在 <https://www.google.com/recaptcha> 申请。
+reCAPTCHA Key 和 Secret 可在 <https://www.google.com/recaptcha> 申请。
 
 配置时安全域名需要同时添加网站地址和 Waline 服务端地址（不包含传输协议，即 `http://` 或 `https://`）。
 

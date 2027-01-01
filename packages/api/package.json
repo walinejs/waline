@@ -25,6 +25,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./captcha": {
+      "types": "./dist/captcha.d.ts",
+      "default": "./dist/captcha.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -34,6 +38,9 @@
     "build": "tsdown",
     "clean": "rimraf ./dist",
     "prepublishOnly": "pnpm run clean && pnpm run build"
+  },
+  "dependencies": {
+    "@better-captcha/core": "0.9.0"
   },
   "engines": {
     "node": ">=22"

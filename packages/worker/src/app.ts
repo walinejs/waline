@@ -267,11 +267,9 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       '/comment',
       run(async ({ core, context }, request) => {
         const input = await body(request);
+        const { captcha, turnstile, recaptchaV3 } = input;
         return core.comment.create(
-          {
-            ...input,
-            captcha: { turnstile: input.turnstile, recaptchaV3: input.recaptchaV3 },
-          } as any,
+          { ...input, captcha: { captcha, turnstile, recaptchaV3 } } as any,
           context,
         );
       }),
@@ -302,7 +300,10 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     .post(
       '/user',
       run(async ({ core, context, services }, request) =>
-        core.user.register((await body(request, { context, services })) as any, context),
+        core.user.register(
+          (await body(request, { context, services, action: 'register' })) as any,
+          context,
+        ),
       ),
     )
     .put(
@@ -339,7 +340,10 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
     .post(
       '/token',
       run(async ({ core, context, services }, request) => ({
-        ...(await core.auth.login((await body(request, { context, services })) as any, context)),
+        ...(await core.auth.login(
+          (await body(request, { context, services, action: 'login' })) as any,
+          context,
+        )),
         password: null,
       })),
     )

@@ -376,10 +376,14 @@ paths:
                 code:
                   type: string
                   description: Two-factor authentication code, when enabled.
+                captcha:
+                  $ref: '#/components/schemas/CaptchaToken'
                 recaptchaV3:
                   type: string
+                  description: Legacy reCAPTCHA v3 token.
                 turnstile:
                   type: string
+                  description: Legacy Turnstile token.
       responses:
         '200':
           description: Logged-in user and bearer token.
@@ -470,10 +474,14 @@ paths:
                 url:
                   type: string
                   format: uri
+                captcha:
+                  $ref: '#/components/schemas/CaptchaToken'
                 recaptchaV3:
                   type: string
+                  description: Legacy reCAPTCHA v3 token.
                 turnstile:
                   type: string
+                  description: Legacy Turnstile token.
       responses:
         '200':
           $ref: '#/components/responses/Success'
@@ -1409,6 +1417,15 @@ components:
           enum: [inc, desc]
           default: inc
 
+    CaptchaToken:
+      type: string
+      description: |
+        Single-use token required for anonymous comments and replies, password
+        login and registration when CAPTCHA is enabled. For GeeTest v4, send
+        `JSON.stringify(captchaObj.getValidate())` after a successful challenge.
+        For reCAPTCHA v3, use the action `social` for comments and replies,
+        `login` for login and `register` for registration.
+
     TwoFactorEnable:
       type: object
       required: [secret, code]
@@ -1489,10 +1506,14 @@ components:
           $ref: '#/components/schemas/RecordId'
         rid:
           $ref: '#/components/schemas/RecordId'
+        captcha:
+          $ref: '#/components/schemas/CaptchaToken'
         recaptchaV3:
           type: string
+          description: Legacy reCAPTCHA v3 token.
         turnstile:
           type: string
+          description: Legacy Turnstile token.
         pow:
           type: object
           description: Required for anonymous comments when POW_SECRET is configured.

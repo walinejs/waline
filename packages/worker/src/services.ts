@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/max-nested-calls, import/no-named-as-default-member, eslint/no-bitwise, eslint/no-plusplus, eslint/curly, typescript/explicit-function-return-type, typescript/no-non-null-assertion, typescript/no-misused-spread, typescript/require-await, typescript/no-unsafe-return */
-import { WalineError } from '@waline/core';
+import { verifyCaptcha, WalineError } from '@waline/core';
 import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
@@ -250,28 +250,7 @@ export const createDefaultServices = (
   userAgent: { parse: (value) => new UAParser(value).getResult() },
   region: createRegionService(bindings),
   captcha: {
-    async verify(input, context) {
-      const data = input as { turnstile?: string; recaptchaV3?: string } | undefined;
-      const turnstile = Boolean(bindings.TURNSTILE_SECRET?.trim());
-      const secret = bindings[turnstile ? 'TURNSTILE_SECRET' : 'RECAPTCHA_V3_SECRET']?.trim();
-      if (!secret) return true;
-      const response = data?.[turnstile ? 'turnstile' : 'recaptchaV3'];
-      if (!response) return false;
-      const body = new URLSearchParams({ secret, response, remoteip: context.ip ?? '' });
-      const endpoint = turnstile
-        ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-        : 'https://recaptcha.net/recaptcha/api/siteverify';
-      const verification = await fetch(endpoint, {
-        method: 'POST',
-        body,
-        redirect: 'manual',
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!verification.ok) return false;
-
-      const result = (await verification.json()) as { success?: boolean };
-      return result.success === true;
-    },
+    verify: (input, ctx, action) => verifyCaptcha(bindings, input, ctx.ip, action),
   },
   oauth: {
     async authorize(input) {

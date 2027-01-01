@@ -1,3 +1,5 @@
+import type { WalineCaptchaOptions } from '@waline/api/captcha';
+
 import type { WalineAnnotation } from '../annotation/index.js';
 import type {
   WalineCommentSorting,
@@ -219,6 +221,13 @@ export interface WalineProps extends WalineIdentifierOptions {
    * @default false
    */
   noRss?: boolean;
+
+  /**
+   * 匿名评论验证码配置，优先于旧版验证码选项。
+   *
+   * CAPTCHA for anonymous comments. Takes precedence over the legacy keys.
+   */
+  captcha?: WalineCaptchaOptions;
 
   /**
    * Recaptcha v3 客户端 key

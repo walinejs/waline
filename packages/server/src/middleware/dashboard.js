@@ -1,5 +1,7 @@
 const { createReadStream, existsSync } = require('node:fs');
 const path = require('node:path');
+const { getCaptchaConfig } = require('@waline/core');
+const inlineJson = require('../utils/inline-json.js');
 
 // oxlint-disable-next-line func-names
 module.exports = function () {
@@ -26,13 +28,14 @@ module.exports = function () {
   </head>
   <body>
     <script>
-    window.SECURE_DOMAINS = ${JSON.stringify(think.config('secureDomains') ?? null).replaceAll('<', String.raw`\u003c`)};
-    window.SITE_URL = ${JSON.stringify(process.env.SITE_URL)};
-    window.SITE_NAME = ${JSON.stringify(process.env.SITE_NAME)};
-    window.recaptchaV3Key = ${JSON.stringify(process.env.RECAPTCHA_V3_KEY)};
-    window.turnstileKey = ${JSON.stringify(process.env.TURNSTILE_KEY)};
-    window.oauthServices = ${JSON.stringify(ctx.state.oauthServices || [])};
-    window.serverURL = '${ctx.serverURL}/api/';
+    window.SECURE_DOMAINS = ${inlineJson(think.config('secureDomains'))};
+    window.SITE_URL = ${inlineJson(process.env.SITE_URL)};
+    window.SITE_NAME = ${inlineJson(process.env.SITE_NAME)};
+    window.captcha = ${inlineJson(getCaptchaConfig(process.env))};
+    window.recaptchaV3Key = ${inlineJson(process.env.RECAPTCHA_V3_KEY)};
+    window.turnstileKey = ${inlineJson(process.env.TURNSTILE_KEY)};
+    window.oauthServices = ${inlineJson(ctx.state.oauthServices || [])};
+    window.serverURL = ${inlineJson(`${ctx.serverURL}/api/`)};
     </script>
     <script src="${asset || '//unpkg.com/@waline/admin'}"></script>
   </body>

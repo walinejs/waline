@@ -113,7 +113,7 @@ describe('createWalineWorker', () => {
 
   it('requires configured captcha approval for registration and login', async () => {
     const verify = vi
-      .fn<(input: unknown, context: object) => Promise<boolean>>()
+      .fn<(input: unknown, context: object, action?: string) => Promise<boolean>>()
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false)
@@ -140,10 +140,66 @@ describe('createWalineWorker', () => {
     expect((await submit('/api/token')).status).toBe(403);
     expect(await (await submit('/api/token')).json()).toMatchObject({ errno: 0 });
     expect(verify).toHaveBeenCalledTimes(4);
-    expect(verify).toHaveBeenCalledWith(
-      expect.objectContaining({ turnstile: 'test-token' }),
-      expect.any(Object),
+    expect(verify).toHaveBeenNthCalledWith(1, input, expect.any(Object), 'register');
+    expect(verify).toHaveBeenNthCalledWith(3, input, expect.any(Object), 'login');
+  });
+
+  it('checks the unified captcha token before accepting an anonymous comment', async () => {
+    const app = createWalineWorker({ models: models() });
+    const env = {
+      CAPTCHA_PROVIDER: 'hcaptcha',
+      CAPTCHA_KEY: 'site-key',
+      CAPTCHA_SECRET: 'test-secret',
+      AKISMET_KEY: 'false',
+    };
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ success: true }));
+    const post = (captcha?: string, headers = {}) =>
+      app.request(
+        '/api/comment',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ identifier: '/', comment: 'Hello', captcha }),
+        },
+        env,
+      );
+
+    try {
+      expect((await post(undefined, { authorization: 'Bearer expired' })).status).toBe(401);
+      expect((await post()).status).toBe(403);
+      expect(await (await post('solved')).json()).toMatchObject({ errno: 0 });
+      expect(transport).toHaveBeenCalledExactlyOnceWith(
+        'https://api.hcaptcha.com/siteverify',
+        expect.objectContaining({
+          body: new URLSearchParams({
+            secret: 'test-secret',
+            response: 'solved',
+            sitekey: 'site-key',
+          }),
+        }),
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it.each(['/', '/ui/login'])('embeds only public captcha settings in %s', async (path) => {
+    const app = createWalineWorker({ oauthServices: [] });
+    const response = await app.request(
+      path,
+      {},
+      {
+        CAPTCHA_PROVIDER: 'hcaptcha',
+        CAPTCHA_KEY: 'site-key</script>',
+        CAPTCHA_SECRET: 'test-secret',
+      },
     );
+    const html = await response.text();
+
+    expect(html).toContain(String.raw`{"provider":"hcaptcha","sitekey":"site-key\u003c/script>"}`);
+    expect(html).not.toContain('test-secret');
   });
 
   it('uses reCAPTCHA when the Turnstile secret is empty', async () => {
