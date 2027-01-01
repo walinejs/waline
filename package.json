@@ -61,7 +61,7 @@
     "typescript": "catalog:",
     "typescript-native-bridge": "6.0.3-tsgo.7.1.2.bridge.3",
     "unrun": "0.3.1",
-    "vercel": "69.10.0",
+    "vercel": "69.12.0",
     "vite": "catalog:",
     "vite-plugin-css-injected-by-js": "5.0.3",
     "vite-plugin-svgr": "5.2.0",
