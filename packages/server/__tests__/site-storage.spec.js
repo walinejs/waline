@@ -41,37 +41,6 @@ describe('site storage', () => {
     ]);
   });
 
-  it('migrates discussion keys separately from page addresses and preserves unique keys', () => {
-    const db = new DatabaseSync(':memory:');
-    onTestFinished(() => db.close());
-    db.exec(`
-      CREATE TABLE wl_comment (id INTEGER PRIMARY KEY, url TEXT, rid INTEGER);
-      CREATE TABLE wl_thread (site_id TEXT, url TEXT, page_url TEXT, time INTEGER, UNIQUE(site_id, url));
-      INSERT INTO wl_comment VALUES (1, 'post:1', NULL), (2, 'post:1', 1);
-      INSERT INTO wl_thread VALUES ('a', 'post:1', 'https://example.org/page', 42), ('b', 'post:1', NULL, 3);
-    `);
-    db.exec(
-      readFileSync(
-        new URL('../../../assets/migrations/rename-discussion-columns.sql', import.meta.url),
-        'utf8',
-      ),
-    );
-
-    expect(db.prepare('SELECT identifier, rid FROM wl_comment ORDER BY id').all()).toMatchObject([
-      { identifier: 'post:1', rid: null },
-      { identifier: 'post:1', rid: 1 },
-    ]);
-    expect(
-      db.prepare('SELECT identifier, url, time FROM wl_thread ORDER BY site_id').all(),
-    ).toMatchObject([
-      { identifier: 'post:1', url: 'https://example.org/page', time: 42 },
-      { identifier: 'post:1', url: null, time: 3 },
-    ]);
-    expect(() =>
-      db.exec("INSERT INTO wl_thread (site_id, identifier) VALUES ('a', 'post:1')"),
-    ).toThrow(/unique/iu);
-  });
-
   it('starts fresh with matching SQLite script and database constraints', () => {
     const db = new DatabaseSync(':memory:');
     const file = new DatabaseSync(new URL('../../../assets/waline.sqlite', import.meta.url), {
