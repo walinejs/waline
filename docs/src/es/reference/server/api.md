@@ -14,6 +14,8 @@ Actualiza Server o Worker junto con Core, API, Client y Admin. Las respuestas so
 
 El cambio de nombre no requiere modificar la base de datos. Se conservan `pid`, `rid` y `user_id`. Los tokens de sesión y los enlaces a comentarios y anotaciones siguen siendo válidos. Las nuevas copias de seguridad usan `id`. La importación también acepta `objectId` de copias antiguas y rechaza valores contradictorios.
 
+Las rutas de la API deben empezar por `/api/`. El panel de administración sigue en `/ui`. Comprueba `errno` antes de leer `data`. En los comentarios, `time` es la marca de tiempo Unix en milisegundos. Para responder, envía `pid` y `rid` y omite `at`. [Ejemplos de migración (en inglés)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Comentarios
 
 ### Lista de comentarios
@@ -79,7 +81,6 @@ POST /api/comment
 | rid       | string / number | Id del comentario raíz al que pertenece    |
 | ua        | string          | User agent del usuario que comenta         |
 | url       | string          | Identificador del artículo del comentario  |
-| at        | string          | Nombre del comentario al que se responde   |
 
 ## Estadísticas de lectura
 

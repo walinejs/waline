@@ -14,6 +14,8 @@ Atualize o Server ou Worker junto com Core, API, Client e Admin. As respostas re
 
 A mudança de nome dispensa alterações no banco de dados. `pid`, `rid` e `user_id` permanecem iguais. Os tokens de acesso e os links para comentários e anotações continuam válidos. Os novos backups usam `id`. A importação também aceita `objectId` de backups antigos e rejeita valores conflitantes.
 
+Os caminhos da API devem começar com `/api/`. O painel de administração continua em `/ui`. Verifique `errno` antes de ler `data`. Nos comentários, `time` indica o tempo Unix em milissegundos. Para responder, envie `pid` e `rid` e omita `at`. [Exemplos de migração (em inglês)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Comentário
 
 ### Lista de comentários
@@ -69,17 +71,16 @@ POST /api/comment
 
 **Parâmetros**:
 
-| Parâmetro | Tipo            | Descrição                                       |
-| --------- | --------------- | ----------------------------------------------- |
-| comment   | string          | conteúdo do comentário                          |
-| link      | string          | site do usuário que comenta                     |
-| mail      | string          | e-mail do usuário que comenta                   |
-| nick      | string          | apelido do usuário que comenta                  |
-| pid       | string / number | ID do comentário ao qual esta é uma resposta    |
-| rid       | string / number | ID do comentário raiz ao qual pertence          |
-| ua        | string          | user agent do usuário que comenta               |
-| url       | string          | ID do artigo para o comentário                  |
-| at        | string          | apelido do comentário que está sendo respondido |
+| Parâmetro | Tipo            | Descrição                                    |
+| --------- | --------------- | -------------------------------------------- |
+| comment   | string          | conteúdo do comentário                       |
+| link      | string          | site do usuário que comenta                  |
+| mail      | string          | e-mail do usuário que comenta                |
+| nick      | string          | apelido do usuário que comenta               |
+| pid       | string / number | ID do comentário ao qual esta é uma resposta |
+| rid       | string / number | ID do comentário raiz ao qual pertence       |
+| ua        | string          | user agent do usuário que comenta            |
+| url       | string          | ID do artigo para o comentário               |
 
 ## Estatísticas de leitura
 

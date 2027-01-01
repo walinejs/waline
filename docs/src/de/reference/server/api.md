@@ -14,6 +14,8 @@ Aktualisieren Sie Server oder Worker zusammen mit Core, API, Client und Admin. A
 
 Die Umbenennung erfordert keine Datenbankänderung. `pid`, `rid` und `user_id` bleiben unverändert. Anmeldetoken und Links zu Kommentaren und Anmerkungen bleiben gültig. Neue Sicherungen verwenden `id`. Der Import akzeptiert auch `objectId` aus älteren Sicherungen und weist widersprüchliche Werte zurück.
 
+API-Pfade müssen mit `/api/` beginnen. Die Verwaltung bleibt unter `/ui` erreichbar. Prüfen Sie `errno`, bevor Sie `data` auslesen. Bei Kommentaren enthält `time` den Unix-Zeitstempel in Millisekunden. Senden Sie bei Antworten `pid` und `rid` und lassen Sie `at` weg. [Migrationsbeispiele (Englisch)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Kommentar
 
 ### Kommentarliste
@@ -69,17 +71,16 @@ POST /api/comment
 
 **Parameter**:
 
-| Parameter | Typ             | Beschreibung                                  |
-| --------- | --------------- | --------------------------------------------- |
-| comment   | string          | Kommentarinhalt                               |
-| link      | string          | Website des Kommentators                      |
-| mail      | string          | E-Mail des Kommentators                       |
-| nick      | string          | Nickname des Kommentators                     |
-| pid       | string / number | Kommentar-ID, auf die geantwortet wurde       |
-| rid       | string / number | Wurzel-Kommentar-ID, zu der sie gehört        |
-| ua        | string          | User-Agent des Kommentators                   |
-| url       | string          | Artikel-ID für Kommentar                      |
-| at        | string          | Kommentar-Nickname, auf den geantwortet wurde |
+| Parameter | Typ             | Beschreibung                            |
+| --------- | --------------- | --------------------------------------- |
+| comment   | string          | Kommentarinhalt                         |
+| link      | string          | Website des Kommentators                |
+| mail      | string          | E-Mail des Kommentators                 |
+| nick      | string          | Nickname des Kommentators               |
+| pid       | string / number | Kommentar-ID, auf die geantwortet wurde |
+| rid       | string / number | Wurzel-Kommentar-ID, zu der sie gehört  |
+| ua        | string          | User-Agent des Kommentators             |
+| url       | string          | Artikel-ID für Kommentar                |
 
 ## Lesestatistik
 

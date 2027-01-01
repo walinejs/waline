@@ -37,6 +37,21 @@ const setup = (...responses) => {
 };
 
 describe('site administration', () => {
+  it.each([
+    ['/ui', '/api/'],
+    ['/prefix/ui/sites', '/prefix/api/'],
+  ])('derives the API base from %s when no URL was injected', async (pathname, base) => {
+    const transport = setup([site]);
+    vi.stubGlobal('serverURL', undefined);
+    const previous = location.href;
+    history.replaceState(null, '', pathname);
+    onTestFinished(() => history.replaceState(null, '', previous));
+
+    await getSites();
+
+    expect(transport).toHaveBeenCalledWith(`${base}site?lang=en`, expect.anything());
+  });
+
   it('uses the current ID for routing and the new ID in the update body', async () => {
     const transport = setup([site], site, { ...site, ...metadata });
 

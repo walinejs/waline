@@ -27,6 +27,17 @@ const oauthUrl = 'https://oauth.example.com';
 const handler = main({
   secureDomains: ['trusted.example'],
   oauthUrl,
+  plugins: [
+    {
+      middlewares: [
+        (ctx, next) => {
+          if (ctx.path !== '/healthz') return next();
+
+          ctx.body = 'ok';
+        },
+      ],
+    },
+  ],
   customModel: (modelName) => {
     if (modelName === 'Comment') {
       return {
@@ -118,6 +129,42 @@ describe('token API', () => {
     await new Promise((resolve) => {
       server.close(() => resolve());
     });
+  });
+
+  it.each([
+    ['GET', '/comment?type=count&identifier=/post'],
+    ['POST', '/comment'],
+    ['PUT', '/comment/42'],
+    ['GET', '/comment/rss'],
+    ['GET', '/thread'],
+    ['GET', '/user'],
+    ['DELETE', '/user/42'],
+    ['PUT', '/user/password'],
+    ['GET', '/token'],
+    ['POST', '/token/2fa'],
+    ['GET', '/oauth'],
+    ['GET', '/verification'],
+    ['DELETE', '/db'],
+    ['GET', '/site'],
+    ['GET', '/pow'],
+    ['GET', '/apicomment'],
+  ])('returns 404 for %s %s outside the API prefix', async (method, path) => {
+    const response = await request(method, path);
+
+    expect(response.status).toBe(404);
+  });
+
+  it('leaves custom plugin paths outside the API prefix available', async () => {
+    const response = await request('GET', '/healthz');
+
+    await expect(response.text()).resolves.toBe('ok');
+  });
+
+  it.each(['/', '/ui', '/ui/login'])('still serves HTML at %s', async (path) => {
+    const response = await request('GET', path);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
   });
 
   describe('security headers', () => {

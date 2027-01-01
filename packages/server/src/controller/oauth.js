@@ -50,18 +50,16 @@ module.exports = class OAuthController extends BaseRest {
     }
 
     return this.runCore(
-      async (core, ctx) => {
-        const result = await core.oauth.authorize(input, ctx);
-
-        if (ctx.state.userInfo?.id != null && !result.token) {
-          this.redirect('/ui/profile');
+      (core, ctx) => core.oauth.authorize(input, ctx),
+      (result) => {
+        if (this.ctx.state.userInfo?.id != null && !result.token) {
+          this.redirect(`${this.ctx.dashboardPath}/profile`);
         } else if (input.redirect && result.token) {
           this.redirect(think.buildUrl(input.redirect, { token: result.token }));
         } else {
           this.success();
         }
       },
-      { raw: true },
     );
   }
 };

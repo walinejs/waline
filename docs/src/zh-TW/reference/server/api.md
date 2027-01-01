@@ -14,6 +14,8 @@ icon: api
 
 此更名無須修改資料庫。`pid`、`rid`、`user_id`、登入權杖和現有留言及註解連結仍然有效。新備份使用 `id`。匯入舊備份時也接受 `objectId`，若兩個欄位的值衝突則拒絕匯入。
 
+API 路徑必須以 `/api/` 開頭，管理後台仍在 `/ui`。請先檢查 `errno`，再從 `data` 讀取結果。留言時間 `time` 是以毫秒為單位的 Unix 時間戳。回覆時請傳送 `pid` 和 `rid`，省略 `at`。[介面遷移範例（英文）](/en/reference/server/api.md#migrate-http-requests)
+
 ## 留言 API
 
 ### 留言列表
@@ -83,17 +85,16 @@ POST /api/comment
 
 **參數**：
 
-| 欄位    | 型別            | 描述                       |
-| ------- | --------------- | -------------------------- |
-| comment | string          | 留言內容                   |
-| link    | string          | 使用者輸入的網站           |
-| mail    | string          | 使用者輸入的電子郵件       |
-| nick    | string          | 使用者輸入的暱稱           |
-| pid     | string / number | 該則留言回覆的留言 id      |
-| rid     | string / number | 該則留言的根留言 id        |
-| ua      | string          | 使用者的 user agent        |
-| url     | string          | 留言的文章識別碼           |
-| at      | string          | 該則留言回覆的留言作者暱稱 |
+| 欄位    | 型別            | 描述                  |
+| ------- | --------------- | --------------------- |
+| comment | string          | 留言內容              |
+| link    | string          | 使用者輸入的網站      |
+| mail    | string          | 使用者輸入的電子郵件  |
+| nick    | string          | 使用者輸入的暱稱      |
+| pid     | string / number | 該則留言回覆的留言 id |
+| rid     | string / number | 該則留言的根留言 id   |
+| ua      | string          | 使用者的 user agent   |
+| url     | string          | 留言的文章識別碼      |
 
 ## 閱讀統計 API
 

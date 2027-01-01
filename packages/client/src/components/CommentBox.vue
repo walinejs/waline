@@ -228,7 +228,7 @@ const onLogout = (): void => {
 const submitComment = async (): Promise<void> => {
   if (isSubmitting.value) return;
 
-  const { edit, replyId, rootId, replyUser, onSubmitResult } = props;
+  const { edit, replyId, rootId, onSubmitResult } = props;
   const operation: CommentOperation = edit
     ? { type: 'edit', id: edit.id }
     : { type: replyId != null && rootId != null ? 'reply' : 'post' };
@@ -325,7 +325,6 @@ const submitComment = async (): Promise<void> => {
   if (operation.type === 'reply') {
     comment.pid = replyId;
     comment.rid = rootId;
-    comment.at = replyUser;
   }
 
   isSubmitting.value = true;

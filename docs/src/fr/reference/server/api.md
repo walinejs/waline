@@ -14,6 +14,8 @@ Mettez à jour Server ou Worker en même temps que Core, API, Client et Admin. L
 
 Ce changement de nom ne nécessite aucune modification de la base de données. Les champs `pid`, `rid` et `user_id` restent inchangés. Les jetons de connexion et les liens vers les commentaires et annotations restent valides. Les nouvelles sauvegardes utilisent `id`. L’import accepte aussi `objectId` dans les anciennes sauvegardes et rejette les valeurs contradictoires.
 
+Les chemins de l’API doivent commencer par `/api/`. L’administration reste accessible sous `/ui`. Vérifiez `errno` avant de lire `data`. Dans un commentaire, `time` indique le temps Unix en millisecondes. Pour répondre, envoyez `pid` et `rid` et omettez `at`. [Exemples de migration (en anglais)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Commentaires
 
 ### Liste des commentaires
@@ -79,7 +81,6 @@ POST /api/comment
 | rid       | string / number | Identifiant du commentaire racine d'origine            |
 | ua        | string          | User agent du commentateur                             |
 | url       | string          | Identifiant de l'article concerné par les commentaires |
-| at        | string          | Pseudonyme du commentaire auquel on répond             |
 
 ## Statistiques de lecture
 

@@ -6,12 +6,12 @@ export const checkRequestDomain = (
   { referrer, origin, state }: WalineContext,
   domains: string[] = [],
 ): void => {
-  if (
-    !domains.length ||
-    ['/api/comment/rss', '/comment/rss', '/api/oauth', '/oauth'].includes(path)
-  ) {
+  if (!domains.length || ['/api/comment/rss', '/api/oauth'].includes(path)) {
     return;
   }
+
+  // A direct link from a mail client has no page origin. Core verifies the email and token.
+  if (path === '/api/verification' && !referrer && !origin) return;
 
   let hostname: string;
   try {

@@ -16,9 +16,6 @@ module.exports = {
 
     return think.prevent();
   },
-  jsonOrSuccess(...args) {
-    return this[this.ctx.state.deprecated ? 'json' : 'success'](...args);
-  },
   locale(message, variables) {
     const { lang: userLang } = this.get();
     const lang = (userLang || defaultLang).toLowerCase();

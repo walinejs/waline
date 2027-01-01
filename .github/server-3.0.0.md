@@ -13,6 +13,19 @@ Replace `require('@waline/vercel')` with `require('@waline/server')` and keep yo
 
 The rename alone preserves your database, environment variables (including `JWT_TOKEN`) and `serverURL`. Docker users can keep the same image repository and use `lizheming/waline:3.0.0` or `lizheming/waline:3.0.0-alpine`. Worker deployments continue to use `@waline/worker`.
 
+## HTTP API
+
+Node and Worker now require `/api/` for API requests. Unprefixed endpoints
+return 404. Update reverse proxies, OAuth callbacks (`/api/oauth`), verification
+emails (`/api/verification`) and RSS subscriptions (`/api/comment/rss`).
+Keep the dashboard at `/ui` and point the official client at the server root.
+
+Check the HTTP status and `errno` before reading `data`. Per-discussion
+comment counts return arrays, even for a single `identifier`. Read pageviews
+and reactions from `/api/thread`. Use `time` in milliseconds for comment dates
+and `pid` and `rid` for replies. Existing Markdown mentions are preserved.
+See the [API migration examples](https://waline.js.org/en/reference/server/api.html#migrate-http-requests).
+
 ## Record IDs
 
 [Server 3 and Client 4](https://github.com/walinejs/waline/issues/4197) use `id` for records.

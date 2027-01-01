@@ -239,7 +239,7 @@ export default function ManageComments({ site, selector }) {
       },
     ].filter(({ show }) => show);
 
-  const cmtReply = async ({ pid, rid, identifier, at }) => {
+  const cmtReply = async ({ pid, rid, identifier }) => {
     const comment = replyTextAreaRef.current.value;
 
     if (!comment) {
@@ -259,7 +259,6 @@ export default function ManageComments({ site, selector }) {
           comment,
           pid,
           rid: rid || pid,
-          at: at ?? undefined,
         },
         site_id,
       );
@@ -422,7 +421,6 @@ export default function ManageComments({ site, selector }) {
                             pid,
                             sticky,
                             time,
-                            inserted_at,
                             orig,
                           },
                           idx,
@@ -568,8 +566,7 @@ export default function ManageComments({ site, selector }) {
                               </td>
                               <td style={{ verticalalign: 'top' }} className="comment-body">
                                 <div className="comment-date">
-                                  {formatDate(inserted_at ?? time)} {t('at')}{' '}
-                                  <PostLink comment={list.data[idx]} />
+                                  {formatDate(time)} {t('at')} <PostLink comment={list.data[idx]} />
                                   {site_id && (
                                     <Link
                                       to={`/ui/sites?${new URLSearchParams({ site_id, identifier })}`}
@@ -606,7 +603,6 @@ export default function ManageComments({ site, selector }) {
                                             rid,
                                             pid: id,
                                             identifier,
-                                            at: nick,
                                           });
                                         }}
                                       >

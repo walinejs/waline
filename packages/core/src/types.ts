@@ -156,7 +156,6 @@ export interface WalineContext {
   state: {
     userInfo?: WalineUser;
     token?: string;
-    deprecated?: boolean;
     oauthServices?: OAuthServiceInfo[];
   };
   ip?: string;

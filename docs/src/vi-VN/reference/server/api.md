@@ -14,6 +14,8 @@ Hãy nâng cấp Server hoặc Worker cùng với Core, API, Client và Admin. P
 
 Việc đổi tên này không yêu cầu sửa cơ sở dữ liệu. Các trường `pid`, `rid` và `user_id` không thay đổi. Mã đăng nhập và liên kết tới bình luận và chú thích vẫn có hiệu lực. Bản sao lưu mới dùng `id`. Khi nhập bản sao lưu cũ, hệ thống cũng chấp nhận `objectId` và từ chối nếu hai giá trị mâu thuẫn.
 
+Đường dẫn API phải bắt đầu bằng `/api/`. Trang quản trị vẫn ở `/ui`. Hãy kiểm tra `errno` trước khi đọc `data`. Trong bình luận, `time` là dấu thời gian Unix tính bằng mili giây. Khi trả lời, hãy gửi `pid` và `rid`, bỏ qua `at`. [Ví dụ chuyển đổi (tiếng Anh)](/en/reference/server/api.md#migrate-http-requests)
+
 ## Bình luận
 
 ### Danh sách bình luận
@@ -79,7 +81,6 @@ POST /api/comment
 | rid     | string / number | ID của bình luận gốc mà bình luận này thuộc |
 | ua      | string          | User agent của người bình luận              |
 | url     | string          | ID bài viết để bình luận                    |
-| at      | string          | Biệt danh của người được trả lời            |
 
 ## Thống kê lượt đọc
 

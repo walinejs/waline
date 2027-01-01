@@ -79,13 +79,6 @@ export type WalineCommentData = (
    */
   rid?: string | number;
 
-  /**
-   * User id being at
-   *
-   * Only available when replying comment
-   */
-  at?: string;
-
   /** Single-use token from the configured CAPTCHA provider. */
   captcha?: string;
 
@@ -110,9 +103,8 @@ export interface BaseWalineResponseComment {
   /** Comment ID */
   id: string | number;
 
-  /** Timestamp of the comment */
+  /** Unix timestamp of the comment in milliseconds */
   time: number;
-  inserted_at?: string;
 
   /** Content of comment */
   comment: string;
@@ -225,9 +217,6 @@ export interface WalineChildComment extends BaseWalineResponseComment {
 
   /** Root comment id */
   rid: string | number;
-
-  /** User id being at */
-  at?: string;
 
   /** Reply user information */
   reply_user?: {

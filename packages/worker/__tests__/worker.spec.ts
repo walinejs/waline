@@ -260,12 +260,16 @@ describe('createWalineWorker', () => {
     expect(await listed.json()).toMatchObject({ errno: 0, data: { count: 0 } });
   });
 
-  it('keeps the selected site when redirecting to the dashboard', async () => {
+  it.each(['', '/waline'])('keeps the selected site when redirecting to %s/ui/', async (prefix) => {
     const app = createWalineWorker({ oauthServices: [] });
-    const response = await app.request('/ui?site_id=blog&path=%2Fsame');
+    const response = await app.request(
+      '/ui?site_id=blog&path=%2Fsame',
+      {},
+      prefix ? { SERVER_URL: `https://comments.example.test${prefix}/` } : {},
+    );
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe('/ui/?site_id=blog&path=%2Fsame');
+    expect(response.headers.get('location')).toBe(`${prefix}/ui/?site_id=blog&path=%2Fsame`);
   });
 
   it('uses the configured canonical API URL in the dashboard', async () => {
@@ -307,10 +311,46 @@ describe('createWalineWorker', () => {
     });
 
     const listed = await app.request('/api/comment?path=/');
+    const result = await listed.json();
 
-    expect(await listed.json()).toMatchObject({
+    expect(result).toMatchObject({
       errno: 0,
-      data: { count: 1, data: [{ nick: 'Guest' }] },
+      data: { count: 1, data: [{ nick: 'Guest', time: expect.any(Number) }] },
+    });
+    expect(result).not.toHaveProperty('data.data.0.inserted_at');
+
+    const count = await app.request('/api/comment?type=count&identifier=/');
+
+    await expect(count.json()).resolves.toStrictEqual({ errno: 0, data: [1] });
+  });
+
+  it.each([
+    ['GET', '/comment'],
+    ['POST', '/comment'],
+    ['PUT', '/comment/1'],
+    ['GET', '/comment/rss'],
+    ['GET', '/user'],
+    ['PUT', '/user/password'],
+    ['POST', '/token'],
+    ['GET', '/token/2fa'],
+    ['GET', '/oauth'],
+    ['GET', '/verification'],
+    ['DELETE', '/db'],
+  ])('rejects unprefixed %s %s', async (method, path) => {
+    const app = createWalineWorker({ models: models(), oauthServices: [] });
+    const response = await app.request(path, { method });
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({ errno: 404 });
+  });
+
+  it('requires an identifier when reading thread counters', async () => {
+    const app = createWalineWorker({ models: models() });
+    const response = await app.request('/api/thread?type=time');
+
+    await expect(response.json()).resolves.toMatchObject({
+      errno: 1001,
+      data: { field: 'identifier', rule: 'required' },
     });
   });
 
@@ -372,6 +412,34 @@ describe('createWalineWorker', () => {
     );
 
     expect(untrusted.status).toBe(400);
+  });
+
+  it('keeps the public mount path in OAuth callbacks and account linking redirects', async () => {
+    const storage = models();
+    const profile = { id: 'profile', email: 'guest@example.test' };
+    const app = createWalineWorker({
+      models: storage,
+      oauthServices: [{ name: 'github' }],
+      services: { oauth: { authorize: () => Promise.resolve(profile) } },
+    });
+    const env = {
+      SERVER_URL: 'https://comments.example.test/waline/',
+      JWT_TOKEN: 'test-signing-secret',
+    };
+    const user = await storage.Users.add({ email: profile.email, type: 'guest' });
+    const token = await createDefaultServices(env).token?.sign(String(user.id));
+    const start = await app.request(`/api/oauth?type=github&state=${token}`, {}, env);
+    const target = new URL(start.headers.get('location') ?? '');
+    const callback = new URL(target.searchParams.get('redirect') ?? '');
+
+    expect(callback.href).toBe('https://comments.example.test/waline/api/oauth?type=github');
+
+    callback.searchParams.set('code', 'test-code');
+    callback.searchParams.set('state', target.searchParams.get('state') ?? '');
+    const linked = await app.request(`/api/oauth${callback.search}`, {}, env);
+
+    expect(linked.status).toBe(302);
+    expect(linked.headers.get('location')).toBe('/waline/ui/profile');
   });
 
   it('creates an account from an OAuth callback and rejects a failed exchange', async () => {
@@ -478,6 +546,49 @@ describe('createWalineWorker', () => {
         to: [env.AUTHOR_EMAIL],
         text: 'Comment from Guest:\n\nDemo notification',
       });
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('keeps the public mount path in verification emails and login redirects', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
+    const storage = models();
+    const app = createWalineWorker({ models: storage });
+    const env = {
+      SERVER_URL: 'https://comments.example.test/waline',
+      SECURE_DOMAINS: 'blog.example.test',
+      RESEND_API_KEY: 'test-only-mail-secret',
+      SENDER_EMAIL: 'waline@example.test',
+    };
+
+    try {
+      const account = await storage.Users.add({
+        email: 'guest@example.test',
+        type: `verify:1234:${Date.now() + 60_000}`,
+      });
+      await createDefaultServices(env).notification?.verification?.(account, env.SERVER_URL);
+      const body = transport.mock.calls[0]?.[1]?.body;
+      const mail = JSON.parse(typeof body === 'string' ? body : '{}') as { text: string };
+      const url = new URL(mail.text.split(' ').at(-1) ?? '');
+
+      expect(url.origin + url.pathname).toBe(
+        'https://comments.example.test/waline/api/verification',
+      );
+
+      const endpoint = `/api/verification${url.search}`;
+      const denied = await app.request(
+        endpoint,
+        { headers: { origin: 'https://other.test' } },
+        env,
+      );
+
+      expect(denied.status).toBe(403);
+
+      const verified = await app.request(endpoint, {}, env);
+
+      expect(verified.status).toBe(302);
+      expect(verified.headers.get('location')).toBe('/waline/ui/login');
     } finally {
       transport.mockRestore();
     }

@@ -6,9 +6,10 @@ info:
   description: |
     HTTP API exposed by `@waline/server`.
 
-    Most JSON responses use Waline's `{ errno, errmsg, data }` envelope. A
-    bearer token returned by `POST /api/token` can be used for authenticated
-    and administrator operations.
+    All API routes require the `/api` prefix. Check the HTTP status and the
+    JSON envelope's `errno` before reading `data`. Application errors can
+    return HTTP 200 with a nonzero `errno` and an `errmsg`. Use the bearer
+    token from `POST /api/token` for authenticated operations.
 
     The v3 API returns only `id` for record identities. Treat IDs as opaque
     strings or integers. The discussion key and the public site_id are separate.
@@ -1305,7 +1306,7 @@ components:
               description: Stable discussion identifier.
     Comment:
       type: object
-      required: [id]
+      required: [id, time]
       properties:
         site_id:
           $ref: '#/components/schemas/SiteId'
@@ -1353,12 +1354,10 @@ components:
         os:
           type: string
           description: Operating system derived from the User-Agent. With DISABLE_USERAGENT=true, only administrators receive this field.
-        inserted_at:
-          type: string
-          format: date-time
         time:
           type: integer
           format: int64
+          description: Unix timestamp in milliseconds.
         type:
           type: string
         status:
@@ -1397,13 +1396,9 @@ components:
           required: [data]
           properties:
             data:
-              oneOf:
-                - type: integer
-                - type: array
-                  items:
-                    oneOf:
-                      - type: integer
-                      - $ref: '#/components/schemas/ThreadCounter'
+              type: array
+              items:
+                $ref: '#/components/schemas/ThreadCounter'
 
     ThreadCounterUpdate:
       type: object
@@ -1511,8 +1506,6 @@ components:
           $ref: '#/components/schemas/RecordId'
         rid:
           $ref: '#/components/schemas/RecordId'
-        at:
-          type: string
         captcha:
           $ref: '#/components/schemas/CaptchaToken'
         recaptchaV3:
@@ -1615,7 +1608,9 @@ components:
     CommentCount:
       oneOf:
         - type: integer
+          description: Site total when no identifier is supplied.
         - type: array
+          description: Counts in request order, including for a single identifier.
           items:
             type: integer
     CommentCountResponse:

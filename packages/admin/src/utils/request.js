@@ -1,5 +1,7 @@
 import I18n from '../i18n.js';
-import { getAdminLoginUrl } from './login-redirect.js';
+import { getAdminBase, getAdminLoginUrl } from './login-redirect.js';
+
+export const getApiBase = () => window.serverURL || `${getAdminBase(location.pathname)}/api/`;
 
 const isLoginPage = () => location.pathname.includes('/ui/login');
 
@@ -50,7 +52,7 @@ export default async function request(url, opts = {}) {
     options.headers.Authorization = `Bearer ${token}`;
   }
 
-  const baseUrl = window.serverURL || (location.pathname.match(/(.*?\/)ui/u)?.[1] ?? '/');
+  const baseUrl = getApiBase();
 
   const joiner = options.url.includes('?') ? '&' : '?';
   const query = new URLSearchParams({ lang: I18n.language });

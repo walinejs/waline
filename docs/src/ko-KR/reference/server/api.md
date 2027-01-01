@@ -14,6 +14,8 @@ Server 또는 Worker와 함께 Core, API, Client, Admin을 업그레이드하세
 
 이름 변경을 위해 데이터베이스를 수정할 필요가 없습니다. `pid`, `rid`, `user_id`는 그대로 유지되며 로그인 토큰과 기존 댓글 및 주석 링크도 유효합니다. 새 백업은 `id`를 사용합니다. 이전 백업의 `objectId`도 지원하지만 두 값이 다르면 가져오기를 거부합니다.
 
+API 경로는 `/api/`로 시작해야 합니다. 관리 화면은 계속 `/ui`에서 열 수 있습니다. `data`를 읽기 전에 `errno`를 확인하세요. 댓글의 `time`은 밀리초 단위의 Unix 타임스탬프입니다. 답글을 작성할 때는 `pid`와 `rid`를 보내고 `at`은 생략하세요. [마이그레이션 예시(영어)](/en/reference/server/api.md#migrate-http-requests)
+
 ## 댓글
 
 ### 댓글 목록
@@ -69,17 +71,16 @@ POST /api/comment
 
 **매개변수**:
 
-| 매개변수 | 타입            | 설명                         |
-| -------- | --------------- | ---------------------------- |
-| comment  | string          | 댓글 내용                    |
-| link     | string          | 댓글 작성자 사이트           |
-| mail     | string          | 댓글 작성자 이메일           |
-| nick     | string          | 댓글 작성자 닉네임           |
-| pid      | string / number | 답글 대상 댓글 ID            |
-| rid      | string / number | 소속 루트 댓글 ID            |
-| ua       | string          | 댓글 작성자의 User Agent     |
-| url      | string          | 댓글의 게시글 ID             |
-| at       | string          | 답글 대상 댓글 작성자 닉네임 |
+| 매개변수 | 타입            | 설명                     |
+| -------- | --------------- | ------------------------ |
+| comment  | string          | 댓글 내용                |
+| link     | string          | 댓글 작성자 사이트       |
+| mail     | string          | 댓글 작성자 이메일       |
+| nick     | string          | 댓글 작성자 닉네임       |
+| pid      | string / number | 답글 대상 댓글 ID        |
+| rid      | string / number | 소속 루트 댓글 ID        |
+| ua       | string          | 댓글 작성자의 User Agent |
+| url      | string          | 댓글의 게시글 ID         |
 
 ## 조회수 통계
 

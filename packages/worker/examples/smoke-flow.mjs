@@ -37,7 +37,7 @@ const verifyCounterTypes = async (request) => {
   const change = (type, action) =>
     request(`/api/thread?type=${type}`, { method: 'POST', data: { identifier: path, action } });
 
-  assert.deepEqual(await change('time', 'desc'), [0]);
+  assert.deepEqual(await change('time', 'desc'), [{ time: 0 }]);
   const increments = await Promise.all(types.map((type) => change(type, 'inc')));
   assert.deepEqual(
     increments,
@@ -135,7 +135,7 @@ const verifyFeeds = async (fetchDemo, userId) => {
   assert.match(feed, /&lt;em&gt;Edited demo comment&lt;\/em&gt;/u);
   assert.match(feed, /Imported reply/u);
   const params = new URLSearchParams({ user_id: userId, count: '1' });
-  const replies = await readFeed(fetchDemo, `/comment/rss?${params}`);
+  const replies = await readFeed(fetchDemo, `/api/comment/rss?${params}`);
   assert.match(replies, /Imported reply/u);
   assert.doesNotMatch(replies, /Edited demo comment/u);
 };

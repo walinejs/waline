@@ -11,6 +11,22 @@ Use `createWalineCore({ models, config, services })` to create the handlers.
 The package supports Node.js 22 and later. It ships ESM and CommonJS entry points
 with TypeScript declarations.
 
+## Migrating custom HTTP hosts
+
+Register JSON endpoints under `/api/` and remove `ctx.state.deprecated` from
+request contexts. Core returns the payload directly. The host wraps successful
+results in `{ errno: 0, errmsg: '', data }` and maps `WalineError` to the
+documented error response.
+
+- `core.comment.count({ identifier }, ctx)` returns an array even for one
+  identifier. Call `core.comment.count({}, ctx)` for the numeric site total.
+- Serve counters at `/api/thread`. Reads require a discussion identifier.
+  Both reads and updates return arrays of objects keyed by counter name,
+  including `[{ time: 0 }]` when decrementing a missing pageview counter.
+- Formatted comments expose `time` in Unix milliseconds. Keep `inserted_at`
+  in storage. Use `pid` and `rid` for replies and omit `at`. Core preserves
+  the submitted text and leaves existing Markdown mentions intact.
+
 ## Migrating record IDs for Server 3 and Client 4
 
 Upgrade Core, the Node or Worker host, Admin, API and Client together.

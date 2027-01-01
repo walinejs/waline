@@ -144,6 +144,29 @@ export default createWalineWorker<Env>();
 
 Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/worker/migrations/` with Wrangler, and configure a strong `JWT_TOKEN` secret.
 
+### API migration
+
+The Cloudflare and Vercel examples now serve the HTTP API only under `/api/`.
+Unprefixed API requests return HTTP 404. Update custom clients and proxy rules to
+use `/api/comment`, `/api/user`, `/api/token` and `/api/db`. Use `/api/thread` for
+pageviews and reactions. Update OAuth callbacks to `/api/oauth`, email verification
+links to `/api/verification` and feed subscriptions to `/api/comment/rss`. Keep
+the original query parameters. The dashboard stays at `/ui/`.
+
+If a reverse proxy serves Waline at `https://example.com/waline/`, set
+`SERVER_URL` to that public URL and strip `/waline` when forwarding to the
+Worker. The OAuth callback is then `https://example.com/waline/api/oauth`.
+
+Direct email verification links work without an Origin or Referer header.
+The Worker checks any supplied origin or referrer against `SECURE_DOMAINS`
+when configured. Verification still requires a valid, unexpired token.
+
+Check `errno` before reading `data` from JSON responses. For example,
+`GET /api/comment?type=count&identifier=/demo` returns `{"errno":0,"data":[2]}`
+for two comments. Read comment timestamps from `time` in Unix milliseconds.
+Use `pid` and `rid` to identify the parent and root of each reply. Waline no
+longer prepends a Markdown mention to the text of new replies.
+
 ### Record IDs
 
 Upgrade Worker, Core, API, Client and Admin together. Responses, webhook
@@ -173,7 +196,7 @@ unique key. Adding all counts can double-count overlapping histories.
 
 Apply `0005_sql_names.sql` next to normalize table names to `wl_comment` and
 `wl_users` and timestamp columns to `inserted_at`, `created_at` and `updated_at`.
-API responses and backups use the same snake_case timestamp fields.
+Backups retain these snake_case timestamp fields.
 
 Set `SECURE_DOMAINS` to accept page URLs from the listed hosts. Without a
 domain list, URLs submitted with comments must share the origin of `SITE_URL`.
