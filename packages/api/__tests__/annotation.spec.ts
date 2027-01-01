@@ -30,7 +30,7 @@ const mockFetch = (): Mock<typeof fetch> => {
 describe(getCommentAnchors, () => {
   it('requests the first 100 anchors anonymously and preserves the article path', async () => {
     const data = {
-      anchors: [{ objectId: 1, anchor, replyCount: 2 }],
+      anchors: [{ id: 1, anchor, replyCount: 2 }],
       page: 1,
       totalPages: 2,
     };
@@ -130,8 +130,8 @@ describe(getComment, () => {
       totalPages: 1,
       count: 3,
       data: [
-        { objectId: 101, anchor, children: [{ objectId: 'reply', rid: 101 }] },
-        { objectId: '102', children: [] },
+        { id: 101, anchor, children: [{ id: 'reply', rid: 101 }] },
+        { id: '102', children: [] },
       ],
     };
     const { signal } = new AbortController();

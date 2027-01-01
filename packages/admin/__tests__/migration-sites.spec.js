@@ -12,10 +12,10 @@ const backup = {
   data: {
     Site: [{ site_id: 'a' }, { site_id: 'b' }],
     Comment: [
-      { objectId: 3, site_id: 'a', pid: 2, rid: 1, url: '/post' },
-      { objectId: 2, site_id: 'a', pid: 1, rid: 1, url: '/post' },
-      { objectId: 1, site_id: 'a', url: '/post' },
-      { objectId: 4, site_id: 'b', url: '/post' },
+      { id: 3, site_id: 'a', pid: 2, rid: 1, url: '/post' },
+      { id: 2, site_id: 'a', pid: 1, rid: 1, url: '/post' },
+      { id: 1, site_id: 'a', url: '/post' },
+      { id: 4, site_id: 'b', url: '/post' },
     ],
     Thread: [{ site_id: 'b', url: '/post', time: 42 }],
   },
@@ -36,14 +36,14 @@ describe('site-aware import', () => {
 
     expect(tables).toStrictEqual(['Site', 'Comment', 'Thread']);
     expect(siteIds).toStrictEqual(['a', 'b']);
-    expect(comments.map((item) => item.objectId)).toStrictEqual([1, 2, 3, 4]);
+    expect(comments.map((item) => item.id)).toStrictEqual([1, 2, 3, 4]);
 
     await restoreCommentRelationships(comments, { Comment: { 1: 11, 2: 12, 3: 13 } }, vi.fn());
 
     expect(request.mock.calls).toStrictEqual([
       [
         {
-          url: 'db?table=Comment&objectId=12',
+          url: 'db?table=Comment&id=12',
           site_id: 'a',
           method: 'PUT',
           body: { pid: 11, rid: 11 },
@@ -51,7 +51,7 @@ describe('site-aware import', () => {
       ],
       [
         {
-          url: 'db?table=Comment&objectId=13',
+          url: 'db?table=Comment&id=13',
           site_id: 'a',
           method: 'PUT',
           body: { pid: 12, rid: 11 },
@@ -60,15 +60,52 @@ describe('site-aware import', () => {
     ]);
   });
 
-  it('targets only default for an old Waline backup', () => {
-    const { siteIds } = planImport({
+  it('normalizes old backup IDs across tables before ordering and restoring references', () => {
+    const legacy = normalizeBackup({
       version: 1,
-      tables: ['Comment'],
-      data: { Comment: [{ objectId: 1, url: '/post' }] },
+      tables: ['Comment', 'Users', 'Counter'],
+      data: {
+        Comment: [
+          { objectId: 'child', pid: 1, rid: 1, user_id: 'me', url: '/post' },
+          { id: 1, objectId: '1', url: '/post' },
+        ],
+        Users: [{ objectId: 'me' }],
+        Counter: [{ objectId: '012', url: '/post', time: 12 }],
+      },
     });
+    const { comments, siteIds } = planImport(legacy);
 
     expect(siteIds).toStrictEqual(['default']);
+    expect(comments).toStrictEqual([
+      { id: 1, url: '/post' },
+      { id: 'child', pid: 1, rid: 1, user_id: 'me', url: '/post' },
+    ]);
+    expect(legacy.data.Users).toStrictEqual([{ id: 'me' }]);
+    expect(legacy.data.Thread).toStrictEqual([{ id: '012', url: '/post', time: 12 }]);
+    expect(normalizeBackup(legacy)).toStrictEqual(legacy);
+    expect(normalizeBackup(backup)).toStrictEqual(backup);
   });
+
+  it('rejects ambiguous user references before restoring any rows', () => {
+    const legacy = normalizeBackup({
+      tables: ['Users'],
+      data: { Users: [{ objectId: '42' }, { id: 42 }] },
+    });
+
+    expect(() => planImport(legacy)).toThrow('Invalid Waline backup');
+  });
+
+  it.each(['Site', 'Counter', 'Thread', 'Comment', 'Users'])(
+    'rejects conflicting IDs in %s before clearing any tables',
+    (table) => {
+      expect(() =>
+        normalizeBackup({
+          tables: [table],
+          data: { [table]: [{ id: 1, objectId: '01' }] },
+        }),
+      ).toThrow('Conflicting id and objectId');
+    },
+  );
 
   it.each([
     { Thread: [{ url: '/post' }] },
@@ -78,11 +115,11 @@ describe('site-aware import', () => {
     { Site: [{ site_id: 'a' }, { site_id: 'a' }] },
     {
       Comment: [
-        { objectId: 1, site_id: 'a', pid: 2 },
-        { objectId: 2, site_id: 'b' },
+        { id: 1, site_id: 'a', pid: 2 },
+        { id: 2, site_id: 'b' },
       ],
     },
-    { Comment: [{ objectId: 1, site_id: 'a', pid: 1 }] },
+    { Comment: [{ id: 1, site_id: 'a', pid: 1 }] },
   ])('rejects ambiguous backups before modifying data (%#)', (data) => {
     expect(() => planImport({ ...backup, data: { ...backup.data, ...data } })).toThrow(
       'Invalid Waline backup',

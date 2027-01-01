@@ -69,7 +69,7 @@ export const createCommentThreads = (runtime: CoreRuntime) => {
       identifier: item.identifier,
       path: item.identifier,
     };
-    const commentUrl = resolveCommentUrl(thread, item.objectId, runtime.config.siteUrl);
+    const commentUrl = resolveCommentUrl(thread, item.id, runtime.config.siteUrl);
 
     return {
       // A path-only thread keeps clients from treating the identifier as a legacy URL.

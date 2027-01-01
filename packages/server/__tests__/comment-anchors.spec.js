@@ -57,7 +57,7 @@ describe('comment anchor storage', () => {
     const ctx = { state: {}, headers: {} };
 
     await expect(core.comment.anchors({ path: '/post' }, ctx)).resolves.toStrictEqual({
-      anchors: [{ objectId: 2, anchor, replyCount: 1 }],
+      anchors: [{ id: 2, anchor, replyCount: 1 }],
       page: 1,
       totalPages: 1,
     });
@@ -69,12 +69,12 @@ describe('comment anchor storage', () => {
       pageSize: 4,
       count: 3,
       data: [
-        { objectId: 2, anchor, children: [{ objectId: 4 }] },
-        { objectId: 1, children: [] },
+        { id: 2, anchor, children: [{ id: 4 }] },
+        { id: 1, children: [] },
       ],
     });
     await expect(
-      storage.select({ objectId: ['IN', ['none', '1x', '01', '1.0']] }),
+      storage.select({ id: ['IN', ['none', '1x', '01', '1.0']] }),
     ).resolves.toStrictEqual([]);
   });
 });

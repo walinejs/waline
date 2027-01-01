@@ -14,7 +14,7 @@ Waline позволяет отдельно отображать количест
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -55,7 +55,7 @@ The current page has <span class="waline-comment-count" /> comments, the home pa
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,
@@ -91,7 +91,7 @@ setTimeout(() => abort(), 500);
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,

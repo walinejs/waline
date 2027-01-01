@@ -16,7 +16,7 @@ export const user = {
     async loadUserInfo() {
       const user = await getUserInfo();
 
-      if (!user?.objectId) {
+      if (user?.id == null) {
         return;
       }
 

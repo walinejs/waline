@@ -1,9 +1,30 @@
 const { ObjectID: ObjectId } = require('think-mongo/lib/model');
 
 const { CounterStorage } = require('./counter.js');
+const { documentField, documentProjection, fromDocument } = require('./document.js');
 const likeRegExp = require('../../utils/like.js');
 const { normalizeOrder, toOrderString } = require('./order.js');
 const { POPULARITY, REPLIES, isPopularityOrder, withoutPopularity } = require('./popularity.js');
+
+const isMongoId = (id) => typeof id === 'string' && ObjectId.isValid(id);
+const idOperators = new Map([
+  ['=', '$eq'],
+  ['!=', '$ne'],
+  ['>', '$gt'],
+  ['>=', '$gte'],
+  ['<', '$lt'],
+  ['<=', '$lte'],
+]);
+
+const idFilter = (condition) => {
+  const [operator, value] = Array.isArray(condition) ? condition : ['=', condition];
+  if (operator === 'IN' || operator === 'NOT IN') {
+    const ids = value.filter(isMongoId).map((id) => new ObjectId(id));
+    return { [operator === 'IN' ? '$in' : '$nin']: ids };
+  }
+  const key = idOperators.get(operator);
+  return key && isMongoId(value) ? { [key]: new ObjectId(value) } : { $in: [] };
+};
 
 module.exports = class extends CounterStorage {
   async setThreadFields(row, fields, expected, updated_at) {
@@ -41,25 +62,19 @@ module.exports = class extends CounterStorage {
     }
 
     const filter = {};
-    const parseKey = (k) => (k === 'objectId' ? '_id' : k);
 
     for (const k in where) {
       if (k === '_complex') {
         continue;
       }
 
-      if (think.isString(where[k])) {
-        if (k === 'objectId' && !ObjectId.isValid(where[k])) {
-          filter[parseKey(k)] = { $in: [] };
-          continue;
-        }
-        filter[parseKey(k)] = {
-          $eq: k === 'objectId' ? new ObjectId(where[k]) : where[k],
-        };
+      if (k === 'id') {
+        filter[documentField(k)] = idFilter(where[k]);
         continue;
       }
-      if (where[k] === undefined) {
-        filter[parseKey(k)] = { $eq: null };
+      if (think.isString(where[k]) || where[k] === undefined) {
+        filter[k] = { $eq: where[k] ?? null };
+        continue;
       }
 
       if (Array.isArray(where[k]) && where[k][0]) {
@@ -67,33 +82,23 @@ module.exports = class extends CounterStorage {
 
         switch (handler) {
           case 'IN': {
-            if (k === 'objectId') {
-              const ids = where[k][1].filter((id) => ObjectId.isValid(id));
-
-              filter[parseKey(k)] = { $in: ids.map((id) => new ObjectId(id)) };
-            } else {
-              filter[parseKey(k)] = {
-                $in: where[k][1],
-              };
-            }
+            filter[k] = { $in: where[k][1] };
             break;
           }
           case 'NOT IN': {
-            filter[parseKey(k)] = {
-              $nin: k === 'objectId' ? where[k][1].map((id) => new ObjectId(id)) : where[k][1],
-            };
+            filter[k] = { $nin: where[k][1] };
             break;
           }
           case 'LIKE': {
-            filter[parseKey(k)] = { $regex: likeRegExp(where[k][1]) };
+            filter[k] = { $regex: likeRegExp(where[k][1]) };
             break;
           }
           case '!=': {
-            filter[parseKey(k)] = { $ne: where[k][1] };
+            filter[k] = { $ne: where[k][1] };
             break;
           }
           case '>': {
-            filter[parseKey(k)] = { $gt: where[k][1] };
+            filter[k] = { $gt: where[k][1] };
             break;
           }
           default: {
@@ -140,9 +145,7 @@ module.exports = class extends CounterStorage {
     const instance = this.mongo(this.tableName);
 
     this.where(instance, where);
-    const normalizedOrder = normalizeOrder(order, desc, (field) =>
-      field === 'objectId' ? '_id' : field,
-    );
+    const normalizedOrder = normalizeOrder(order, desc, documentField);
 
     if (isPopularityOrder(normalizedOrder)) {
       const pipeline = [
@@ -192,21 +195,14 @@ module.exports = class extends CounterStorage {
       if (offset) pipeline.push({ $skip: offset });
       if (limit) pipeline.push({ $limit: limit });
       if (field) {
-        pipeline.push({
-          $project: Object.fromEntries(
-            ['_id', ...field].map((key) => [key === 'objectId' ? '_id' : key, 1]),
-          ),
-        });
+        pipeline.push({ $project: documentProjection(field) });
       } else {
         pipeline.push({ $project: { [POPULARITY]: 0, [REPLIES]: 0 } });
       }
 
       const data = await instance.aggregate(pipeline);
 
-      return data.map(({ _id, ...cmt }) => ({
-        ...withoutPopularity(cmt),
-        objectId: _id.toString(),
-      }));
+      return data.map((row) => fromDocument(withoutPopularity(row)));
     }
 
     if (normalizedOrder.length > 0) {
@@ -218,15 +214,12 @@ module.exports = class extends CounterStorage {
     }
 
     if (field) {
-      instance.field(field);
+      instance.field(documentProjection(field));
     }
 
     const data = await instance.select();
 
-    return data.map(({ _id, ...cmt }) => ({
-      ...cmt,
-      objectId: _id.toString(),
-    }));
+    return data.map(fromDocument);
   }
 
   async count(where = {}, { group } = {}) {
@@ -234,7 +227,7 @@ module.exports = class extends CounterStorage {
 
     this.where(instance, where);
     if (group) {
-      instance.group(group);
+      instance.group(group.map(documentField));
     }
 
     const data = await instance.count({ raw: group });
@@ -243,28 +236,25 @@ module.exports = class extends CounterStorage {
       return data;
     }
 
-    return data.map(({ _id, total: count }) =>
-      group.length === 1 ? { [group[0]]: _id, count } : { ..._id, count },
-    );
+    return data.map(({ _id, total: count }) => {
+      const fields = group.length === 1 ? { [documentField(group[0])]: _id } : _id;
+      return { ...(group.includes('id') ? fromDocument(fields) : fields), count };
+    });
   }
 
-  async add(data) {
+  async add({ id, ...data }) {
     if (this.tableName === 'Site') {
       data.created_at ??= new Date();
       data.updated_at ??= data.created_at;
     }
-    if (data.objectId) {
-      // oxlint-disable-next-line no-underscore-dangle
-      data._id = data.objectId;
-      delete data.objectId;
-    }
-
     const instance = this.mongo(this.tableName);
 
     if (this.tableName === 'Thread') data.site_id ??= 'default';
-    const id = await instance.add(data);
+    const insertedId = await instance.add(
+      isMongoId(id) ? { ...data, _id: new ObjectId(id) } : data,
+    );
 
-    return { ...data, objectId: id.toString() };
+    return { ...data, id: insertedId.toString() };
   }
 
   async update(data, where) {
@@ -272,10 +262,11 @@ module.exports = class extends CounterStorage {
 
     return Promise.all(
       list.map(async (item) => {
-        const updateData = typeof data === 'function' ? data(item) : data;
+        const updateData = this.updateFields(data, item);
+        if (!Object.keys(updateData).length) return item;
         const instance = this.mongo(this.tableName);
 
-        this.where(instance, { ...where, objectId: item.objectId });
+        this.where(instance, { ...where, id: item.id });
         await instance.update(updateData);
 
         return { ...item, ...updateData };

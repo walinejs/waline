@@ -94,10 +94,10 @@ describe('site storage', () => {
 
     await expect(site.select({})).resolves.toHaveLength(2);
     await expect(create('Comment').select({ site_id: 'default' })).resolves.toMatchObject([
-      { objectId: 'b', comment: 'hello' },
+      { id: 'b', comment: 'hello' },
     ]);
     await expect(counter.select({ site_id: 'default' })).resolves.toMatchObject([
-      { objectId: 'a', reaction1: 5, time: 88 },
+      { id: 'a', reaction1: 5, time: 88 },
     ]);
     await expect(counter.select({ site_id: 'second' })).resolves.toMatchObject([
       { reaction1: 1, title: 'Page', url: 'https://second.test/' },

@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
+import type { WalineCore } from '@waline/core';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createD1Models, createWalineWorker } from '../src/index.js';
@@ -61,14 +62,14 @@ describe('multi-site D1 upgrade', () => {
       const { Comment, Counter, Users, Site } = createD1Models(database);
 
       await expect(Users.select({})).resolves.toMatchObject([
-        { objectId: '1', type: 'administrator', password: 'existing-hash' },
+        { id: '1', type: 'administrator', password: 'existing-hash' },
       ]);
       await expect(Site?.count()).resolves.toBe(2);
       await expect(Comment.adjustLike?.('7', 10, 'other')).resolves.toBeUndefined();
-      await expect(Comment.select({}, { desc: 'objectId' })).resolves.toMatchObject([
-        { objectId: '34', site_id: 'other', comment: 'new' },
+      await expect(Comment.select({}, { desc: 'id' })).resolves.toMatchObject([
+        { id: '34', site_id: 'other', comment: 'new' },
         {
-          objectId: '9',
+          id: '9',
           site_id: 'default',
           rid: '7',
           pid: '7',
@@ -76,14 +77,14 @@ describe('multi-site D1 upgrade', () => {
           comment: 'reply',
         },
         {
-          objectId: '7',
+          id: '7',
           site_id: 'default',
           user_id: '1',
           anchor: '{"version":1}',
           comment: 'root',
         },
       ]);
-      await expect(Counter.select({}, { desc: 'objectId' })).resolves.toMatchObject([
+      await expect(Counter.select({}, { desc: 'id' })).resolves.toMatchObject([
         {
           site_id: 'other',
           time: 3,
@@ -92,7 +93,7 @@ describe('multi-site D1 upgrade', () => {
         },
         {
           site_id: 'default',
-          objectId: '42',
+          id: '42',
           identifier: '/same',
           url: 'https://old.example.org/page',
           time: 8,
@@ -205,6 +206,7 @@ describe('multi-site D1 upgrade', () => {
 
 const site = { site_id: 'blog', name: 'Blog', url: 'https://blog.example.org' };
 
+type Backup = Awaited<ReturnType<WalineCore['database']['export']>>;
 type RequestApi = (path: string, method?: string, data?: object) => Promise<unknown>;
 type Emit = (type: string, data: unknown) => Promise<void>;
 
@@ -305,19 +307,19 @@ describe('multi-site Worker routes', () => {
 
     await expect(request('/api/comment', 'POST', comment)).resolves.toMatchObject({
       errno: 0,
-      data: { objectId: '1' },
+      data: { id: '1' },
     });
     await expect(request('/api/comment?site_id=blog', 'POST', comment)).resolves.toMatchObject({
       errno: 0,
-      data: { objectId: '2' },
+      data: { id: '2' },
     });
     await expect(admin('/api/comment?site_id=blog&path=/same')).resolves.toMatchObject({
       errno: 0,
-      data: { count: 1, data: [{ objectId: '2' }] },
+      data: { count: 1, data: [{ id: '2' }] },
     });
     await expect(admin('/api/comment?site_id=blog&type=list')).resolves.toMatchObject({
       errno: 0,
-      data: { data: [{ objectId: '2' }] },
+      data: { data: [{ id: '2' }] },
     });
     await expect(
       request('/api/comment?site_id=blog', 'POST', {
@@ -335,7 +337,95 @@ describe('multi-site Worker routes', () => {
     });
     await expect(request('/api/comment?type=recent')).resolves.toMatchObject({
       errno: 0,
-      data: [{ objectId: '1', like: 0 }],
+      data: [{ id: '1', like: 0 }],
+    });
+  });
+
+  it('restores legacy D1 keys and round-trips reply, account and thread references', async () => {
+    const { admin, feed } = await setup();
+    const record = { url: '/post', site_id: 'blog' };
+    const user = {
+      objectId: 17,
+      email: 'author@example.org',
+      display_name: 'Author',
+      type: 'guest',
+    };
+    const thread = { ...record, objectId: '42', time: 11, reaction1: 3, title: 'Post' };
+    const timestamp = '2022-07-19T12:00:00.000Z';
+    const root = {
+      ...record,
+      objectId: '23',
+      user_id: 17,
+      comment: 'Root',
+      ACL: { '*': { read: true } },
+      insertedAt: { __type: 'Date', iso: timestamp },
+      createdAt: timestamp,
+    };
+    const reply = { ...record, objectId: 29, pid: 23, rid: '23', comment: 'Reply' };
+
+    await admin('/api/db?table=Users', 'POST', user);
+    await admin('/api/db?table=Counter', 'POST', thread);
+    await admin('/api/db?table=Comment', 'POST', root);
+    await admin('/api/db?table=Comment', 'POST', reply);
+    await admin('/api/db?table=Comment&id=29&site_id=blog', 'PUT', { like: 2 });
+    const xml = await feed('/api/comment/rss?site_id=blog&path=/post');
+
+    expect(xml).toContain('Author commented on Post');
+    expect(xml).toContain('https://blog.example.org/post#23');
+
+    const path = '/api/db?site_id=blog';
+    const backup = (await admin(path)) as { data: Backup };
+
+    expect(JSON.stringify(backup)).not.toContain('"objectId"');
+
+    const { Comment, Thread, Users } = backup.data.data;
+    const author = Users.find(({ id }) => id === '17');
+
+    expect(Comment).toMatchObject([
+      { id: '23', user_id: '17', inserted_at: timestamp, created_at: timestamp },
+      { id: '29', pid: '23', rid: '23', like: 2 },
+    ]);
+    expect(Thread).toMatchObject([{ id: '42', time: 11, reaction1: 3, title: 'Post' }]);
+    expect(author).toMatchObject({ display_name: 'Author' });
+
+    const restored = await setup();
+    await restored.admin('/api/db?table=Users', 'POST', author);
+    await restored.admin('/api/db?table=Thread', 'POST', Thread[0]);
+    await restored.admin('/api/db?table=Comment', 'POST', Comment[0]);
+    await restored.admin('/api/db?table=Comment', 'POST', Comment[1]);
+
+    await expect(restored.admin(path)).resolves.toMatchObject({
+      errno: 0,
+      data: { data: { Comment, Thread, Users: expect.arrayContaining([author]) } },
+    });
+    await expect(restored.admin('/api/db?site_id=default')).resolves.toMatchObject({
+      errno: 0,
+      data: { data: { Comment: [], Thread: [] } },
+    });
+  });
+
+  it('rejects ambiguous backup IDs and remaps occupied keys without crossing sites', async () => {
+    const { admin } = await setup();
+    const path = '/api/db?table=Comment';
+    const root = { id: '37', identifier: '/post', comment: 'Original' };
+
+    await expect(admin(path, 'POST', { ...root, objectId: 38 })).resolves.toMatchObject({
+      errno: 1001,
+      data: { field: 'id' },
+    });
+    await expect(admin(path, 'POST', { ...root, objectId: 37 })).resolves.toMatchObject({
+      errno: 0,
+      data: { id: '37' },
+    });
+    await expect(
+      admin(path, 'POST', { ...root, site_id: 'blog', comment: 'Restored' }),
+    ).resolves.toMatchObject({
+      errno: 0,
+      data: { id: expect.not.stringMatching(/^37$/u), site_id: 'blog' },
+    });
+    await expect(admin('/api/db?site_id=default')).resolves.toMatchObject({
+      errno: 0,
+      data: { data: { Comment: [{ ...root, site_id: 'default' }] } },
     });
   });
 
@@ -357,7 +447,7 @@ describe('multi-site Worker routes', () => {
       expect.objectContaining({
         site: expect.objectContaining(site),
         thread: expect.objectContaining(thread),
-        comment: expect.objectContaining({ site_id: 'blog' }),
+        comment: expect.objectContaining({ id: '2', site_id: 'blog' }),
       }),
     );
   });

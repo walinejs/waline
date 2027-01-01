@@ -8,7 +8,7 @@ import type { D1Database, D1PreparedStatement, D1Result } from '../src/index.js'
 import { createDefaultServices } from '../src/services.js';
 import { sqliteD1 } from './migrations.js';
 
-type Row = Record<string, any> & { objectId: string };
+type Row = Record<string, any> & { id: string };
 
 const matches = (row: Row, where: Where<any>): boolean =>
   Object.entries(where).every(([key, expected]) => {
@@ -37,7 +37,7 @@ const model = <T extends Row>(rows: T[] = []): WalineModel<T> => ({
     return [];
   },
   async add(data) {
-    const row = { objectId: String(rows.length + 1), ...data } as T;
+    const row = { id: String(rows.length + 1), ...data } as T;
     rows.push(row);
     return row;
   },
@@ -481,7 +481,7 @@ describe('createWalineWorker', () => {
     const Counter = model<any>();
     const Users = model<any>([
       {
-        objectId: '1',
+        id: '1',
         email: 'admin@example.com',
         password: '$2b$10$nKdNetRIFSoDfLxyftK90ukhxTRg.5jcb8KFzpM3OSbTbbp.E6CIy',
         type: 'administrator',
@@ -614,7 +614,7 @@ describe('createD1Models', () => {
 
       expect(await created.json()).toMatchObject({
         errno: 0,
-        data: { objectId: '1', thread: { path, ...thread }, commentUrl: `${thread.url}#1` },
+        data: { id: '1', thread: { path, ...thread }, commentUrl: `${thread.url}#1` },
       });
 
       const reply = await submit({
@@ -628,7 +628,7 @@ describe('createD1Models', () => {
       expect((await update()).status).toBe(401);
 
       const admin = await storage.Users.add({ email: 'admin@example.test', type: 'administrator' });
-      const token = await createDefaultServices(env).token?.sign(admin.objectId);
+      const token = await createDefaultServices(env).token?.sign(String(admin.id));
       const moved = await update(token);
 
       expect(await moved.json()).toMatchObject({
@@ -647,7 +647,7 @@ describe('createD1Models', () => {
         data: { path, url, title: thread.title },
       });
       await expect(storage.Comment.select({ pid: '1' })).resolves.toMatchObject([
-        { objectId: '2', pid: '1', rid: '1', identifier: path },
+        { id: '2', pid: '1', rid: '1', identifier: path },
       ]);
 
       const ignored = await submit({
@@ -767,9 +767,9 @@ describe('createD1Models', () => {
 
       await expect(saved.json()).resolves.toMatchObject({
         errno: 0,
-        data: { objectId: '1', anchor, comment: '<p>My <strong>note</strong></p>\n' },
+        data: { id: '1', anchor, comment: '<p>My <strong>note</strong></p>\n' },
       });
-      await expect(storage.Comment.select({ objectId: '1' })).resolves.toMatchObject([
+      await expect(storage.Comment.select({ id: '1' })).resolves.toMatchObject([
         { anchor: JSON.stringify(anchor), comment: 'My **note**' },
       ]);
 
@@ -777,7 +777,7 @@ describe('createD1Models', () => {
       await storage.Comment.add({ ...reply, rid: 1, pid: 1 });
 
       await expect(storage.Comment.select({ rid: ['IN', [1]] })).resolves.toMatchObject([
-        { objectId: '2', rid: '1', pid: '1' },
+        { id: '2', rid: '1', pid: '1' },
       ]);
 
       await storage.Comment.add({ ...reply, status: 'waiting' });
@@ -790,7 +790,7 @@ describe('createD1Models', () => {
 
       await expect(anchors.json()).resolves.toStrictEqual({
         errno: 0,
-        data: { anchors: [{ objectId: '1', anchor, replyCount: 1 }], page: 1, totalPages: 1 },
+        data: { anchors: [{ id: '1', anchor, replyCount: 1 }], page: 1, totalPages: 1 },
       });
 
       const selected = await app.request('/api/comment?path=/article&ids=5,1,5,2,6&pageSize=1');
@@ -803,8 +803,8 @@ describe('createD1Models', () => {
           totalPages: 1,
           count: 3,
           data: [
-            { objectId: '5', children: [] },
-            { objectId: '1', anchor, children: [{ objectId: '2', rid: '1' }] },
+            { id: '5', children: [] },
+            { id: '1', anchor, children: [{ id: '2', rid: '1' }] },
           ],
         },
       });
@@ -845,15 +845,15 @@ describe('createD1Models', () => {
       const ids = Array.from({ length: 100 }, (_, offset) => String(100 - offset));
       const response = await app.request(`/api/comment?path=/article&ids=${ids.join(',')}`);
       const { data } = (await response.json()) as {
-        data: { count: number; data: { objectId: string }[] };
+        data: { count: number; data: { id: string }[] };
       };
 
       expect(data.count).toBe(101);
-      expect(data.data.map(({ objectId }) => objectId)).toStrictEqual(ids);
+      expect(data.data.map(({ id }) => id)).toStrictEqual(ids);
       expect(data.data[0]).toMatchObject({
-        objectId: '100',
+        id: '100',
         level: 1,
-        children: [{ objectId: '101', level: 1 }],
+        children: [{ id: '101', level: 1 }],
       });
     } finally {
       sqlite.close();
@@ -867,7 +867,7 @@ describe('createD1Models', () => {
     await expect(response.json()).resolves.toMatchObject({ errno: 1001, data: { field: 'ids' } });
   });
 
-  it('maps objectId, conditions, ordering and pagination to parameterized SQL', async () => {
+  it('maps id, conditions, ordering and pagination to parameterized SQL', async () => {
     const calls: { sql: string; values: unknown[] }[] = [];
     class Statement implements D1PreparedStatement {
       values: unknown[] = [];
@@ -897,9 +897,9 @@ describe('createD1Models', () => {
     await expect(
       storage.Counter.select(
         { identifier: ['IN', ['/a']] },
-        { limit: 10, offset: 2, order: [{ field: 'objectId', direction: 'desc' }] },
+        { limit: 10, offset: 2, order: [{ field: 'id', direction: 'desc' }] },
       ),
-    ).resolves.toEqual([{ objectId: '3', identifier: '/a', time: 2 }]);
+    ).resolves.toEqual([{ id: '3', identifier: '/a', time: 2 }]);
     expect(calls[0].sql).toContain('FROM "wl_thread"');
     expect(calls[0].sql).toContain('"id" DESC');
     expect(calls[0].values).toEqual(['/a', 10, 2]);
@@ -929,7 +929,7 @@ describe('createD1Models', () => {
       );
 
       expect(row).toStrictEqual({
-        objectId: created.objectId,
+        id: created.id,
         created_at: time,
         inserted_at: time,
       });
@@ -1008,14 +1008,14 @@ describe('createD1Models', () => {
     const storage = createD1Models(database);
     const created = await storage.Counter.add({ identifier: '/sqlite', time: 1 });
 
-    expect(created.objectId).toBe('1');
+    expect(created.id).toBe('1');
 
     await storage.Counter.update((current) => ({ time: Number(current.time) + 1 }), {
-      objectId: created.objectId,
+      id: created.id,
     });
 
     await expect(storage.Counter.select({ identifier: '/sqlite' })).resolves.toMatchObject([
-      { objectId: '1', time: 2, identifier: '/sqlite' },
+      { id: '1', time: 2, identifier: '/sqlite' },
     ]);
 
     const first = await storage.Comment.add({
@@ -1034,24 +1034,24 @@ describe('createD1Models', () => {
       identifier: '/rank',
       comment: 'Reply',
       status: 'approved',
-      rid: second.objectId,
-      pid: second.objectId,
+      rid: second.id,
+      pid: second.id,
       like: 6,
     });
     await storage.Comment.add({
       identifier: '/rank',
       comment: 'Reply',
       status: 'waiting',
-      rid: first.objectId,
-      pid: first.objectId,
+      rid: first.id,
+      pid: first.id,
       like: 100,
     });
     await storage.Comment.add({
       site_id: 'other',
       identifier: '/rank',
       comment: 'Unrelated imported reply',
-      rid: first.objectId,
-      pid: first.objectId,
+      rid: first.id,
+      pid: first.id,
       like: 200,
     });
     const app = createWalineWorker({ models: storage });
@@ -1064,10 +1064,10 @@ describe('createD1Models', () => {
 
     expect(await ranked.json()).toMatchObject({
       errno: 0,
-      data: { data: [{ objectId: second.objectId, like: 0 }] },
+      data: { data: [{ id: second.id, like: 0 }] },
     });
 
-    await storage.Comment.update({ mail: 'parent@example.com' }, { objectId: second.objectId });
+    await storage.Comment.update({ mail: 'parent@example.com' }, { id: second.id });
     const feed = await app.request('/api/comment/rss?email=parent@example.com&count=1', {}, env);
     const xml = await feed.text();
 

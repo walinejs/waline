@@ -62,7 +62,7 @@ Fai clic su un passaggio evidenziato o sul relativo contatore per vedere tutte l
 
 Con il pannello aperto, seleziona un altro passaggio e fai clic su **Commenta la selezione** per visualizzarne le discussioni.
 
-Usa le schede per passare tra selezioni parzialmente sovrapposte. Sui dispositivi mobili il pannello si apre in basso. Copia il **Link alla discussione** per condividere un URL che termina con `#waline-annotation-<objectId>`.
+Usa le schede per passare tra selezioni parzialmente sovrapposte. Sui dispositivi mobili il pannello si apre in basso. Copia il **Link alla discussione** per condividere un URL che termina con `#waline-annotation-<id>`.
 
 Dopo una modifica, il plugin cerca il passaggio usando il testo originale e il contesto. Se la posizione è incerta, la citazione rimane nell’elenco dei commenti. Con l’archiviazione nativa, l’autore o un amministratore che ha effettuato l’accesso può aprire la discussione, scegliere **Ricollega**, selezionare la nuova posizione e confermare.
 

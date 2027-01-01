@@ -33,6 +33,16 @@ export const checkCommentIdentifier = (
   }
 };
 
+export const isRecordId = (value: unknown): value is string | number =>
+  (typeof value === 'string' && value.length > 0) || Number.isSafeInteger(value);
+
+export const requiredId = (value: unknown): string | number =>
+  isRecordId(value) ? value : badRequest({ field: 'id' });
+
+// A URL parameter can refer to a numeric database key. Never coerce opaque IDs to numbers.
+export const sameId = (left: unknown, right: unknown): boolean =>
+  isRecordId(left) && isRecordId(right) && String(left) === String(right);
+
 export const positiveInt = (
   value: unknown,
   fallback: number,

@@ -60,7 +60,7 @@ Se você só precisa da funcionalidade de estatísticas de visualizações, pode
   </li>
 </ul>
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -87,7 +87,7 @@ Como a busca das visualizações é uma operação de rede assíncrona, em certa
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   const abort = Waline.pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',

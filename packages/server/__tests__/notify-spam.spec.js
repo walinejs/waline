@@ -48,7 +48,7 @@ describe('comment notification for spam', () => {
     notifyRun.mockClear();
     commentSelect.mockResolvedValue([]);
     commentAdd.mockImplementation(async (data) => ({
-      objectId: 'comment-1',
+      id: 'comment-1',
       ...data,
     }));
   });

@@ -19,13 +19,13 @@ Per le opzioni di KaTeX consulta la [API di KaTeX](https://katex.org/docs/api.ht
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Waline highlighter case</title>
-    <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+    <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
     <link rel="stylesheet" href="https://unpkg.com/katex@v0.16/dist/katex.min.css" />
   </head>
   <body>
     <div id="waline" style="max-width: 800px; margin: 0 auto"></div>
     <script type="module">
-      import { init } from '"https://unpkg.com/@waline/client@v3/dist/waline.js"';
+      import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
       import katex from 'https://unpkg.com/katex@0.16/dist/katex.mjs';
 
       init({
@@ -55,13 +55,13 @@ Per le opzioni di MathJax consulta la [API di MathJax](http://docs.mathjax.org/e
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Waline highlighter case</title>
-    <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+    <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
     <script src="https://unpkg.com/mathjax@v3/es5/tex-svg.js"></script>
   </head>
   <body>
     <div id="waline" style="max-width: 800px; margin: 0 auto"></div>
     <script type="module">
-      import { init } from '"https://unpkg.com/@waline/client@v3/dist/waline.js"';
+      import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
       init({
         el: '#waline',

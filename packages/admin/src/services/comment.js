@@ -19,7 +19,7 @@ export const getCommentList = ({ page = 1, filter, signal, site_id }) => {
 
 export const updateComment = (id, data, site_id) =>
   request({
-    url: `comment/${encodeURIComponent(id)}`,
+    url: `comment?id=${encodeURIComponent(id)}`,
     site_id,
     method: 'PUT',
     body: data,
@@ -35,7 +35,7 @@ export const replyComment = (data, site_id) =>
 
 export const deleteComment = (id, site_id) =>
   request({
-    url: `comment/${encodeURIComponent(id)}`,
+    url: `comment?id=${encodeURIComponent(id)}`,
     site_id,
     method: 'DELETE',
   });

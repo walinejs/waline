@@ -61,6 +61,21 @@ const githubFixture = () => {
 };
 
 describe('thread metadata storage', () => {
+  it('restores signed SQLite IDs and allocates a new key only for incompatible imports', async () => {
+    const counter = await sqlite('restore_', setup.replaceAll('wl_', 'restore_'));
+
+    await expect(counter.add({ id: '-7', identifier: path, time: 8 })).resolves.toMatchObject({
+      id: -7,
+    });
+    await expect(counter.add({ id: '007', identifier: 'other', time: 1 })).resolves.toMatchObject({
+      id: 1,
+    });
+    await expect(counter.change(hit)).resolves.toBe(9);
+    await expect(counter.select({ id: '-7' }, { field: ['time'] })).resolves.toStrictEqual([
+      { id: -7, time: 9 },
+    ]);
+  });
+
   it('keeps concurrent registrations, visits and reactions on one SQLite record', async () => {
     const counter = await sqlite('wl_', setup);
     const rows = await race(counter);
@@ -120,7 +135,7 @@ describe('thread metadata storage', () => {
 
     await expect(counter.change(hit)).rejects.toThrow(/Duplicate Thread.identifier/u);
     await expect(
-      counter.select({ identifier: path }, { order: [{ field: 'objectId', direction: 'asc' }] }),
+      counter.select({ identifier: path }, { order: [{ field: 'id', direction: 'asc' }] }),
     ).resolves.toMatchObject([
       { time: 3, reaction8: 1 },
       { time: 5, reaction8: 2 },

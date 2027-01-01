@@ -1,8 +1,10 @@
 import type { WalineComment, WalineCommentAnchor, WalineRootComment } from '@waline/api';
 
+import { sameId } from './type.js';
+
 export type CommentOperation =
   | { type: 'post' | 'reply' }
-  | { type: 'edit'; objectId: WalineComment['objectId'] };
+  | { type: 'edit'; id: WalineComment['id'] };
 
 export type CommentSubmitHandler = (result: {
   operation: CommentOperation;
@@ -20,10 +22,9 @@ export const applyCommentSubmission = (
 ): number => {
   if (operation.type === 'edit') {
     for (const root of comments) {
-      const target =
-        root.objectId === operation.objectId
-          ? root
-          : root.children?.find(({ objectId }) => objectId === operation.objectId);
+      const target = sameId(root.id, operation.id)
+        ? root
+        : root.children?.find(({ id }) => sameId(id, operation.id));
 
       if (target) {
         target.comment = comment.comment;
@@ -35,7 +36,7 @@ export const applyCommentSubmission = (
   } else if (operation.type === 'reply') {
     if (!('rid' in comment)) return 0;
 
-    const root = comments.find(({ objectId }) => objectId === comment.rid);
+    const root = comments.find(({ id }) => sameId(id, comment.rid));
 
     if (root) {
       if (!Array.isArray(root.children)) root.children = [];
@@ -51,9 +52,9 @@ export const applyCommentSubmission = (
   return 0;
 };
 
-export const removeReplies = (root: WalineRootComment, id: WalineComment['objectId']): number => {
+export const removeReplies = (root: WalineRootComment, id: WalineComment['id']): number => {
   const previous = root.children.length;
-  root.children = root.children.filter((child) => child.objectId !== id && child.pid !== id);
+  root.children = root.children.filter((child) => !sameId(child.id, id) && !sameId(child.pid, id));
 
   return previous - root.children.length;
 };

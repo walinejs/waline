@@ -26,7 +26,7 @@ import {
   requiredString,
 } from '../src/utils/validation.js';
 
-type Row = Record<string, any> & { objectId: string | number };
+type Row = Record<string, any> & { id: string | number };
 
 const matches = (row: Row, where: Record<string, any>): boolean => {
   const entries = Object.entries(where).filter(([key]) => key !== '_complex');
@@ -79,7 +79,7 @@ class MemoryModel<T extends Row> implements WalineModel<T> {
 
     if (!options.field) return selected;
 
-    const fields = ['objectId', ...options.field];
+    const fields = ['id', ...options.field];
 
     return selected.map((row) =>
       Object.fromEntries(fields.map((field: string) => [field, row[field]])),
@@ -101,7 +101,7 @@ class MemoryModel<T extends Row> implements WalineModel<T> {
     },
   );
   add = vi.fn(async (data: Partial<T>): Promise<T> => {
-    const row = { objectId: `new-${this.rows.length}`, ...data } as T;
+    const row = { id: `new-${this.rows.length}`, ...data } as T;
     this.rows.push(row);
     return row;
   });
@@ -121,7 +121,6 @@ class MemoryModel<T extends Row> implements WalineModel<T> {
 }
 
 const guest: WalineUser = {
-  objectId: 'u1',
   id: 'u1',
   email: 'guest@example.com',
   display_name: 'Guest',
@@ -130,7 +129,6 @@ const guest: WalineUser = {
 };
 const administrator: WalineUser = {
   id: 'admin',
-  objectId: 'admin',
   email: 'admin@example.com',
   display_name: 'Admin',
   type: 'administrator',
@@ -154,7 +152,7 @@ const setup = (partial: Partial<CreateWalineCoreOptions> = {}) => {
   const Comment = new MemoryModel<WalineComment & Row>();
   const Counter = new MemoryModel<WalineCounter & Row>();
   const Users = new MemoryModel<WalineUser & Row>();
-  const extra = new MemoryModel<Row & { objectId: string }>();
+  const extra = new MemoryModel<Row & { id: string }>();
   const services = {
     token: {
       sign: vi.fn(async (id: string) => `token:${id}`),
@@ -241,7 +239,7 @@ describe('core utilities', () => {
     const env = setup();
     const userAgent = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
     const source = {
-      objectId: 'c',
+      id: 'c',
       comment: 'x',
       identifier: '/',
       inserted_at: new Date(),
@@ -278,10 +276,7 @@ describe('core utilities', () => {
     });
 
     await expect(
-      sparseAgent(
-        { objectId: 'c', comment: 'x', identifier: '/', inserted_at: new Date() },
-        context(),
-      ),
+      sparseAgent({ id: 'c', comment: 'x', identifier: '/', inserted_at: new Date() }, context()),
     ).resolves.toHaveProperty('browser', '');
   });
 
@@ -289,8 +284,8 @@ describe('core utilities', () => {
     const env = setup();
     const core = createWalineCore({ models: env.options.models });
     await core.comment.create({ comment: 'plain', url: '/' }, context(administrator));
-    env.Comment.rows[0].objectId = 'plain';
-    await core.comment.update({ objectId: 'plain', data: { like: true } }, context(administrator));
+    env.Comment.rows[0].id = 'plain';
+    await core.comment.update({ id: 'plain', data: { like: true } }, context(administrator));
   });
 });
 
@@ -323,7 +318,7 @@ describe('counter handler', () => {
     ).resolves.toStrictEqual([{ time: 1 }]);
 
     const env = setup();
-    env.Counter.rows.push({ objectId: 'zero', identifier: '/zero', time: 0 });
+    env.Counter.rows.push({ id: 'zero', identifier: '/zero', time: 0 });
 
     await expect(
       env.core.thread.changeCounter({ path: '/zero', action: 'desc' }, context()),
@@ -335,7 +330,7 @@ describe('counter handler', () => {
       env.core.thread.changeCounter({ path: '/zero', action: 'inc' }, context()),
     ).resolves.toStrictEqual([{ time: 0 }]);
 
-    env.Counter.rows.push({ objectId: 'unset', identifier: '/unset' });
+    env.Counter.rows.push({ id: 'unset', identifier: '/unset' });
 
     await expect(
       env.core.thread.changeCounter({ path: '/unset', action: 'inc' }, context()),
@@ -363,7 +358,7 @@ describe('discussion metadata', () => {
     await expect(
       core.comment.update(
         {
-          objectId: String(saved.objectId),
+          id: String(saved.id),
           data: { identifier: 'post:other', comment: 'Changed' },
         },
         ctx,
@@ -482,7 +477,7 @@ describe('discussion metadata', () => {
     });
     const register = vi.fn();
     options.models.Counter.registerThread = register;
-    Counter.rows.push({ objectId: 'a', identifier: path, url: thread.url, title: thread.title });
+    Counter.rows.push({ id: 'a', identifier: path, url: thread.url, title: thread.title });
     const replacement = { url: 'https://blog.example.com/other', title: 'Other' };
     const saved = await core.comment.create(
       { ...input, thread: replacement },
@@ -490,7 +485,7 @@ describe('discussion metadata', () => {
     );
     const fields = {
       thread: { identifier: path, path, ...thread },
-      commentUrl: `${thread.url}#${saved.objectId}`,
+      commentUrl: `${thread.url}#${saved.id}`,
     };
 
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ overwrite: false }));
@@ -514,12 +509,12 @@ describe('discussion metadata', () => {
 
   it('batches distinct identifiers for recent and admin lists and shares one thread per page', async () => {
     const { core, Comment, Counter } = setup();
-    Counter.rows.push({ objectId: 'a', identifier: path, url: thread.url, title: thread.title });
+    Counter.rows.push({ id: 'a', identifier: path, url: thread.url, title: thread.title });
     const row = { identifier: path, comment: 'One', inserted_at: new Date() };
     Comment.rows.push(
-      { ...row, objectId: '1' },
-      { ...row, objectId: '2', rid: '1', pid: '1' },
-      { ...row, objectId: '3', identifier: 'opaque' },
+      { ...row, id: '1' },
+      { ...row, id: '2', rid: '1', pid: '1' },
+      { ...row, id: '3', identifier: 'opaque' },
     );
     const recent = await core.comment.listRecent({}, context());
 
@@ -611,7 +606,7 @@ describe('auth handler', () => {
     ).rejects.toThrow();
     await expect(
       core.auth.login({ email: guest.email, password: 'pw', code: '123456' }, context()),
-    ).resolves.toMatchObject({ objectId: 'u1' });
+    ).resolves.toMatchObject({ id: 'u1' });
     await expect(
       core.auth.getTwoFactorStatus({ email: guest.email }, context()),
     ).resolves.toStrictEqual({ enable: true });
@@ -620,8 +615,14 @@ describe('auth handler', () => {
     });
     await expect(core.auth.getTwoFactorStatus({}, context())).rejects.toThrow();
     await expect(
-      core.auth.createTwoFactorSecret({}, context({ ...administrator, '2fa': 'x'.repeat(32) })),
-    ).resolves.toMatchObject({ secret: 'x'.repeat(32) });
+      core.auth.createTwoFactorSecret(
+        {},
+        context({ ...administrator, id: 'u#1?', '2fa': 'x'.repeat(32) }),
+      ),
+    ).resolves.toMatchObject({
+      secret: 'x'.repeat(32),
+      otpauth_url: `otpauth://totp/waline_u%231%3F?secret=${'x'.repeat(32)}`,
+    });
     await expect(core.auth.createTwoFactorSecret({}, context(guest))).resolves.toStrictEqual({
       secret: 'secret',
       otpauth_url: 'otp',
@@ -732,6 +733,27 @@ describe('verification, oauth and database handlers', () => {
     expect(created.user.type).toBe('guest');
   });
 
+  it('preserves opaque IDs from legacy backups and never changes them on update', async () => {
+    const { core } = setup();
+    const admin = context(administrator);
+    const id = '0007-x';
+    const data = { url: '/post', comment: 'first', objectId: id };
+    const result = await core.database.import({ table: 'Comment', data }, admin);
+
+    expect(result).toMatchObject({ id });
+    expect(result).not.toHaveProperty('objectId');
+
+    const patch = { id: 'other', objectId: 'other', _id: 'other', comment: 'edited' };
+    await core.database.update({ table: 'Comment', id, data: patch }, admin);
+
+    const backup = await core.database.export({}, admin);
+
+    expect(backup.data.Comment).toStrictEqual([{ id, identifier: '/post', comment: 'edited' }]);
+    await expect(
+      core.database.import({ table: 'Counter', data: { id: 53, objectId: '53', time: 4 } }, admin),
+    ).resolves.toStrictEqual({ id: 53, time: 4 });
+  });
+
   it('covers database operations and capability errors', async () => {
     const { core, extra, options } = setup();
 
@@ -742,17 +764,17 @@ describe('verification, oauth and database handlers', () => {
     });
 
     await core.database.import(
-      { table: 'Any', data: { objectId: 'drop', value: 1 } },
+      { table: 'Any', data: { id: 'drop', value: 1 } },
       context(administrator),
     );
 
-    expect(extra.rows[0]).not.toHaveProperty('objectId', 'drop');
+    expect(extra.rows[0]).not.toHaveProperty('id', 'drop');
 
     await core.database.update(
       {
         table: 'Any',
-        objectId: extra.rows[0].objectId,
-        data: { objectId: 'drop', created_at: 1, updated_at: 2, value: 2 },
+        id: extra.rows[0].id,
+        data: { id: 'drop', created_at: 1, updated_at: 2, value: 2 },
       },
       context(administrator),
     );
@@ -777,25 +799,25 @@ describe('user handler', () => {
     Users.rows.push({ ...guest, avatar: 'https://avatar.test/custom' }, { ...administrator });
     Comment.rows.push(
       {
-        objectId: 'c1',
+        id: 'c1',
         comment: 'one',
         identifier: '/',
         mail: guest.email,
-        user_id: guest.objectId,
+        user_id: guest.id,
         status: 'approved',
         inserted_at: new Date(),
       },
       {
-        objectId: 'c2',
+        id: 'c2',
         comment: 'two',
         identifier: '/',
         mail: guest.email,
-        user_id: guest.objectId,
+        user_id: guest.id,
         status: 'approved',
         inserted_at: new Date(),
       },
       {
-        objectId: 'c3',
+        id: 'c3',
         comment: 'anon',
         identifier: '/',
         mail: 'anon@example.com',
@@ -826,7 +848,7 @@ describe('user handler', () => {
     ).resolves.toMatchObject({ page: 1, pageSize: 10, totalPages: 1 });
     await expect(
       core.user.get({ email: guest.email }, context(administrator)),
-    ).resolves.toMatchObject({ objectId: 'u1' });
+    ).resolves.toMatchObject({ id: 'u1' });
     await expect(core.user.get({ email: guest.email }, context(guest))).rejects.toThrow();
   });
 
@@ -845,7 +867,7 @@ describe('user handler', () => {
           github: 'social',
           google: 'target',
           custom_provider: 'target',
-          objectId: 'injected',
+          id: 'injected',
           type: 'administrator',
           label: 'Administrator',
           '2fa': 'injected',
@@ -859,7 +881,7 @@ describe('user handler', () => {
         url: 'https://example.com',
         avatar: 'https://example.com/avatar.png',
       });
-      expect(saved.objectId).not.toBe('injected');
+      expect(saved.id).not.toBe('injected');
       expect(saved.type).not.toBe('administrator');
 
       for (const key of ['github', 'google', 'custom_provider', '2fa']) {
@@ -867,7 +889,7 @@ describe('user handler', () => {
       }
       const result = await env.core.oauth.authorize({ code: 'c', type: 'github' }, context());
 
-      expect(result.user.objectId).not.toBe(saved.objectId);
+      expect(result.user.id).not.toBe(saved.id);
     },
   );
 
@@ -877,7 +899,7 @@ describe('user handler', () => {
 
     await expect(
       env.core.user.update(
-        { objectId: guest.objectId, data: { email: administrator.email } },
+        { id: guest.id, data: { email: administrator.email } },
         context(administrator),
       ),
     ).rejects.toThrow();
@@ -940,10 +962,7 @@ describe('user handler', () => {
     expect(defaultGuest.Users.rows.at(-1)?.type).toBe('guest');
 
     await expect(
-      env.core.user.update(
-        { objectId: administrator.objectId, data: { display_name: 'No' } },
-        context(guest),
-      ),
+      env.core.user.update({ id: administrator.id, data: { display_name: 'No' } }, context(guest)),
     ).rejects.toThrow();
 
     env.Users.rows.push({ ...administrator });
@@ -966,23 +985,18 @@ describe('user handler', () => {
 
     expect(account.display_name).toBe('Updated');
 
-    await env.core.user.update(
-      { objectId: guest.objectId, data: { type: 'banned' } },
-      context(administrator),
-    );
+    await env.core.user.update({ id: guest.id, data: { type: 'banned' } }, context(administrator));
 
     expect(account.type).toBe('banned');
 
     await expect(
-      env.core.user.remove({ objectId: administrator.objectId }, context(administrator)),
+      env.core.user.remove({ id: administrator.id }, context(administrator)),
     ).rejects.toThrow();
-    await expect(
-      env.core.user.remove({ objectId: 'none' }, context(administrator)),
-    ).rejects.toThrow();
+    await expect(env.core.user.remove({ id: 'none' }, context(administrator))).rejects.toThrow();
 
     const verifyUser = env.Users.rows.find((item) => item.email === 'new@example.com')!;
-    await env.core.user.remove({ objectId: verifyUser.objectId }, context(administrator));
-    await env.core.user.remove({ objectId: guest.objectId }, context(administrator));
+    await env.core.user.remove({ id: verifyUser.id }, context(administrator));
+    await env.core.user.remove({ id: guest.id }, context(administrator));
 
     expect(account.type).toBe('banned');
   });
@@ -1015,36 +1029,36 @@ describe('comment anchors', () => {
     const author = context(guest);
     const anchor = { ...text, extra: 'discard' };
     const created = await core.comment.create({ ...input, anchor }, author);
-    const objectId = String(created.objectId);
+    const id = String(created.id);
 
     expect(created.anchor).toStrictEqual(text);
     expect(Comment.rows[0].anchor).toBe(JSON.stringify(text));
     expect(Comment.rows[0].comment).toBe(input.comment);
     await expect(core.comment.list({ path }, context())).resolves.toMatchObject({
-      data: [{ objectId, anchor: text }],
+      data: [{ id, anchor: text }],
     });
     await expect(
-      core.comment.update({ objectId, data: { comment: 'Edit' } }, author),
+      core.comment.update({ id, data: { comment: 'Edit' } }, author),
     ).resolves.toMatchObject({ anchor: text });
     await expect(
-      core.comment.update({ objectId, data: { like: true } }, context()),
+      core.comment.update({ id, data: { like: true } }, context()),
     ).resolves.toMatchObject({ anchor: text });
 
-    const rebind = { objectId, data: { anchor: image } };
+    const rebind = { id, data: { anchor: image } };
 
     await expect(
       core.comment.update(
-        { objectId, data: { anchor: { ...text, position: { start: 0, end: 0 } } } },
+        { id, data: { anchor: { ...text, position: { start: 0, end: 0 } } } },
         author,
       ),
     ).rejects.toMatchObject({ status: 400 });
     await expect(core.comment.update(rebind, context())).rejects.toMatchObject({ status: 401 });
     await expect(
-      core.comment.update(rebind, context({ ...guest, objectId: 'other' })),
+      core.comment.update(rebind, context({ ...guest, id: 'other' })),
     ).rejects.toMatchObject({ status: 403 });
     await expect(core.comment.update(rebind, author)).resolves.toMatchObject({ anchor: image });
     await expect(
-      core.comment.update({ objectId, data: { anchor: text } }, context(administrator)),
+      core.comment.update({ id, data: { anchor: text } }, context(administrator)),
     ).resolves.toMatchObject({ anchor: text });
   });
 
@@ -1071,10 +1085,7 @@ describe('comment anchors', () => {
     const child = await core.comment.create(reply, anonymous);
 
     await expect(
-      core.comment.update(
-        { objectId: String(child.objectId), data: { anchor: text } },
-        context(administrator),
-      ),
+      core.comment.update({ id: String(child.id), data: { anchor: text } }, context(administrator)),
     ).rejects.toMatchObject({ status: 400 });
   });
 
@@ -1083,19 +1094,17 @@ describe('comment anchors', () => {
     const author = context(guest);
     const reader = context();
 
-    const { objectId, anchor } = await core.comment.create({ ...input, anchor: region }, author);
+    const { id, anchor } = await core.comment.create({ ...input, anchor: region }, author);
 
     expect(anchor).toStrictEqual(region);
     expect(Comment.rows[0].anchor).toBe(JSON.stringify(region));
 
     await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
-      anchors: [{ objectId, anchor: region, replyCount: 0 }],
+      anchors: [{ id, anchor: region, replyCount: 0 }],
     });
-    await expect(core.comment.list({ path, ids: String(objectId) }, reader)).resolves.toMatchObject(
-      {
-        data: [{ objectId, anchor: region }],
-      },
-    );
+    await expect(core.comment.list({ path, ids: String(id) }, reader)).resolves.toMatchObject({
+      data: [{ id, anchor: region }],
+    });
   });
 
   it.each([
@@ -1163,16 +1172,16 @@ describe('comment anchors', () => {
     const anchored = { ...row, anchor: JSON.stringify(text) };
     const reply = { ...row, rid: 'a', pid: 'a' };
     Comment.rows.push(
-      { ...row, objectId: '0' },
-      { ...anchored, objectId: 'a' },
-      { ...anchored, objectId: 'b', anchor: JSON.stringify(image) },
-      { ...anchored, objectId: 'c', status: 'waiting', user_id: guest.objectId },
-      { ...anchored, objectId: 'd', status: 'spam' },
-      { ...anchored, objectId: 'e', identifier: '/elsewhere' },
-      { ...reply, objectId: 'r1' },
-      { ...reply, objectId: 'r2', status: 'waiting', user_id: guest.objectId },
-      { ...reply, objectId: 'r3', status: 'spam' },
-      { ...reply, objectId: 'r4', identifier: '/elsewhere' },
+      { ...row, id: '0' },
+      { ...anchored, id: 'a' },
+      { ...anchored, id: 'b', anchor: JSON.stringify(image) },
+      { ...anchored, id: 'c', status: 'waiting', user_id: guest.id },
+      { ...anchored, id: 'd', status: 'spam' },
+      { ...anchored, id: 'e', identifier: '/elsewhere' },
+      { ...reply, id: 'r1' },
+      { ...reply, id: 'r2', status: 'waiting', user_id: guest.id },
+      { ...reply, id: 'r3', status: 'spam' },
+      { ...reply, id: 'r4', identifier: '/elsewhere' },
     );
     return { core, services };
   };
@@ -1181,14 +1190,14 @@ describe('comment anchors', () => {
     const { core, services } = withThreads();
 
     await expect(core.comment.anchors({ path, pageSize: 1 }, context())).resolves.toStrictEqual({
-      anchors: [{ objectId: 'a', anchor: text, replyCount: 1 }],
+      anchors: [{ id: 'a', anchor: text, replyCount: 1 }],
       page: 1,
       totalPages: 2,
     });
     await expect(
       core.comment.anchors({ path, pageSize: 1, page: 2 }, context()),
     ).resolves.toStrictEqual({
-      anchors: [{ objectId: 'b', anchor: image, replyCount: 0 }],
+      anchors: [{ id: 'b', anchor: image, replyCount: 0 }],
       page: 2,
       totalPages: 2,
     });
@@ -1200,13 +1209,13 @@ describe('comment anchors', () => {
     const row = { ...input, inserted_at: new Date() };
     const anchor = JSON.stringify({ version: 1, image: { src: 'https://example.org/a', alt: '' } });
     for (let id = 1; id <= 100; id += 1) {
-      Comment.rows.push({ ...row, objectId: id, anchor });
+      Comment.rows.push({ ...row, id, anchor });
     }
-    Comment.rows.push({ ...row, objectId: 101, rid: 100, pid: 100 });
+    Comment.rows.push({ ...row, id: 101, rid: 100, pid: 100 });
     const { anchors } = await core.comment.anchors({ path }, context(guest));
 
     expect(anchors).toHaveLength(100);
-    expect(anchors[99]).toMatchObject({ objectId: 100, replyCount: 1 });
+    expect(anchors[99]).toMatchObject({ id: 100, replyCount: 1 });
     expect(Comment.count).toHaveBeenCalledTimes(3);
   });
 
@@ -1227,7 +1236,7 @@ describe('comment anchors', () => {
       expect(anchors[0].replyCount).toBe(expected);
       expect(selected.count).toBe(expected + 1);
       expect(selected.data[0].children).toHaveLength(expected);
-      expect(selected.data).toStrictEqual(data.filter(({ objectId }) => objectId === 'a'));
+      expect(selected.data).toStrictEqual(data.filter(({ id }) => id === 'a'));
     },
   );
 
@@ -1250,9 +1259,9 @@ describe('comment anchors', () => {
       totalPages: 1,
       count: 4,
       data: [
-        { objectId: 'b', anchor: image, children: [] },
-        { objectId: 'a', anchor: text, children: [{ objectId: 'r1' }] },
-        { objectId: '0', children: [] },
+        { id: 'b', anchor: image, children: [] },
+        { id: 'a', anchor: text, children: [{ id: 'r1' }] },
+        { id: '0', children: [] },
       ],
     });
   });
@@ -1276,14 +1285,14 @@ describe('comment anchors', () => {
     const row = { ...input, inserted_at: new Date() };
     const custom = 'c + 1&x=字#';
     Comment.select.mockResolvedValueOnce([
-      { ...row, objectId: 101 },
-      { ...row, objectId: custom },
-      { ...row, objectId: 102 },
+      { ...row, id: 101 },
+      { ...row, id: custom },
+      { ...row, id: 102 },
     ]);
 
     const { data } = await core.comment.list({ path, ids: `102,${custom},101` }, context());
 
-    expect(data.map(({ objectId }) => objectId)).toStrictEqual([102, custom, 101]);
+    expect(data.map(({ id }) => id)).toStrictEqual([102, custom, 101]);
   });
 
   it.each([
@@ -1311,7 +1320,7 @@ describe('comment anchors', () => {
 
   it('skips corrupt imported anchors and validates query parameters', async () => {
     const { core, Comment } = setup();
-    Comment.rows.push({ ...input, objectId: 'a', inserted_at: new Date(), anchor: '{' });
+    Comment.rows.push({ ...input, id: 'a', inserted_at: new Date(), anchor: '{' });
     const { anchors } = await core.comment.anchors({ path }, context());
     const {
       data: [thread],
@@ -1334,12 +1343,12 @@ describe('comment handler', () => {
     env.Users.rows.push({ ...guest }, { ...administrator });
     env.Comment.rows.push(
       {
-        objectId: 'root',
+        id: 'root',
         comment: 'root',
         identifier: '/post',
         mail: guest.email,
         nick: 'Guest',
-        user_id: guest.objectId,
+        user_id: guest.id,
         status: 'approved',
         inserted_at: '2026-01-01',
         ua: 'ua',
@@ -1348,7 +1357,7 @@ describe('comment handler', () => {
         like: 2,
       },
       {
-        objectId: 'child',
+        id: 'child',
         comment: 'child',
         identifier: '/post',
         mail: 'child@example.com',
@@ -1360,16 +1369,16 @@ describe('comment handler', () => {
         ip: '2.2.2.2',
       },
       {
-        objectId: 'waiting',
+        id: 'waiting',
         comment: 'wait',
         identifier: '/post',
         mail: guest.email,
-        user_id: guest.objectId,
+        user_id: guest.id,
         status: 'waiting',
         inserted_at: '2026-01-03',
       },
       {
-        objectId: 'spam',
+        id: 'spam',
         comment: 'spam',
         identifier: '/post',
         status: 'spam',
@@ -1386,11 +1395,11 @@ describe('comment handler', () => {
       count: 2,
       data: [
         {
-          objectId: 'root',
+          id: 'root',
           level: 0,
           children: [
             expect.objectContaining({
-              objectId: 'child',
+              id: 'child',
               level: 0,
               reply_user: expect.any(Object),
             }),
@@ -1410,9 +1419,9 @@ describe('comment handler', () => {
 
     const orphan = setup();
     orphan.Comment.rows.push(
-      { objectId: 'r', comment: 'r', identifier: '/o', inserted_at: new Date() },
+      { id: 'r', comment: 'r', identifier: '/o', inserted_at: new Date() },
       {
-        objectId: 'o',
+        id: 'o',
         comment: 'o',
         identifier: '/o',
         rid: 'r',
@@ -1428,10 +1437,10 @@ describe('comment handler', () => {
     const onlyId = setup();
     onlyId.Users.rows.push({ ...guest });
     onlyId.Comment.rows.push({
-      objectId: 'id-only',
+      id: 'id-only',
       comment: 'id',
       identifier: '/id',
-      user_id: guest.objectId,
+      user_id: guest.id,
       status: 'approved',
       inserted_at: new Date(),
     });
@@ -1443,7 +1452,7 @@ describe('comment handler', () => {
 
     const onlyMail = setup();
     onlyMail.Comment.rows.push({
-      objectId: 'mail-only',
+      id: 'mail-only',
       comment: 'mail',
       identifier: '/mail',
       mail: guest.email,
@@ -1500,7 +1509,7 @@ describe('comment handler', () => {
       const { Comment, core } = setup({ config: { disableUserAgent } });
       const ua = 'Mozilla/5.0 (Example OS) Example Browser/1.0';
       Comment.rows.push({
-        objectId: 'c',
+        id: 'c',
         comment: 'x',
         identifier: '/post',
         inserted_at: new Date(),
@@ -1533,22 +1542,22 @@ describe('comment handler', () => {
     const { core, Comment } = setup();
     const comment = { comment: 'test', inserted_at: new Date() };
     Comment.rows.push(
-      { ...comment, objectId: 'approved', identifier: '/post', status: 'approved' },
+      { ...comment, id: 'approved', identifier: '/post', status: 'approved' },
       {
         ...comment,
-        objectId: 'waiting',
+        id: 'waiting',
         identifier: '/post',
         status: 'waiting',
-        user_id: guest.objectId,
+        user_id: guest.id,
       },
       {
         ...comment,
-        objectId: 'spam',
+        id: 'spam',
         identifier: '/post',
         status: 'spam',
         user_id: 'another-user',
       },
-      { ...comment, objectId: 'comma', identifier: '/with,comma', status: 'approved' },
+      { ...comment, id: 'comma', identifier: '/with,comma', status: 'approved' },
     );
 
     await expect(
@@ -1577,8 +1586,8 @@ describe('comment handler', () => {
     const { core, Comment } = setup();
     const post = { identifier: '/post', status: 'approved', inserted_at: new Date() };
     Comment.rows.push(
-      { ...post, objectId: rootId, comment: 'root', nick: 'Root' },
-      { ...post, objectId: parentId, pid: rootId, rid: rootId, comment: 'parent', nick: 'Parent' },
+      { ...post, id: rootId, comment: 'root', nick: 'Root' },
+      { ...post, id: parentId, pid: rootId, rid: rootId, comment: 'parent', nick: 'Parent' },
     );
 
     await expect(
@@ -1587,7 +1596,7 @@ describe('comment handler', () => {
         context(),
       ),
     ).resolves.toMatchObject({ pid: rootId, rid: rootId });
-    expect(Comment.select).toHaveBeenCalledWith({ objectId: rootId, identifier: '/post' });
+    expect(Comment.select).toHaveBeenCalledWith({ id: rootId, identifier: '/post' });
 
     await expect(
       core.comment.create(
@@ -1595,11 +1604,11 @@ describe('comment handler', () => {
         context(administrator),
       ),
     ).resolves.toMatchObject({ pid: parentId, rid: rootId });
-    expect(Comment.select).toHaveBeenCalledWith({ objectId: parentId, identifier: '/post' });
+    expect(Comment.select).toHaveBeenCalledWith({ id: parentId, identifier: '/post' });
 
     const { data } = await core.comment.list({ path: '/post' }, context());
 
-    expect(data).toMatchObject([{ objectId: rootId }]);
+    expect(data).toMatchObject([{ id: rootId }]);
     expect(data[0].children).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -1680,7 +1689,7 @@ describe('comment handler', () => {
     ).rejects.toThrow();
 
     env.Comment.rows.push({
-      objectId: 'duplicate',
+      id: 'duplicate',
       comment: 'same',
       identifier: '/',
       inserted_at: new Date(),
@@ -1693,7 +1702,7 @@ describe('comment handler', () => {
 
     env.Comment.rows.length = 0;
     env.Comment.rows.push({
-      objectId: 'recent',
+      id: 'recent',
       comment: 'other',
       identifier: '/',
       inserted_at: new Date('2026-01-01T00:00:00Z'),
@@ -1719,7 +1728,7 @@ describe('comment handler', () => {
 
     const approved = setup({ hooks: { preSave: [hookMock()], postSave: hookMock() } });
     approved.Comment.rows.push({
-      objectId: 'parent',
+      id: 'parent',
       comment: 'parent',
       identifier: '/',
       inserted_at: new Date(),
@@ -1742,7 +1751,7 @@ describe('comment handler', () => {
     expect(approved.services.webhook.emit).toHaveBeenCalled();
     expect(approved.services.notification.send).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'administrator' }),
-      expect.objectContaining({ objectId: 'parent' }),
+      expect.objectContaining({ id: 'parent' }),
       undefined,
       expect.objectContaining({ site_id: 'default' }),
       expect.objectContaining({ path: expect.any(String) }),
@@ -1793,39 +1802,39 @@ describe('comment handler', () => {
     seed(env);
 
     await expect(
-      env.core.comment.update({ objectId: 'none', data: { comment: 'x' } }, context(guest)),
+      env.core.comment.update({ id: 'none', data: { comment: 'x' } }, context(guest)),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
       env.core.comment.update(
-        { objectId: 'root', data: { comment: 'x' } },
-        context({ ...guest, objectId: 'other' }),
+        { id: 'root', data: { comment: 'x' } },
+        context({ ...guest, id: 'other' }),
       ),
     ).rejects.toThrow();
     await expect(
-      env.core.comment.update({ objectId: 'root', data: { comment: 'x' } }, context()),
+      env.core.comment.update({ id: 'root', data: { comment: 'x' } }, context()),
     ).rejects.toThrow();
 
     const rootComment = env.Comment.rows[0].comment;
-    await env.core.comment.update({ objectId: 'root', data: { like: true } }, context());
+    await env.core.comment.update({ id: 'root', data: { like: true } }, context());
 
     expect(env.Comment.rows[0].like).toBe(3);
     expect(env.Comment.rows[0].comment).toBe(rootComment);
 
-    await env.core.comment.update({ objectId: 'root', data: { like: false } }, context(guest));
+    await env.core.comment.update({ id: 'root', data: { like: false } }, context(guest));
 
     expect(env.Comment.rows[0].like).toBe(2);
 
-    const waiting = env.Comment.rows.find(({ objectId }) => objectId === 'waiting')!;
+    const waiting = env.Comment.rows.find(({ id }) => id === 'waiting')!;
     waiting.pid = 'root';
     env.Comment.update.mockResolvedValueOnce([{ ...waiting, status: 'approved' }]);
     await env.core.comment.update(
-      { objectId: 'waiting', data: { status: 'approved' } },
+      { id: 'waiting', data: { status: 'approved' } },
       context(administrator),
     );
 
     expect(env.services.notification.send).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ objectId: 'root' }),
+      expect.objectContaining({ id: 'root' }),
       true,
       expect.objectContaining({ site_id: 'default' }),
       expect.objectContaining({ path: expect.any(String) }),
@@ -1834,15 +1843,12 @@ describe('comment handler', () => {
     env.Comment.update.mockResolvedValueOnce([]);
 
     await expect(
-      env.core.comment.update(
-        { objectId: 'child', data: { comment: 'x' } },
-        context(administrator),
-      ),
+      env.core.comment.update({ id: 'child', data: { comment: 'x' } }, context(administrator)),
     ).resolves.toBeUndefined();
 
     const noParent = setup();
     noParent.Comment.rows.push({
-      objectId: 'w',
+      id: 'w',
       comment: 'w',
       identifier: '/',
       status: 'waiting',
@@ -1853,50 +1859,48 @@ describe('comment handler', () => {
       { ...noParent.Comment.rows[0], status: 'approved' },
     ]);
     await noParent.core.comment.update(
-      { objectId: 'w', data: { status: 'approved' } },
+      { id: 'w', data: { status: 'approved' } },
       context(administrator),
     );
     const rejectUpdate = setup({ hooks: { preUpdate: hookMock('no') } });
     rejectUpdate.Comment.rows.push({
-      objectId: 'c',
+      id: 'c',
       comment: 'x',
       identifier: '/',
       inserted_at: new Date(),
-      user_id: guest.objectId,
+      user_id: guest.id,
     });
 
     await expect(
-      rejectUpdate.core.comment.update({ objectId: 'c', data: { comment: 'y' } }, context(guest)),
+      rejectUpdate.core.comment.update({ id: 'c', data: { comment: 'y' } }, context(guest)),
     ).rejects.toThrow();
 
     await expect(
-      env.core.comment.remove({ objectId: 'root' }, context({ ...guest, objectId: 'other' })),
+      env.core.comment.remove({ id: 'root' }, context({ ...guest, id: 'other' })),
     ).rejects.toThrow();
 
-    await env.core.comment.remove({ objectId: 'root' }, context(guest));
+    await env.core.comment.remove({ id: 'root' }, context(guest));
 
-    expect(env.Comment.rows.some(({ objectId }) => objectId === 'root')).toBe(false);
+    expect(env.Comment.rows.some(({ id }) => id === 'root')).toBe(false);
 
     const rejectDelete = setup({ hooks: { preDelete: hookMock('no') } });
     rejectDelete.Comment.rows.push({
-      objectId: 'c',
+      id: 'c',
       comment: 'x',
       identifier: '/',
       inserted_at: new Date(),
-      user_id: guest.objectId,
+      user_id: guest.id,
     });
 
-    await expect(
-      rejectDelete.core.comment.remove({ objectId: 'c' }, context(guest)),
-    ).rejects.toThrow();
+    await expect(rejectDelete.core.comment.remove({ id: 'c' }, context(guest))).rejects.toThrow();
 
     env.Comment.rows.push({
-      objectId: 'admin-delete',
+      id: 'admin-delete',
       comment: 'x',
       identifier: '/',
       inserted_at: new Date(),
     });
-    await env.core.comment.remove({ objectId: 'admin-delete' }, context(administrator));
+    await env.core.comment.remove({ id: 'admin-delete' }, context(administrator));
   });
 });
 
@@ -1953,7 +1957,7 @@ describe('untrusted query values', () => {
 
     await expect(
       env.core.comment.update(
-        { objectId: 'one', data: { comment: ['exp', '1'] as any } },
+        { id: 'one', data: { comment: ['exp', '1'] as any } },
         context(guest),
       ),
     ).rejects.toThrow('VALIDATION_ERROR');
@@ -1961,10 +1965,7 @@ describe('untrusted query values', () => {
       env.core.auth.getTwoFactorStatus({ email: ['exp', '1'] as any }, context()),
     ).rejects.toThrow('VALIDATION_ERROR');
     await expect(
-      env.core.comment.update(
-        { objectId: 'one', data: { like: ['exp', '1'] as any } },
-        context(guest),
-      ),
+      env.core.comment.update({ id: 'one', data: { like: ['exp', '1'] as any } }, context(guest)),
     ).rejects.toThrow('VALIDATION_ERROR');
     expect(env.Comment.select).not.toHaveBeenCalled();
     expect(env.Users.select).not.toHaveBeenCalled();
@@ -1977,33 +1978,30 @@ describe('hidden comment likes', () => {
     async (status) => {
       const env = setup();
       env.Comment.rows.push({
-        objectId: 'hidden',
+        id: 'hidden',
         inserted_at: '2026-01-01',
         comment: 'secret',
         identifier: '/post',
         status,
-        user_id: guest.objectId,
+        user_id: guest.id,
         like: 0,
       });
 
       await expect(
-        env.core.comment.update({ objectId: 'hidden', data: { like: true } }, context()),
+        env.core.comment.update({ id: 'hidden', data: { like: true } }, context()),
       ).rejects.toThrow('FORBIDDEN');
       await expect(
         env.core.comment.update(
-          { objectId: 'hidden', data: { like: false } },
-          context({ ...guest, objectId: 'other' }),
+          { id: 'hidden', data: { like: false } },
+          context({ ...guest, id: 'other' }),
         ),
       ).rejects.toThrow('FORBIDDEN');
       expect(env.Comment.rows[0].like).toBe(0);
       await expect(
-        env.core.comment.update({ objectId: 'hidden', data: { like: true } }, context(guest)),
+        env.core.comment.update({ id: 'hidden', data: { like: true } }, context(guest)),
       ).resolves.toBeDefined();
       await expect(
-        env.core.comment.update(
-          { objectId: 'hidden', data: { like: true } },
-          context(administrator),
-        ),
+        env.core.comment.update({ id: 'hidden', data: { like: true } }, context(administrator)),
       ).resolves.toBeDefined();
     },
   );
@@ -2013,7 +2011,7 @@ describe('public comment like compatibility', () => {
   it.each(['approved', undefined, ''])('allows public likes with status %s', async (status) => {
     const env = setup();
     env.Comment.rows.push({
-      objectId: 'public',
+      id: 'public',
       comment: 'visible',
       identifier: '/post',
       inserted_at: '2026-01-01',
@@ -2022,7 +2020,7 @@ describe('public comment like compatibility', () => {
     });
 
     await expect(
-      env.core.comment.update({ objectId: 'public', data: { like: true } }, context()),
+      env.core.comment.update({ id: 'public', data: { like: true } }, context()),
     ).resolves.toBeDefined();
     expect(env.Comment.rows[0].like).toBe(1);
   });
@@ -2179,10 +2177,10 @@ describe('site isolation', () => {
       code: 'DUPLICATE_CONTENT',
     });
     await expect(core.comment.anchors({ path }, reader)).resolves.toMatchObject({
-      anchors: [{ objectId: first.objectId }],
+      anchors: [{ id: first.id }],
     });
     await expect(core.comment.anchors({ path }, otherAdmin)).resolves.toMatchObject({
-      anchors: [{ objectId: second.objectId }],
+      anchors: [{ id: second.id }],
     });
     await expect(core.user.list({}, reader)).resolves.toMatchObject([{ count: 1, level: 0 }]);
     await expect(core.user.list({}, other)).resolves.toMatchObject([{ count: 2, level: 1 }]);
@@ -2190,10 +2188,7 @@ describe('site isolation', () => {
       data: [{ level: 1 }, { level: 1 }],
     });
 
-    await core.comment.update(
-      { objectId: String(second.objectId), data: { status: 'spam' } },
-      otherAdmin,
-    );
+    await core.comment.update({ id: String(second.id), data: { status: 'spam' } }, otherAdmin);
 
     await expect(core.comment.listForAdmin({}, admin)).resolves.toMatchObject({
       spamCount: 0,
@@ -2204,8 +2199,8 @@ describe('site isolation', () => {
 
   it('refuses mismatched roots, foreign parents and ID-based edits even by an administrator', async () => {
     const { core } = await withSites();
-    const { objectId: pid } = await core.comment.create(input, reader);
-    const { objectId: rid } = await core.comment.create(input, other);
+    const { id: pid } = await core.comment.create(input, reader);
+    const { id: rid } = await core.comment.create(input, other);
     const reply = { ...input, pid, comment: 'Reply' };
 
     await expect(core.comment.create({ ...reply, rid }, admin)).rejects.toMatchObject({
@@ -2216,12 +2211,12 @@ describe('site isolation', () => {
     });
     await expect(core.comment.create(reply, otherAdmin)).rejects.toMatchObject({ status: 400 });
     await expect(
-      core.comment.update({ objectId: String(pid), data: { status: 'spam' } }, otherAdmin),
+      core.comment.update({ id: String(pid), data: { status: 'spam' } }, otherAdmin),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
-      core.comment.update({ objectId: String(pid), data: { site_id: 'blog' } }, admin),
+      core.comment.update({ id: String(pid), data: { site_id: 'blog' } }, admin),
     ).rejects.toMatchObject({ status: 400 });
-    await expect(core.comment.remove({ objectId: String(pid) }, otherAdmin)).rejects.toMatchObject({
+    await expect(core.comment.remove({ id: String(pid) }, otherAdmin)).rejects.toMatchObject({
       status: 404,
     });
     await expect(core.comment.create(reply, admin)).resolves.toMatchObject({ pid, rid: pid });
@@ -2320,7 +2315,7 @@ describe('site isolation', () => {
       title: 'Blog',
     });
 
-    const update = { table: 'Comment', objectId: 'new-1', data: { pid: 'new-0', rid: 'new-0' } };
+    const update = { table: 'Comment', id: 'new-1', data: { pid: 'new-0', rid: 'new-0' } };
 
     await expect(restored.database.update(update, otherAdmin)).rejects.toMatchObject({
       status: 400,

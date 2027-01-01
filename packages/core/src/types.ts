@@ -46,8 +46,11 @@ export interface WalineModel<T extends object> {
   delete(where: Where<T>): Promise<void>;
 }
 
-export interface BaseEntity<ID extends string | number = string> {
-  objectId: ID;
+/** Opaque record key. Its value is independent of site_id and the discussion key. */
+export type WalineId = string | number;
+
+export interface BaseEntity<ID extends WalineId = WalineId> {
+  id: ID;
   created_at?: Date | string;
   updated_at?: Date | string;
 }
@@ -84,7 +87,7 @@ export type WalineCommentAnchor =
       };
     };
 
-export interface WalineSite extends BaseEntity<string | number> {
+export interface WalineSite extends BaseEntity {
   site_id: string;
   name: string;
   url?: string;
@@ -98,9 +101,7 @@ export interface WalineThread {
   title?: string;
 }
 
-export interface WalineComment<Anchor = string | null, Thread = WalineThread> extends BaseEntity<
-  string | number
-> {
+export interface WalineComment<Anchor = string | null, Thread = WalineThread> extends BaseEntity {
   site_id?: string;
   comment: string;
   /** Root comments store serialized JSON and expose a structured anchor in responses. */
@@ -112,11 +113,11 @@ export interface WalineComment<Anchor = string | null, Thread = WalineThread> ex
   mail?: string;
   nick?: string;
   link?: string;
-  pid?: string | number;
-  rid?: string | number;
+  pid?: WalineId;
+  rid?: WalineId;
   ua?: string;
   ip?: string;
-  user_id?: string;
+  user_id?: WalineId;
   status?: string;
   sticky?: boolean | string | number;
   like?: number;
@@ -177,7 +178,7 @@ export interface WalineModels {
     ): Promise<void>;
   };
   Comment: WalineModel<WalineComment> & {
-    adjustLike?(id: string, delta: number, site_id?: string): Promise<WalineComment | undefined>;
+    adjustLike?(id: WalineId, delta: number, site_id?: string): Promise<WalineComment | undefined>;
   };
   Counter: WalineModel<WalineCounter> & {
     registerThread?(input: {

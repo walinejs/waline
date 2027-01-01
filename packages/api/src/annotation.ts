@@ -3,7 +3,7 @@ import type { WalineCommentAnchor } from './typings.js';
 import { discussionKey, getFetchPrefix, requestCommentPage, siteQuery } from './utils.js';
 
 export interface WalineAnchorItem {
-  objectId: string | number;
+  id: string | number;
   anchor: WalineCommentAnchor;
   replyCount: number;
 }

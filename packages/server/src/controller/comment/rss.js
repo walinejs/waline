@@ -84,7 +84,7 @@ module.exports = class extends BaseRest {
       }
 
       const parents = await models.Comment.select(parentWhere, {});
-      const parentIds = parents.map(({ objectId }) => objectId).filter(Boolean);
+      const parentIds = parents.map(({ id }) => id);
 
       if (parentIds.length === 0) {
         setRssResponse(
@@ -105,20 +105,24 @@ module.exports = class extends BaseRest {
     const comments = await models.Comment.select(where, {
       desc: 'inserted_at',
       limit: safeLimit,
-      field: ['comment', 'inserted_at', 'link', 'nick', 'identifier', 'user_id'],
+      field: ['id', 'comment', 'inserted_at', 'link', 'nick', 'identifier', 'user_id'],
     });
 
     const userModel = this.getModel('Users');
-    const userIds = [...new Set(comments.map(({ user_id }) => user_id).filter(Boolean))];
+    const userIds = [
+      ...new Set(comments.map(({ user_id }) => user_id).filter((id) => id != null && id !== '')),
+    ];
     const [threads, users, md] = await Promise.all([
       lookup(path ? [path] : comments.map((comment) => comment.identifier)),
       userIds.length
-        ? userModel.select({ objectId: ['IN', userIds] }, { field: ['display_name'] })
+        ? userModel.select({ id: ['IN', userIds] }, { field: ['id', 'display_name'] })
         : [],
       markdownParser,
     ]);
     const items = comments.map((comment) => {
-      const user = users.find(({ objectId }) => objectId === comment.user_id);
+      const user = users.find(
+        ({ id }) => comment.user_id != null && String(id) === String(comment.user_id),
+      );
       const nick = user?.display_name || comment.nick || 'Anonymous';
       const thread = threads.get(comment.identifier) || { path: comment.identifier };
       const name = thread.title || thread.path;
@@ -126,8 +130,8 @@ module.exports = class extends BaseRest {
 
       return {
         title: `${nick} commented${name ? ` on ${name}` : ''}`,
-        link: resolveCommentUrl(thread, comment.objectId, site.url || process.env.SITE_URL),
-        guid: comment.objectId,
+        link: resolveCommentUrl(thread, comment.id, site.url || process.env.SITE_URL),
+        guid: String(comment.id),
         pubDate: new Date(comment.inserted_at).toUTCString(),
         description,
       };

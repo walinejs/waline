@@ -79,8 +79,8 @@ Le texte n'est peut-être pas très clair. Examinons les exemples de requêtes u
 
    ```js
    const model = new CustomModel('Users');
-   await model.select({ objectId: ['IN', [1, 2, 3, 4]] });
-   // SELECT * FROM Users WHERE objectId IN (1,2,3,4);
+   await model.select({ id: ['IN', [1, 2, 3, 4]] });
+   // SELECT * FROM Users WHERE id IN (1,2,3,4);
    ```
 
    ```js
@@ -162,7 +162,7 @@ const Base = require('./base');
 
 const CSV_HEADERS = {
   Comment: [
-    'objectId',
+    'id',
     'user_id',
     'comment',
     'inserted_at',
@@ -178,9 +178,9 @@ const CSV_HEADERS = {
     'created_at',
     'updated_at',
   ],
-  Counter: ['objectId', 'time', 'url', 'created_at', 'updated_at'],
+  Counter: ['id', 'time', 'url', 'created_at', 'updated_at'],
   Users: [
-    'objectId',
+    'id',
     'display_name',
     'email',
     'password',
@@ -340,12 +340,8 @@ module.exports = class extends Base {
         continue;
       }
 
-      if (k === 'objectId') {
-        filters.push((item) => item.id === where[k]);
-        continue;
-      }
-      if (think.isString(where[k])) {
-        filters.push((item) => item[k] === where[k]);
+      if (think.isString(where[k]) || think.isNumber(where[k])) {
+        filters.push((item) => String(item[k]) === String(where[k]));
         continue;
       }
       if (where[k] === undefined) {
@@ -359,7 +355,7 @@ module.exports = class extends Base {
 
       switch (handler) {
         case 'IN':
-          filters.push((item) => where[k][1].includes(item[k]));
+          filters.push((item) => where[k][1].some((value) => String(value) === String(item[k])));
           break;
         case 'NOT IN':
           filters.push((item) => !where[k][1].includes(item[k]));
@@ -436,8 +432,7 @@ module.exports = class extends Base {
 
     data = data.slice(limit || 0, offset || data.length);
     if (field) {
-      field.push('id');
-      const fieldObj = {};
+      const fieldObj = { id: true };
 
       field.forEach((f) => (fieldObj[f] = true));
       data = data.map((item) => {
@@ -453,7 +448,7 @@ module.exports = class extends Base {
       });
     }
 
-    return data.map(({ id, ...cmt }) => ({ ...cmt, objectId: id }));
+    return data;
   }
 
   async count(where = {}, { group } = {}) {
@@ -486,16 +481,16 @@ module.exports = class extends Base {
     // { access: { read = true, write = true } = { read: true, write: true } } = {}
   ) {
     const instance = await this.collection(this.tableName);
-    const id = Math.random().toString(36).substr(2, 15);
+    const id = data.id ?? crypto.randomUUID();
 
     instance.push({ ...data, id });
     await this.save(this.tableName, instance, instance.sha);
 
-    return { ...data, objectId: id };
+    return { ...data, id };
   }
 
   async update(data, where) {
-    delete data.objectId;
+    delete data.id;
 
     const instance = await this.collection(this.tableName);
     const list = this.where(instance, where);

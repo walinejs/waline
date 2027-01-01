@@ -133,7 +133,7 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: 'SCT-test',
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, identifier: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         'https://sctapi.ftqq.com/SCT-test.send',
@@ -157,15 +157,15 @@ describe('edge comment notifications', () => {
       await createMailService({
         SC_KEY: `  ${maxKey}  `,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, identifier: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
       await createMailService({
         SC_KEY: sc3Key,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, identifier: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
       await createMailService({
         SC_KEY: turboKey,
         SITE_URL: 'https://waline.example.test/',
-      })?.send({ ...comment, identifier: '/post', objectId: '42' });
+      })?.send({ ...comment, identifier: '/post', id: '42' });
 
       expect(transport.mock.calls.map(([url]) => url)).toStrictEqual([
         `https://12345.max.ft07.com/${maxKey}.send`,
@@ -305,11 +305,34 @@ describe('edge comment notifications', () => {
     try {
       await createMailService({
         DISCORD_WEBHOOK: discord,
-        DISCORD_TEMPLATE: '{{self.nick}} replied to {{parent.nick}} on {{site.name}}',
+        DISCORD_TEMPLATE:
+          '{{self.nick}} #{{self.id}} replied to {{parent.nick}} #{{parent.id}} on {{site.name}}',
         SITE_NAME: 'Example',
-      })?.send(comment, { nick: 'Parent' });
+      })?.send({ ...comment, id: 'reply-a' }, { nick: 'Parent', id: 42 });
 
-      expect(transport.mock.calls[0]?.[1]?.body).toContain('Guest replied to Parent on Example');
+      expect(transport.mock.calls[0]?.[1]?.body).toContain(
+        'Guest #reply-a replied to Parent #42 on Example',
+      );
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
+  it('suppresses self-replies across numeric and string account IDs', async () => {
+    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+    try {
+      const mail = createMailService({
+        RESEND_API_KEY: 'test-mail-key',
+        SENDER_EMAIL: 'waline@example.test',
+      });
+      const parent = { mail: 'old@example.test', user_id: '17' };
+      await mail?.send({ ...comment, user_id: 17 }, parent);
+
+      expect(transport).not.toHaveBeenCalled();
+
+      await mail?.send({ ...comment, user_id: '017' }, parent);
+
+      expect(transport).toHaveBeenCalledTimes(1);
     } finally {
       transport.mockRestore();
     }
@@ -332,10 +355,10 @@ describe('edge comment notifications', () => {
         RESEND_API_KEY: 'test-only-mail-secret',
         SENDER_EMAIL: 'waline@example.test',
       })?.send(
-        { ...comment, objectId: '12', identifier: 'same-key' },
+        { ...comment, id: '12', identifier: 'same-key' },
         undefined,
         false,
-        { objectId: '2', site_id: 'blog', name: 'Blog', url: 'https://blog.example.test' },
+        { id: '2', site_id: 'blog', name: 'Blog', url: 'https://blog.example.test' },
         { path: 'same-key', url: 'https://blog.example.test/post', title: 'News' },
       );
 
@@ -356,8 +379,8 @@ describe('edge comment notifications', () => {
         SITE_URL: 'https://legacy.example.test/',
         DISCORD_WEBHOOK: discord,
         DISCORD_TEMPLATE: '{{site.site_id}} {{site.postUrl}}',
-      })?.send({ ...comment, objectId: '21', identifier: '/post' }, undefined, false, {
-        objectId: '2',
+      })?.send({ ...comment, id: '21', identifier: '/post' }, undefined, false, {
+        id: '2',
         site_id: 'blog',
         name: 'Blog',
         url: '',
@@ -388,7 +411,7 @@ describe('edge comment notifications', () => {
         MAIL_SUBJECT: 'Reply on {{thread.title}}',
         MAIL_TEMPLATE: '<a href="{{site.postUrl}}">{{thread.title}}</a>',
       })?.send(
-        { ...comment, identifier: thread.path, objectId: '7', thread },
+        { ...comment, identifier: thread.path, id: '7', thread },
         { mail: 'parent@example.test' },
       );
 

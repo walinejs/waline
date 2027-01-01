@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## 升级到 Server 3 和 Client 4
+
+请同时升级 Server 或 Worker、Core、API、Client 和 Admin。响应只返回 `id`。请在 SDK 参数、插件、钩子、Webhook 和自定义存储模型中把 `objectId` 改为 `id`。记录 ID 可以是字符串或数字，请保留原值。讨论标识和 `site_id` 各自独立。
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+本次改名无需修改数据库。`pid`、`rid`、`user_id`、登录令牌和已有评论及批注链接保持有效。新备份使用 `id`。导入旧备份时仍接受 `objectId`，两个字段的值冲突时会拒绝导入。
+
 ## 评论接口
 
 ### 评论列表
@@ -72,17 +83,17 @@ POST /api/comment
 
 **参数**:
 
-| 字段    | 类型   | 描述                         |
-| ------- | ------ | ---------------------------- |
-| comment | string | 评论内容                     |
-| link    | string | 用户输入的网站               |
-| mail    | string | 用户输入的邮箱               |
-| nick    | string | 用户输入的昵称               |
-| pid     | string | 该条评论回复的评论 objectId  |
-| rid     | string | 该条评论的根评论 objectId    |
-| ua      | string | 用户的 user agent            |
-| url     | string | 评论的文章标识               |
-| at      | string | 该条评论回复的评论的作者昵称 |
+| 字段    | 类型            | 描述                         |
+| ------- | --------------- | ---------------------------- |
+| comment | string          | 评论内容                     |
+| link    | string          | 用户输入的网站               |
+| mail    | string          | 用户输入的邮箱               |
+| nick    | string          | 用户输入的昵称               |
+| pid     | string / number | 该条评论回复的评论 id        |
+| rid     | string / number | 该条评论的根评论 id          |
+| ua      | string          | 用户的 user agent            |
+| url     | string          | 评论的文章标识               |
+| at      | string          | 该条评论回复的评论的作者昵称 |
 
 ## 讨论接口
 

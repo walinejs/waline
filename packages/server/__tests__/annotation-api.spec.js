@@ -87,8 +87,8 @@ describe('comment list by ID', () => {
         page: 1,
         totalPages: 1,
         anchors: [
-          { objectId: 1, anchor, replyCount: 1 },
-          { objectId: 3, anchor: region, replyCount: 0 },
+          { id: 1, anchor, replyCount: 1 },
+          { id: 3, anchor: region, replyCount: 0 },
         ],
       });
 
@@ -100,17 +100,16 @@ describe('comment list by ID', () => {
         totalPages: 1,
         count: 3,
         data: [
-          { objectId: 3, anchor: region, children: [] },
+          { id: 3, anchor: region, children: [] },
           {
-            objectId: 1,
+            id: 1,
             anchor,
             avatar: expect.any(String),
-            children: [{ objectId: 2, avatar: expect.any(String) }],
+            children: [{ id: 2, avatar: expect.any(String) }],
           },
         ],
       });
-      expect(result.data[1]).not.toHaveProperty('mail');
-      expect(result.data[1].children[0]).not.toHaveProperty('mail');
+      expect(JSON.stringify(result)).not.toMatch(/"(?:objectId|mail)":/u);
       await expect(getComment({ ...options, ids: ['bad', '1x'] })).resolves.toStrictEqual({
         page: 1,
         pageSize: 2,
@@ -124,7 +123,7 @@ describe('comment list by ID', () => {
 
       await expect(response.json()).resolves.toMatchObject({
         errno: 0,
-        data: { page: 1, pageSize: 2, count: 3, data: [{ objectId: 1 }, { objectId: 3 }] },
+        data: { page: 1, pageSize: 2, count: 3, data: [{ id: 1 }, { id: 3 }] },
       });
 
       const malformed = await fetch(`${url}&ids=1,,3`);

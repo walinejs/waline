@@ -84,22 +84,22 @@ Kami merekomendasikan Vercel untuk deployment server Node.js Waline (`@waline/se
 
 Atur sebagai berikut di halaman web Anda:
 
-1. Impor stylesheet Waline dari `https://unpkg.com/@waline/client@v3/dist/waline.css`.
-2. Buat tag `<script>` yang menggunakan `init()` dari `https://unpkg.com/@waline/client@v3/dist/waline.js`, dan berikan opsi wajib `el` dan `serverURL`.
+1. Impor stylesheet Waline dari `https://unpkg.com/@waline/client@v4/dist/waline.css`.
+2. Buat tag `<script>` yang menggunakan `init()` dari `https://unpkg.com/@waline/client@v4/dist/waline.js`, dan berikan opsi wajib `el` dan `serverURL`.
    - `el` adalah elemen yang digunakan untuk me-render Waline. Dapat berupa string CSS selector atau HTMLElement.
    - `serverURL` adalah alamat server Anda yang diperoleh pada langkah sebelumnya.
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

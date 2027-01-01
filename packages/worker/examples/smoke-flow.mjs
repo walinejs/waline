@@ -91,7 +91,7 @@ const verifyTwoFactor = async (request, token, credentials) => {
 const verifyModeration = async (request, adminToken) => {
   const credentials = { email: 'guest@example.test', password: randomUUID() };
   await request('/api/user', { method: 'POST', data: credentials });
-  const { token, objectId } = await request('/api/token', { method: 'POST', data: credentials });
+  const { token, id } = await request('/api/token', { method: 'POST', data: credentials });
   const path = '/moderation';
   const comment = await request('/api/comment', {
     method: 'POST',
@@ -102,7 +102,7 @@ const verifyModeration = async (request, adminToken) => {
   const before = await request(`/api/comment?identifier=${path}`);
   assert.equal(before.count, 0);
 
-  await request(`/api/comment/${comment.objectId}`, {
+  await request(`/api/comment/${comment.id}`, {
     method: 'PUT',
     token: adminToken,
     data: { status: 'approved' },
@@ -115,11 +115,9 @@ const verifyModeration = async (request, adminToken) => {
   const profile = await request('/api/token', { token });
   assert.equal(profile.display_name, 'Demo Guest');
   const users = await request('/api/user?pageSize=10', { token: adminToken });
-  assert.ok(
-    users.data.some((user) => user.objectId === objectId && user.display_name === 'Demo Guest'),
-  );
+  assert.ok(users.data.some((user) => user.id === id && user.display_name === 'Demo Guest'));
 
-  await request(`/api/user?id=${objectId}`, { method: 'DELETE', token: adminToken });
+  await request(`/api/user?id=${id}`, { method: 'DELETE', token: adminToken });
   const banned = await request('/api/token', { token });
   assert.equal(banned, undefined);
 };
@@ -153,7 +151,7 @@ const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
   });
   const other = await request('/api/comment?site_id=blog&identifier=/demo', { token });
   assert.equal(other.count, 1);
-  assert.equal(other.data[0].objectId, comment.objectId);
+  assert.equal(other.data[0].id, comment.id);
   const denied = await request(`/api/comment/${defaultCommentId}?site_id=blog`, {
     method: 'PUT',
     token,
@@ -172,7 +170,7 @@ const verifySites = async (request, fetchDemo, token, defaultCommentId) => {
   ]);
   const feed = await readFeed(fetchDemo, '/api/comment/rss?site_id=blog&identifier=/demo');
   assert.match(feed, /Second site Comments for Second page/u);
-  assert.ok(feed.includes(`${thread.url}#${comment.objectId}`));
+  assert.ok(feed.includes(`${thread.url}#${comment.id}`));
   assert.doesNotMatch(feed, /Imported reply/u);
 };
 
@@ -181,7 +179,7 @@ const verifyDeletion = async (request, { id, replyId, token, fetchDemo }) => {
   const afterDelete = await request('/api/comment?identifier=/demo');
   assert.equal(afterDelete.count, 0);
   const afterDeleteBackup = await request('/api/db', { token });
-  assert.ok(!afterDeleteBackup.data.Comment.some(({ objectId }) => objectId === replyId));
+  assert.ok(!afterDeleteBackup.data.Comment.some((item) => item.id === replyId));
   const feed = await readFeed(fetchDemo, '/api/comment/rss?identifier=/demo');
   assert.doesNotMatch(feed, /<item>/u);
 };
@@ -247,9 +245,9 @@ const verifyImportedAccountAndCounters = async (request, token) => {
       type: 'guest',
     },
   });
-  assert.notEqual(user.objectId, 'legacy-account');
+  assert.notEqual(user.id, 'legacy-account');
   const login = await request('/api/token', { method: 'POST', data: credentials });
-  assert.equal(login.objectId, user.objectId);
+  assert.equal(login.id, user.id);
 
   const counts = { time: 7, reaction0: 2 };
   const pageUrl = 'https://blog.example.test/imported';
@@ -270,7 +268,7 @@ const verifyImportedAccountAndCounters = async (request, token) => {
     title: 'Updated',
   });
   const backup = await request('/api/db', { token });
-  assert.ok(backup.data.Users.some(({ objectId }) => objectId === user.objectId));
+  assert.ok(backup.data.Users.some(({ id }) => id === user.id));
   const counter = backup.data.Thread.find(({ identifier }) => identifier === '/imported');
   assert.equal(counter.time, counts.time);
   assert.equal(counter.url, pageUrl);
@@ -291,6 +289,7 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
       body: data ? JSON.stringify(data) : undefined,
     });
     const payload = await response.json();
+    assert.doesNotMatch(JSON.stringify(payload), /"objectId":/u);
     if (raw) return payload;
     assert.equal(payload.errno, 0, `${method} ${path}: ${JSON.stringify(payload)}`);
 
@@ -313,7 +312,7 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
   const listed = await request('/api/comment?identifier=/demo&sortBy=like_desc');
   assert.equal(listed.count, 1);
   assert.equal(listed.data[0].identifier, '/demo');
-  assert.equal(listed.data[0].objectId, created.objectId);
+  assert.equal(listed.data[0].id, created.id);
   assert.match(
     listed.data[0].comment,
     /<strong>Edge runtime demo<\/strong>[\s\S]*<span class="token builtin">number<\/span>/u,
@@ -331,29 +330,29 @@ export const verifyDemo = async (fetchDemo, { mathjax = true } = {}) => {
       status: 'approved',
     },
   });
-  assert.notEqual(imported.objectId, 'legacy-reply');
-  await request(`/api/db?table=Comment&objectId=${imported.objectId}`, {
+  assert.notEqual(imported.id, 'legacy-reply');
+  await request(`/api/db?table=Comment&id=${imported.id}`, {
     method: 'PUT',
     token,
-    data: { rid: created.objectId, pid: created.objectId, user_id: created.user_id },
+    data: { rid: created.id, pid: created.id, user_id: created.user_id },
   });
   const backup = await request('/api/db', { token });
   assert.equal(backup.type, 'waline');
-  const reply = backup.data.Comment.find((item) => item.objectId === imported.objectId);
-  assert.equal(reply.rid, created.objectId);
-  assert.equal(reply.pid, created.objectId);
+  const reply = backup.data.Comment.find((item) => item.id === imported.id);
+  assert.equal(reply.rid, created.id);
+  assert.equal(reply.pid, created.id);
   assert.equal(reply.user_id, created.user_id);
   assert.equal(reply.link, null);
 
-  await verifyCommentUpdates(request, created.objectId, token);
+  await verifyCommentUpdates(request, created.id, token);
   await verifyReactions(request);
   await verifyCounterTypes(request);
 
   await verifyFeeds(fetchDemo, created.user_id);
-  await verifySites(request, fetchDemo, token, created.objectId);
+  await verifySites(request, fetchDemo, token, created.id);
   await verifyDeletion(request, {
-    id: created.objectId,
-    replyId: imported.objectId,
+    id: created.id,
+    replyId: imported.id,
     token,
     fetchDemo,
   });

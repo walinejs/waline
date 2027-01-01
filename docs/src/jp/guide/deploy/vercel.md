@@ -84,22 +84,22 @@ Waline の Node.js サーバー（`@waline/server`）は Vercel へのデプロ�
 
 ウェブページで次のように設定します：
 
-1. `https://unpkg.com/@waline/client@v3/dist/waline.css`からWalineのスタイルを読み込みます。
-2. `https://unpkg.com/@waline/client@v3/dist/waline.js`の`init()`を使用する`<script>`タグを作成し、必須オプションの`el`と`serverURL`を渡します。
+1. `https://unpkg.com/@waline/client@v4/dist/waline.css`からWalineのスタイルを読み込みます。
+2. `https://unpkg.com/@waline/client@v4/dist/waline.js`の`init()`を使用する`<script>`タグを作成し、必須オプションの`el`と`serverURL`を渡します。
    - `el`はWalineの描画に使用する要素です。CSSセレクターの文字列またはHTMLElementを指定できます。
    - `serverURL`は前の手順で取得したサーバーアドレスです。
 
 ```html {3-7,12-18}:line-numbers
 <head>
   <!-- ... -->
-  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
   <!-- ... -->
 </head>
 <body>
   <!-- ... -->
   <div id="waline"></div>
   <script type="module">
-    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+    import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
     init({
       el: '#waline',

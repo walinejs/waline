@@ -58,7 +58,7 @@ describe('comment edit drafts', () => {
   it('keeps the editable fields from the row shape passed by the page', () => {
     expect(
       getCommentEditDraft({
-        objectId: 'comment-1',
+        id: 'comment-1',
         nick: 'nick',
         status: 'approved',
         rid: 0,

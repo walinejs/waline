@@ -86,9 +86,9 @@ Ti diamo il benvenuto in Waline. In pochi passaggi puoi abilitare Waline per off
 
 Ecco come aggiungere Waline alla tua pagina web o al tuo sito:
 
-1. Importa il foglio di stile `https://unpkg.com/@waline/client@v3/dist/waline.css` nel `<head>`
+1. Importa il foglio di stile `https://unpkg.com/@waline/client@v4/dist/waline.css` nel `<head>`
 
-1. Crea un tag `<script>` e inizializza con `init()` da `https://unpkg.com/@waline/client@v3/dist/waline.js` passando le opzioni necessarie `el` e `serverURL`.
+1. Crea un tag `<script>` e inizializza con `init()` da `https://unpkg.com/@waline/client@v4/dist/waline.js` passando le opzioni necessarie `el` e `serverURL`.
    - L'opzione `el` è l'elemento usato per il rendering di Waline. Puoi impostare un selettore CSS sotto forma di stringa oppure un oggetto HTMLElement.
    - `serverURL` è il link al tuo server distribuito, quello appena creato su Vercel.
    - Per ulteriori opzioni visita la [pagina delle proprietà del componente](https://waline.js.org/it/reference/client/props.html)
@@ -98,13 +98,13 @@ Ecco come aggiungere Waline alla tua pagina web o al tuo sito:
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

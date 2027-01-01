@@ -35,12 +35,12 @@ describe('outbound integrations', () => {
     try {
       const { webhook } = createOutboundServices({ WEBHOOK: 'https://hooks.test/waline' });
 
-      await expect(webhook?.emit('new_comment', { objectId: '1' })).resolves.toBeUndefined();
+      await expect(webhook?.emit('new_comment', { id: '1' })).resolves.toBeUndefined();
       expect(request).toHaveBeenCalledWith(
         'https://hooks.test/waline',
         expect.objectContaining({
           method: 'POST',
-          body: '{"type":"new_comment","data":{"objectId":"1"}}',
+          body: '{"type":"new_comment","data":{"id":"1"}}',
         }),
       );
     } finally {
@@ -60,7 +60,7 @@ describe('outbound integrations', () => {
       const url = 'https://hooks.test/waline';
       const { webhook } = createOutboundServices({ WEBHOOK: url });
 
-      await expect(webhook?.emit('new_comment', { objectId: '1' })).rejects.toThrow(
+      await expect(webhook?.emit('new_comment', { id: '1' })).rejects.toThrow(
         'Webhook HTTP request failed with 307',
       );
       expect(request).toHaveBeenCalledExactlyOnceWith(

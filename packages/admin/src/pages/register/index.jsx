@@ -21,10 +21,10 @@ export default function Register() {
   });
 
   useEffect(() => {
-    if (user?.objectId) {
+    if (user?.id != null) {
       navigate('/ui', { replace: true });
     }
-  }, [navigate, user?.objectId]);
+  }, [navigate, user?.id]);
 
   const onSubmit = async (event) => {
     event.preventDefault();

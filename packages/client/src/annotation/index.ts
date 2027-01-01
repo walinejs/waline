@@ -71,9 +71,9 @@ const loadIndex = async (
       for (const comment of response.data) {
         readQuote(comment);
         if (comment.anchor) {
-          result.threads.set(String(comment.objectId), comment);
+          result.threads.set(String(comment.id), comment);
           result.anchors.push({
-            objectId: comment.objectId,
+            id: comment.id,
             anchor: comment.anchor,
             replyCount: comment.children.length,
           });

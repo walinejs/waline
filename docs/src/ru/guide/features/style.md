@@ -39,7 +39,7 @@ order: -2
 
 ```html
 <!-- Meta icon (optional) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 Пользователи NPM могут подключить его так:

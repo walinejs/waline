@@ -25,7 +25,7 @@ Waline 透過 `RecentComments` 支援最新留言小工具顯示，方便在部�
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     el: '#waline-recent',
@@ -50,7 +50,7 @@ Waline 透過 `RecentComments` 支援最新留言小工具顯示，方便在部�
 ```html
 <div id="waline-recent"></div>
 <script type="module">
-  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v3/dist/waline.js';
+  import { RecentComments } from 'https://cdn.jsdelivr.net/npm/@waline/client@v4/dist/waline.js';
 
   RecentComments({
     serverURL: 'http://waline.vercel.app',

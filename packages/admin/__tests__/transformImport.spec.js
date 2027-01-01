@@ -51,7 +51,7 @@ describe('wordpress imports', () => {
 
     expect(result.data.Comment).toStrictEqual([
       {
-        objectId: '10',
+        id: '10',
         comment: 'Hello <strong>world</strong>',
         inserted_at: '2025-01-02T03:04:05.000Z',
         created_at: '2025-01-02T03:04:05.000Z',
@@ -67,7 +67,7 @@ describe('wordpress imports', () => {
         status: 'approved',
       },
       {
-        objectId: '11',
+        id: '11',
         comment: 'Reply',
         inserted_at: '2025-01-03T04:05:06.000Z',
         created_at: '2025-01-03T04:05:06.000Z',
@@ -90,11 +90,11 @@ describe('valine imports', () => {
   it('converts Valine timestamps to Waline backup fields', () => {
     const iso = '2025-01-02T03:04:05.000Z';
     const input = JSON.stringify([
-      { insertedAt: { iso }, createdAt: iso, updatedAt: iso, ACL: {} },
+      { objectId: 'abc', insertedAt: { iso }, createdAt: iso, updatedAt: iso, ACL: {} },
     ]);
 
     expect(transformImport('valine', input).data.Comment).toStrictEqual([
-      { inserted_at: iso, created_at: iso, updated_at: iso },
+      { id: 'abc', inserted_at: iso, created_at: iso, updated_at: iso },
     ]);
   });
 });

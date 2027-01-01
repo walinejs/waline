@@ -113,14 +113,14 @@ describe('vercel edge example', () => {
 
       await expect(created.json()).resolves.toMatchObject({
         errno: 0,
-        data: { objectId: '1', comment: '<p><strong>Edge demo</strong></p>\n' },
+        data: { id: '1', comment: '<p><strong>Edge demo</strong></p>\n' },
       });
 
       const listed = await handler(new Request(`${requestUrl}&path=/edge&sortBy=like_desc`));
 
       await expect(listed.json()).resolves.toMatchObject({
         errno: 0,
-        data: { count: 1, data: [{ objectId: '1', nick: 'Guest' }] },
+        data: { count: 1, data: [{ id: '1', nick: 'Guest' }] },
       });
 
       const legacyUrl = route('comment');
@@ -135,14 +135,14 @@ describe('vercel edge example', () => {
       expect(edited.headers.get('deprecation')).toBe('true');
       await expect(edited.json()).resolves.toMatchObject({
         errno: 0,
-        data: { objectId: '1', link: null, comment: '<p><strong>Edited</strong></p>\n' },
+        data: { id: '1', link: null, comment: '<p><strong>Edited</strong></p>\n' },
       });
 
       const raw = await handler(new Request(`${legacyUrl}&path=/edge`));
 
       await expect(raw.json()).resolves.toMatchObject({
         count: 1,
-        data: [{ objectId: '1', comment: '<p><strong>Edited</strong></p>\n' }],
+        data: [{ id: '1', comment: '<p><strong>Edited</strong></p>\n' }],
       });
 
       const invalid = await handler(new Request(requestUrl));

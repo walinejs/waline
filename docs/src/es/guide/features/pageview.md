@@ -59,7 +59,7 @@ Si solo necesitas la función de estadísticas de visitas a la página, puedes i
   </li>
 </ul>
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -86,7 +86,7 @@ Como la obtención de las visitas es una operación de red asíncrona, en determ
 
 ```html
 <script type="module">
-  import { pageviewCount } from 'https://unpkg.com/@waline/client@v3/dist/pageview.js';
+  import { pageviewCount } from 'https://unpkg.com/@waline/client@v4/dist/pageview.js';
 
   const abort = Waline.pageviewCount({
     serverURL: '<YOUR_SERVER_URL>',

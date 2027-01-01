@@ -147,7 +147,7 @@ O Waline não detém nenhum direito autoral sobre os emojis acima, use-os por su
 ```html
 <div id="waline"></div>
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',

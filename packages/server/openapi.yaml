@@ -10,6 +10,10 @@ info:
     bearer token returned by `POST /api/token` can be used for authenticated
     and administrator operations.
 
+    The v3 API returns only `id` for record identities. Treat IDs as opaque
+    strings or integers. The discussion key and the public site_id are separate.
+    Upgrade clients, SDKs and custom models together with the server.
+
     Comments, annotations, counters, feeds and page metadata are scoped to a
     registered site. Use the public `site_id` query parameter, or omit it for
     `default`. Invalid or unknown IDs and conflicting body values fail.
@@ -252,7 +256,11 @@ paths:
               $ref: '#/components/schemas/CommentUpdate'
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: The updated comment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -486,7 +494,11 @@ paths:
               $ref: '#/components/schemas/UserUpdate'
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -600,6 +612,7 @@ paths:
       description: |
         Without site_id, export all sites. Backups include the global Users
         table, Site records and each Comment and Thread row's site_id.
+        Exported rows use id for their primary keys.
       security:
         - bearerAuth: []
       parameters:
@@ -610,7 +623,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SuccessResponse'
+                $ref: '#/components/schemas/BackupResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -622,6 +635,9 @@ paths:
       description: |
         Restore Site records by stable site_id before their comments and
         counters. Legacy rows without site_id use the selected or default site.
+        Only this import endpoint accepts objectId as an alias for id.
+        Conflicting values are rejected. Use the returned id to restore
+        relationships if a key was occupied or incompatible with the store.
       security:
         - bearerAuth: []
       parameters:
@@ -633,10 +649,21 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                id:
+                  $ref: '#/components/schemas/RecordId'
+                objectId:
+                  $ref: '#/components/schemas/RecordId'
+                  deprecated: true
+                  writeOnly: true
               additionalProperties: true
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: The stored row with its actual primary key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportedRowResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -650,7 +677,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Lang'
         - $ref: '#/components/parameters/Table'
-        - name: objectId
+        - name: id
           in: query
           required: true
           schema:
@@ -664,7 +691,11 @@ paths:
               additionalProperties: true
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: Updated rows with their original primary keys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatedRowsResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -691,7 +722,7 @@ paths:
       - name: id
         in: path
         required: true
-        description: User object ID.
+        description: User ID.
         schema:
           type: string
       - $ref: '#/components/parameters/Lang'
@@ -714,7 +745,11 @@ paths:
               $ref: '#/components/schemas/UserUpdate'
       responses:
         '200':
-          $ref: '#/components/responses/Success'
+          description: The updated account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -985,7 +1020,7 @@ components:
       name: id
       in: path
       required: true
-      description: Comment object ID.
+      description: Comment ID.
       schema:
         type: string
     Table:
@@ -1035,6 +1070,62 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    RecordId:
+      description: Opaque record identifier. Preserve the original value.
+      oneOf:
+        - type: string
+          minLength: 1
+        - type: integer
+    StoredRow:
+      type: object
+      required: [id]
+      properties:
+        id:
+          $ref: '#/components/schemas/RecordId'
+      additionalProperties: true
+    StoredRows:
+      type: array
+      items:
+        $ref: '#/components/schemas/StoredRow'
+    ImportedRowResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StoredRow'
+    UpdatedRowsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StoredRows'
+    BackupResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                type: { const: waline }
+                version: { type: integer }
+                time: { type: integer }
+                tables:
+                  type: array
+                  items: { type: string }
+                data:
+                  type: object
+                  properties:
+                    Site:
+                      $ref: '#/components/schemas/StoredRows'
+                    Comment:
+                      $ref: '#/components/schemas/StoredRows'
+                    Thread:
+                      $ref: '#/components/schemas/StoredRows'
+                    Users:
+                      $ref: '#/components/schemas/StoredRows'
     SiteId:
       type: string
       pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
@@ -1053,8 +1144,11 @@ components:
       allOf:
         - $ref: '#/components/schemas/SiteMetadata'
         - type: object
-          required: [site_id, name]
+          required: [id, site_id, name]
           properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+              readOnly: true
             site_id:
               $ref: '#/components/schemas/SiteId'
             commentCount:
@@ -1161,12 +1255,10 @@ components:
                   type: array
                   items:
                     type: object
-                    required: [objectId, anchor, replyCount]
+                    required: [id, anchor, replyCount]
                     properties:
-                      objectId:
-                        oneOf:
-                          - type: string
-                          - type: integer
+                      id:
+                        $ref: '#/components/schemas/RecordId'
                       anchor:
                         $ref: '#/components/schemas/CommentAnchor'
                       replyCount:
@@ -1205,29 +1297,20 @@ components:
               description: Stable discussion identifier.
     Comment:
       type: object
-      required: [objectId]
+      required: [id]
       properties:
         site_id:
           $ref: '#/components/schemas/SiteId'
-        objectId:
-          oneOf:
-            - type: string
-            - type: integer
-          description: Comment object ID (string for text IDs, integer for numeric storage).
+        id:
+          $ref: '#/components/schemas/RecordId'
         pid:
-          oneOf:
-            - type: string
-            - type: integer
+          $ref: '#/components/schemas/RecordId'
           description: Parent comment ID.
         rid:
-          oneOf:
-            - type: string
-            - type: integer
+          $ref: '#/components/schemas/RecordId'
           description: Root comment ID.
         user_id:
-          oneOf:
-            - type: string
-            - type: integer
+          $ref: '#/components/schemas/RecordId'
           description: Author user ID.
         nick:
           type: string
@@ -1408,9 +1491,9 @@ components:
         ua:
           type: string
         pid:
-          type: string
+          $ref: '#/components/schemas/RecordId'
         rid:
-          type: string
+          $ref: '#/components/schemas/RecordId'
         at:
           type: string
         recaptchaV3:
@@ -1541,10 +1624,8 @@ components:
         updated_at:
           type: string
           format: date-time
-        objectId:
-          oneOf:
-            - type: string
-            - type: integer
+        id:
+          $ref: '#/components/schemas/RecordId'
         display_name:
           type: string
         email:
@@ -1583,7 +1664,10 @@ components:
               allOf:
                 - $ref: '#/components/schemas/User'
                 - type: object
+                  required: [id, token]
                   properties:
+                    id:
+                      $ref: '#/components/schemas/RecordId'
                     token:
                       type: string
     UserQueryResponse:
@@ -1596,10 +1680,10 @@ components:
                 - allOf:
                     - $ref: '#/components/schemas/User'
                     - type: object
-                      required: [objectId]
+                      required: [id]
                       properties:
-                        objectId:
-                          type: string
+                        id:
+                          $ref: '#/components/schemas/RecordId'
                 - type: array
                   items:
                     $ref: '#/components/schemas/User'

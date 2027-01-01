@@ -62,7 +62,7 @@ Cliquez sur un passage surligné ou son compteur pour voir toutes les discussion
 
 Lorsque le panneau est ouvert, sélectionnez un autre passage et cliquez sur **Commenter la sélection** pour afficher les discussions de ce passage.
 
-Les onglets permettent de passer d’un passage à l’autre lorsque les sélections se chevauchent. Sur mobile, le panneau s’ouvre en bas de l’écran. Copiez le **Lien vers la discussion** pour partager une URL se terminant par `#waline-annotation-<objectId>`.
+Les onglets permettent de passer d’un passage à l’autre lorsque les sélections se chevauchent. Sur mobile, le panneau s’ouvre en bas de l’écran. Copiez le **Lien vers la discussion** pour partager une URL se terminant par `#waline-annotation-<id>`.
 
 Après une modification, le module retrouve le passage grâce au texte d’origine et à son contexte. Sans correspondance unique, la citation reste dans la liste des commentaires. En stockage natif, l’auteur ou un administrateur connecté peut ouvrir la discussion, cliquer sur **Rattacher**, sélectionner un nouvel emplacement et confirmer.
 

@@ -39,7 +39,7 @@ CDN 사용자는 다음 링크를 통해 가져올 수 있습니다:
 
 ```html
 <!-- Meta icon (optional) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 NPM 사용자는 다음을 통해 가져올 수 있습니다:

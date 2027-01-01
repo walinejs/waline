@@ -14,7 +14,7 @@ Anda dapat mengaktifkan penghitung komentar pada fungsi `init` dengan menetapkan
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -55,7 +55,7 @@ Selain pembaruan otomatis melalui fungsi `init`, Anda dapat memperbarui jumlah k
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,
@@ -91,7 +91,7 @@ Terkadang, Anda mungkin ingin menampilkan jumlah komentar beberapa halaman di da
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL,

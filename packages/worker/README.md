@@ -144,6 +144,19 @@ export default createWalineWorker<Env>();
 
 Bind a D1 database as `DB`, apply the SQL migrations in `node_modules/@waline/worker/migrations/` with Wrangler, and configure a strong `JWT_TOKEN` secret.
 
+### Record IDs
+
+Upgrade Worker, Core, API, Client and Admin together. Responses, webhook
+payloads and backups now use `id`. Custom models must accept `id` in queries
+and include it in returned rows. Update notification templates to use
+`{{self.id}}` and `{{parent.id}}`. D1 still stores the same integer primary
+keys and returns their string values. Existing comment links and sessions
+continue to work without a schema migration for this rename.
+
+Only backup imports accept the old `objectId` field. D1 preserves available
+integer keys. For an occupied key or an incompatible identifier from another
+store, use the returned `id` when restoring `pid`, `rid` and `user_id`.
+
 ### Discussion metadata
 
 Apply `0004_thread_metadata.sql` to rename `wl_Counter` to `wl_thread` and add

@@ -86,9 +86,9 @@ Chào mừng bạn đến với Waline. Chỉ với vài bước, bạn có th�
 
 Dưới đây là cách thêm Waline vào trang web của bạn:
 
-1. Nhập tệp kiểu `https://unpkg.com/@waline/client@v3/dist/waline.css` trong `<head>`
+1. Nhập tệp kiểu `https://unpkg.com/@waline/client@v4/dist/waline.css` trong `<head>`
 
-1. Tạo thẻ `<script>` và khởi tạo bằng `init()` từ `https://unpkg.com/@waline/client@v3/dist/waline.js`, đồng thời truyền các tùy chọn cần thiết `el` và `serverURL`.
+1. Tạo thẻ `<script>` và khởi tạo bằng `init()` từ `https://unpkg.com/@waline/client@v4/dist/waline.js`, đồng thời truyền các tùy chọn cần thiết `el` và `serverURL`.
    - Tùy chọn `el` là phần tử dùng để Waline hiển thị. Bạn có thể đặt bộ chọn CSS dưới dạng chuỗi hoặc một đối tượng HTMLElement.
    - `serverURL` là liên kết tới máy chủ đã triển khai của bạn, chính là máy chủ bạn vừa tạo trên Vercel.
    - Để biết thêm tùy chọn, hãy xem [trang Props của component](https://waline.js.org/vi-VN/reference/client/props.html)
@@ -98,13 +98,13 @@ Dưới đây là cách thêm Waline vào trang web của bạn:
    ```html {3-7,12-18}:line-numbers
    <head>
      <!-- ... -->
-     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+     <link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline.css" />
    </head>
    <body>
      <!-- ... -->
      <div id="waline"></div>
      <script type="module">
-       import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+       import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
        init({
          el: '#waline',

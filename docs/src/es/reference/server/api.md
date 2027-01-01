@@ -3,6 +3,17 @@ title: API
 icon: api
 ---
 
+## Actualización a Server 3 y Client 4
+
+Actualiza Server o Worker junto con Core, API, Client y Admin. Las respuestas solo devuelven `id`. Sustituye `objectId` por `id` en las opciones del SDK, los complementos, los hooks, los webhooks y los modelos personalizados. Conserva el valor original, ya sea texto o número. El identificador de la discusión y `site_id` son independientes.
+
+```diff
+- { "objectId": "123", "pid": "45", "rid": "12" }
++ { "id": "123", "pid": "45", "rid": "12" }
+```
+
+El cambio de nombre no requiere modificar la base de datos. Se conservan `pid`, `rid` y `user_id`. Los tokens de sesión y los enlaces a comentarios y anotaciones siguen siendo válidos. Las nuevas copias de seguridad usan `id`. La importación también acepta `objectId` de copias antiguas y rechaza valores contradictorios.
+
 ## Comentarios
 
 ### Lista de comentarios
@@ -58,17 +69,17 @@ POST /api/comment
 
 **Parámetros**:
 
-| Parámetro | Tipo   | Descripción                                |
-| --------- | ------ | ------------------------------------------ |
-| comment   | string | Contenido del comentario                   |
-| link      | string | Sitio web del usuario que comenta          |
-| mail      | string | Correo electrónico del usuario que comenta |
-| nick      | string | Nombre del usuario que comenta             |
-| pid       | string | Id del comentario al que se responde       |
-| rid       | string | Id del comentario raíz al que pertenece    |
-| ua        | string | User agent del usuario que comenta         |
-| url       | string | Identificador del artículo del comentario  |
-| at        | string | Nombre del comentario al que se responde   |
+| Parámetro | Tipo            | Descripción                                |
+| --------- | --------------- | ------------------------------------------ |
+| comment   | string          | Contenido del comentario                   |
+| link      | string          | Sitio web del usuario que comenta          |
+| mail      | string          | Correo electrónico del usuario que comenta |
+| nick      | string          | Nombre del usuario que comenta             |
+| pid       | string / number | Id del comentario al que se responde       |
+| rid       | string / number | Id del comentario raíz al que pertenece    |
+| ua        | string          | User agent del usuario que comenta         |
+| url       | string          | Identificador del artículo del comentario  |
+| at        | string          | Nombre del comentario al que se responde   |
 
 ## Estadísticas de lectura
 

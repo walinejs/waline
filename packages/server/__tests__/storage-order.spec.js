@@ -14,14 +14,14 @@ describe('storage order', () => {
   const order = [
     { field: 'sticky', direction: 'desc', nulls: 'last' },
     { field: 'inserted_at', direction: 'desc' },
-    { field: 'objectId', direction: 'desc' },
+    { field: 'id', direction: 'desc' },
   ];
 
   it('normalizes fields and keeps explicit null placement', () => {
     expect(normalizeOrder(order, undefined, (field) => field.toLowerCase())).toStrictEqual([
       { field: 'sticky', direction: 'desc', nulls: 'last' },
       { field: 'inserted_at', direction: 'desc', nulls: undefined },
-      { field: 'objectid', direction: 'desc', nulls: undefined },
+      { field: 'id', direction: 'desc', nulls: undefined },
     ]);
   });
 
@@ -31,10 +31,10 @@ describe('storage order', () => {
     expect(toSqlOrder(normalized)).toStrictEqual({
       sticky: 'DESC',
       inserted_at: 'DESC',
-      objectId: 'DESC',
+      id: 'DESC',
     });
     expect(toSqlOrder(normalized, { nulls: true }).sticky).toBe('DESC NULLS LAST');
-    expect(toOrderString(normalized)).toBe('sticky DESC, inserted_at DESC, objectId DESC');
+    expect(toOrderString(normalized)).toBe('sticky DESC, inserted_at DESC, id DESC');
   });
 
   it('sorts null sticky values last and uses stable tie breakers', () => {
@@ -66,12 +66,8 @@ describe('storage order', () => {
     ).toStrictEqual([2, 1]);
   });
 
-  it('maps the storage-neutral objectId field to a physical ID field', () => {
-    const normalized = normalizeOrder(
-      [{ field: 'objectId', direction: 'desc' }],
-      undefined,
-      () => '_id',
-    );
+  it('maps the storage-neutral id field to a physical ID field', () => {
+    const normalized = normalizeOrder([{ field: 'id', direction: 'desc' }], undefined, () => '_id');
 
     expect(normalized.at(-1)?.field).toBe('_id');
   });

@@ -108,9 +108,9 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'approved',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'approved' }, site_id);
+            await updateComment(comment.id, { status: 'approved' }, site_id);
             setList((current) => {
-              const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
+              const data = current.data.filter(({ id }) => id !== comment.id);
               let { waitingCount, spamCount } = current;
 
               if (comment.status === 'waiting') waitingCount = Math.max(waitingCount - 1, 0);
@@ -120,9 +120,7 @@ export default function ManageComments({ site, selector }) {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) =>
-                updateComment(objectId, { status: 'approved' }, site_id),
-              ),
+              commentIds.map((id) => updateComment(id, { status: 'approved' }, site_id)),
             );
             refreshComments();
           }
@@ -135,9 +133,9 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'waiting',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'waiting' }, site_id);
+            await updateComment(comment.id, { status: 'waiting' }, site_id);
             setList((current) => {
-              const data = current.data.filter(({ objectId }) => objectId !== comment.objectId);
+              const data = current.data.filter(({ id }) => id !== comment.id);
               const spamCount =
                 comment.status === 'spam' ? Math.max(current.spamCount - 1, 0) : current.spamCount;
 
@@ -145,7 +143,7 @@ export default function ManageComments({ site, selector }) {
             });
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'waiting' }, site_id)),
+              commentIds.map((id) => updateComment(id, { status: 'waiting' }, site_id)),
             );
             refreshComments();
           }
@@ -158,15 +156,15 @@ export default function ManageComments({ site, selector }) {
         disable: comment && comment.status === 'spam',
         async action() {
           if (comment) {
-            await updateComment(comment.objectId, { status: 'spam' }, site_id);
+            await updateComment(comment.id, { status: 'spam' }, site_id);
             setList((current) => ({
               ...current,
-              data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
+              data: current.data.filter(({ id }) => id !== comment.id),
               spamCount: current.spamCount + 1,
             }));
           } else {
             await Promise.all(
-              commentIds.map((objectId) => updateComment(objectId, { status: 'spam' }, site_id)),
+              commentIds.map((id) => updateComment(id, { status: 'spam' }, site_id)),
             );
             refreshComments();
           }
@@ -181,12 +179,10 @@ export default function ManageComments({ site, selector }) {
 
           const sticky = !comment.sticky;
 
-          await updateComment(comment.objectId, { sticky: sticky ? 1 : 0 }, site_id);
+          await updateComment(comment.id, { sticky: sticky ? 1 : 0 }, site_id);
           setList((current) => ({
             ...current,
-            data: current.data.map((cmt) =>
-              cmt.objectId === comment.objectId ? { ...cmt, sticky } : cmt,
-            ),
+            data: current.data.map((cmt) => (cmt.id === comment.id ? { ...cmt, sticky } : cmt)),
           }));
         },
       },
@@ -196,7 +192,7 @@ export default function ManageComments({ site, selector }) {
         name: t('edit'),
         action() {
           setCmtHandler({
-            id: comment.objectId,
+            id: comment.id,
             action: 'edit',
             draft: getCommentEditDraft(comment),
           });
@@ -209,8 +205,8 @@ export default function ManageComments({ site, selector }) {
         action() {
           const handler = {};
 
-          if (cmtHandler.id !== comment.objectId && cmtHandler.action !== 'reply') {
-            handler.id = comment.objectId;
+          if (cmtHandler.id !== comment.id && cmtHandler.action !== 'reply') {
+            handler.id = comment.id;
             handler.action = 'reply';
           }
           setCmtHandler(handler);
@@ -230,10 +226,10 @@ export default function ManageComments({ site, selector }) {
           }
 
           if (comment) {
-            await deleteComment(comment.objectId, site_id);
+            await deleteComment(comment.id, site_id);
             setList((current) => ({
               ...current,
-              data: current.data.filter(({ objectId }) => objectId !== comment.objectId),
+              data: current.data.filter(({ id }) => id !== comment.id),
             }));
           } else {
             await Promise.all(commentIds.map((id) => deleteComment(id, site_id)));
@@ -278,7 +274,7 @@ export default function ManageComments({ site, selector }) {
   const onEditComment = async (idx) => {
     const comment = list.data[idx];
     const draft = { ...editCommentRef.current };
-    const updated = await updateComment(comment.objectId, draft, site_id);
+    const updated = await updateComment(comment.id, draft, site_id);
 
     setList(({ data, ...rest }) => ({
       ...rest,
@@ -288,8 +284,7 @@ export default function ManageComments({ site, selector }) {
     setCmtHandler({});
   };
 
-  const allSelected =
-    list.data.length > 0 && list.data.every(({ objectId }) => commentIds.includes(objectId));
+  const allSelected = list.data.length > 0 && list.data.every(({ id }) => commentIds.includes(id));
 
   return (
     <>
@@ -336,9 +331,7 @@ export default function ManageComments({ site, selector }) {
                         className="typecho-table-select-all"
                         checked={allSelected}
                         onChange={() =>
-                          setCommentIds(
-                            allSelected ? [] : list.data.map(({ objectId }) => objectId),
-                          )
+                          setCommentIds(allSelected ? [] : list.data.map(({ id }) => id))
                         }
                       />
                     </label>
@@ -413,7 +406,7 @@ export default function ManageComments({ site, selector }) {
                       {list.data.map(
                         (
                           {
-                            objectId,
+                            id,
                             nick,
                             mail,
                             avatar,
@@ -434,19 +427,17 @@ export default function ManageComments({ site, selector }) {
                           },
                           idx,
                         ) =>
-                          cmtHandler.id === objectId && cmtHandler.action === 'edit' ? (
-                            <tr className="comment-edit" key={objectId}>
+                          cmtHandler.id === id && cmtHandler.action === 'edit' ? (
+                            <tr className="comment-edit" key={id}>
                               <td aria-hidden="true"> </td>
                               {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
                               <td colSpan="2" style={{ verticalAlign: 'top' }}>
                                 <div className="comment-edit-info">
                                   <p>
-                                    <label htmlFor={`comment-${objectId}-author`}>
-                                      {t('username')}
-                                    </label>
+                                    <label htmlFor={`comment-${id}-author`}>{t('username')}</label>
                                     <input
                                       className="text-s w-100"
-                                      id={`comment-${objectId}-author`}
+                                      id={`comment-${id}-author`}
                                       name="author"
                                       type="text"
                                       defaultValue={nick}
@@ -456,12 +447,12 @@ export default function ManageComments({ site, selector }) {
                                     />
                                   </p>
                                   <p>
-                                    <label htmlFor={`comment-${objectId}-mail`}>{t('email')}</label>
+                                    <label htmlFor={`comment-${id}-mail`}>{t('email')}</label>
                                     <input
                                       className="text-s w-100"
                                       type="email"
                                       name="mail"
-                                      id={`comment-${objectId}-mail`}
+                                      id={`comment-${id}-mail`}
                                       defaultValue={mail}
                                       onChange={(event) =>
                                         (editCommentRef.current.mail = event.target.value)
@@ -469,14 +460,12 @@ export default function ManageComments({ site, selector }) {
                                     />
                                   </p>
                                   <p>
-                                    <label htmlFor={`comment-${objectId}-url`}>
-                                      {t('homepage')}
-                                    </label>
+                                    <label htmlFor={`comment-${id}-url`}>{t('homepage')}</label>
                                     <input
                                       className="text-s w-100"
                                       type="text"
                                       name="url"
-                                      id={`comment-${objectId}-author`}
+                                      id={`comment-${id}-url`}
                                       defaultValue={link}
                                       onChange={(event) =>
                                         (editCommentRef.current.link = event.target.value)
@@ -489,12 +478,10 @@ export default function ManageComments({ site, selector }) {
                               <td style={{ verticalAlign: 'top' }}>
                                 <div className="comment-edit-content">
                                   <p>
-                                    <label htmlFor={`comment-${objectId}-text`}>
-                                      {t('content')}
-                                    </label>
+                                    <label htmlFor={`comment-${id}-text`}>{t('content')}</label>
                                     <textarea
                                       name="text"
-                                      id={`comment-${objectId}-text`}
+                                      id={`comment-${id}-text`}
                                       rows="6"
                                       className="w-90 mono"
                                       defaultValue={orig ?? comment}
@@ -523,18 +510,18 @@ export default function ManageComments({ site, selector }) {
                               </td>
                             </tr>
                           ) : (
-                            <tr id={`comment-${objectId}`} key={objectId}>
+                            <tr id={`comment-${id}`} key={id}>
                               <td style={{ verticalalign: 'top' }}>
                                 <input
                                   type="checkbox"
-                                  value={objectId}
+                                  value={id}
                                   aria-label={t('select item')}
-                                  checked={commentIds.includes(objectId)}
+                                  checked={commentIds.includes(id)}
                                   onChange={() =>
                                     setCommentIds(
-                                      commentIds.includes(objectId)
-                                        ? commentIds.filter((id) => id !== objectId)
-                                        : [...commentIds, objectId],
+                                      commentIds.includes(id)
+                                        ? commentIds.filter((selected) => selected !== id)
+                                        : [...commentIds, id],
                                     )
                                   }
                                 />
@@ -595,7 +582,7 @@ export default function ManageComments({ site, selector }) {
                                   className="comment-content"
                                   dangerouslySetInnerHTML={{ __html: comment }}
                                 />
-                                {cmtHandler.id === objectId && cmtHandler.action === 'reply' ? (
+                                {cmtHandler.id === id && cmtHandler.action === 'reply' ? (
                                   <form className="comment-reply">
                                     <p>
                                       <label htmlFor="text" className="sr-only">
@@ -617,7 +604,7 @@ export default function ManageComments({ site, selector }) {
                                           event.preventDefault();
                                           cmtReply({
                                             rid,
-                                            pid: objectId,
+                                            pid: id,
                                             identifier,
                                             at: nick,
                                           });
@@ -640,7 +627,7 @@ export default function ManageComments({ site, selector }) {
                                 ) : null}
                                 <div className="comment-action hidden-by-mouse">
                                   {createActions({
-                                    objectId,
+                                    id,
                                     nick,
                                     status,
                                     rid,

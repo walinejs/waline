@@ -156,7 +156,7 @@ describe('token API', () => {
       const jwt = require('jsonwebtoken');
       const getAs = (type) => {
         usersSelect.mockResolvedValueOnce([
-          { objectId: '1', email: 'user@example.com', display_name: 'User', type },
+          { id: '1', email: 'user@example.com', display_name: 'User', type },
         ]);
 
         return fetch(`http://localhost:${port}/api/token`, {
@@ -169,6 +169,8 @@ describe('token API', () => {
 
       const admin = await getAs('administrator');
 
+      expect(admin.data.id).toBe('1');
+      expect(admin.data).not.toHaveProperty('objectId');
       expect(admin.data.type).toBe('administrator');
       expect(admin.data.storage).toBe('sqlite');
 
@@ -180,6 +182,16 @@ describe('token API', () => {
   });
 
   describe('GET /api/comment', () => {
+    it('passes opaque path IDs through to the model', async () => {
+      const id = 'entry:ABC-001_xyz';
+      const body = await apiRequest('PUT', `/api/comment/${encodeURIComponent(id)}`, {
+        like: true,
+      });
+
+      expect(body.errno).not.toBe(0);
+      expect(commentSelect).toHaveBeenCalledWith({ id });
+    });
+
     it('should return an empty comment list for a running server', async () => {
       commentSelect.mockClear();
       commentCount.mockClear();
@@ -201,7 +213,7 @@ describe('token API', () => {
           order: [
             { field: 'sticky', direction: 'desc', nulls: 'last' },
             { field: 'inserted_at', direction: 'desc', nulls: 'last' },
-            { field: 'objectId', direction: 'desc' },
+            { field: 'id', direction: 'desc' },
           ],
         }),
       );

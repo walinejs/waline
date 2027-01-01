@@ -72,7 +72,33 @@ describe('gitHub storage', () => {
 
     expect(request).toHaveBeenCalledTimes(1);
     expect(comments.sha).toBe('small');
-    expect(comments[0]).toMatchObject({ id: 'first', comment: 'hello' });
+    expect(comments[0]).toStrictEqual({ id: 'first', comment: 'hello' });
+  });
+
+  it('rejects CSV rows with conflicting record IDs', async () => {
+    const { storage } = createGithubStorage();
+    storage.git.get = async () => ({ data: 'id,objectId,comment\nfirst,other,hello' });
+
+    await expect(storage.select({})).rejects.toThrow('Conflicting id and objectId');
+  });
+
+  it('preserves OAuth bindings and 2FA when appending users to legacy CSVs', async () => {
+    const { storage } = createGithubStorage();
+    storage.tableName = 'Users';
+    let csv = 'objectId,email,github\nold,old@example.org,first';
+    storage.git.get = async () => ({ data: csv, sha: 'rev' });
+    storage.git.set = async (_filename, content) => {
+      csv = content;
+      return new Response();
+    };
+    const user = { id: '007', email: 'new@example.org', huawei: 'second', '2fa': 'enabled' };
+
+    await expect(storage.add(user)).resolves.toStrictEqual(user);
+    await expect(storage.select({ id: '007' })).resolves.toMatchObject([user]);
+    await expect(storage.select({ id: 'old' }, { field: ['github'] })).resolves.toStrictEqual([
+      { id: 'old', github: 'first' },
+    ]);
+    expect(csv.split('\n')[0]).not.toContain('objectId');
   });
 
   it.each([
@@ -80,7 +106,7 @@ describe('gitHub storage', () => {
     {
       name: 'legacy',
       initial: 'objectId,identifier,comment,custom\nold,/post,legacy,preserve\n',
-      legacy: [{ objectId: 'old', custom: 'preserve' }],
+      legacy: [{ id: 'old', custom: 'preserve' }],
     },
   ])('saves comment anchors with $name CSV headers', async ({ initial, legacy }) => {
     const originalThink = globalThis.think;
@@ -101,16 +127,23 @@ describe('gitHub storage', () => {
       };
 
       const anchor = JSON.stringify({ version: 1, image: { src: '/rain.png', alt: '雨' } });
-      const { objectId } = await storage.add({ identifier: '/post', comment: 'note', anchor });
-      await storage.update({ comment: 'edited' }, { objectId });
+      const { id } = await storage.add({ id: 45, identifier: '/post', comment: 'note', anchor });
+
+      expect(id).toBe('45');
+
+      await storage.update({ id: 'changed', comment: 'edited' }, { id: 45 });
+
+      expect(content.split('\n')[0]).not.toContain('objectId');
+
+      const field = Object.freeze(['anchor']);
       const selected = await storage.select(
-        { identifier: '/post', rid: undefined, anchor: ['LIKE', '{%'] },
-        { field: ['anchor'] },
+        { id: ['IN', [45]], identifier: '/post', rid: undefined, anchor: ['LIKE', '{%'] },
+        { field },
       );
 
-      const existing = await storage.select({ objectId: 'old' }, { field: ['custom'] });
+      const existing = await storage.select({ id: 'old' }, { field: ['custom'] });
 
-      expect(selected).toStrictEqual([{ objectId, anchor }]);
+      expect(selected).toStrictEqual([{ id, anchor }]);
       expect(existing).toStrictEqual(legacy);
     } finally {
       globalThis.think = originalThink;
@@ -183,10 +216,10 @@ describe('gitHub storage', () => {
 
       const added = await storage.add({ time: 1, identifier: '/post' });
 
-      expect(added.objectId).toBeTruthy();
+      expect(added.id).toBeTruthy();
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
-          objectId: added.objectId,
+          id: added.id,
           site_id: 'default',
           time: '1',
           identifier: '/post',
@@ -194,24 +227,24 @@ describe('gitHub storage', () => {
           updated_at: '',
         },
       ]);
-      await expect(storage.select({ objectId: added.objectId })).resolves.toStrictEqual([
+      await expect(storage.select({ id: added.id })).resolves.toStrictEqual([
         {
           time: 1,
           identifier: '/post',
           created_at: '',
           updated_at: '',
-          objectId: added.objectId,
+          id: added.id,
           site_id: 'default',
         },
       ]);
 
       await storage.update((current) => ({ ...current, time: current.time + 1 }), {
-        objectId: ['IN', [added.objectId]],
+        id: ['IN', [added.id]],
       });
 
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
-          objectId: added.objectId,
+          id: added.id,
           site_id: 'default',
           time: '2',
           identifier: '/post',
@@ -263,22 +296,22 @@ describe('gitHub storage', () => {
       const selected = await storage.select({ identifier: '/a' });
 
       expect(selected).toHaveLength(1);
-      expect(selected[0].objectId).toBe('legacy-0');
+      expect(selected[0].id).toBe('legacy-0');
 
       await storage.update((current) => ({ ...current, time: current.time + 1 }), {
-        objectId: ['IN', [selected[0].objectId]],
+        id: ['IN', [selected[0].id]],
       });
 
       await expect(readCsv(content)).resolves.toStrictEqual([
         {
-          objectId: 'legacy-0',
+          id: 'legacy-0',
           time: '4',
           identifier: '/a',
           created_at: '',
           updated_at: '',
         },
         {
-          objectId: 'legacy-1',
+          id: 'legacy-1',
           time: '5',
           identifier: '/b',
           created_at: '',

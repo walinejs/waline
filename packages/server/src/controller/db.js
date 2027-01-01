@@ -8,23 +8,14 @@ module.exports = class DBController extends BaseRest {
   postAction() {
     const { table } = this.get();
     const data = this.post();
-    const storage = this.config('storage');
-
-    if (storage === 'mysql') {
-      for (const field of ['inserted_at', 'created_at', 'updated_at']) {
-        if (data[field]) data[field] = think.datetime(new Date(data[field]), 'YYYY-MM-DD HH:mm:ss');
-      }
-    }
 
     return this.runCore((core, ctx) => core.database.import({ table, data }, ctx));
   }
 
   putAction() {
-    const { table, objectId } = this.get();
+    const { table, id } = this.get();
 
-    return this.runCore((core, ctx) =>
-      core.database.update({ table, objectId, data: this.post() }, ctx),
-    );
+    return this.runCore((core, ctx) => core.database.update({ table, id, data: this.post() }, ctx));
   }
 
   deleteAction() {

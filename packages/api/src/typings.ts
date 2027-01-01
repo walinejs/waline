@@ -105,8 +105,8 @@ export interface BaseWalineResponseComment {
   /** Resolved deep link, when a page address is available. */
   commentUrl?: string;
 
-  /** Comment object ID */
-  objectId: string | number;
+  /** Comment ID */
+  id: string | number;
 
   /** Timestamp of the comment */
   time: number;

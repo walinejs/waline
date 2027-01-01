@@ -8,6 +8,9 @@ import type { SiteInput } from '../utils/site.js';
 import {
   emailString,
   levelFor,
+  isRecordId,
+  requiredId,
+  sameId,
   positiveInt,
   requiredCapability,
   requiredString,
@@ -39,14 +42,12 @@ export const createUserHandler = (runtime: CoreRuntime) => {
         )) as GroupedCount[];
         counts.sort((a, b) => b.count - a.count);
         const top = counts.slice(0, pageSize);
-        const ids = top
-          .map((item) => item.user_id)
-          .filter((id): id is string => typeof id === 'string');
-        const accounts = ids.length ? await models.Users.select({ objectId: ['IN', ids] }) : [];
+        const ids = top.map((item) => item.user_id).filter((id) => isRecordId(id));
+        const accounts = ids.length ? await models.Users.select({ id: ['IN', ids] }) : [];
         const result: Record<string, unknown>[] = [];
 
         for (const item of top) {
-          const account = accounts.find(({ objectId }) => objectId === item.user_id);
+          const account = accounts.find(({ id }) => sameId(id, item.user_id));
           const entry: Record<string, unknown> = { count: item.count };
 
           if (config.levels) entry.level = levelFor(config.levels, item.count);
@@ -136,23 +137,22 @@ export const createUserHandler = (runtime: CoreRuntime) => {
       return { verify: saved.type.startsWith('verify:') };
     },
 
-    async update(input: { objectId?: string; data: Partial<WalineUser> }, ctx: WalineContext) {
+    async update(input: { id?: string | number; data: Partial<WalineUser> }, ctx: WalineContext) {
       const user = requireUser(ctx);
-      const objectId =
-        input.objectId === undefined ? user.objectId : requiredString(input.objectId, 'objectId');
+      const id = input.id === undefined ? user.id : requiredId(input.id);
       requiredRecord(input.data, 'data');
 
-      if (objectId !== user.objectId && !isAdmin(ctx)) forbidden();
+      if (!sameId(id, user.id) && !isAdmin(ctx)) forbidden();
 
       const allowed = ['display_name', 'url', 'avatar', 'password', 'label', 'email', '2fa'];
-      if (isAdmin(ctx) && input.objectId) allowed.push('type');
+      if (isAdmin(ctx) && input.id !== undefined) allowed.push('type');
 
       const oauthFields = new Set((ctx.state.oauthServices ?? []).map(({ name }) => name));
       const data = Object.fromEntries(
         Object.entries(input.data).filter(
           ([key, value]) =>
             (allowed.includes(key) && typeof value === 'string') ||
-            (oauthFields.has(key) && value === ''),
+            (key !== 'id' && oauthFields.has(key) && value === ''),
         ),
       ) as Partial<WalineUser>;
 
@@ -160,7 +160,7 @@ export const createUserHandler = (runtime: CoreRuntime) => {
         emailString(data.email);
         const duplicate = await models.Users.select({
           email: data.email,
-          objectId: ['!=', objectId],
+          id: ['!=', id],
         });
         if (duplicate.length) throw new WalineError('USER_EXIST', 400);
       }
@@ -172,21 +172,21 @@ export const createUserHandler = (runtime: CoreRuntime) => {
 
       if (!Object.keys(data).length) return;
 
-      return (await models.Users.update(data, { objectId }))[0];
+      return (await models.Users.update(data, { id }))[0];
     },
 
-    async remove(input: { objectId: string }, ctx: WalineContext) {
+    async remove(input: { id: string | number }, ctx: WalineContext) {
       const user = requireAdmin(ctx);
-      requiredString(input.objectId, 'objectId');
-      if (user.objectId === input.objectId) forbidden();
+      const id = requiredId(input.id);
 
-      const [target] = await models.Users.select({ objectId: input.objectId });
+      const [target] = await models.Users.select({ id });
       if (!target) throw new WalineError('USER_NOT_EXIST', 400);
+      if (sameId(user.id, target.id)) forbidden();
 
       if (target.type.startsWith('verify:')) {
-        await models.Users.delete({ objectId: input.objectId });
+        await models.Users.delete({ id: target.id });
       } else {
-        await models.Users.update({ type: 'banned' }, { objectId: input.objectId });
+        await models.Users.update({ type: 'banned' }, { id: target.id });
       }
     },
   };

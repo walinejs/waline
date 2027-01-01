@@ -2,6 +2,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { nextTick } from 'vue';
 
+import { useUserInfo as readUser } from '../src/composables/userInfo.js';
 import { init } from '../src/init.js';
 import { getThreadMetadata } from '../src/utils/thread.js';
 
@@ -68,9 +69,9 @@ describe('thread metadata', () => {
     const request = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(page())
-      .mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 1, children: [] } }))
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 1, children: [] } }))
       .mockResolvedValueOnce(page())
-      .mockResolvedValueOnce(Response.json({ errno: 0, data: { objectId: 2, children: [] } }));
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 2, children: [] } }));
     vi.stubGlobal('fetch', request);
     const instance = init({
       el,
@@ -113,32 +114,77 @@ describe('thread metadata', () => {
     });
   });
 
-  it.each(['/post#42', '/?waline-comment=42#/post'])(
-    'locates a loaded comment at %s',
-    async (url) => {
-      onTestFinished(restorePage);
-      const el = document.createElement('div');
-      const scroll = vi.fn<() => void>();
-      HTMLElement.prototype.scrollIntoView = scroll;
-      onTestFinished(() => {
-        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
-      });
-      history.replaceState(null, '', url);
-      vi.stubGlobal(
-        'fetch',
-        vi.fn<typeof fetch>().mockResolvedValueOnce(
-          page([
-            { objectId: 42, children: [] },
-            { objectId: 43, children: [] },
-          ]),
-        ),
-      );
-      const instance = init({ el, serverURL, emoji: [] });
-      onTestFinished(() => instance?.destroy());
-      await vi.waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+  it('keeps the session and comment fragment after returning from login', async () => {
+    onTestFinished(restorePage);
+    history.replaceState(null, '', '/article?token=session#42');
+    const el = document.createElement('div');
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: { id: 'u+1', type: 'guest' } }));
+    vi.stubGlobal('fetch', request);
+    const instance = init({ el, serverURL, emoji: [] });
+    onTestFinished(() => {
+      instance?.destroy();
+      readUser().value = {};
+    });
+    await vi.waitFor(() => expect(readUser().value).toMatchObject({ id: 'u+1', token: 'session' }));
 
-      expect(scroll.mock.contexts[0]).toBe(el.querySelector('.wl-card-item'));
-      expect(location.href).toBe(`${location.origin}${url}`);
-    },
-  );
+    expect(request).toHaveBeenCalledWith(`${serverURL}/api/token`, {
+      headers: { Authorization: 'Bearer session' },
+    });
+    expect(location.search).toBe('');
+    expect(location.hash).toBe('#42');
+  });
+
+  it('retains likes when a numeric ID is returned as a string', async () => {
+    onTestFinished(restorePage);
+    localStorage.setItem('WALINE_LIKE', JSON.stringify([42, '042', 43]));
+    const el = document.createElement('div');
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(page([{ id: '42', like: 1, children: [] }]))
+      .mockResolvedValueOnce(Response.json({ errno: 0, data: { id: '42', like: 0 } }));
+    vi.stubGlobal('fetch', request);
+    const instance = init({ el, serverURL, emoji: [] });
+    onTestFinished(() => instance?.destroy());
+    await vi.waitFor(() => expect(el.querySelector('.wl-like')).toBeTruthy());
+
+    el.querySelector<HTMLButtonElement>('.wl-like')!.click();
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('WALINE_LIKE')).toBe(JSON.stringify(['042', 43])),
+    );
+
+    expect(request.mock.calls[1][1]?.body).toBe(JSON.stringify({ like: false }));
+  });
+
+  it.each([
+    ['/post#42', 42],
+    ['/?waline-comment=42#/post', 42],
+    ['/post#x%2By%2F%23', 'x+y/#'],
+  ] as const)('locates a loaded comment at %s', async (url, id) => {
+    onTestFinished(restorePage);
+    const el = document.createElement('div');
+    const scroll = vi.fn<() => void>();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    });
+    history.replaceState(null, '', url);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValueOnce(
+        page([
+          { id, children: [] },
+          { id: 43, children: [] },
+        ]),
+      ),
+    );
+    const instance = init({ el, serverURL, emoji: [] });
+    onTestFinished(() => instance?.destroy());
+    await vi.waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+
+    expect(scroll.mock.contexts[0]).toBe(el.querySelector('.wl-card-item'));
+    expect(location.href).toBe(`${location.origin}${url}`);
+  });
 });

@@ -12,7 +12,7 @@ const cleanups = [];
 const order = [
   { field: 'sticky', direction: 'desc', nulls: 'last' },
   { field: 'popularity', direction: 'desc' },
-  { field: 'objectId', direction: 'desc' },
+  { field: 'id', direction: 'desc' },
 ];
 const filter = {
   site_id: 'default',
@@ -53,7 +53,7 @@ describe('document-store popularity', () => {
     storage.collection = async () => comments;
     const page = await storage.select(filter, { order, offset: 1, limit: 2 });
 
-    expect(page.map((row) => row.objectId)).toStrictEqual(['2', '1']);
+    expect(page.map((row) => row.id)).toStrictEqual(['2', '1']);
     expect(page[0]).not.toHaveProperty('__waline_popularity');
     expect(comments[1]).not.toHaveProperty('__waline_popularity');
   });
@@ -72,6 +72,91 @@ describe('document-store popularity', () => {
     globalThis.think = { ...helper, Service: Object };
     return { db, mongo };
   };
+
+  it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
+    'preserves MongoDB ObjectIds across imports, projections, updates and deletes',
+    async () => {
+      const { db, mongo } = await connect();
+      const Storage = require('../src/service/storage/mongodb.js');
+      const storage = new Storage('Comment');
+      storage.mongo = mongo;
+      const id = '507f1f77bcf86cd799439011';
+      const existing = new ObjectId('507f1f77bcf86cd799439010');
+      const comments = db.collection('Comment');
+      await comments.insertOne({ _id: existing, comment: 'parent' });
+      const record = { id, rid: existing.toString(), comment: 'reply' };
+
+      await expect(storage.add(record)).resolves.toStrictEqual(record);
+      await expect(comments.findOne({ _id: new ObjectId(id) })).resolves.toStrictEqual({
+        _id: new ObjectId(id),
+        rid: existing.toString(),
+        comment: 'reply',
+      });
+      await expect(storage.select({}, { field: ['id'], desc: 'id' })).resolves.toStrictEqual([
+        { id },
+        { id: existing.toString() },
+      ]);
+      await expect(storage.count({ id }, { group: ['id'] })).resolves.toStrictEqual([
+        { id, count: 1 },
+      ]);
+      await expect(
+        storage.update({ id: 'changed', comment: 'edited' }, { id }),
+      ).resolves.toStrictEqual([{ ...record, comment: 'edited' }]);
+      await expect(storage.select({ id: ['IN', [id]] })).resolves.toStrictEqual([
+        { ...record, comment: 'edited' },
+      ]);
+
+      await storage.delete({ id });
+
+      await expect(storage.select({})).resolves.toStrictEqual([
+        { id: existing.toString(), comment: 'parent' },
+      ]);
+    },
+  );
+
+  it('maps CloudBase IDs in queries, projections and writes', async () => {
+    vi.stubEnv('TCB_ENV', 'waline-id-test');
+    cleanups.push(() => vi.unstubAllEnvs());
+    globalThis.think = { ...helper, Service: Object };
+    const Storage = require('../src/service/storage/cloudbase.js');
+    const storage = new Storage('Comment');
+    const collection = {
+      add: vi.fn().mockResolvedValue({ id: '42' }),
+      where: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      field: vi.fn().mockReturnThis(),
+      get: vi.fn().mockResolvedValue({ data: [{ _id: '42', comment: 'hello' }] }),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+    storage.collection = async () => collection;
+
+    await expect(storage.add({ id: 42, comment: 'hello' })).resolves.toStrictEqual({
+      id: '42',
+      comment: 'hello',
+    });
+    expect(collection.add).toHaveBeenCalledWith({ _id: '42', comment: 'hello' });
+    await expect(
+      storage.select({ id: ['IN', [42]] }, { field: ['id', 'comment'], desc: 'id' }),
+    ).resolves.toStrictEqual([{ id: '42', comment: 'hello' }]);
+    expect(collection.where.mock.calls[0][0]).toMatchObject({
+      _id: { operator: 'in', operands: ['42'] },
+    });
+    expect([collection.orderBy.mock.calls[0], collection.field.mock.calls[0]]).toStrictEqual([
+      ['_id', 'desc'],
+      [{ _id: true, comment: true }],
+    ]);
+    await expect(
+      storage.update({ id: 'other', comment: 'edit' }, { id: 42 }),
+    ).resolves.toStrictEqual([{ id: '42', comment: 'edit' }]);
+    expect(collection.update).toHaveBeenCalledWith({ comment: 'edit' });
+
+    await storage.delete({ id: '42' });
+
+    expect(collection.where.mock.calls.at(-1)[0]).toMatchObject({
+      _id: { operator: 'eq', operands: ['42'] },
+    });
+  });
 
   it.skipIf(!process.env.WALINE_TEST_MONGODB_URL)(
     'isolates MongoDB writes with preconfigured site and thread indexes',
@@ -111,12 +196,12 @@ describe('document-store popularity', () => {
       storage.mongo = mongo;
       const page = await storage.select(filter, { order, limit: 2 });
 
-      expect(page.map((row) => row.objectId)).toStrictEqual([String(id(3)), String(id(2))]);
+      expect(page.map((row) => row.id)).toStrictEqual([String(id(3)), String(id(2))]);
 
       await db.collection('Comment').updateOne({ _id: id(21) }, { $set: { status: 'waiting' } });
       const next = await storage.select(filter, { order, offset: 1, limit: 1, field: ['like'] });
 
-      expect(next).toStrictEqual([{ objectId: String(id(1)), like: 10 }]);
+      expect(next).toStrictEqual([{ id: String(id(1)), like: 10 }]);
     },
   );
 
@@ -151,13 +236,13 @@ describe('document-store popularity', () => {
       storage.collection = async () => collection;
       const page = await storage.select(filter, { order, limit: 2 });
 
-      expect(page.map((row) => row.objectId)).toStrictEqual(['3', '2']);
+      expect(page.map((row) => row.id)).toStrictEqual(['3', '2']);
       expect(page[1]).not.toHaveProperty('__waline_replies');
 
       await db.collection('Comment').deleteOne({ _id: '21' });
       const next = await storage.select(filter, { order, offset: 1, limit: 1, field: ['like'] });
 
-      expect(next).toStrictEqual([{ objectId: '1', like: 10 }]);
+      expect(next).toStrictEqual([{ id: '1', like: 10 }]);
     },
   );
 });

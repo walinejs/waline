@@ -14,7 +14,7 @@ You can enable comment counting in the `init` function by setting the `comment` 
 
 ```html
 <script type="module">
-  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+  import { init } from 'https://unpkg.com/@waline/client@v4/dist/waline.js';
 
   init({
     el: '#waline',
@@ -50,7 +50,7 @@ Besides automatically update via the `init` function, you can manually update th
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL: '<YOUR_SERVER_URL>',
@@ -86,7 +86,7 @@ Sometimes, you may want to display the comment count of some pages in the articl
 
 ```html
 <script type="module">
-  import { commentCount } from 'https://unpkg.com/@waline/client@v3/dist/comment.js';
+  import { commentCount } from 'https://unpkg.com/@waline/client@v4/dist/comment.js';
 
   commentCount({
     serverURL: '<YOUR_SERVER_URL>',

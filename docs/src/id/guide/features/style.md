@@ -39,7 +39,7 @@ Untuk pengguna CDN, Anda dapat mengimpor melalui tautan berikut:
 
 ```html
 <!-- Ikon Meta (opsional) -->
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline-meta.css" />
+<link rel="stylesheet" href="https://unpkg.com/@waline/client@v4/dist/waline-meta.css" />
 ```
 
 Untuk pengguna NPM, Anda dapat mengimpor melalui:
