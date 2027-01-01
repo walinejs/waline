@@ -70,7 +70,7 @@
     "@edge-runtime/vm": "5.0.0",
     "@types/md5": "^2.3.6",
     "esbuild": "0.28.2",
-    "nunjucks": "3.2.4",
+    "nunjucks": "3.2.5",
     "tsdown": "^0.23.13",
     "typescript": "catalog:",
     "wrangler": "4.177.0"

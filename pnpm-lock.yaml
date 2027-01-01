@@ -665,8 +665,8 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
       nunjucks:
-        specifier: 3.2.4
-        version: 3.2.4
+        specifier: 3.2.5
+        version: 3.2.5
       tsdown:
         specifier: ^0.23.13
         version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsx@4.21.0)(typescript@7.1.2)(unrun@0.3.1)
@@ -6693,6 +6693,15 @@ packages:
   nunjucks@3.2.4:
     resolution: {integrity: sha512-26XRV6BhkgK0VOxfbU5cQI+ICFUtMLixv1noZn1tGU38kQH5A5nmmbk/O45xdyBhD1esk47nKrY0mvQpZIhRjQ==}
     engines: {node: '>= 6.9.0'}
+    hasBin: true
+    peerDependencies:
+      chokidar: ^3.3.0
+    peerDependenciesMeta:
+      chokidar:
+        optional: true
+
+  nunjucks@3.2.5:
+    resolution: {integrity: sha512-VdLtjCagwDbB+oefi2YJr66sEwMsYIsamnNivhg2W7ZsIYh2K4XHe/Og7RFJDORvZ7p6fZMuJ0XEz1hD8CwwMw==}
     hasBin: true
     peerDependencies:
       chokidar: ^3.3.0
@@ -14956,6 +14965,12 @@ snapshots:
   number-is-nan@1.0.1: {}
 
   nunjucks@3.2.4:
+    dependencies:
+      a-sync-waterfall: 1.0.1
+      asap: 2.0.6
+      commander: 5.1.0
+
+  nunjucks@3.2.5:
     dependencies:
       a-sync-waterfall: 1.0.1
       asap: 2.0.6
