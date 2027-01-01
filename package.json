@@ -53,7 +53,7 @@
     "picocolors": "1.1.1",
     "postcss": "8.5.35",
     "publint": "0.3.25",
-    "rimraf": "6.1.6",
+    "rimraf": "6.1.7",
     "stylelint": "18.3.0",
     "stylelint-config-hope": "13.0.1",
     "tsdown": "0.23.13",
