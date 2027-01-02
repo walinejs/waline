@@ -36,6 +36,9 @@
       "types": "./dist/component.d.ts",
       "default": "./dist/component.js"
     },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts"
+    },
     "./full": {
       "types": "./dist/waline.d.ts",
       "import": "./dist/waline.js",

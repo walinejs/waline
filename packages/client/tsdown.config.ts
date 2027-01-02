@@ -71,6 +71,8 @@ export default defineConfig([
     deps: {
       alwaysBundle,
       onlyBundle,
+      // Keep Vue types external even when shipping its runtime in the full build.
+      dts: { alwaysBundle: [/^@waline\/api(?:\/|$)/u], neverBundle: ['vue'] },
     },
   },
   {
@@ -88,7 +90,10 @@ export default defineConfig([
   },
   {
     ...commonOptions,
-    entry: { component: './src/entries/component-type.d.ts' },
+    entry: {
+      component: './src/entries/component-type.d.ts',
+      plugin: './src/plugin/types.ts',
+    },
     target: ['node22', 'baseline-widely-available'],
     dts: {
       dtsOnly: true,

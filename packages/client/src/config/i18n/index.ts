@@ -46,9 +46,10 @@ export const DEFAULT_LOCALES: Locales = {
   'es-mx': es,
 };
 
-const normalizeLang = (lang: string): string => lang.trim().toLowerCase().replaceAll('_', '-');
+export const normalizeLang = (lang: string): string =>
+  lang.trim().toLowerCase().replaceAll('_', '-');
 
-const LANG_ALIASES: Record<string, string> = {
+export const LANG_ALIASES: Record<string, string> = {
   ja: 'jp',
   'ja-jp': 'jp',
   pt: 'pt-br',
