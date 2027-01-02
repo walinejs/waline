@@ -1,345 +1,203 @@
 <script setup lang="ts">
-//
-
-import { useStyleTag, watchImmediate } from '@vueuse/core';
-import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@waline/api';
-import { deleteComment, getComment, getCommentRssUrl, updateComment } from '@waline/api';
+import { useStyleTag } from '@vueuse/core';
+import type { WalineComment, WalineRootComment } from '@waline/api';
+import { getCommentRssUrl } from '@waline/api';
+import type { DeepReadonly } from 'vue';
 import {
   computed,
+  nextTick,
+  onBeforeUnmount,
   onMounted,
-  onUnmounted,
   provide,
-  reactive,
-  ref,
+  readonly,
+  shallowRef,
   useTemplateRef,
   watch,
 } from 'vue';
 
-import { likeStorageKey, useLikeStorage, useUserInfo } from '../composables/index.js';
-import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
-import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
-import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
-import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
-import { getConfig, getDarkStyle, isRecordId, sameId } from '../utils/index.js';
+import {
+  commentsKey,
+  editorSessionsKey,
+  useComments,
+  useEditorSessions,
+  useUserInfo,
+} from '../composables/index.js';
+import { configKey, sortingMethods } from '../config/index.js';
+import type { PluginRegistry, WalinePluginPage, WalinePluginViewer } from '../plugin/index.js';
+import { createPluginRegistry, pageSignalKey, pluginKey, PluginSlot } from '../plugin/index.js';
+import type { WalineProps } from '../typings/index.js';
+import { getConfig, getDarkStyle, isRecordId } from '../utils/index.js';
 import { version } from '../version.js';
 import AnnotationLayer from './AnnotationLayer.vue';
 import ArticleReaction from './ArticleReaction.vue';
 import CommentBox from './CommentBox.vue';
 import CommentCard from './CommentCard.vue';
+import CommentList from './CommentList.vue';
 import { LoadingIcon, RssIcon } from './Icons.js';
 
 // oxlint-disable-next-line vue/define-props-destructuring
 const props = defineProps<WalineProps>();
-
-const userInfo = useUserInfo();
-const likeStorage = useLikeStorage(() => props.site_id);
-
-const status = ref<'loading' | 'success' | 'error'>('loading');
-
-const count = ref(0);
-const currentPage = ref(1);
-const totalPages = ref(0);
-
 const config = computed(() => getConfig(props as WalineProps));
-const discussion = computed(() => config.value.identifier);
-
-const commentSortingRef = ref(config.value.commentSorting);
-
-const data = ref<WalineRootComment[]>([]);
-
+const userInfo = useUserInfo();
+const mount = useTemplateRef<HTMLElement>('mount');
 const layer = useTemplateRef<InstanceType<typeof AnnotationLayer>>('annotations');
-interface EditorState {
-  reply: WalineComment | null;
-  edit: WalineComment | null;
-}
-
-const listEditor = reactive<EditorState>({ reply: null, edit: null });
-const panelEditor = reactive<EditorState>({ reply: null, edit: null });
-
-const darkmodeStyle = computed(() => getDarkStyle(config.value.dark));
-
+const external = useTemplateRef<InstanceType<typeof CommentBox>>('external');
 const i18n = computed(() => config.value.locale);
-
-// Arabic is written right to left; other languages keep the host page direction.
 const dir = computed(() => (/^ar(?:-|$)/iu.test(config.value.lang) ? 'rtl' : undefined));
-
-const actionError = ref('');
-
-const handleActionError = (error: unknown): void => {
-  actionError.value = error instanceof Error ? error.message : String(error);
-  // oxlint-disable-next-line no-console
-  console.error(error);
-};
-
+const darkmodeStyle = computed(() => getDarkStyle(config.value.dark));
 useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 
-let abort: (() => void) | null = null;
-
-const getCommentData = (pageNumber: number): void => {
-  const { serverURL, site_id, identifier, pageSize } = config.value;
-  const controller = new AbortController();
-
-  status.value = 'loading';
-
-  abort?.();
-
-  getComment({
-    serverURL,
-    site_id,
-    lang: config.value.lang,
-    identifier,
-    pageSize,
-    sortBy: sortKeyMap[commentSortingRef.value],
-    page: pageNumber,
-    signal: controller.signal,
-    token: userInfo.value.token,
-  })
-    .then((resp) => {
-      if (controller.signal.aborted) return;
-      const { annotation } = config.value;
-      if (annotation) resp.data.forEach((root) => annotation.readQuote(root));
-      status.value = 'success';
-      count.value = resp.count;
-      data.value.push(...resp.data);
-      currentPage.value = pageNumber;
-      totalPages.value = resp.totalPages;
-    })
-    // oxlint-disable-next-line promise/prefer-await-to-callbacks
-    .catch((err: unknown) => {
-      if ((err as Error).name !== 'AbortError') {
-        // oxlint-disable-next-line no-console
-        console.error((err as Error).message);
-        status.value = 'error';
-      }
-    });
-
-  abort = controller.abort.bind(controller);
-};
-
-const loadMore = (): void => {
-  getCommentData(currentPage.value + 1);
-};
-
-const refreshComments = (): void => {
-  count.value = 0;
-  data.value = [];
-  getCommentData(1);
-};
-
-const onSortByChange = (item: WalineCommentSorting): void => {
-  if (commentSortingRef.value !== item) {
-    commentSortingRef.value = item;
-    refreshComments();
-  }
-};
-
-const onSubmit: CommentSubmitHandler = ({
-  operation,
-  comment,
-  identifier,
-  serverURL,
-  site_id,
-  anchor,
-}) => {
-  if (
-    identifier !== config.value.identifier ||
-    serverURL !== config.value.serverURL ||
-    site_id !== config.value.site_id
-  ) {
-    return;
-  }
-
-  const { annotation } = config.value;
-  if (annotation && (!('rid' in comment) || !comment.rid)) {
-    annotation.readQuote(comment as WalineRootComment);
-  }
-  const addedRoots = applyCommentSubmission(data.value, operation, comment);
-  count.value += operation.type === 'reply' ? 1 : addedRoots;
-  layer.value?.submitted(operation, comment, anchor);
-};
-
-const resetPanel = (): void => {
-  actionError.value = '';
-  panelEditor.reply = null;
-  panelEditor.edit = null;
-};
-
-const onStatusChange = async ({
-  comment,
-  status,
-}: {
-  comment: WalineComment;
-  status: WalineCommentStatus;
-}): Promise<void> => {
-  if (comment.status === status) return;
-
-  actionError.value = '';
-
-  const { serverURL, site_id, lang } = config.value;
-
-  try {
-    await updateComment({
-      serverURL,
-      site_id,
-      lang,
-      token: userInfo.value.token,
-      id: comment.id,
-      comment: { status },
-    });
-
-    comment.status = status;
-  } catch (err) {
-    handleActionError(err);
-  }
-};
-
-const onSticky = async (comment: WalineComment): Promise<void> => {
-  if ('rid' in comment) return;
-
-  actionError.value = '';
-
-  const { serverURL, site_id, lang } = config.value;
-
-  try {
-    await updateComment({
-      serverURL,
-      site_id,
-      lang,
-      token: userInfo.value.token,
-      id: comment.id,
-      comment: { sticky: comment.sticky ? 0 : 1 },
-    });
-
-    comment.sticky = !comment.sticky;
-  } catch (err) {
-    handleActionError(err);
-  }
-};
-
-const onDelete = async (comment: WalineComment): Promise<void> => {
-  const { id } = comment;
-
-  if (!confirm(i18n.value.deleteConfirm ?? 'Are you sure you want to delete this comment?')) return;
-
-  actionError.value = '';
-
-  const { serverURL, site_id, lang, identifier } = config.value;
-
-  try {
-    await deleteComment({
-      serverURL,
-      site_id,
-      lang,
-      token: userInfo.value.token,
-      id,
-    });
-
-    if (
-      identifier !== config.value.identifier ||
-      serverURL !== config.value.serverURL ||
-      site_id !== config.value.site_id
-    ) {
-      return;
-    }
-
-    // Root deletion cascades to the whole thread, reply deletion to its direct children.
-    let removed = layer.value?.remove(comment) ?? 0;
-    if ('rid' in comment && comment.rid) {
-      const root = data.value.find((item) => sameId(item.id, comment.rid));
-      if (!removed && root) removed = removeReplies(root, id);
-    } else {
-      data.value = data.value.filter((item) => !sameId(item.id, id));
-      removed = 1 + ('children' in comment ? (comment.children?.length ?? 0) : 0);
-    }
-    count.value = Math.max(count.value - removed, 0);
-  } catch (err) {
-    handleActionError(err);
-  }
-};
-
-const onLike = async (comment: WalineComment): Promise<void> => {
-  actionError.value = '';
-
-  const { serverURL, site_id, lang } = config.value;
-  const { id } = comment;
-  const hasLiked = likeStorage.value.some((liked) => sameId(liked, id));
-
-  try {
-    await updateComment({
-      serverURL,
-      site_id,
-      lang,
-      id,
-      token: userInfo.value.token,
-      comment: { like: !hasLiked },
-    });
-
-    if (site_id !== config.value.site_id) return;
-    if (hasLiked) {
-      likeStorage.value = likeStorage.value.filter((liked) => !sameId(liked, id));
-    } else {
-      likeStorage.value = [...likeStorage.value, id];
-
-      if (likeStorage.value.length > 50) {
-        likeStorage.value = likeStorage.value.slice(-50);
-      }
-    }
-
-    comment.like = Math.max(0, (comment.like || 0) + (hasLiked ? -1 : 1));
-  } catch (err) {
-    handleActionError(err);
-  }
-};
-
-const onLog = (): void => {
-  // With annotations, also track changes from a different tab via the token watcher.
-  if (!config.value.annotation) refreshComments();
-};
-
-const editorEvents = (
-  editor: EditorState,
-): Record<keyof EditorState, (comment: WalineComment | null) => void> => ({
-  reply: (comment: WalineComment | null): void => {
-    editor.edit = null;
-    editor.reply = comment;
+const scope = shallowRef(new AbortController());
+const signal = computed(() => scope.value.signal);
+const page: WalinePluginPage = Object.freeze({
+  get serverURL() {
+    return config.value.serverURL;
   },
-  edit: (comment: WalineComment | null): void => {
-    editor.reply = null;
-    editor.edit = comment;
+  get site_id() {
+    return config.value.site_id;
+  },
+  get identifier() {
+    return config.value.identifier;
+  },
+  get lang() {
+    return props.lang ?? globalThis.navigator?.language ?? 'en-US';
+  },
+  get signal() {
+    return signal.value;
+  },
+});
+const viewer: WalinePluginViewer = Object.freeze({
+  get signedIn() {
+    return Boolean(userInfo.value.token);
+  },
+  get canPost() {
+    return viewer.signedIn || config.value.login !== 'force';
+  },
+  get canModerate() {
+    return userInfo.value.type === 'administrator';
   },
 });
 
-const cardEvents = {
-  log: onLog,
-  status: onStatusChange,
-  delete: onDelete,
-  sticky: onSticky,
-  like: onLike,
-};
-
-const listEvents = { ...cardEvents, ...editorEvents(listEditor) };
-const panelEvents = { ...cardEvents, ...editorEvents(panelEditor) };
-
-watch(
-  () => userInfo.value.token,
+const host = { config, layer, signal, plugins: null as PluginRegistry | null };
+const comments = useComments(host);
+const { data, status, summary, sorting, error, report, submit, refresh, sortBy, loadMore } =
+  comments;
+const sessions = useEditorSessions(
+  page,
+  Boolean(props.plugins?.length),
+  () => external.value?.focus(),
   () => {
-    if (config.value.annotation) refreshComments();
+    if (layer.value?.open) layer.value.close();
   },
 );
+const { inline, panel } = sessions;
+// A refresh requested in setup or onMounted can share the initial read.
+let initialRead: Promise<void> | undefined;
+const refreshForPlugin = async (): Promise<void> => {
+  if (initialRead) return refresh();
+  await nextTick();
+
+  return initialRead;
+};
+const plugins: PluginRegistry | null = props.plugins?.length
+  ? createPluginRegistry(
+      props.plugins,
+      (name) => ({
+        page,
+        viewer,
+        comments: {
+          get list(): DeepReadonly<WalineRootComment[]> {
+            return readonly(data.value);
+          },
+          refresh: refreshForPlugin,
+        },
+        editor: sessions.editor(name),
+        components: { CommentList },
+      }),
+      () => props.locale?.plugins,
+    )
+  : null;
+
+host.plugins = plugins;
 provide(configKey, config);
-provide(likeStorageKey, likeStorage);
+provide(commentsKey, comments);
+provide(editorSessionsKey, sessions);
+provide(pageSignalKey, signal);
+provide(pluginKey, plugins);
+
+// A teleported editor may be outside the subtree that defines the site's theme.
+const panelStyle = shallowRef<Record<string, string>>({});
+if (plugins) {
+  watch(
+    [panel, mount, dir, darkmodeStyle],
+    () => {
+      if (!panel.value || !mount.value) return;
+      const style = getComputedStyle(mount.value);
+      const variables: Record<string, string> = { direction: style.direction };
+      for (let index = 0; index < style.length; index += 1) {
+        const key = style.item(index);
+        if (key.startsWith('--waline-')) variables[key] = style.getPropertyValue(key);
+      }
+      panelStyle.value = variables;
+    },
+    { flush: 'post' },
+  );
+}
+
+const panelEdit = shallowRef<WalineComment | null>(null);
+const panelReply = shallowRef<WalineComment | null>(null);
+const resetPanel = (): void => {
+  error.value = '';
+  panelReply.value = null;
+  panelEdit.value = null;
+  if (plugins && layer.value?.open) sessions.reset();
+};
+
+const onPanelEdit = (comment: WalineComment | null): void => {
+  resetPanel();
+  panelEdit.value = comment;
+};
+const onPanelReply = (comment: WalineComment | null): void => {
+  resetPanel();
+  panelReply.value = comment;
+};
+
+watch(
+  [
+    (): string => page.serverURL,
+    (): string | undefined => page.site_id,
+    (): string => page.identifier,
+    (): string | undefined => userInfo.value.token,
+    (): string | number | undefined => userInfo.value.id,
+    (): WalineProps['annotation'] => props.annotation,
+  ],
+  ([server, site, id, token, user], [oldServer, oldSite, oldId, oldToken, oldUser]) => {
+    const moved = server !== oldServer || site !== oldSite || id !== oldId;
+    const changed = token !== oldToken || user !== oldUser;
+    if (moved || changed) {
+      scope.value.abort();
+      scope.value = new AbortController();
+    }
+    // Plain instances refresh on their own login/logout events, as before.
+    if (changed && !moved && !plugins && !config.value.annotation) return;
+    resetPanel();
+    if (changed && oldToken && (!token || oldUser !== user)) sessions.clear();
+    else sessions.reset();
+    void refresh();
+    if (moved) plugins?.notify('onPageChange', page);
+    if (changed) plugins?.notify('onSessionChange', viewer);
+  },
+);
+
+onBeforeUnmount(() => {
+  scope.value.abort();
+  plugins?.dispose();
+});
 
 onMounted(async () => {
-  watchImmediate(
-    () => [props.serverURL, props.site_id, discussion.value, props.annotation],
-    () => {
-      resetPanel();
-      listEditor.reply = null;
-      listEditor.edit = null;
-      refreshComments();
-    },
-  );
-
+  plugins?.notify('onMounted');
+  initialRead = refresh();
+  const { signal } = scope.value;
   const qs = new URLSearchParams(location.search);
   const token = qs.get('token');
 
@@ -348,22 +206,25 @@ onMounted(async () => {
   }
 
   const resp = await fetch(`${config.value.serverURL}/api/token`, {
+    ...(plugins ? { signal } : {}),
     headers: {
       Authorization: `Bearer ${token}`,
     },
   })
     .then((res) => res.json())
     .catch((err) => {
+      if (signal.aborted) return {};
       // oxlint-disable-next-line no-console
       console.error(err);
       return {};
     });
 
-  if (!resp.errno && isRecordId(resp?.data?.id)) {
+  if (!signal.aborted && !resp.errno && isRecordId(resp?.data?.id)) {
     userInfo.value = { ...resp.data, token };
   }
 
   const url = new URL(window.location.href);
+  if (url.searchParams.get('token') !== token) return;
   url.searchParams.delete('token');
 
   history.replaceState(
@@ -374,15 +235,17 @@ onMounted(async () => {
       url.hash,
   );
 });
-onUnmounted(() => {
-  abort?.();
-});
 </script>
 
 <template>
-  <div :key="config.site_id" data-waline :dir="dir">
-    <div v-if="actionError" class="wl-operation" role="alert">
-      <span v-text="actionError" />
+  <div :key="config.site_id" ref="mount" data-waline :dir="dir">
+    <PluginSlot
+      v-if="plugins?.hasSlot('root.before')"
+      name="root.before"
+      :data="{ page, summary }"
+    />
+    <div v-if="error" class="wl-operation" role="alert">
+      <span v-text="error" />
     </div>
 
     <ArticleReaction />
@@ -394,13 +257,13 @@ onUnmounted(() => {
       :plugin="config.annotation"
       :comments="data"
       :dir="dir"
-      :error="actionError"
+      :error="error"
       @panel="resetPanel"
-      @error="handleActionError"
+      @error="report"
     >
       <template #composer>
-        <div v-show="!panelEditor.reply && !panelEditor.edit">
-          <CommentBox :on-submit-result="onSubmit" @log="onLog" />
+        <div v-show="!panelReply && !panelEdit">
+          <CommentBox :on-submit-result="submit" />
         </div>
       </template>
       <template #default="{ thread }">
@@ -409,23 +272,29 @@ onUnmounted(() => {
             :key="thread.id"
             :root-id="thread.id"
             :comment="thread"
-            :reply="panelEditor.reply"
-            :edit="panelEditor.edit"
-            :on-submit-result="onSubmit"
-            v-on="panelEvents"
+            :reply="panelReply"
+            :edit="panelEdit"
+            @edit="onPanelEdit"
+            @reply="onPanelReply"
           />
         </div>
       </template>
     </AnnotationLayer>
-    <CommentBox
-      v-if="!listEditor.reply && !listEditor.edit"
-      :on-submit-result="onSubmit"
-      @log="onLog"
-    />
+    <Teleport v-if="panel && !inline" :to="panel.target">
+      <div data-waline :dir="dir" :style="panelStyle">
+        <CommentBox
+          ref="external"
+          :key="panel.key"
+          :draft="panel.draft"
+          :on-submit-result="submit"
+        />
+      </div>
+    </Teleport>
+    <CommentBox v-else-if="!inline && !(plugins && layer?.open)" :on-submit-result="submit" />
 
     <div class="wl-meta-head">
       <div class="wl-count">
-        <span v-if="count" class="wl-num" v-text="count" />
+        <span v-if="summary.count" class="wl-num" v-text="summary.count" />
         {{ i18n.comment }}
       </div>
 
@@ -433,35 +302,23 @@ onUnmounted(() => {
         <li
           v-for="item in sortingMethods"
           :key="item"
-          :class="[item === commentSortingRef ? 'active' : '']"
+          :class="[item === sorting ? 'active' : '']"
           role="button"
           tabindex="0"
-          :aria-pressed="item === commentSortingRef"
-          @click="onSortByChange(item)"
-          @keydown.enter.prevent="onSortByChange(item)"
-          @keydown.space.prevent="onSortByChange(item)"
+          :aria-pressed="item === sorting"
+          @click="sortBy(item)"
+          @keydown.enter.prevent="sortBy(item)"
+          @keydown.space.prevent="sortBy(item)"
         >
           {{ i18n[item] }}
         </li>
       </ul>
     </div>
 
-    <div class="wl-cards">
-      <CommentCard
-        v-for="comment in data"
-        :key="comment.id"
-        :root-id="comment.id"
-        :comment="comment"
-        :reply="listEditor.reply"
-        :edit="listEditor.edit"
-        :on-submit-result="onSubmit"
-        v-on="listEvents"
-        @locate="layer?.activate([$event], true)"
-      />
-    </div>
+    <CommentList :comments="data" />
 
     <div v-if="status === 'error'" class="wl-operation">
-      <button type="button" class="wl-btn" @click="refreshComments" v-text="i18n.refresh" />
+      <button type="button" class="wl-btn" @click="refresh" v-text="i18n.refresh" />
     </div>
 
     <div v-else-if="status === 'loading'" class="wl-loading">
@@ -471,7 +328,7 @@ onUnmounted(() => {
     <div v-else-if="!data.length" class="wl-empty" v-text="i18n.sofa" />
 
     <!-- Load more button -->
-    <div v-else-if="currentPage < totalPages" class="wl-operation">
+    <div v-else-if="summary.currentPage < summary.totalPages" class="wl-operation">
       <button type="button" class="wl-btn" @click="loadMore" v-text="i18n.more" />
     </div>
 
@@ -513,5 +370,11 @@ onUnmounted(() => {
         v{{ version }}
       </div>
     </div>
+    <PluginSlot v-if="plugins?.hasSlot('root.after')" name="root.after" :data="{ page, summary }" />
+    <PluginSlot
+      v-if="mount && plugins?.hasSlot('root.overlay')"
+      name="root.overlay"
+      :data="{ mount }"
+    />
   </div>
 </template>

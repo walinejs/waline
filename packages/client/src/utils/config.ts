@@ -33,6 +33,7 @@ export interface WalineConfig
       Omit<
         WalineProps,
         | 'site_id'
+        | 'plugins'
         | 'path'
         | 'captcha'
         | 'emoji'

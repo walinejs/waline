@@ -5,13 +5,13 @@ import type { WalineComment, WalineCommentData, UserInfo } from '@waline/api';
 import { addComment, login, solvePow, updateComment } from '@waline/api';
 import { getCaptchaFields } from '@waline/api/captcha';
 import autosize from 'autosize';
-import type { DeepReadonly, CSSProperties } from 'vue';
+import type { DeepReadonly, CSSProperties, Ref } from 'vue';
 import {
   computed,
   inject,
   nextTick,
+  onBeforeUnmount,
   onMounted,
-  onUnmounted,
   reactive,
   ref,
   shallowRef,
@@ -20,8 +20,16 @@ import {
   watch,
 } from 'vue';
 
-import { useEditor, useUserInfo, useUserMeta } from '../composables/index.js';
+import {
+  commentsKey,
+  useEditor,
+  useEditorActions,
+  useUserInfo,
+  useUserMeta,
+} from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
+import { pageSignalKey, pluginKey } from '../plugin/context.js';
+import { PluginSlot } from '../plugin/PluginSlot.js';
 import type { WalineSearchResult } from '../typings/index.js';
 import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
 import type { WalineEmojiConfig } from '../utils/index.js';
@@ -49,33 +57,34 @@ import ImageWall from './ImageWall.vue';
 
 // oxlint-disable-next-line vue/define-props-destructuring
 const props = defineProps<{
+  /** Draft owned by the current editing session. */
+  draft?: Ref<string> | null;
   /** Current comment to be edited */
   edit?: WalineComment | null;
   /** Root comment id */
   rootId?: string | number;
-  /** Comment id to be replied */
-  replyId?: string | number;
-  /** User name to be replied */
-  replyUser?: string;
+  /** Comment being replied to */
+  reply?: WalineComment | null;
   onSubmitResult: CommentSubmitHandler;
 }>();
 
-const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>();
+const emit = defineEmits<(event: 'cancelEdit' | 'cancelReply') => void>();
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
 
 const panel = inject(annotationKey, null);
+const plugins = inject(pluginKey, null);
+const pageSignal = inject(pageSignalKey, null);
+const comments = inject(commentsKey, null);
 const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
 const captcha = useTemplateRef<HTMLElement>('captcha');
-const editor = useEditor(props.edit, Boolean(panel), config.value.site_id);
-let unmounted = false;
+const editor = props.draft ?? useEditor(props.edit, Boolean(panel), config.value.site_id);
+const submission = shallowRef<AbortController>();
 const verification = shallowRef<AbortController>();
 
-onUnmounted(() => {
-  unmounted = true;
-  verification.value?.abort();
-});
+onBeforeUnmount(() => submission.value?.abort());
+
 const userMeta = useUserMeta();
 const userInfo = useUserInfo();
 
@@ -123,19 +132,25 @@ const onEmojiLeave = (): void => {
 const showGif = ref(false);
 const showPreview = ref(false);
 const previewText = ref('');
-const wordNumber = ref(0);
+const wordNumber = computed(() => getWordNumber(editor.value));
 
 const searchResults = reactive({
   loading: true,
   list: [] as WalineSearchResult,
 });
 
-const wordLimit = ref(0);
-const isWordNumberLegal = ref(false);
+const wordLimit = computed(() => {
+  const limit = config.value.wordLimit;
 
-const content = ref('');
+  return limit && (wordNumber.value < limit[0] ? limit[0] : limit[1]);
+});
+const withinLimit = (count: number): boolean => {
+  const limit = config.value.wordLimit;
 
-const isSubmitting = ref(false);
+  return !limit || (count >= limit[0] && count <= limit[1]);
+};
+const uploads = ref(0);
+const isSubmitting = computed(() => uploads.value > 0 || Boolean(submission.value));
 
 const isImageListEnd = ref(false);
 
@@ -145,25 +160,37 @@ const isLogin = computed(() => Boolean(userInfo.value.token));
 
 const canUploadImage = computed(() => config.value.imageUploader != null);
 
-const insert = (text: string): void => {
-  // oxlint-disable-next-line typescript/no-non-null-assertion
-  const textArea = textAreaRef.value!;
-  const startPosition = textArea.selectionStart;
-  const endPosition = textArea.selectionEnd || 0;
-  const { scrollTop } = textArea;
+const recipient = computed(() => (props.edit ?? props.reply)?.nick);
+const operation = computed<CommentOperation>(() => {
+  if (props.edit) return { type: 'edit', id: props.edit.id };
 
-  editor.value = textArea.value.slice(0, startPosition) + text + textArea.value.slice(endPosition);
-  textArea.focus();
-  textArea.selectionStart = startPosition + text.length;
-  textArea.selectionEnd = startPosition + text.length;
-  textArea.scrollTop = scrollTop;
-};
+  return { type: props.reply && props.rootId != null ? 'reply' : 'post' };
+});
+
+const canSubmit = computed(() => {
+  if (!props.edit) return config.value.login !== 'force' || isLogin.value;
+
+  return (
+    isLogin.value &&
+    (userInfo.value.type === 'administrator' || sameId(userInfo.value.id, props.edit.user_id))
+  );
+});
+
+const enabled = computed(() => canSubmit.value && !isSubmitting.value);
+const { insert, editorActions, revision } = useEditorActions(editor, textAreaRef, enabled);
+const editorSlot = computed(() => ({
+  editor: editorActions,
+  operation: operation.value.type,
+  enabled: enabled.value,
+}));
+
+defineExpose({ focus: editorActions.focus });
 
 const uploadImage = async (file: File): Promise<void> => {
   const uploadText = `![${config.value.locale.uploading} ${file.name}]()`;
 
   insert(uploadText);
-  isSubmitting.value = true;
+  uploads.value += 1;
 
   try {
     // oxlint-disable-next-line typescript/no-non-null-assertion
@@ -174,7 +201,7 @@ const uploadImage = async (file: File): Promise<void> => {
     alert((err as Error).message);
     editor.value = editor.value.replace(uploadText, '');
   } finally {
-    isSubmitting.value = false;
+    uploads.value -= 1;
   }
 };
 
@@ -219,27 +246,87 @@ const syncUserMeta = ({ link, mail, nick }: Partial<WalineCommentData>): void =>
   };
 };
 
+const onLoginChange = (): void => {
+  // Plugin and annotation hosts also watch for session changes in other tabs.
+  if (!plugins && !config.value.annotation) void comments?.refresh();
+};
+
 const onLogout = (): void => {
   userInfo.value = {};
-  emit('log');
+  onLoginChange();
+};
+
+const validateText = (text: string): boolean => {
+  if (!text.trim()) {
+    textAreaRef.value?.focus();
+
+    return false;
+  }
+
+  const { wordLimit: limit } = config.value;
+  const count = getWordNumber(text);
+  if (limit && !withinLimit(count)) {
+    alert(
+      locale.value.wordHint
+        .replace('$0', limit[0].toString())
+        .replace('$1', limit[1].toString())
+        .replace('$2', count.toString()),
+    );
+
+    return false;
+  }
+
+  return true;
+};
+
+const setAuthor = (comment: WalineCommentData): boolean => {
+  const { requiredMeta } = config.value;
+  if (userInfo.value.token) {
+    // https://github.com/walinejs/waline/issues/2163
+    comment.nick = userInfo.value.display_name;
+    comment.mail = userInfo.value.email;
+    comment.link = userInfo.value.url ?? '';
+  } else {
+    if (requiredMeta.includes('nick') && !comment.nick) {
+      inputRefs.value.nick.focus();
+      alert(locale.value.nickError);
+
+      return false;
+    }
+
+    if (
+      (requiredMeta.includes('mail') && !comment.mail) ||
+      (comment.mail && !isValidEmail(comment.mail))
+    ) {
+      inputRefs.value.mail.focus();
+      alert(locale.value.mailError);
+
+      return false;
+    }
+
+    comment.nick ||= locale.value.anonymous;
+  }
+
+  syncUserMeta(comment);
+
+  return true;
 };
 
 // oxlint-disable-next-line complexity, max-statements
 const submitComment = async (): Promise<void> => {
-  if (isSubmitting.value) return;
+  const page = pageSignal?.value;
+  if (isSubmitting.value || page?.aborted) return;
 
-  const { edit, replyId, rootId, onSubmitResult } = props;
-  const operation: CommentOperation = edit
-    ? { type: 'edit', id: edit.id }
-    : { type: replyId != null && rootId != null ? 'reply' : 'post' };
-  const submittedDraft = editor.value;
+  const { edit, reply, rootId, onSubmitResult } = props;
+  const submitted = operation.value;
+  const submittedRevision = revision.value;
   const { token } = userInfo.value;
-
   const settings = config.value;
-  const { serverURL, site_id, lang, login, wordLimit, requiredMeta, pow, identifier } = settings;
-
+  const { serverURL, site_id, lang, pow, identifier, annotation } = settings;
+  const anchor = submitted.type === 'post' ? panel?.anchor.value : undefined;
+  const markdown = panel?.markdown.value;
   const comment: WalineCommentData = {
-    comment: content.value,
+    comment: editor.value,
     nick: userMeta.value.nick,
     mail: userMeta.value.mail,
     link: userMeta.value.link,
@@ -247,115 +334,73 @@ const submitComment = async (): Promise<void> => {
     ua: '',
   };
 
-  if (operation.type !== 'edit') {
-    comment.thread = getThreadMetadata(config.value.page);
-
-    // https://github.com/walinejs/waline/issues/2163
-    if (token) {
-      // login user
-      comment.nick = userInfo.value.display_name;
-      comment.mail = userInfo.value.email;
-      comment.link = userInfo.value.url ?? '';
-    } else {
-      if (login === 'force') {
-        return;
-      }
-
-      // check nick
-      if (requiredMeta.includes('nick') && !comment.nick) {
-        inputRefs.value.nick.focus();
-
-        alert(locale.value.nickError);
-
-        return;
-      }
-
-      // check mail
-      if (
-        (requiredMeta.includes('mail') && !comment.mail) ||
-        (comment.mail && !isValidEmail(comment.mail))
-      ) {
-        inputRefs.value.mail.focus();
-
-        alert(locale.value.mailError);
-
-        return;
-      }
-
-      comment.nick ||= locale.value.anonymous;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let sent = false;
+  const finish = (): void => {
+    if (submission.value === controller) {
+      submission.value = undefined;
+      verification.value = undefined;
     }
+  };
+  const cancel = (): void => {
+    controller.abort();
+    finish();
+  };
 
-    syncUserMeta(comment);
-  }
-
-  // check comment
-  if (!comment.comment) {
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    textAreaRef.value!.focus();
-
-    return;
-  }
-
-  if (!isWordNumberLegal.value) {
-    alert(
-      locale.value.wordHint
-        .replace('$0', (wordLimit as [number, number])[0].toString())
-        .replace('$1', (wordLimit as [number, number])[1].toString())
-        .replace('$2', wordNumber.value.toString()),
-    );
-
-    return;
-  }
-
-  comment.comment = parseEmoji(comment.comment, emoji.value.map);
-
-  const { annotation } = config.value;
-  const anchor = operation.type === 'post' ? panel?.anchor.value : undefined;
-  if (annotation && anchor) {
-    if (panel?.markdown.value) {
-      comment.comment = annotation.encodeQuote(anchor, comment.comment);
-    } else {
-      comment.anchor = anchor;
-    }
-  }
-  if (annotation && edit && 'anchor' in edit && edit.anchor && annotation.isMarkdownQuote(edit)) {
-    comment.comment = annotation.encodeQuote(edit.anchor, comment.comment);
-  }
-
-  if (operation.type === 'reply') {
-    comment.pid = replyId;
-    comment.rid = rootId;
-  }
-
-  isSubmitting.value = true;
+  submission.value = controller;
+  page?.addEventListener('abort', cancel, { signal });
 
   try {
-    comment.ua = await userAgent();
+    if (plugins) {
+      comment.comment = await plugins.beforeSubmit({
+        text: comment.comment,
+        operation: submitted.type,
+        signal,
+      });
+    }
+    if (signal.aborted || !validateText(comment.comment) || !canSubmit.value) return;
 
-    if (operation.type !== 'edit' && !token) {
-      if (unmounted) return;
-      verification.value = new AbortController();
-      const { signal } = verification.value;
+    if (submitted.type !== 'edit') {
+      if (!setAuthor(comment)) return;
+      comment.thread = getThreadMetadata(settings.page);
+    }
+
+    comment.comment = parseEmoji(comment.comment, emoji.value.map);
+    if (annotation && anchor) {
+      if (markdown) {
+        comment.comment = annotation.encodeQuote(anchor, comment.comment);
+      } else {
+        comment.anchor = anchor;
+      }
+    }
+    if (annotation && edit && 'anchor' in edit && edit.anchor && annotation.isMarkdownQuote(edit)) {
+      comment.comment = annotation.encodeQuote(edit.anchor, comment.comment);
+    }
+    if (submitted.type === 'reply') {
+      comment.pid = reply?.id;
+      comment.rid = rootId;
+    }
+
+    comment.ua = await userAgent();
+    if (signal.aborted) return;
+
+    if (submitted.type !== 'edit' && !token) {
+      verification.value = controller;
       Object.assign(comment, await getCaptchaFields(settings, captcha.value, 'social', signal));
       if (pow) comment.pow = await solvePow(serverURL, signal);
       signal.throwIfAborted();
       verification.value = undefined;
     }
 
-    const options = {
-      serverURL,
-      site_id,
-      lang,
-      token,
-      comment,
-    };
-
-    const response = await (operation.type === 'edit'
-      ? updateComment({
-          id: operation.id,
-          ...options,
-        })
+    if (token !== userInfo.value.token || !canSubmit.value) return;
+    const options = { serverURL, site_id, lang, token, comment };
+    sent = true;
+    const response = await (submitted.type === 'edit'
+      ? updateComment({ id: submitted.id, ...options })
       : addComment(options));
+
+    if (page?.aborted) return;
 
     if (response.errno === 401 && token && token === userInfo.value.token) {
       onLogout();
@@ -372,7 +417,7 @@ const submitComment = async (): Promise<void> => {
 
     // The editor can unmount while saving, so apply the result via the captured callback.
     onSubmitResult({
-      operation,
+      operation: submitted,
       // oxlint-disable-next-line typescript/no-non-null-assertion
       comment: response.data!,
       identifier,
@@ -381,35 +426,30 @@ const submitComment = async (): Promise<void> => {
       ...(anchor ? { anchor } : {}),
     });
 
-    if (unmounted || editor.value !== submittedDraft) return;
+    // Even an edit back to the submitted text represents a newer draft.
+    if (signal.aborted || revision.value !== submittedRevision) return;
 
     editor.value = '';
-
     previewText.value = '';
 
-    // ensure changes are applied to dom to avoid  https://github.com/walinejs/waline/issues/2371
+    // Ensure changes are applied to the DOM before cancelling the editor. See #2371.
     await nextTick();
 
-    if (unmounted) return;
+    if (signal.aborted) return;
 
-    if (operation.type === 'reply') emit('cancelReply');
-    if (operation.type === 'edit') emit('cancelEdit');
+    if (submitted.type === 'reply') emit('cancelReply');
+    if (submitted.type === 'edit') emit('cancelEdit');
   } catch (err: unknown) {
-    if (verification.value && err instanceof Error && err.name === 'AbortError') return;
+    if (page?.aborted || (!sent && signal.aborted)) return;
 
     alert(err instanceof Error ? err.message : String(err));
   } finally {
-    verification.value = undefined;
-    isSubmitting.value = false;
+    page?.removeEventListener('abort', cancel);
+    finish();
   }
 };
 
 const onEditorKeyDown = ({ key, ctrlKey, metaKey }: KeyboardEvent): void => {
-  // avoid submitting same comment multiple times
-  if (isSubmitting.value) {
-    return;
-  }
-
   // submit comment when pressing cmd|ctrl + enter
   if ((ctrlKey || metaKey) && key === 'Enter') {
     void submitComment();
@@ -420,13 +460,15 @@ const onLogin = (event: Event): void => {
   event.preventDefault();
   const { lang, serverURL } = config.value;
 
+  const page = pageSignal?.value;
   void login({
     serverURL,
     lang,
   }).then((data) => {
+    if (page?.aborted) return;
     userInfo.value = data;
     syncUserMeta({ nick: data.display_name, mail: data.email, link: data.url });
-    emit('log');
+    onLoginChange();
   });
 };
 
@@ -523,28 +565,6 @@ useEventListener('message', ({ data }: { data: { type: 'profile'; data: UserInfo
   });
 });
 
-// start tracking comment word number
-watchImmediate([config, wordNumber], ([config, wordNumber]) => {
-  const { wordLimit: limit } = config;
-
-  if (limit) {
-    if (wordNumber < limit[0] && limit[0] !== 0) {
-      const [lowerLimit] = limit;
-
-      wordLimit.value = lowerLimit;
-      isWordNumberLegal.value = false;
-    } else {
-      const [, upperLimit] = limit;
-
-      wordLimit.value = upperLimit;
-      isWordNumberLegal.value = wordNumber <= limit[1];
-    }
-  } else {
-    wordLimit.value = 0;
-    isWordNumberLegal.value = true;
-  }
-});
-
 // watch gif
 watch(showGif, async (value) => {
   if (!value) {
@@ -596,9 +616,6 @@ onMounted(() => {
   watchImmediate(
     () => editor.value,
     (value) => {
-      content.value = value;
-      wordNumber.value = getWordNumber(value);
-
       if (showPreview.value) updatePreviewDebounced();
 
       // oxlint-disable-next-line typescript/no-non-null-assertion
@@ -684,16 +701,28 @@ onMounted(() => {
         </div>
       </div>
 
+      <PluginSlot
+        v-if="plugins?.hasSlot('editor.beforeInput')"
+        name="editor.beforeInput"
+        :data="editorSlot"
+      />
+
       <textarea
         :id="`${idPrefix}-edit`"
         ref="textarea"
         v-model="editor"
         class="wl-editor"
         :aria-label="locale.placeholder"
-        :placeholder="replyUser ? `@${replyUser}` : locale.placeholder"
+        :placeholder="recipient ? `@${recipient}` : locale.placeholder"
         @keydown="onEditorKeyDown"
         @drop="onEditorDrop"
         @paste="onEditorPaste"
+      />
+
+      <PluginSlot
+        v-if="plugins?.hasSlot('editor.afterInput')"
+        name="editor.afterInput"
+        :data="editorSlot"
       />
 
       <div v-if="canPreview" v-show="showPreview" class="wl-preview">
@@ -773,6 +802,12 @@ onMounted(() => {
           >
             <PreviewIcon />
           </button>
+
+          <PluginSlot
+            v-if="plugins?.hasSlot('editor.toolbar')"
+            name="editor.toolbar"
+            :data="editorSlot"
+          />
         </div>
 
         <div class="wl-info">
@@ -781,7 +816,7 @@ onMounted(() => {
 
             <span v-if="config.wordLimit">
               &nbsp;/&nbsp;
-              <span :class="{ illegal: !isWordNumberLegal }" v-text="wordLimit" />
+              <span :class="{ illegal: !withinLimit(wordNumber) }" v-text="wordLimit" />
             </span>
 
             &nbsp;{{ locale.word }}
@@ -900,11 +935,11 @@ onMounted(() => {
     </div>
 
     <button
-      v-if="replyId != null || edit"
+      v-if="reply || edit"
       type="button"
       class="wl-close"
       :title="locale.cancelReply"
-      @click="replyId != null ? emit('cancelReply') : emit('cancelEdit')"
+      @click="reply ? emit('cancelReply') : emit('cancelEdit')"
     >
       <CloseIcon :size="24" />
     </button>

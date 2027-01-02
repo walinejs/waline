@@ -41,6 +41,8 @@ icon: file
 
 - `@waline/client`：没有捆绑依赖的 Waline 主入口
 
+- `@waline/client/plugin` 只提供[客户端插件](../../guide/features/plugins.md)类型，请使用 `import type` 导入。
+
 - `@waline/client/waline.css`：Waline 样式文件
 
 - `@waline/client/waline-meta.css`：Waline 用户信息图标样式文件

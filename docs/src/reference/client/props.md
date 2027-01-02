@@ -61,6 +61,10 @@ waline.update({
 
 默认值为 `false`。从 `@waline/client/annotation` 导入 `annotation`，将 `annotation({ root: '.article-content' })` 的返回值传给该属性即可启用[划词评论](../../guide/features/annotation.md)。
 
+## plugins
+
+可选的 `readonly WalinePlugin[]`。每个评论区独立注册一组[客户端插件](../../guide/features/plugins.md)，默认不启用。此实验性 API 仅支持 `apiVersion: 1`。要更换插件，请重新挂载组件或重新创建实例。
+
 ## lang
 
 - 类型: `string`
@@ -100,12 +104,12 @@ waline.update({
 
 ## locale
 
-- 类型: `WalineLocale`
+- 类型: `Partial<WalineLocale> & { plugins?: Record<string, Record<string, string>> }`
 - 默认值: 通过 `lang` 选项自动设置
 - 详情:
   - [Cookbook → 自定义语言](../../cookbook/customize/locale.md)
 
-Waline 多语言配置。
+可以单独覆盖 Waline 的某条文案。要覆盖[插件翻译](../../guide/features/plugins.md#翻译和样式)，请按插件名和键名设置，例如 `locale.plugins.formatting.bold`。
 
 ## emoji
 

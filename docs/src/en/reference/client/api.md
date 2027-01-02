@@ -45,10 +45,10 @@ interface WalineInstance {
   /**
    * Update Waline instance
    *
-   * Omitting both `identifier` and the legacy `path` resets the discussion to
-   * `window.location.pathname`.
+   * With plugins, updates limited to `lang`, `locale` and `dark` keep the discussion. Otherwise,
+   * omitting `identifier` and `path` uses `window.location.pathname`.
    */
-  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
+  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el' | 'plugins'>>) => void;
 
   /** Unmount and destroy Waline instance */
   destroy: () => void;

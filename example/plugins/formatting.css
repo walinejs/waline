@@ -1,0 +1,14 @@
+.wl-formatting-bold {
+  border: 0;
+
+  background: transparent;
+  color: var(--waline-color);
+
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+.wl-formatting-bold:hover {
+  color: var(--waline-theme-color);
+}
