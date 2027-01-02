@@ -30,7 +30,7 @@ Waline 在服务端使用 [DOMPurify](https://github.com/cure53/DOMPurify) 过�
 
 Waline 支持账号系统，所以你可以强制用户注册并使用账号登陆。这样访问者将不能伪造其他人发表评论。
 
-为了启用这一功能，你需要在同时在客户端和服务端设置强制登陆，详见 [`login`](../../reference/client/props.md#login) 和 [`LOGIN`](../../reference/server/env.md#主要配置)。
+在服务端设置 [`LOGIN=force`](../../reference/server/env.md#主要配置) 即可。
 
 ## 站点安全
 

@@ -184,14 +184,11 @@ Waline 多语言配置。
 
 ## login
 
-- 类型: `string`
-- 默认值: `'enable'`
+客户端 v4 随首次评论列表请求获取登录要求。需要强制登录时，在服务端设置 `LOGIN=force`。请移除客户端的 `login`，旧值不会覆盖服务端规则。
 
-登录模式状态，可选值:
+请配套升级到支持 `include=config` 的服务端 v3 或 Worker。旧服务端未返回配置时，仍可阅读评论和输入草稿，提交会暂停。升级服务端后点击刷新即可重试。
 
-- `'enable'`: 启用登录 (默认)
-- `'disable'`: 禁用登录，用户只能填写信息评论
-- `'force'`: 强制登录，用户必须注册并登录才可发布评论
+未显式指定 `pageSize` 和 `commentSorting` 时，首次请求使用服务端默认值，后续分页沿用实际生效的值。
 
 ## wordLimit
 
@@ -337,21 +334,7 @@ Waline 多语言配置。
 
 ## captcha
 
-可选对象。匿名用户发布评论或回复时，Waline 会通过 Better Captcha 获取验证令牌。请先[配置服务端](../server/env.md#captcha)，再将 `provider` 设为 `CAPTCHA_PROVIDER` 的值，将 `sitekey` 设为公开的 `CAPTCHA_KEY`。切勿将 `CAPTCHA_SECRET` 写入客户端代码。
-
-可通过 `options` 传入服务支持的组件选项。下例为 hCaptcha 启用深色主题。网站密钥和验证回调由 Waline 管理。
-
-```ts
-init({
-  el: '#waline',
-  serverURL: 'https://waline.example.com',
-  captcha: {
-    provider: 'hcaptcha',
-    sitekey: 'your-public-site-key',
-    options: { theme: 'dark' },
-  },
-});
-```
+在[服务端](../server/env.md#captcha)配置验证码即可。客户端从首屏响应获取服务商和公开密钥，仅在匿名发布评论或回复时获取凭证。请移除初始化参数中的 `captcha`，切勿在页面中放置密钥 `CAPTCHA_SECRET`。
 
 | 服务                 | `provider`         |
 | -------------------- | ------------------ |
@@ -365,30 +348,17 @@ init({
 | Private Captcha      | `private-captcha`  |
 | Prosopo Procaptcha   | `prosopo`          |
 
-使用极验 v4 时，将 `sitekey` 设为公开的验证 ID（`captcha_id`）。Waline 会自动将验证结果序列化后提交给服务端。
-
-每次只使用一种服务。客户端优先使用 `captcha`，未设置时依次检查旧选项 `turnstileKey` 和 `recaptchaV3Key`。
-
 ## recaptchaV3Key
 
-- 类型: `string`
-- 必填: 否
-
-Google reCAPTCHA v3 的旧版配置。填写公开的网站密钥，并在服务端设置 `RECAPTCHA_V3_SECRET`。
+迁移到服务端的 `RECAPTCHA_V3_KEY` 和 `RECAPTCHA_V3_SECRET`。
 
 ## turnstileKey
 
-- 类型: `string`
-- 必填: 否
-
-Cloudflare Turnstile 的旧版配置。填写公开的网站密钥，并在服务端设置 `TURNSTILE_SECRET`。
+迁移到服务端的 `TURNSTILE_KEY` 和 `TURNSTILE_SECRET`。
 
 ## pow
 
-- 类型: `boolean`
-- 默认值: `false`
-
-服务端设置 `POW_SECRET` 后，请在客户端配置 `pow: true`。浏览器会在每次匿名发布评论或回复前使用 Web Crypto 求解新的工作量证明，需要 HTTPS 或 localhost。已登录用户和编辑评论时无需计算。请勿将密钥写入客户端代码。
+仅需在服务端配置 `POW_SECRET`，请移除客户端开关。匿名评论和回复需要在 HTTPS 或 localhost 下使用 Web Crypto，已登录用户和编辑评论时跳过。
 
 ## reaction
 

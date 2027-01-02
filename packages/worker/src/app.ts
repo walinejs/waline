@@ -175,11 +175,7 @@ export const createWalineWorker = <Bindings extends object = WalineWorkerBinding
       }
     };
 
-  app.get('/', (context) => {
-    const bindings = (context.env ?? {}) as Bindings & WalineWorkerBindings;
-
-    return context.html(demo(bindings));
-  });
+  app.get('/', (context) => context.html(demo()));
   app.get('/ui', (context) => {
     const { pathname } = serverEndpoint(serverUrl(context), '/ui/');
     return context.redirect(`${pathname}${new URL(context.req.url).search}`);

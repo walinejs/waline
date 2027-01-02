@@ -21,6 +21,7 @@ import {
   selectBatches,
   visibleComments,
 } from '../utils/comment.js';
+import { commentPageSettings } from '../utils/publicConfig.js';
 import type { CoreRuntime } from '../utils/runtime.js';
 import { siteScope } from '../utils/site.js';
 import type { SiteInput } from '../utils/site.js';
@@ -57,6 +58,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
     async list(
       input: SiteInput &
         DiscussionInput & {
+          include?: 'config';
           ids?: string;
           page?: number;
           pageSize?: number;
@@ -94,8 +96,8 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
       }
 
       const page = positiveInt(input.page, 1);
-      const pageSize = positiveInt(input.pageSize, 10, 100);
-      const order = commentOrder(input.sortBy);
+      const { pageSize, sortBy, publicFields } = commentPageSettings(runtime, input, page);
+      const order = commentOrder(sortBy);
       const [total, roots, rootCount] = await Promise.all([
         models.Comment.count(where) as Promise<number>,
         models.Comment.select(rootWhere, {
@@ -119,6 +121,7 @@ export const createCommentHandler = (runtime: CoreRuntime) => {
         ...fields,
         ...result,
         count: total,
+        ...publicFields,
       };
     },
 

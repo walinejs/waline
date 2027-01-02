@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const speakeasy = require('speakeasy');
 const parser = require('ua-parser-js');
 
-const { createPow, createWalineCore, verifyCaptcha } = require('@waline/core');
+const { createPow, createWalineCore, publicCaptcha, verifyCaptcha } = require('@waline/core');
 const Storage = require('./storage/base.js');
 const { getMarkdownParser } = require('./markdown/index.js');
 
@@ -89,6 +89,7 @@ module.exports = class extends think.Service {
         userAgent: { parse: (value) => parser(value) },
         pow: createPow(process.env),
         captcha: {
+          publicConfig: () => publicCaptcha(process.env),
           verify: (input, ctx, action) => verifyCaptcha(process.env, input, ctx.ip, action),
         },
         oauth: {

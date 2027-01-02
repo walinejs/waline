@@ -38,6 +38,8 @@ const providers = {
   turnstile: [TurnstileProvider, 'turnstile'],
 } as const satisfies Record<WalineCaptchaOptions['provider'], unknown>;
 
+export const supportsCaptcha = (provider: string): boolean => Object.hasOwn(providers, provider);
+
 type Solution = string | GeetestSolveResponse;
 type Controller = CaptchaController<object, Solution | false, Solution>;
 

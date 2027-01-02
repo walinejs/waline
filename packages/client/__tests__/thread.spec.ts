@@ -13,7 +13,21 @@ const serverURL = 'https://comments.example.com';
 const page = (comments: object[] = []): Response =>
   Response.json({
     errno: 0,
-    data: { page: 1, totalPages: 1, count: comments.length, data: comments },
+    data: {
+      page: 1,
+      pageSize: 10,
+      config: {
+        login: 'enable',
+        captcha: false,
+        pow: false,
+        annotation: true,
+        pageSize: 10,
+        sortBy: 'insertedAt_desc',
+      },
+      totalPages: 1,
+      count: comments.length,
+      data: comments,
+    },
   });
 
 const restorePage = (): void => {
@@ -91,7 +105,9 @@ describe('thread metadata', () => {
       editor.value = 'Hello';
       editor.dispatchEvent(new Event('input'));
       await nextTick();
-      el.querySelector<HTMLButtonElement>('.wl-btn.primary')!.click();
+      const button = el.querySelector<HTMLButtonElement>('.wl-btn.primary')!;
+      await vi.waitFor(() => expect(button.disabled).toBe(false));
+      button.click();
       await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(index));
     };
 

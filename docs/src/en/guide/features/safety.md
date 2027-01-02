@@ -30,7 +30,7 @@ All links will be automatically set to `rel="noreferrer noopener"` and open in a
 
 Waline supports an account system, so you can force users to register and log in with an account. This way visitors won't be able to fake other people's comments.
 
-To enable this feature, you need to set mandatory login on both client and server, see [`login`](../../reference/client/props.md#login) and [`LOGIN`](../../reference/server/env.md#basic) for details.
+Set [`LOGIN=force`](../../reference/server/env.md#basic) on the server.
 
 ## Site Security
 

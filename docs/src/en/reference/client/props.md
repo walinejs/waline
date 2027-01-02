@@ -186,14 +186,11 @@ Set required fields, default anonymous, optional values:
 
 ## login
 
-- Type: `string`
-- Default value: `'enable'`
+Client v4 reads the login requirement with the first comment list. Set `LOGIN=force` on the server to require sign-in. Remove the client `login` option. Its old value cannot override server rules.
 
-Login mode status, optional values:
+Use a matching Server v3 or Worker with `include=config` support. If an older server omits settings, readers can still read comments and draft text. Upgrade the server and use Refresh to enable submission.
 
-- `'enable'`: enable login (default)
-- `'disable'`: Login is disabled, users should fill in information to comment
-- `'force'`: Forced login, users must login to comment
+Omit `pageSize` and `commentSorting` to use server defaults. Subsequent pages reuse the effective values.
 
 ## wordLimit
 
@@ -339,21 +336,7 @@ Whether to hide RSS subscription links.
 
 ## captcha
 
-Optional object. Waline uses Better Captcha to obtain a token when a visitor posts an anonymous comment or reply. [Configure the server](../server/env.md#captcha) first. Set `provider` to the value of `CAPTCHA_PROVIDER` and `sitekey` to the public `CAPTCHA_KEY`. Never include `CAPTCHA_SECRET` in client code.
-
-This example uses the optional `options` field to select hCaptcha's dark theme. Waline manages the site key and verification callbacks.
-
-```ts
-init({
-  el: '#waline',
-  serverURL: 'https://waline.example.com',
-  captcha: {
-    provider: 'hcaptcha',
-    sitekey: 'your-public-site-key',
-    options: { theme: 'dark' },
-  },
-});
-```
+[Configure CAPTCHA on the server](../server/env.md#captcha). The widget reads the provider and public key with the first list and obtains a credential only for anonymous posts and replies. Remove the `captcha` initialization option. Never expose `CAPTCHA_SECRET` in page code.
 
 | Service              | `provider`         |
 | -------------------- | ------------------ |
@@ -367,30 +350,17 @@ init({
 | Private Captcha      | `private-captcha`  |
 | Prosopo Procaptcha   | `prosopo`          |
 
-For GeeTest v4, set `sitekey` to the public `captcha_id`. Waline automatically serializes the verification result before submitting it.
-
-Waline uses one provider at a time. The client checks `captcha` first, then the legacy options `turnstileKey` and `recaptchaV3Key` in that order.
-
 ## recaptchaV3Key
 
-- Type: `string`
-- Required: No
-
-Legacy Google reCAPTCHA v3 site key. Set `RECAPTCHA_V3_SECRET` on the server.
+Use the server variables `RECAPTCHA_V3_KEY` and `RECAPTCHA_V3_SECRET` instead.
 
 ## turnstileKey
 
-- Type: `string`
-- Required: No
-
-Legacy Cloudflare Turnstile site key. Set `TURNSTILE_SECRET` on the server.
+Use the server variables `TURNSTILE_KEY` and `TURNSTILE_SECRET` instead.
 
 ## pow
 
-- Type: `boolean`
-- Default: `false`
-
-Set `pow: true` when the server has `POW_SECRET` configured. On HTTPS or localhost, the browser uses Web Crypto to solve a fresh challenge before posting an anonymous comment or reply. Signed-in users and edits skip this step. Never include the secret in client code.
+Set `POW_SECRET` on the server and remove the client flag. Anonymous posts and replies require HTTPS or localhost for Web Crypto. Signed-in users and edits skip this step.
 
 ## reaction
 

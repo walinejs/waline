@@ -209,6 +209,44 @@ const setup = (partial: Partial<CreateWalineCoreOptions> = {}) => {
   return { core, Comment, Counter, Users, extra, services, options };
 };
 
+describe('public comment settings', () => {
+  it('uses host defaults only on opt-in initial pages and excludes private fields', async () => {
+    const { core } = setup({
+      config: { pageSize: 4, sortBy: 'like_desc', forceLogin: true },
+      services: {
+        captcha: {
+          verify: async () => true,
+          publicConfig: () => ({ provider: 'hcaptcha', sitekey: 'public', secret: 'private' }),
+        },
+      },
+    });
+    const input = { identifier: '/empty', include: 'config' } as const;
+    const list = (overrides = {}) => core.comment.list({ ...input, ...overrides }, context());
+
+    const first = await list();
+
+    expect(first).toMatchObject({
+      data: [],
+      pageSize: 4,
+      config: {
+        login: 'force',
+        pow: false,
+        annotation: true,
+        sortBy: 'like_desc',
+        pageSize: 4,
+        captcha: { provider: 'hcaptcha', sitekey: 'public' },
+      },
+    });
+    expect(JSON.stringify(first)).not.toContain('private');
+    await expect(list({ pageSize: 6, sortBy: 'insertedAt_asc' })).resolves.toMatchObject({
+      config: { pageSize: 6, sortBy: 'insertedAt_asc' },
+    });
+    await expect(list({ include: undefined })).resolves.not.toHaveProperty('config');
+    await expect(list({ page: 2 })).resolves.not.toHaveProperty('config');
+    await expect(list({ ids: 'abc' })).resolves.not.toHaveProperty('config');
+  });
+});
+
 describe('core utilities', () => {
   it('covers validation and authorization helpers', () => {
     expect(requiredString('ok', 'name')).toBe('ok');

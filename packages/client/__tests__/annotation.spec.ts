@@ -68,7 +68,9 @@ const mount = (
     }
     if (options?.method === 'DELETE') return ok('');
     if (params.has('ids')) return fetchByIds(params);
-    if (mode === 'legacy') return ok({ page: 1, totalPages: 0, count: 0, data: [] });
+    if (mode === 'legacy' && params.get('type') === 'anchors') {
+      return ok({ page: 1, totalPages: 0, count: 0, data: [] });
+    }
     const existing =
       ['older', 'visible'].includes(mode) &&
       params.get('identifier') === '/article' &&
@@ -88,6 +90,15 @@ const mount = (
 
     return ok({
       page: 1,
+      pageSize: 10,
+      config: {
+        login: 'enable',
+        captcha: false,
+        pow: false,
+        annotation: true,
+        pageSize: 10,
+        sortBy: 'insertedAt_desc',
+      },
       totalPages: existing ? 2 : 0,
       count: Number(existing),
       data: existing && mode === 'visible' ? [thread] : [],

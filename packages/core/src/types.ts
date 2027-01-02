@@ -1,4 +1,4 @@
-import type { CaptchaAction } from './captcha.js';
+import type { CaptchaAction, CaptchaConfig } from './captcha.js';
 import type { PowService } from './pow.js';
 
 export type Scalar = string | number | boolean | Date | null | undefined;
@@ -219,6 +219,8 @@ export interface WalineConfig {
   disallowIPList?: string[];
   forbiddenWords?: string[];
   forceLogin?: boolean;
+  pageSize?: number;
+  sortBy?: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
   ipQps?: number;
   levels?: number[] | false;
   likeIncMax?: number;
@@ -242,6 +244,7 @@ export interface WalineServices {
   };
   pow?: PowService;
   captcha?: {
+    publicConfig?: () => CaptchaConfig | false | null;
     verify(input: unknown, ctx: WalineContext, action?: CaptchaAction): Promise<boolean>;
   };
   spam?: { check(comment: Partial<WalineComment>, ctx: WalineContext): Promise<boolean> };

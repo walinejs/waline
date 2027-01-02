@@ -219,7 +219,25 @@ describe('token API', () => {
       expect(commentSelect).toHaveBeenCalledTimes(1);
     });
 
-    it.each(['/', '/ui/login'])('embeds only public captcha settings in %s', async (path) => {
+    it('returns only public CAPTCHA parameters on the initial list', async () => {
+      const response = await request('GET', '/api/comment?identifier=empty&include=config');
+      const { data } = await response.json();
+
+      expect(data.config.captcha).toStrictEqual({
+        provider: 'recaptcha-v3',
+        sitekey: process.env.CAPTCHA_KEY,
+      });
+    });
+
+    it('keeps CAPTCHA configuration out of the demo HTML', async () => {
+      const html = await (await request('GET', '/')).text();
+
+      expect(html).not.toContain('site-key');
+      expect(html).not.toContain('test-secret');
+    });
+
+    it('embeds only public captcha settings in the login page', async () => {
+      const path = '/ui/login';
       vi.stubEnv('CAPTCHA_KEY', 'site-key</script>');
       const html = await (await request('GET', path)).text();
 
