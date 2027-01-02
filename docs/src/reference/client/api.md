@@ -45,9 +45,10 @@ interface WalineInstance {
   /**
    * 更新 Waline 实例
    *
-   * 未传入 `identifier` 或旧选项 `path` 时，使用当前的 `window.location.pathname`。
+   * 启用插件时，仅更新 `lang`、`locale`、`dark` 会保留当前讨论。其他情况下，未传入 `identifier` 或 `path` 时使用
+   * `window.location.pathname`。
    */
-  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
+  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el' | 'plugins'>>) => void;
 
   /** 取消挂载并摧毁 Waline 实例 */
   destroy: () => void;

@@ -61,6 +61,10 @@ Comment submissions only fill missing fields. [Upgrade storage](../../guide/data
 
 Defaults to `false`. Import `annotation` from `@waline/client/annotation` and pass the result of `annotation({ root: '.article-content' })` to enable [annotations](../../guide/features/annotation.md).
 
+## plugins
+
+Optional `readonly WalinePlugin[]`. Register [client plugins](../../guide/features/plugins.md) once per comment section. This experimental API supports only `apiVersion: 1`. No plugins are enabled by default. Remount the component or recreate the instance to change the list.
+
 ## lang
 
 - Type: `string`
@@ -100,12 +104,12 @@ Optional value:
 
 ## locale
 
-- Type: `WalineLocale`
+- Type: `Partial<WalineLocale> & { plugins?: Record<string, Record<string, string>> }`
 - Default: Built-in value based on `lang`
 - Details:
   - [Cookbook → Customize Locale](../../cookbook/customize/locale.md)
 
-Waline Locales.
+Override individual Waline labels. For [plugin translations](../../guide/features/plugins.md#translations-and-styles), use the plugin name and key, such as `locale.plugins.formatting.bold`.
 
 ## emoji
 

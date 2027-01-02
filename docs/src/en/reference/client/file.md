@@ -41,6 +41,8 @@ icon: file
 
 - `@waline/client`: Waline main entry without dependencies bundled
 
+- `@waline/client/plugin` exports [client plugin](../../guide/features/plugins.md) types for use with `import type`.
+
 - `@waline/client/waline.css`: Waline style file
 
 - `@waline/client/waline-meta.css`: Waline meta icon style file
