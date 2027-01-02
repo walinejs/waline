@@ -77,13 +77,13 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 | `SECURE_DOMAINS`      |                | Secure Domains config. Supports multiple domain with Comma separated                                                     |
 | `AKISMET_KEY`         | `70542d86693e` | Akismet antispam service key, set `false` if you wanna close it.                                                         |
 | `COMMENT_AUDIT`       | `false`        | Comment audit switcher. When enabled, every comment needs to be approved by admin, so hint in placeholder is recommended |
-| `CAPTCHA_PROVIDER`    |                | [Provider ID](../client/props.md#captcha) matching the client's `captcha.provider`.                                      |
-| `CAPTCHA_KEY`         |                | Public site key for the dashboard and demo page. Use the same value for `captcha.sitekey` on the client.                 |
+| `CAPTCHA_PROVIDER`    |                | [Provider ID](../client/props.md#captcha).                                                                               |
+| `CAPTCHA_KEY`         |                | Public site key for the widget and dashboard.                                                                            |
 | `CAPTCHA_SECRET`      |                | Server-side verification secret. Use the API key for Friendly Captcha and Private Captcha.                               |
 | `CAPTCHA_MIN_SCORE`   | `0.5`          | Minimum score from 0 to 1 when `CAPTCHA_PROVIDER=recaptcha-v3`.                                                          |
-| `RECAPTCHA_V3_KEY`    |                | Legacy reCAPTCHA v3 site key matching `recaptchaV3Key` on the client.                                                    |
+| `RECAPTCHA_V3_KEY`    |                | Legacy reCAPTCHA v3 site key.                                                                                            |
 | `RECAPTCHA_V3_SECRET` |                | Legacy reCAPTCHA v3 verification secret.                                                                                 |
-| `TURNSTILE_KEY`       |                | Legacy Turnstile site key matching `turnstileKey` on the client.                                                         |
+| `TURNSTILE_KEY`       |                | Legacy Turnstile site key.                                                                                               |
 | `TURNSTILE_SECRET`    |                | Legacy Turnstile verification secret.                                                                                    |
 | `POW_SECRET`          |                | Server-only signing secret for anonymous comment proof of work. Leave unset to disable.                                  |
 | `POW_MAX`             | `256`          | Number of candidate answers (1–4096).                                                                                    |
@@ -91,13 +91,13 @@ By default, only 6 levels of copywriting are provided, but it does not mean that
 
 Blank values for `POW_MAX` and `POW_TTL` use the defaults. Expiration times round up to the next whole second, so a challenge may last up to 999 milliseconds longer than configured.
 
-Generate a random secret (for example, with `openssl rand -hex 32`) and use the same value on all instances. Set `pow: true` on every client when enabling `POW_SECRET`. If a CAPTCHA is also configured, both checks must pass.
+Generate a random secret (for example, with `openssl rand -hex 32`) and use the same value on all instances. If a CAPTCHA is also configured, both checks must pass.
 
 Replay protection is local to each process or Worker isolate. A proof may be reused on another instance or after a restart until it expires. Keep rate limiting enabled.
 
 ### CAPTCHA
 
-Both Node and Worker verify CAPTCHA tokens for anonymous comments and replies, password logins and registration. To use hCaptcha, set all three variables on the server and configure [`captcha` on the client](../client/props.md#captcha).
+Both Node and Worker verify CAPTCHA tokens for anonymous comments and replies, password logins and registration. To use hCaptcha, set all three variables on the server.
 
 ```bash
 CAPTCHA_PROVIDER=hcaptcha

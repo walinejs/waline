@@ -1,5 +1,5 @@
 /* oxlint-disable unicorn/max-nested-calls, import/no-named-as-default-member, eslint/no-bitwise, eslint/no-plusplus, eslint/curly, typescript/explicit-function-return-type, typescript/no-non-null-assertion, typescript/no-misused-spread, typescript/require-await, typescript/no-unsafe-return */
-import { verifyCaptcha, WalineError } from '@waline/core';
+import { publicCaptcha, verifyCaptcha, WalineError } from '@waline/core';
 import type { WalineServices } from '@waline/core';
 import bcrypt from 'bcryptjs';
 import md5 from 'md5';
@@ -250,6 +250,7 @@ export const createDefaultServices = (
   userAgent: { parse: (value) => new UAParser(value).getResult() },
   region: createRegionService(bindings),
   captcha: {
+    publicConfig: () => publicCaptcha(bindings),
     verify: (input, ctx, action) => verifyCaptcha(bindings, input, ctx.ip, action),
   },
   oauth: {

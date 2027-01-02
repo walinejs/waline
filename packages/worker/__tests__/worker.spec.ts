@@ -65,6 +65,23 @@ const models = (): WalineModels => {
 };
 
 describe('createWalineWorker', () => {
+  it('projects only the active public verification settings', async () => {
+    const app = createWalineWorker({ models: models() });
+    const list = async (env: Record<string, string>): Promise<unknown> => {
+      const response = await app.request('/api/comment?identifier=empty&include=config', {}, env);
+      return response.json();
+    };
+
+    await expect(list({ TURNSTILE_SECRET: 'private' })).resolves.toMatchObject({
+      data: { config: { captcha: null } },
+    });
+    await expect(
+      list({ TURNSTILE_SECRET: 'private', TURNSTILE_KEY: 'public', POW_SECRET: 'private' }),
+    ).resolves.toMatchObject({
+      data: { config: { captcha: { provider: 'turnstile', sitekey: 'public' }, pow: true } },
+    });
+  });
+
   it('shares the Node token format and accepts existing edge sessions', async () => {
     const { token } = createDefaultServices({ JWT_TOKEN: 'test-signing-secret' });
     const nodeSession = 'eyJhbGciOiJIUzI1NiJ9.MQ.5nmcq-6OwpUppIhsGSMulQFlrGv3j0wW1x40ja5H8pM';
@@ -185,7 +202,25 @@ describe('createWalineWorker', () => {
     }
   });
 
-  it.each(['/', '/ui/login'])('embeds only public captcha settings in %s', async (path) => {
+  it('keeps CAPTCHA configuration out of the demo HTML', async () => {
+    const app = createWalineWorker({ oauthServices: [] });
+    const response = await app.request(
+      '/',
+      {},
+      {
+        CAPTCHA_PROVIDER: 'hcaptcha',
+        CAPTCHA_KEY: 'site-key',
+        CAPTCHA_SECRET: 'test-secret',
+      },
+    );
+    const html = await response.text();
+
+    expect(html).not.toContain('site-key');
+    expect(html).not.toContain('test-secret');
+  });
+
+  it('embeds only public captcha settings in the login page', async () => {
+    const path = '/ui/login';
     const app = createWalineWorker({ oauthServices: [] });
     const response = await app.request(
       path,

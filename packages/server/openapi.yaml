@@ -90,6 +90,12 @@ paths:
         - {}
       parameters:
         - $ref: '#/components/parameters/Lang'
+        - name: include
+          in: query
+          description: Request public settings on the first ordinary page, including empty lists. Ignored for ids and other modes.
+          schema:
+            type: string
+            enum: [config]
         - name: type
           in: query
           description: Response mode. `list` requires an administrator token.
@@ -1554,10 +1560,60 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/Comment'
+    PublicConfig:
+      type: object
+      additionalProperties: false
+      required: [login, captcha, pow, annotation, pageSize, sortBy]
+      properties:
+        login:
+          type: string
+          enum: [enable, force]
+        captcha:
+          description: Guest verification. False disables CAPTCHA. Null indicates a missing or invalid public configuration.
+          oneOf:
+            - type: 'null'
+            - type: boolean
+              const: false
+            - type: object
+              additionalProperties: false
+              required: [provider, sitekey]
+              properties:
+                provider:
+                  type: string
+                  enum:
+                    [
+                      captcha-fox,
+                      friendly-captcha,
+                      geetest,
+                      hcaptcha,
+                      private-captcha,
+                      prosopo,
+                      recaptcha,
+                      recaptcha-v3,
+                      turnstile,
+                    ]
+                sitekey:
+                  type: string
+                  minLength: 1
+        pow:
+          type: boolean
+          description: Anonymous posts and replies require proof of work in addition to any CAPTCHA.
+        annotation:
+          type: boolean
+          description: Server support for anchored comments.
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        sortBy:
+          type: string
+          enum: [insertedAt_desc, insertedAt_asc, like_desc]
     PublicCommentList:
       type: object
       required: [page, totalPages, pageSize, count, data]
       properties:
+        config:
+          $ref: '#/components/schemas/PublicConfig'
         thread:
           $ref: '#/components/schemas/Thread'
         page:

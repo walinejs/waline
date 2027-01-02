@@ -2,7 +2,12 @@
 //
 
 import { useStyleTag, watchImmediate } from '@vueuse/core';
-import type { WalineComment, WalineCommentStatus, WalineRootComment } from '@waline/api';
+import type {
+  WalinePublicConfig,
+  WalineComment,
+  WalineCommentStatus,
+  WalineRootComment,
+} from '@waline/api';
 import { deleteComment, getComment, getCommentRssUrl, updateComment } from '@waline/api';
 import {
   computed,
@@ -16,11 +21,12 @@ import {
 } from 'vue';
 
 import { likeStorageKey, useLikeStorage, useUserInfo } from '../composables/index.js';
-import { configKey, sortingMethods, sortKeyMap } from '../config/index.js';
+import { policyKey, configKey, sortingMethods, sortKeyMap } from '../config/index.js';
 import type { WalineCommentSorting, WalineProps } from '../typings/index.js';
 import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
 import { applyCommentSubmission, removeReplies } from '../utils/commentSubmission.js';
 import { getConfig, getDarkStyle, isRecordId, sameId } from '../utils/index.js';
+import { readPublicConfig } from '../utils/publicConfig.js';
 import { version } from '../version.js';
 import AnnotationLayer from './AnnotationLayer.vue';
 import ArticleReaction from './ArticleReaction.vue';
@@ -40,8 +46,25 @@ const count = ref(0);
 const currentPage = ref(1);
 const totalPages = ref(0);
 
-const config = computed(() => getConfig(props as WalineProps));
-const discussion = computed(() => config.value.identifier);
+const policy = ref<WalinePublicConfig>();
+const policyError = ref('');
+const base = computed(() => getConfig(props as WalineProps));
+const config = computed(() => {
+  const local = base.value;
+  const server = policy.value;
+  if (!server) return local;
+  return {
+    ...local,
+    login: server.login,
+    captcha: server.captcha || undefined,
+    turnstileKey: '',
+    recaptchaV3Key: '',
+    pow: server.pow,
+    annotation: server.annotation ? local.annotation : (false as const),
+    pageSize: server.pageSize,
+  };
+});
+const discussion = computed(() => base.value.identifier);
 
 const commentSortingRef = ref(config.value.commentSorting);
 
@@ -75,8 +98,11 @@ useStyleTag(darkmodeStyle, { id: 'waline-darkmode' });
 
 let abort: (() => void) | null = null;
 
-const getCommentData = (pageNumber: number): void => {
+const getCommentData = (pageNumber: number, policyOnly = false): void => {
+  const bootstrap = !policy.value || policyOnly;
+  policyError.value = '';
   const { serverURL, site_id, identifier, pageSize } = config.value;
+  if (policyOnly) policy.value = undefined;
   const controller = new AbortController();
 
   status.value = 'loading';
@@ -88,14 +114,31 @@ const getCommentData = (pageNumber: number): void => {
     site_id,
     lang: config.value.lang,
     identifier,
-    pageSize,
-    sortBy: sortKeyMap[commentSortingRef.value],
+    include: bootstrap ? 'config' : undefined,
+    pageSize: bootstrap && !policyOnly ? props.pageSize : pageSize,
+    sortBy:
+      bootstrap && !policyOnly && !props.commentSorting
+        ? undefined
+        : sortKeyMap[commentSortingRef.value],
     page: pageNumber,
     signal: controller.signal,
     token: userInfo.value.token,
   })
     .then((resp) => {
       if (controller.signal.aborted) return;
+      if (bootstrap) {
+        try {
+          const resolved = readPublicConfig(resp);
+          policy.value = resolved;
+          commentSortingRef.value = resolved.sorting;
+        } catch (err) {
+          policyError.value = String(err);
+        }
+      }
+      if (policyOnly) {
+        status.value = 'success';
+        return;
+      }
       const { annotation } = config.value;
       if (annotation) resp.data.forEach((root) => annotation.readQuote(root));
       status.value = 'success';
@@ -106,10 +149,15 @@ const getCommentData = (pageNumber: number): void => {
     })
     // oxlint-disable-next-line promise/prefer-await-to-callbacks
     .catch((err: unknown) => {
-      if ((err as Error).name !== 'AbortError') {
+      if (!controller.signal.aborted && (err as Error).name !== 'AbortError') {
         // oxlint-disable-next-line no-console
         console.error((err as Error).message);
-        status.value = 'error';
+        if (policyOnly) {
+          policyError.value = String(err);
+          status.value = 'success';
+        } else {
+          status.value = 'error';
+        }
       }
     });
 
@@ -117,6 +165,7 @@ const getCommentData = (pageNumber: number): void => {
 };
 
 const loadMore = (): void => {
+  if (!policy.value) return;
   getCommentData(currentPage.value + 1);
 };
 
@@ -127,7 +176,7 @@ const refreshComments = (): void => {
 };
 
 const onSortByChange = (item: WalineCommentSorting): void => {
-  if (commentSortingRef.value !== item) {
+  if (policy.value && commentSortingRef.value !== item) {
     commentSortingRef.value = item;
     refreshComments();
   }
@@ -326,13 +375,25 @@ watch(
     if (config.value.annotation) refreshComments();
   },
 );
+// Keep mounted reply editors and their drafts when a submission is rejected.
+const reloadPolicy = (): void => getCommentData(1, true);
+provide(policyKey, { ready: computed(() => Boolean(policy.value)), refresh: reloadPolicy });
 provide(configKey, config);
 provide(likeStorageKey, likeStorage);
 
 onMounted(async () => {
   watchImmediate(
-    () => [props.serverURL, props.site_id, discussion.value, props.annotation],
+    () => [
+      props.serverURL,
+      props.site_id,
+      discussion.value,
+      props.annotation,
+      props.pageSize,
+      props.commentSorting,
+    ],
     () => {
+      policy.value = undefined;
+      commentSortingRef.value = base.value.commentSorting;
       resetPanel();
       listEditor.reply = null;
       listEditor.edit = null;
@@ -380,7 +441,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :key="config.site_id" data-waline :dir="dir">
+  <div :key="JSON.stringify([config.serverURL, config.site_id])" data-waline :dir="dir">
+    <div v-if="policyError" class="wl-operation" role="alert">
+      {{ policyError }}
+      <button
+        type="button"
+        class="wl-btn"
+        @click="data.length ? reloadPolicy() : refreshComments()"
+        v-text="i18n.refresh"
+      />
+    </div>
     <div v-if="actionError" class="wl-operation" role="alert">
       <span v-text="actionError" />
     </div>
@@ -436,6 +506,7 @@ onUnmounted(() => {
           :class="[item === commentSortingRef ? 'active' : '']"
           role="button"
           tabindex="0"
+          :aria-disabled="!policy"
           :aria-pressed="item === commentSortingRef"
           @click="onSortByChange(item)"
           @keydown.enter.prevent="onSortByChange(item)"
@@ -471,7 +542,7 @@ onUnmounted(() => {
     <div v-else-if="!data.length" class="wl-empty" v-text="i18n.sofa" />
 
     <!-- Load more button -->
-    <div v-else-if="currentPage < totalPages" class="wl-operation">
+    <div v-else-if="policy && currentPage < totalPages" class="wl-operation">
       <button type="button" class="wl-btn" @click="loadMore" v-text="i18n.more" />
     </div>
 

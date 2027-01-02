@@ -185,21 +185,7 @@ export interface WalineProps extends WalineIdentifierOptions {
    */
   dark?: string | boolean;
 
-  /**
-   * 登录模式状态，可选值:
-   *
-   * - `'enable'`: 启用登录 (默认)
-   * - `'disable'`: 禁用登录，用户只能填写信息评论
-   * - `'force'`: 强制登录，用户必须注册并登录才可发布评论
-   *
-   * Login mode status, optional values:
-   *
-   * - `'enable'`: enable login (default)
-   * - `'disable'`: Login is disabled, users should fill in information to comment
-   * - `'force'`: Forced login, users must login to comment
-   *
-   * @default 'enable'
-   */
+  /** @deprecated Configure LOGIN on the server. */
   login?: WalineLoginStatus;
 
   /**
@@ -222,28 +208,16 @@ export interface WalineProps extends WalineIdentifierOptions {
    */
   noRss?: boolean;
 
-  /**
-   * 匿名评论验证码配置，优先于旧版验证码选项。
-   *
-   * CAPTCHA for anonymous comments. Takes precedence over the legacy keys.
-   */
+  /** @deprecated Configure CAPTCHA_PROVIDER, CAPTCHA_KEY and CAPTCHA_SECRET on the server. */
   captcha?: WalineCaptchaOptions;
 
-  /**
-   * Recaptcha v3 客户端 key
-   *
-   * Recaptcha v3 client key
-   */
+  /** @deprecated Set RECAPTCHA_V3_KEY on the server. */
   recaptchaV3Key?: string;
 
-  /**
-   * Turnstile 客户端 key
-   *
-   * Turnstile client key
-   */
+  /** @deprecated Set TURNSTILE_KEY on the server. */
   turnstileKey?: string;
 
-  /** Enable proof of work for anonymous comments. Requires POW_SECRET on the server. */
+  /** @deprecated Set POW_SECRET on the server. */
   pow?: boolean;
 
   /**

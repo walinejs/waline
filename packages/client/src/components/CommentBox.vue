@@ -21,7 +21,7 @@ import {
 } from 'vue';
 
 import { useEditor, useUserInfo, useUserMeta } from '../composables/index.js';
-import { annotationKey, configKey } from '../config/index.js';
+import { annotationKey, configKey, policyKey } from '../config/index.js';
 import type { WalineSearchResult } from '../typings/index.js';
 import type { CommentOperation, CommentSubmitHandler } from '../utils/commentSubmission.js';
 import type { WalineEmojiConfig } from '../utils/index.js';
@@ -64,6 +64,8 @@ const emit = defineEmits<(event: 'log' | 'cancelEdit' | 'cancelReply') => void>(
 
 // oxlint-disable-next-line typescript/no-non-null-assertion
 const config = inject(configKey)!;
+const policy = inject(policyKey, null);
+const waiting = computed(() => policy?.ready.value === false);
 
 const panel = inject(annotationKey, null);
 const idPrefix = panel ? `wl-annotation-${useId()}` : 'wl';
@@ -226,7 +228,7 @@ const onLogout = (): void => {
 
 // oxlint-disable-next-line complexity, max-statements
 const submitComment = async (): Promise<void> => {
-  if (isSubmitting.value) return;
+  if (isSubmitting.value || waiting.value) return;
 
   const { edit, replyId, rootId, onSubmitResult } = props;
   const operation: CommentOperation = edit
@@ -342,6 +344,8 @@ const submitComment = async (): Promise<void> => {
       verification.value = undefined;
     }
 
+    if (unmounted || settings !== config.value) return;
+
     const options = {
       serverURL,
       site_id,
@@ -356,6 +360,10 @@ const submitComment = async (): Promise<void> => {
           ...options,
         })
       : addComment(options));
+
+    if (!token && (response.errno === 401 || response.errno === 403) && settings === config.value) {
+      policy?.refresh();
+    }
 
     if (response.errno === 401 && token && token === userInfo.value.token) {
       onLogout();
@@ -397,6 +405,7 @@ const submitComment = async (): Promise<void> => {
   } catch (err: unknown) {
     if (verification.value && err instanceof Error && err.name === 'AbortError') return;
 
+    if (verification.value && settings === config.value) policy?.refresh();
     alert(err instanceof Error ? err.message : String(err));
   } finally {
     verification.value = undefined;
@@ -807,7 +816,7 @@ onMounted(() => {
             type="submit"
             class="primary wl-btn"
             title="Cmd|Ctrl + Enter"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || waiting"
             @click="submitComment"
           >
             <LoadingIcon v-if="isSubmitting" :size="16" />

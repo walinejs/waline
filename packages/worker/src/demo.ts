@@ -1,16 +1,5 @@
-import { getCaptchaConfig } from '@waline/core';
-
-import type { WalineWorkerBindings } from './types.js';
-
-export const demo = (bindings: WalineWorkerBindings): string => {
-  const captcha = JSON.stringify({
-    captcha: getCaptchaConfig(bindings),
-    recaptchaV3Key: bindings.RECAPTCHA_V3_KEY,
-    pow: Boolean(bindings.POW_SECRET?.trim()),
-    turnstileKey: bindings.TURNSTILE_KEY,
-  }).replaceAll('<', String.raw`\u003c`);
-
-  return `<!doctype html>
+export const demo = (): string =>
+  `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -35,9 +24,7 @@ export const demo = (bindings: WalineWorkerBindings): string => {
         path: params.get('identifier') || params.get('path') || '/',
         lang: params.get('lng') || undefined,
         serverURL: location.origin,
-        ...${captcha},
       });
     </script>
   </body>
 </html>`;
-};

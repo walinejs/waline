@@ -1,4 +1,4 @@
-export { getCaptchaConfig, verifyCaptcha } from './captcha.js';
+export { getCaptchaConfig, publicCaptcha, verifyCaptcha } from './captcha.js';
 export type { CaptchaAction } from './captcha.js';
 export { createWalineCore } from './core.js';
 export type { WalineCore } from './core.js';

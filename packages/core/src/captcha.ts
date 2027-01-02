@@ -18,11 +18,13 @@ interface CaptchaEnv {
   CAPTCHA_KEY?: string;
   CAPTCHA_SECRET?: string;
   CAPTCHA_MIN_SCORE?: string;
+  TURNSTILE_KEY?: string;
+  RECAPTCHA_V3_KEY?: string;
   TURNSTILE_SECRET?: string;
   RECAPTCHA_V3_SECRET?: string;
 }
 
-interface CaptchaConfig {
+export interface CaptchaConfig {
   provider: Provider;
   sitekey: string;
 }
@@ -61,6 +63,18 @@ const resolveCaptcha = (env: CaptchaEnv): Verification | false | undefined => {
   const recaptcha = env.RECAPTCHA_V3_SECRET?.trim();
   if (turnstile) return { provider: 'turnstile', sitekey: '', secret: turnstile };
   if (recaptcha) return { provider: 'recaptcha-v3', sitekey: '', secret: recaptcha };
+};
+
+// False means disabled, null means verification is required but misconfigured.
+export const publicCaptcha = (env: CaptchaEnv): CaptchaConfig | false | null => {
+  const resolved = resolveCaptcha(env);
+  if (resolved === undefined) return false;
+  if (!resolved) return null;
+  const { provider } = resolved;
+  const legacy = provider === 'turnstile' ? env.TURNSTILE_KEY : env.RECAPTCHA_V3_KEY;
+  const sitekey = resolved.sitekey || legacy?.trim();
+
+  return sitekey ? { provider, sitekey } : null;
 };
 
 const getToken = (provider: Provider, input: unknown): string | undefined => {

@@ -1,3 +1,4 @@
+import type { WalineCaptchaOptions } from './captcha.js';
 import type {
   WalineComment,
   WalineCommentData,
@@ -37,7 +38,17 @@ interface CommentQuery extends BaseAPIOptions {
   ids?: readonly (string | number)[];
 }
 
+export interface WalinePublicConfig {
+  login: 'force' | 'enable';
+  captcha: false | null | Pick<WalineCaptchaOptions, 'provider' | 'sitekey'>;
+  pow: boolean;
+  annotation: boolean;
+  pageSize: number;
+  sortBy: 'insertedAt_desc' | 'insertedAt_asc' | 'like_desc';
+}
+
 interface CommentPagination {
+  include?: 'config';
   /**
    * 评论分页数
    *
@@ -50,14 +61,14 @@ interface CommentPagination {
    *
    * Comment number per page
    */
-  pageSize: number;
+  pageSize?: number;
 
   /**
    * 排序方式
    *
    * Sort method
    */
-  sortBy: string;
+  sortBy?: string;
 }
 
 export type CommentRequestOptions = Omit<CommentQuery, 'ids'> & DiscussionKey;
@@ -67,6 +78,7 @@ export type GetCommentOptions = CommentQuery &
   (CommentPagination | (Partial<CommentPagination> & Required<Pick<CommentQuery, 'ids'>>));
 
 export interface GetCommentResponse {
+  config?: WalinePublicConfig;
   /** Metadata shared by the comments on this page. */
   thread?: WalineThread;
 
@@ -131,14 +143,19 @@ export const getComment = async ({
   ids,
   page,
   pageSize,
-  sortBy = 'insertedAt_desc',
+  sortBy,
+  include,
   signal,
   token,
   ...key
 }: GetCommentOptions): Promise<GetCommentResponse> => {
+  const bootstrap = include === 'config' && page === 1;
+  const size = pageSize === undefined ? '' : `pageSize=${pageSize}&`;
+  const sort = sortBy ?? (bootstrap ? undefined : 'insertedAt_desc');
+  const ordering = sort === undefined ? '' : `&sortBy=${encodeURIComponent(sort)}`;
   const query =
     ids === undefined
-      ? `pageSize=${pageSize}&page=${page}&lang=${encodeURIComponent(lang)}&sortBy=${encodeURIComponent(sortBy)}`
+      ? `${size}page=${page}&lang=${encodeURIComponent(lang)}${ordering}${bootstrap ? '&include=config' : ''}`
       : `ids=${encodeIds(ids)}&lang=${encodeURIComponent(lang)}`;
 
   return requestCommentPage(

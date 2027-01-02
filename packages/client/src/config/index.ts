@@ -8,6 +8,11 @@ export const annotationKey: InjectionKey<{
   markdown: Ref<boolean>;
 }> = Symbol('waline-annotation');
 
+export const policyKey: InjectionKey<{
+  ready: ComputedRef<boolean>;
+  refresh: () => void;
+}> = Symbol('waline-policy');
+
 export const configKey: InjectionKey<ComputedRef<WalineConfig>> = Symbol('waline-config');
 
 export * from './default.js';
