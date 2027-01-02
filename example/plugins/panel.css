@@ -1,0 +1,28 @@
+.wl-discussion {
+  width: min(42rem, 90vw);
+  max-height: 80vh;
+  border: var(--waline-border);
+  border-radius: 0.75rem;
+
+  background: var(--waline-bg-color);
+  color: var(--waline-color);
+}
+
+.wl-discussion::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.wl-discussion-action {
+  border: 0;
+  background: transparent;
+  color: var(--waline-theme-color);
+  cursor: pointer;
+}
+
+.wl-discussion-action:hover {
+  color: var(--waline-active-color);
+}
+
+.wl-discussion-editor:not(:empty) + .wl-discussion-action {
+  display: none;
+}

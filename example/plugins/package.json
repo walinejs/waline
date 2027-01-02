@@ -1,0 +1,15 @@
+{
+  "name": "waline-plugin-examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit --strict --module preserve --target es2022 --types vite/client formatting.mts panel.mts component.mts && node build.mjs",
+    "test": "npm run build && node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vue": "3.5.48"
+  }
+}
