@@ -20,12 +20,13 @@ export interface WalineInstance {
   /**
    * 更新 Waline 实例
    *
-   * 未指定 `identifier` 或旧选项 `path` 时，使用当前的 `window.location.pathname`。
+   * 未指定 `identifier` 或旧选项 `path` 时，使用当前的 `window.location.pathname`。 启用插件时，仅更改语言、翻译或主题会保留当前讨论。
    *
    * Omitting both `identifier` and the legacy `path` resets the discussion to
-   * `window.location.pathname`.
+   * `window.location.pathname`. With plugins, display-only changes preserve the current
+   * discussion.
    */
-  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el'>>) => void;
+  update: (newOptions?: Partial<Omit<WalineInitOptions, 'el' | 'plugins'>>) => void;
 
   /**
    * 取消挂载并摧毁 Waline 实例
@@ -106,8 +107,17 @@ export const init = ({
       comment,
       pageview,
       ...options
-    }: Partial<Omit<WalineInitOptions, 'el'>> = {}): void => {
+    }: Partial<Omit<WalineInitOptions, 'el' | 'plugins'>> = {}): void => {
+      const keys = Object.keys(options);
+      const displayOnly =
+        Boolean(props.plugins?.length) &&
+        keys.length > 0 &&
+        keys.every((key) => ['lang', 'locale', 'dark', 'plugins'].includes(key));
       const { props: newProps, ...next } = resolveIdentifiers(options);
+      if (displayOnly) {
+        next.identifier = state.identifier;
+        next.rawIdentifier = state.rawIdentifier;
+      }
 
       if (
         next.identifier !== state.identifier ||
@@ -119,6 +129,7 @@ export const init = ({
       }
 
       Object.entries(newProps).forEach(([key, value]) => {
+        if (key === 'plugins') return;
         // @ts-expect-error: index signature
         props[key] = value;
       });
@@ -133,6 +144,7 @@ export const init = ({
     },
     destroy: (): void => {
       app?.unmount();
+      app = null;
       stopComment();
       stopPageview();
     },

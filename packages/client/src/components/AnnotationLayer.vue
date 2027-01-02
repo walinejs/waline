@@ -531,7 +531,7 @@ const remove = (comment: WalineComment): number => {
   return 0;
 };
 
-defineExpose({ activate, close, submitted, remove });
+defineExpose({ activate, close, open, submitted, remove });
 </script>
 
 <template>

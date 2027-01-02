@@ -1,6 +1,7 @@
 import type { WalineCaptchaOptions } from '@waline/api/captcha';
 
 import type { WalineAnnotation } from '../annotation/index.js';
+import type { WalinePlugin } from '../plugin/types.js';
 import type {
   WalineCommentSorting,
   WalineEmojiInfo,
@@ -29,6 +30,9 @@ export interface WalineIdentifierOptions {
 }
 
 export interface WalineProps extends WalineIdentifierOptions {
+  /** Experimental v1 plugins, registered once per mounted comment section. */
+  plugins?: readonly WalinePlugin[];
+
   /** Optional annotation plugin from @waline/client/annotation. */
   annotation?: WalineAnnotation | false;
 
@@ -162,7 +166,7 @@ export interface WalineProps extends WalineIdentifierOptions {
    * Custom display language in waline
    * @see [I18n](https://waline.js.org/en/guide/features/i18n.html)
    */
-  locale?: Partial<WalineLocale>;
+  locale?: Partial<WalineLocale> & { plugins?: Record<string, Record<string, string>> };
 
   /**
    * 评论列表排序方式

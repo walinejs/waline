@@ -29,7 +29,7 @@ const mountEditor = (mode: 'edit' | 'signed-in' | 'anonymous', options = {}): Ap
   vi.stubGlobal('alert', notify);
 
   const app = createApp(CommentBox, {
-    edit: mode === 'edit' ? { id: 'A', orig: 'Original' } : null,
+    edit: mode === 'edit' ? { id: 'A', orig: 'Original', user_id: user.id } : null,
     onSubmitResult: vi.fn<() => void>(),
   });
   const config = getConfig({

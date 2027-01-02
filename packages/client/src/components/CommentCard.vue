@@ -2,12 +2,16 @@
 import { useNow } from '@vueuse/core';
 import { getCommentRssUrl } from '@waline/api';
 import type { WalineComment, WalineCommentStatus } from '@waline/api';
-import { computed, inject, onMounted, useTemplateRef } from 'vue';
+import type { Ref } from 'vue';
+import { computed, inject, onMounted, readonly, useTemplateRef } from 'vue';
 
+import { commentsKey } from '../composables/comments.js';
+import { embeddedListKey } from '../composables/editorSessions.js';
 import { likeStorageKey, useUserInfo } from '../composables/index.js';
 import { annotationKey, configKey } from '../config/index.js';
+import { pluginKey } from '../plugin/context.js';
+import { PluginSlot } from '../plugin/PluginSlot.js';
 import { annotationLabel } from '../utils/annotationLabel.js';
-import type { CommentSubmitHandler } from '../utils/commentSubmission.js';
 import { getTimeAgo, isLinkHttp, sameId } from '../utils/index.js';
 import CommentBox from './CommentBox.vue';
 import {
@@ -25,7 +29,7 @@ const {
   edit = null,
   rootId,
   reply = null,
-  onSubmitResult,
+  draft = null,
 } = defineProps<{
   /** Comment data */
   comment: WalineComment;
@@ -35,16 +39,16 @@ const {
   rootId: string | number;
   /** Current comment to be replied */
   reply?: WalineComment | null;
-  onSubmitResult: CommentSubmitHandler;
+  draft?: Ref<string> | null;
 }>();
 
-const emit = defineEmits<{
-  (event: 'locate', id: string): void;
-  (event: 'log'): void;
-  (event: 'delete' | 'like' | 'sticky', comment: WalineComment): void;
-  (event: 'edit' | 'reply', comment: WalineComment | null): void;
-  (event: 'status', statusInfo: { status: WalineCommentStatus; comment: WalineComment }): void;
-}>();
+const emit = defineEmits<(event: 'edit' | 'reply', comment: WalineComment | null) => void>();
+
+// oxlint-disable-next-line typescript/no-non-null-assertion
+const { events, submit } = inject(commentsKey)!;
+const plugins = inject(pluginKey, null);
+const embedded = inject(embeddedListKey, false);
+const slotData = computed(() => ({ comment: readonly(comment), rootId }));
 
 const commentStatus: WalineCommentStatus[] = ['approved', 'waiting', 'spam'];
 
@@ -72,6 +76,16 @@ const isAdmin = computed(() => userInfo.value.type === 'administrator');
 
 const isOwner = computed(() => sameId(userInfo.value.id, comment.user_id));
 
+const canManage = computed(() => isAdmin.value || isOwner.value);
+const actions = computed(() =>
+  Object.freeze({
+    like: true,
+    reply: true,
+    edit: canManage.value,
+    delete: canManage.value,
+  }),
+);
+
 const isReplyingCurrent = computed(() => sameId(comment.id, reply?.id));
 
 const isEditingCurrent = computed(() => sameId(comment.id, edit?.id));
@@ -79,7 +93,7 @@ const isEditingCurrent = computed(() => sameId(comment.id, edit?.id));
 const card = useTemplateRef<HTMLDivElement>('card');
 
 onMounted(() => {
-  if (inPanel) return;
+  if (inPanel || embedded) return;
 
   // Async comments may appear after the browser has already tried to follow the fragment.
   const id = String(comment.id);
@@ -93,7 +107,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="card" :id="inPanel ? undefined : comment.id.toString()" class="wl-card-item">
+  <div
+    ref="card"
+    :id="inPanel || embedded ? undefined : comment.id.toString()"
+    class="wl-card-item"
+  >
     <div class="wl-user" aria-hidden="true">
       <img v-if="comment.avatar" class="wl-user-avatar" :src="comment.avatar" alt="" />
 
@@ -128,7 +146,7 @@ onMounted(() => {
         <span class="wl-time" v-text="time" />
 
         <div class="wl-comment-actions">
-          <template v-if="isAdmin || isOwner">
+          <template v-if="canManage">
             <button
               type="button"
               class="wl-edit"
@@ -142,7 +160,7 @@ onMounted(() => {
               type="button"
               class="wl-delete"
               aria-label="Delete comment"
-              @click="emit('delete', comment)"
+              @click="events.delete(comment)"
             >
               <DeleteIcon />
             </button>
@@ -172,7 +190,7 @@ onMounted(() => {
             class="wl-like"
             :title="like ? locale.cancelLike : locale.like"
             :aria-label="like ? locale.cancelLike : locale.like"
-            @click="emit('like', comment)"
+            @click="events.like(comment)"
           >
             <LikeIcon :active="like" />
             {{ 'like' in comment ? comment.like : '' }}
@@ -188,6 +206,11 @@ onMounted(() => {
           >
             <ReplyIcon />
           </button>
+          <PluginSlot
+            v-if="plugins?.hasSlot('comment.actions')"
+            name="comment.actions"
+            :data="{ ...slotData, actions }"
+          />
         </div>
       </div>
 
@@ -216,7 +239,7 @@ onMounted(() => {
           <button
             v-if="config.annotation"
             type="button"
-            @click="emit('locate', String(comment.id))"
+            @click="events.locate(String(comment.id))"
             v-text="annotationLabel(comment.anchor)"
           />
           <template v-else>{{ annotationLabel(comment.anchor) }}</template>
@@ -227,7 +250,17 @@ onMounted(() => {
           <span>: </span>
         </p>
 
+        <PluginSlot
+          v-if="plugins?.hasSlot('comment.beforeContent')"
+          name="comment.beforeContent"
+          :data="slotData"
+        />
         <div v-html="comment.comment" />
+        <PluginSlot
+          v-if="plugins?.hasSlot('comment.afterContent')"
+          name="comment.afterContent"
+          :data="slotData"
+        />
       </div>
       <!-- eslint-enable vue/no-v-html -->
 
@@ -239,7 +272,7 @@ onMounted(() => {
             type="submit"
             :class="`wl-btn wl-${status}`"
             :disabled="comment.status === status"
-            @click="emit('status', { status, comment })"
+            @click="events.status({ status, comment })"
             v-text="locale[status]"
           />
         </span>
@@ -248,7 +281,7 @@ onMounted(() => {
           v-if="isAdmin && !('rid' in comment)"
           type="submit"
           class="wl-btn wl-sticky"
-          @click="emit('sticky', comment)"
+          @click="events.sticky(comment)"
         >
           {{ comment.sticky ? locale.unsticky : locale.sticky }}
         </button>
@@ -264,11 +297,10 @@ onMounted(() => {
         <CommentBox
           :key="isEditingCurrent ? 'edit' : 'reply'"
           :edit="isEditingCurrent ? edit : null"
-          :reply-id="isEditingCurrent ? undefined : reply?.id"
-          :reply-user="comment.nick"
+          :reply="isEditingCurrent ? null : reply"
+          :draft="draft"
           :root-id="rootId"
-          :on-submit-result="onSubmitResult"
-          @log="emit('log')"
+          :on-submit-result="submit"
           @cancel-reply="emit('reply', null)"
           @cancel-edit="emit('edit', null)"
         />
@@ -282,14 +314,9 @@ onMounted(() => {
           :reply="reply"
           :edit="edit"
           :root-id="rootId"
-          :on-submit-result="onSubmitResult"
-          @log="emit('log')"
-          @delete="emit('delete', $event)"
+          :draft="draft"
           @edit="emit('edit', $event)"
-          @like="emit('like', $event)"
           @reply="emit('reply', $event)"
-          @status="emit('status', $event)"
-          @sticky="emit('sticky', $event)"
         />
       </div>
     </div>
